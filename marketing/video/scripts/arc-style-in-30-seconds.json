@@ -30,24 +30,6 @@
       }
     },
     {
-      "narration": "A sidebar: favorites, pinned tabs in folders, and your open tabs.",
-      "caption": "Favorites, pins, folders",
-      "visual": {
-        "show": [
-          "motion/spaces-01"
-        ],
-        "width": 660,
-        "anchor": [
-          0.5,
-          0
-        ],
-        "anchorTo": [
-          0.5,
-          1
-        ]
-      }
-    },
-    {
       "narration": "Spaces keep work and home apart. Switch, and you see only that Space's tabs.",
       "caption": "Spaces keep things apart",
       "visual": {
@@ -126,21 +108,6 @@
           }
         ],
         "step": 1.5
-      }
-    },
-    {
-      "narration": "Or clear them yourself, with undo.",
-      "caption": "Clear, with Undo",
-      "visual": {
-        "show": [
-          "motion/clear"
-        ],
-        "width": 660,
-        "anchor": [
-          0.5,
-          1
-        ],
-        "step": 1.3
       }
     },
     {

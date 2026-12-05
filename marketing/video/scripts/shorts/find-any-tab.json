@@ -1,0 +1,62 @@
+{
+  "name": "find-any-tab",
+  "title": "Find any tab in a few keystrokes",
+  "background": {
+    "colors": [
+      "#1A1530",
+      "#2D2452",
+      "#43356E"
+    ],
+    "angle": 35,
+    "glow": "#8B6FE0"
+  },
+  "endHold": 1.0,
+  "beats": [
+    {
+      "narration": "Lost a tab? Press one shortcut.",
+      "caption": "Find any tab in a few keystrokes",
+      "visual": {
+        "show": [
+          "motion/command-lisbon-01"
+        ],
+        "width": 1300,
+        "anchor": [
+          0,
+          0
+        ],
+        "align": "top"
+      }
+    },
+    {
+      "narration": "Type a few letters, and it searches every Space in Chrome and Safari.",
+      "caption": "Every Space, every browser",
+      "visual": {
+        "show": [
+          "motion/command-lisbon"
+        ],
+        "width": 1300,
+        "anchor": [
+          0,
+          0
+        ],
+        "anchorTo": [
+          1,
+          0
+        ],
+        "panWindow": [
+          0.6,
+          0.8
+        ],
+        "align": "top",
+        "step": 0.3
+      }
+    },
+    {
+      "narration": "Lifeboat. Free and open source.",
+      "caption": "",
+      "visual": {
+        "endcard": true
+      }
+    }
+  ]
+}

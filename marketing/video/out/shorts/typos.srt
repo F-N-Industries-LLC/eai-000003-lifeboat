@@ -1,0 +1,23 @@
+1
+00:00:00,250 --> 00:00:02,320
+Typing too fast?
+
+2
+00:00:02,320 --> 00:00:03,640
+Swap two letters,
+
+3
+00:00:03,640 --> 00:00:05,080
+and the command bar still
+
+4
+00:00:05,080 --> 00:00:07,590
+finds your sprint board.
+
+5
+00:00:07,590 --> 00:00:08,910
+Lifeboat.
+
+6
+00:00:08,910 --> 00:00:10,950
+Free and open source.

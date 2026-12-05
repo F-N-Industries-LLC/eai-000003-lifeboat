@@ -30,7 +30,7 @@
       }
     },
     {
-      "narration": "Lifeboat brings Arc's sidebar to Chrome and Safari. It's not a new browser. Your tabs stay put.",
+      "narration": "Lifeboat brings Arc's sidebar to Chrome and Safari. It's not a new browser.",
       "caption": "Arc's sidebar, on Chrome or Safari",
       "visual": {
         "show": [
@@ -66,7 +66,7 @@
       }
     },
     {
-      "narration": "Spaces, pinned tabs, folders and favorites come over. Each Space picks its browser.",
+      "narration": "Spaces, pinned tabs, folders and favorites come over.",
       "caption": "Spaces, pinned tabs, folders",
       "visual": {
         "show": [
@@ -139,7 +139,7 @@
       }
     },
     {
-      "narration": "Lifeboat is free and open source. The importer is new, so if yours looks wrong, please open an issue.",
+      "narration": "Lifeboat is free and open source. The importer is new, so please report problems.",
       "caption": "",
       "visual": {
         "endcard": true

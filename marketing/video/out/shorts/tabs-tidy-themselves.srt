@@ -1,0 +1,27 @@
+1
+00:00:00,250 --> 00:00:02,000
+Too many tabs?
+
+2
+00:00:02,000 --> 00:00:03,360
+Tabs you haven't used for
+
+3
+00:00:03,360 --> 00:00:05,040
+twelve hours close into
+
+4
+00:00:05,040 --> 00:00:06,880
+a searchable archive.
+
+5
+00:00:06,880 --> 00:00:09,350
+Pinned tabs stay.
+
+6
+00:00:09,350 --> 00:00:10,670
+Lifeboat.
+
+7
+00:00:10,670 --> 00:00:12,710
+Free and open source.

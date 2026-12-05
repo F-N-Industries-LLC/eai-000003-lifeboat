@@ -1,0 +1,70 @@
+{
+  "name": "arc-import",
+  "title": "Arc shuts down Dec 22. Bring your sidebar to Chrome.",
+  "background": {
+    "colors": [
+      "#0D2A2B",
+      "#16454A",
+      "#1F6B6B"
+    ],
+    "angle": 35,
+    "glow": "#3FB8A8"
+  },
+  "endHold": 1.0,
+  "beats": [
+    {
+      "narration": "Arc shuts down on December twenty-second.",
+      "caption": "Arc shuts down Dec 22",
+      "visual": {
+        "show": [
+          "motion/spaces-01"
+        ],
+        "width": 660,
+        "anchor": [
+          0.5,
+          0
+        ],
+        "zoom": [
+          1.0,
+          1.04
+        ]
+      }
+    },
+    {
+      "narration": "Lifeboat imports your Arc Spaces and pinned tabs into Chrome or Safari.",
+      "caption": "Bring your sidebar to Chrome",
+      "visual": {
+        "show": [
+          {
+            "ref": "motion/arc-import-02",
+            "width": 1150,
+            "anchor": [
+              0,
+              0
+            ]
+          },
+          {
+            "ref": "motion/arc-import-04",
+            "width": 660
+          },
+          {
+            "ref": "motion/arc-import-05",
+            "width": 660
+          },
+          {
+            "ref": "motion/arc-import-06",
+            "width": 660
+          }
+        ],
+        "step": 1.2
+      }
+    },
+    {
+      "narration": "Lifeboat. Free and open source.",
+      "caption": "",
+      "visual": {
+        "endcard": true
+      }
+    }
+  ]
+}

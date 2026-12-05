@@ -1,0 +1,50 @@
+{
+  "name": "mini-window",
+  "title": "Links from Slack open in a mini window",
+  "background": {
+    "colors": [
+      "#0E1A33",
+      "#1D3461",
+      "#2B4C7E"
+    ],
+    "angle": 35,
+    "glow": "#4F7BD9"
+  },
+  "endHold": 1.0,
+  "beats": [
+    {
+      "narration": "Links from Slack or Mail open in a small mini window.",
+      "caption": "Links open in a mini window",
+      "visual": {
+        "show": [
+          "motion/mini-window-02"
+        ],
+        "width": 940
+      }
+    },
+    {
+      "narration": "Send it to a Space with one key, or leave it and it's archived later.",
+      "caption": "Keep it, or let it go",
+      "visual": {
+        "show": [
+          {
+            "ref": "motion/mini-window-02",
+            "width": 940
+          },
+          {
+            "ref": "motion/mini-window-03",
+            "width": 940
+          }
+        ],
+        "step": 1.4
+      }
+    },
+    {
+      "narration": "Lifeboat. Free and open source.",
+      "caption": "",
+      "visual": {
+        "endcard": true
+      }
+    }
+  ]
+}

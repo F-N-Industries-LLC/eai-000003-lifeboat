@@ -1,0 +1,27 @@
+1
+00:00:00,250 --> 00:00:01,930
+Arc shuts down on December
+
+2
+00:00:01,930 --> 00:00:03,520
+twenty-second.
+
+3
+00:00:03,520 --> 00:00:05,120
+Lifeboat imports your Arc
+
+4
+00:00:05,120 --> 00:00:06,800
+Spaces and pinned tabs
+
+5
+00:00:06,800 --> 00:00:09,270
+into Chrome or Safari.
+
+6
+00:00:09,270 --> 00:00:10,590
+Lifeboat.
+
+7
+00:00:10,590 --> 00:00:12,630
+Free and open source.

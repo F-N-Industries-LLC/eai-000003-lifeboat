@@ -1,0 +1,54 @@
+{
+  "name": "typos",
+  "title": "Typos still find it",
+  "background": {
+    "colors": [
+      "#1A1530",
+      "#2D2452",
+      "#43356E"
+    ],
+    "angle": 35,
+    "glow": "#8B6FE0"
+  },
+  "endHold": 1.0,
+  "beats": [
+    {
+      "narration": "Typing too fast?",
+      "caption": "Typos still find it",
+      "visual": {
+        "show": [
+          "motion/command-typo-01"
+        ],
+        "width": 1300,
+        "anchor": [
+          0,
+          0
+        ],
+        "align": "top"
+      }
+    },
+    {
+      "narration": "Swap two letters, and the command bar still finds your sprint board.",
+      "caption": "sprnit board \u2192 Sprint board",
+      "visual": {
+        "show": [
+          "motion/command-typo"
+        ],
+        "width": 1300,
+        "anchor": [
+          0,
+          0
+        ],
+        "align": "top",
+        "step": 0.2
+      }
+    },
+    {
+      "narration": "Lifeboat. Free and open source.",
+      "caption": "",
+      "visual": {
+        "endcard": true
+      }
+    }
+  ]
+}

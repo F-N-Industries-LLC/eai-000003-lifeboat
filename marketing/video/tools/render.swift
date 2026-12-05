@@ -208,10 +208,27 @@ func drawText(_ text: String, x: Double, y: Double, width: Double, attributes: [
     return ceil(bounds.height)
 }
 
+/// A headline too wide for one line is broken into two lines of about equal width, so a line
+/// never holds a single stranded word.
+func balanced(_ text: String, width: Double, attributes: [NSAttributedString.Key: Any]) -> String {
+    func measure(_ s: String) -> Double { Double(NSAttributedString(string: s, attributes: attributes).size().width) }
+    guard measure(text) > width else { return text }
+    let words = text.split(separator: " ").map(String.init)
+    guard words.count > 1 else { return text }
+    var best = text, bestWidth = Double.infinity
+    for cut in 1..<words.count {
+        let first = words[..<cut].joined(separator: " "), second = words[cut...].joined(separator: " ")
+        let widest = max(measure(first), measure(second))
+        if widest <= width, widest < bestWidth { best = first + "\n" + second; bestWidth = widest }
+    }
+    return best
+}
+
 func drawCaption(_ text: String, alpha: CGFloat) {
     guard !text.isEmpty, alpha > 0.001 else { return }
     let c = timeline.layout.caption
-    drawText(text, x: c.x, y: c.y, width: c.w, attributes: textAttributes(size: c.size, weight: .bold, alpha: alpha))
+    let attributes = textAttributes(size: c.size, weight: .bold, alpha: alpha)
+    drawText(balanced(text, width: c.w, attributes: attributes), x: c.x, y: c.y, width: c.w, attributes: attributes)
 }
 
 func drawSubtitle(_ ctx: CGContext, _ text: String, alpha: CGFloat) {

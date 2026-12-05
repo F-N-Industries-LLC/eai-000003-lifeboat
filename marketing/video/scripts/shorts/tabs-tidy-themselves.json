@@ -1,0 +1,70 @@
+{
+  "name": "tabs-tidy-themselves",
+  "title": "Tabs that clean themselves up",
+  "background": {
+    "colors": [
+      "#0E1A33",
+      "#1D3461",
+      "#2B4C7E"
+    ],
+    "angle": 35,
+    "glow": "#4F7BD9"
+  },
+  "endHold": 1.0,
+  "beats": [
+    {
+      "narration": "Too many tabs?",
+      "caption": "Tabs that clean themselves up",
+      "visual": {
+        "show": [
+          "motion/auto-archive-01"
+        ],
+        "width": 660,
+        "anchor": [
+          0.5,
+          1
+        ]
+      }
+    },
+    {
+      "narration": "Tabs you haven't used for twelve hours close into a searchable archive. Pinned tabs stay.",
+      "caption": "Idle tabs move to the archive",
+      "visual": {
+        "show": [
+          {
+            "ref": "motion/auto-archive-01",
+            "width": 660,
+            "anchor": [
+              0.5,
+              1
+            ]
+          },
+          {
+            "ref": "motion/auto-archive-02",
+            "width": 660,
+            "anchor": [
+              0.5,
+              1
+            ]
+          },
+          {
+            "ref": "motion/auto-archive-03",
+            "width": 1350,
+            "anchor": [
+              0,
+              0
+            ]
+          }
+        ],
+        "step": 1.6
+      }
+    },
+    {
+      "narration": "Lifeboat. Free and open source.",
+      "caption": "",
+      "visual": {
+        "endcard": true
+      }
+    }
+  ]
+}

@@ -8,6 +8,7 @@ frames rendered by tools/render.swift from the app's own captures, captions time
   out/<name>-square.mp4  1080x1080 (unless --no-square)
   out/<name>-cover.png   1080x1920 cover frame
   out/<name>.srt         the narration as subtitles
+The short clips (scripts/shorts/*.json) go to out/shorts/ with the same four files.
 
 Usage: python3 marketing/video/build.py [--voice say|elevenlabs] [--only <name>] [--no-square]
 """
@@ -44,11 +45,12 @@ END_HOLD = 1.6       # the end card stays after the last word
 MAX_PHRASE = 30      # characters per subtitle line
 
 LAYOUTS = {
-    # Phones: keep text and key UI out of the bottom 20% (y > 1536) and the right 12% (x > 950).
+    # Phones: everything centred on x = 540 with equal margins; captions stay out of the bottom
+    # 20% (y > 1536), where the platforms put their buttons and descriptions.
     "vertical": {"size": (1080, 1920), "layout": {
-        "caption": {"x": 60, "y": 220, "w": 890, "size": 74},
-        "box": {"x": 60, "y": 470, "w": 890, "h": 930},
-        "subtitle": {"x": 60, "y": 1432, "w": 890, "size": 42}}},
+        "caption": {"x": 70, "y": 220, "w": 940, "size": 74},
+        "box": {"x": 70, "y": 470, "w": 940, "h": 930},
+        "subtitle": {"x": 70, "y": 1432, "w": 940, "size": 42}}},
     "square": {"size": (1080, 1080), "layout": {
         "caption": {"x": 70, "y": 56, "w": 940, "size": 58},
         "box": {"x": 110, "y": 200, "w": 860, "h": 700},
@@ -154,7 +156,7 @@ def plan(script: dict, narration: list[dict]) -> tuple[list[dict], list[dict], f
         speech = LEAD + voice["duration"] + TAIL
         last = index == len(script["beats"]) - 1
         if visual.get("endcard"):
-            length = speech + END_HOLD
+            length = speech + script.get("endHold", END_HOLD)
             resolved = {"kind": "endcard", "image": str(MARK),
                         "lines": ["Lifeboat.", "Free and open source.", "github.com/F-N-Industries-LLC/", "eai-000003-lifeboat"]}
         else:
@@ -163,7 +165,7 @@ def plan(script: dict, narration: list[dict]) -> tuple[list[dict], list[dict], f
             delay = 0.35 if len(frames) > 1 else 0
             length = max(speech, delay + step * (len(frames) - 1) + 1.0)
             if last:
-                length += END_HOLD
+                length += script.get("endHold", END_HOLD)
             times = [t + delay + step * i for i in range(len(frames))]
             times[0] = t - CROSSFADE  # the first frame is there for the fade in
             for frame, start in zip(frames, times):
@@ -259,14 +261,16 @@ def encode(timeline_path: Path, size: tuple[int, int], audio: Path, out: Path) -
 def build(script_path: Path, voice: str, square: bool) -> None:
     script = json.loads(script_path.read_text())
     name = script["name"]
+    # scripts/shorts/<name>.json -> out/shorts/<name>.mp4
+    out_dir = OUT / script_path.parent.relative_to(HERE / "scripts")
     narration, label = narrate.narrate_script(script, voice)
     beats, subtitles, duration = plan(script, narration)
-    OUT.mkdir(parents=True, exist_ok=True)
+    out_dir.mkdir(parents=True, exist_ok=True)
     WORK.mkdir(parents=True, exist_ok=True)
 
     audio = WORK / f"{name}.wav"
     mix_narration(beats, duration, audio)
-    write_srt(subtitles, OUT / f"{name}.srt")
+    write_srt(subtitles, out_dir / f"{name}.srt")
 
     layouts = ["vertical"] + (["square"] if square else [])
     for layout in layouts:
@@ -274,12 +278,12 @@ def build(script_path: Path, voice: str, square: bool) -> None:
         path = WORK / f"{name}-{layout}.timeline.json"
         path.write_text(json.dumps(spec, indent=1))
         suffix = "" if layout == "vertical" else "-square"
-        encode(path, LAYOUTS[layout]["size"], audio, OUT / f"{name}{suffix}.mp4")
+        encode(path, LAYOUTS[layout]["size"], audio, out_dir / f"{name}{suffix}.mp4")
         if layout == "vertical":
             # The cover: the hook beat, once its frame and caption have settled.
             cover_at = min(beats[0]["end"] - 0.5, 1.2)
-            run([str(RENDER), str(path), "--png", str(OUT / f"{name}-cover.png"), "--at", f"{cover_at:.2f}", "--no-subtitles"])
-    print(f"build: {name}: {duration:.1f}s, {len(beats)} beats, voice: {label}")
+            run([str(RENDER), str(path), "--png", str(out_dir / f"{name}-cover.png"), "--at", f"{cover_at:.2f}", "--no-subtitles"])
+    print(f"build: {out_dir.relative_to(HERE)}/{name}: {duration:.1f}s, {len(beats)} beats, voice: {label}")
 
 
 def main() -> None:
@@ -287,13 +291,16 @@ def main() -> None:
     parser.add_argument("--voice", choices=["say", "elevenlabs"], default="say")
     parser.add_argument("--only", help="build only the script with this name")
     parser.add_argument("--no-square", action="store_true")
+    parser.add_argument("--shorts", action="store_true", help="build only the short clips in scripts/shorts")
     args = parser.parse_args()
     if not RENDER.exists() or RENDER.stat().st_mtime < (HERE / "tools" / "render.swift").stat().st_mtime:
         RENDER.parent.mkdir(parents=True, exist_ok=True)
         run(["swiftc", "-O", str(HERE / "tools" / "render.swift"), "-o", str(RENDER)])
-    scripts = sorted((HERE / "scripts").glob("*.json"))
+    scripts = sorted((HERE / "scripts").glob("*.json")) + sorted((HERE / "scripts" / "shorts").glob("*.json"))
+    if args.shorts:
+        scripts = [s for s in scripts if s.parent.name == "shorts"]
     if args.only:
-        scripts = [s for s in scripts if s.stem == args.only]
+        scripts = [s for s in scripts if s.stem in args.only.split(",")]
     for script in scripts:
         build(script, args.voice, not args.no_square)
 

@@ -27,27 +27,8 @@
       }
     },
     {
-      "narration": "Lifeboat's command bar opens over any app with one shortcut.",
-      "caption": "One shortcut, over any app",
-      "visual": {
-        "show": [
-          "motion/command-lisbon-01"
-        ],
-        "width": 1300,
-        "align": "top",
-        "zoom": [
-          1.0,
-          1.03
-        ],
-        "anchor": [
-          0,
-          0
-        ]
-      }
-    },
-    {
       "narration": "Type a few letters. It searches open tabs in every Space, Chrome and Safari together.",
-      "caption": "Every Space, every browser",
+      "caption": "One shortcut, every browser",
       "visual": {
         "show": [
           "motion/command-lisbon"
@@ -110,21 +91,6 @@
         ],
         "width": 1300,
         "align": "top",
-        "step": 0.3,
-        "anchor": [
-          0,
-          0
-        ]
-      }
-    },
-    {
-      "narration": "And the archive window has its own search, by Space.",
-      "caption": "Search the archive",
-      "visual": {
-        "show": [
-          "motion/archive-search"
-        ],
-        "width": 1350,
         "step": 0.3,
         "anchor": [
           0,

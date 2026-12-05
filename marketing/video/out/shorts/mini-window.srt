@@ -1,0 +1,31 @@
+1
+00:00:00,250 --> 00:00:02,330
+Links from Slack or Mail open
+
+2
+00:00:02,330 --> 00:00:04,400
+in a small mini window.
+
+3
+00:00:04,400 --> 00:00:05,640
+Send it to a Space
+
+4
+00:00:05,640 --> 00:00:06,800
+with one key,
+
+5
+00:00:06,800 --> 00:00:07,920
+or leave it and it's
+
+6
+00:00:07,920 --> 00:00:09,910
+archived later.
+
+7
+00:00:09,910 --> 00:00:11,230
+Lifeboat.
+
+8
+00:00:11,230 --> 00:00:13,270
+Free and open source.

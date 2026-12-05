@@ -1,0 +1,52 @@
+{
+  "name": "spaces",
+  "title": "Spaces for Chrome and Safari",
+  "background": {
+    "colors": [
+      "#0E1A33",
+      "#1D3461",
+      "#2B4C7E"
+    ],
+    "angle": 35,
+    "glow": "#4F7BD9"
+  },
+  "endHold": 1.0,
+  "beats": [
+    {
+      "narration": "Arc-style Spaces, for Chrome and Safari.",
+      "caption": "Spaces for Chrome and Safari",
+      "visual": {
+        "show": [
+          "motion/spaces-01"
+        ],
+        "width": 660,
+        "anchor": [
+          0.5,
+          0
+        ]
+      }
+    },
+    {
+      "narration": "Switch, and the sidebar shows only that Space's pins and tabs.",
+      "caption": "One Space per part of your life",
+      "visual": {
+        "show": [
+          "motion/spaces"
+        ],
+        "width": 660,
+        "anchor": [
+          0.5,
+          0
+        ],
+        "step": 1.0
+      }
+    },
+    {
+      "narration": "Lifeboat. Free and open source.",
+      "caption": "",
+      "visual": {
+        "endcard": true
+      }
+    }
+  ]
+}

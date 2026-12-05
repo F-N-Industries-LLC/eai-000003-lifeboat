@@ -127,13 +127,54 @@ def _client():
     return ElevenLabs()  # reads ELEVENLABS_API_KEY from the environment
 
 
-def _eleven(client, text: str, voice: str, previous: str | None, following: str | None, key: str) -> dict:
-    audio = CACHE / f"{key}.mp3"
-    timing = CACHE / f"{key}.words.json"
-    if audio.exists():
-        words = json.loads(timing.read_text()) if timing.exists() else None
-        return {"audio": str(audio), "duration": _duration(audio), "words": words}
+INDEX = CACHE / "index.json"
 
+
+def _index() -> dict:
+    try:
+        return json.loads(INDEX.read_text())
+    except (OSError, ValueError):
+        return {}
+
+
+def _text_key(text: str, voice: str) -> str:
+    """The same sentence in the same voice, whatever its neighbours were."""
+    return hashlib.sha256(json.dumps(["elevenlabs-text", text, voice, ELEVEN_MODEL, ELEVEN_FORMAT, ELEVEN_SETTINGS],
+                                     sort_keys=True).encode()).hexdigest()[:24]
+
+
+def _cached(key: str, text_key: str) -> str | None:
+    """The cached audio for this beat: the exact request first, else the same sentence spoken earlier
+    beside other neighbours (only the joins differ slightly), so editing one beat re-voices only it."""
+    if (CACHE / f"{key}.mp3").exists():
+        return key
+    alias = _index().get(text_key)
+    if alias and (CACHE / f"{alias}.mp3").exists():
+        return alias
+    return None
+
+
+def _result(key: str) -> dict:
+    audio, timing = CACHE / f"{key}.mp3", CACHE / f"{key}.words.json"
+    words = json.loads(timing.read_text()) if timing.exists() else None
+    return {"audio": str(audio), "duration": _duration(audio), "words": words}
+
+
+def _eleven(client_factory, text: str, voice: str, previous: str | None, following: str | None, key: str,
+            cache_only: bool) -> dict:
+    text_key = _text_key(text, voice)
+    hit = _cached(key, text_key)
+    if hit:
+        if hit == key:
+            index = _index()
+            if index.get(text_key) != key:
+                index[text_key] = key
+                INDEX.write_text(json.dumps(index, indent=1))
+        return _result(hit)
+    if cache_only:
+        raise LookupError(text)
+
+    client = client_factory()
     from elevenlabs import VoiceSettings  # type: ignore
     common = dict(text=text, voice_id=voice, model_id=ELEVEN_MODEL, output_format=ELEVEN_FORMAT,
                   voice_settings=VoiceSettings(**ELEVEN_SETTINGS))
@@ -142,6 +183,7 @@ def _eleven(client, text: str, voice: str, previous: str | None, following: str 
     if following:
         common["next_text"] = following
 
+    print(f"narrate: ElevenLabs, {len(text)} characters: {text}", file=sys.stderr)
     words = None
     tts = client.text_to_speech
     if hasattr(tts, "convert_with_timestamps"):
@@ -160,22 +202,32 @@ def _eleven(client, text: str, voice: str, previous: str | None, following: str 
     else:
         data = b"".join(tts.convert(**common))
 
+    audio = CACHE / f"{key}.mp3"
     tmp = audio.with_suffix(".tmp.mp3")
     tmp.write_bytes(data)
     tmp.rename(audio)
     if words:
-        timing.write_text(json.dumps(words))
-    return {"audio": str(audio), "duration": _duration(audio), "words": words}
+        (CACHE / f"{key}.words.json").write_text(json.dumps(words))
+    index = _index()
+    index[text_key] = key
+    INDEX.write_text(json.dumps(index, indent=1))
+    return _result(key)
 
 
 # MARK: Script
 
-def narrate_script(script: dict, voice: str = "say") -> tuple[list[dict], str]:
-    """Returns one {audio, duration, words} per beat, and a label for the voice actually used."""
+def _request_key(text: str, voice: str, previous: str | None, following: str | None) -> str:
+    return hashlib.sha256(json.dumps(["elevenlabs", text, voice, ELEVEN_MODEL, ELEVEN_FORMAT, ELEVEN_SETTINGS,
+                                      previous, following], sort_keys=True).encode()).hexdigest()[:24]
+
+
+def narrate_script(script: dict, voice: str = "say", cache_only: bool = False) -> tuple[list[dict], str]:
+    """Returns one {audio, duration, words} per beat, and a label for the voice actually used.
+    With cache_only, ElevenLabs is never called: a beat not yet voiced raises LookupError."""
     CACHE.mkdir(parents=True, exist_ok=True)
     texts = [beat["narration"] for beat in script["beats"]]
 
-    if voice == "elevenlabs" and not has_key():
+    if voice == "elevenlabs" and not cache_only and not has_key():
         print("\n" + "!" * 78 + "\nnarrate: no ELEVENLABS_API_KEY found (environment, .env, ~/.config/lifeboat/elevenlabs.env).\n"
               "narrate: falling back to macOS `say`. THE RESULT IS A PLACEHOLDER VOICE.\n" + "!" * 78 + "\n", file=sys.stderr)
         voice = "say"
@@ -183,13 +235,18 @@ def narrate_script(script: dict, voice: str = "say") -> tuple[list[dict], str]:
     results = []
     if voice == "elevenlabs":
         voice_id = os.environ.get("ELEVENLABS_VOICE_ID", ELEVEN_DEFAULT_VOICE)
-        client = _client()
+        clients = []
+
+        def client_factory():
+            if not clients:
+                clients.append(_client())
+            return clients[0]
+
         for i, text in enumerate(texts):
             previous = texts[i - 1] if i > 0 else None
             following = texts[i + 1] if i + 1 < len(texts) else None
-            key = hashlib.sha256(json.dumps(["elevenlabs", text, voice_id, ELEVEN_MODEL, ELEVEN_FORMAT, ELEVEN_SETTINGS,
-                                             previous, following], sort_keys=True).encode()).hexdigest()[:24]
-            results.append(_eleven(client, text, voice_id, previous, following, key))
+            key = _request_key(text, voice_id, previous, following)
+            results.append(_eleven(client_factory, text, voice_id, previous, following, key, cache_only))
         return results, f"ElevenLabs {ELEVEN_MODEL}, voice {voice_id}"
 
     print(f"narrate: using macOS `say` ({SAY_VOICE}). This is a PLACEHOLDER voice; "
@@ -204,8 +261,22 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("script", type=Path)
     parser.add_argument("--voice", choices=["say", "elevenlabs"], default="say")
+    parser.add_argument("--dry-run", action="store_true",
+                        help="with --voice elevenlabs: list the beats that would be sent and their characters; call nothing")
     args = parser.parse_args()
     script = json.loads(args.script.read_text())
+    if args.dry_run:
+        voice_id = os.environ.get("ELEVENLABS_VOICE_ID", ELEVEN_DEFAULT_VOICE)
+        texts = [b["narration"] for b in script["beats"]]
+        missing = []
+        for i, text in enumerate(texts):
+            key = _request_key(text, voice_id, texts[i - 1] if i > 0 else None, texts[i + 1] if i + 1 < len(texts) else None)
+            if not _cached(key, _text_key(text, voice_id)):
+                missing.append(text)
+        for text in missing:
+            print(f"would send {len(text):3d} characters: {text}")
+        print(f"{args.script.name}: {len(missing)} of {len(texts)} beats to voice, {sum(map(len, missing))} characters")
+        return
     results, label = narrate_script(script, args.voice)
     total = 0.0
     for beat, result in zip(script["beats"], results):
