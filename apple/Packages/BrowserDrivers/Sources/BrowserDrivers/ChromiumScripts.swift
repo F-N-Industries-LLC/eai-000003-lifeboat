@@ -71,9 +71,27 @@ public struct ChromiumScripts: Sendable {
     /// after the request, whether or not `activate` follows. Nothing in the dictionary makes a
     /// window without that, so `activate: false` cannot keep Chrome in the background for a new
     /// window; it only means this script does not ask for it as well.
+    ///
+    /// Measured with Opera 141: `make new window` makes the window but then fails to hand it back
+    /// ("AppleEvent handler failed", -10000). Every other command works on that window. So on that
+    /// one error the script takes the new window to be the front-most ordinary window whose id was
+    /// not there just before, and answers `{"no-window"}` when there is none. Other errors are not
+    /// caught.
     public func openWindow(url: String, frame: WindowFrame?, activate: Bool) -> BrowserScript {
         var lines = [
-            "set newWindow to make new window",
+            "set priorWindowIDs to id of windows",
+            "try",
+            "\tset newWindow to make new window",
+            "on error number -10000",
+            "\tset newWindow to missing value",
+            "\trepeat with candidate in (every window whose mode is \"normal\")",
+            "\t\tif priorWindowIDs does not contain (id of candidate) then",
+            "\t\t\tset newWindow to contents of candidate",
+            "\t\t\texit repeat",
+            "\t\tend if",
+            "\tend repeat",
+            "\tif newWindow is missing value then return {\"no-window\"}",
+            "end try",
             "set URL of active tab of newWindow to \(AppleScriptLiteral.string(url))",
         ]
         if let frame { lines.append("set bounds of newWindow to \(AppleScriptLiteral.bounds(frame))") }

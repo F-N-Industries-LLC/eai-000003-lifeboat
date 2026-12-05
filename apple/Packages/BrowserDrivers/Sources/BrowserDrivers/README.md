@@ -31,6 +31,20 @@ Three groups of tests touch something real:
   LIFEBOAT_LIVE=1 DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift test --filter LiveBrowserTests
   ```
 
+  The `chrome...` tests drive Chrome unless `LIFEBOAT_LIVE_CHROMIUM` names another Chromium-family
+  catalogue id (`brave`, `edge`, `vivaldi`, `opera`, `chromium`...). Each browser's private window
+  is opened with its own switch (`--incognito`, Edge `--inprivate`, Opera `--private`), and the
+  mini-window and profile tests follow what the catalogue claims for that browser:
+
+  ```sh
+  LIFEBOAT_LIVE=1 LIFEBOAT_LIVE_CHROMIUM=brave DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer \
+    swift test --filter LiveBrowserTests/chrome
+  ```
+
+  Apple Events go to a browser by bundle identifier. Do not run the live suite while another copy
+  of the same browser runs on its own profile (the extension's `npm run e2e` with
+  `LIFEBOAT_E2E_BROWSER`, for example): the events may reach that copy instead.
+
 - **Live measurements, off by default.** Snapshot time, processor time per look and one minute of
   listening per browser (about four minutes):
 
@@ -144,6 +158,31 @@ Each of these is held by a unit test and, where it can be driven, by a live test
   browser may keep the keyboard. Not fixed: Apple Events offer nothing else, and Accessibility
   (`AXRaise`) could not be tried in the session that found it.
 
+### Brave 158, Edge 158, Vivaldi 8.3 and Opera 141 (fresh installs, macOS 27)
+
+- **The dictionaries are Chrome's.** Same classes, properties, types and codes, with two
+  differences that change nothing here: Opera's tab class code is `OpTb` (not `CrTb`), and Opera
+  has no `execute`. Every script compiles against all four. Private windows (`--incognito`, Edge
+  `--inprivate`, Opera `--private`) answer `mode` "incognito" in all four and are never listed.
+- **Opera's `make new window` makes the window but fails to hand it back** ("AppleEvent handler
+  failed", -10000). `ChromiumScripts.openWindow` catches that one error and takes the front-most
+  ordinary window that was not there just before. Everything else works on that window.
+- **Opera asks "Close this window?"** when a window of several tabs is closed by script (its own
+  setting, on by default), and the window stays until somebody answers. The driver leaves that
+  question to the user's setting; `close(window:)` reports success and the next snapshot shows
+  whether the window went. The live tests close the other tabs first.
+- **Brave 158 crashed three times** in the session that tested it (SIGSEGV, a null pointer in a
+  Cocoa notification observer inside Brave's framework): once in a test copy driven by the
+  extension's e2e suite, twice in the copy on its own profile, around scripted window closes; the
+  last right after `close window` on a window of two tabs. Once before that, `close` of a private
+  window of several tabs answered without error and left the window open; closing its tabs first
+  worked. Not a driver fault, and not worked around: the live suite's clean-up closes the other
+  tabs first, which also suits Opera.
+- **Local State.** Vivaldi's and Opera's were readable (one profile each); in the session that
+  checked, macOS refused to let the test process read Brave's and Edge's ("Operation not
+  permitted"), so `profiles()` is empty for them there. `--profile-directory` worked in Vivaldi.
+  Opera's Local State lists `Default` twice in `profiles_order` and gives it no name.
+
 ### Still not verified against a real browser
 
 - **Safari private windows.** No private window can be opened without a click or a keystroke
@@ -152,8 +191,9 @@ Each of these is held by a unit test and, where it can be driven, by a live test
   is verified: a window whose name starts with those words is left out of snapshots and events,
   the windows behind it are still read, and requests naming it are refused without being sent.
   A page whose own title starts with the marker is hidden too; that errs towards hiding.
-- **`--profile-directory` and `profiles()`** against a real `Local State`, quit and relaunch, a
-  cold start, every Chromium browser other than Chrome, and the Accessibility window follower.
+- **`--profile-directory` and `profiles()`** against a real `Local State` in Chrome, Brave and Edge
+  (verified in Vivaldi only), quit and relaunch, a cold start, Chromium itself, `--profile-directory`
+  and `--app` in Opera (not claimed), and the Accessibility window follower.
 
 ## Things to know before changing anything
 

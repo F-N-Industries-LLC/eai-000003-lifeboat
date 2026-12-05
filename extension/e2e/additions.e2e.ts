@@ -491,7 +491,7 @@ describe('the section X additions in Chrome for Testing', () => {
       const internal = await harness.browser.newPage();
       await internal.goto('chrome://version');
       await internal.bringToFront();
-      const tab = (await tabs()).find((entry) => entry.url.startsWith('chrome://version')) as TabInfo;
+      const tab = (await tabs()).find((entry) => entry.url === internal.url()) as TabInfo; // Edge shows it as edge://version
       await pressShortcut('commandBar.open', tab.id);
       const target = await harness.browser.waitForTarget((candidate) => candidate.url().includes('/commandbar.html'), { timeout: 15_000 });
       const bar = (await target.asPage()) as Page;
@@ -658,7 +658,7 @@ describe('the section X additions in Chrome for Testing', () => {
       const internal = await harness.browser.newPage();
       await internal.goto('chrome://version');
       await internal.bringToFront();
-      const tab = (await tabs()).find((entry) => entry.url.startsWith('chrome://version')) as TabInfo;
+      const tab = (await tabs()).find((entry) => entry.url === internal.url()) as TabInfo; // Edge shows it as edge://version
       // From the command bar or the sidebar there is no key held: the picker opens at once and waits.
       await ask(panel, 'command.run', { id: 'tab.showRecent', tabId: tab.id, windowId });
       const shown = await picker();

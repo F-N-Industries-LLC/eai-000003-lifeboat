@@ -47,6 +47,8 @@ interface Sample {
 }
 
 describe('Peek, Split View, Boosts and media controls in Chrome for Testing', () => {
+  /** Whether this browser has a Split View an extension can drive, as the capability module asks. */
+  let split = true;
   let harness: Harness;
   let panel: Page;
   let windowId: number;
@@ -122,6 +124,7 @@ describe('Peek, Split View, Boosts and media controls in Chrome for Testing', ()
     await panel.waitForSelector('.app');
     windowId = (await tabAt(harness.site('/start-page'))).windowId;
     spaceId = (await storedDocument(harness)).spaces[0]?.id as string;
+    split = await (await harness.worker()).evaluate(() => typeof (chrome.tabs as unknown as { createSplit?: unknown }).createSplit === 'function');
   });
 
   afterAll(async () => {
@@ -135,7 +138,10 @@ describe('Peek, Split View, Boosts and media controls in Chrome for Testing', ()
       permissions: await chrome.permissions.getAll(),
       registered: (await chrome.scripting.getRegisteredContentScripts()).map((script) => [script.id, script.runAt]),
     }));
-    expect(found.createSplit).toBe('function');
+    // Chrome for Testing has Split View. Another browser may not (Opera 141): then the Split View
+    // scenarios are skipped, and what is checked instead is that the extension offers none of it.
+    if (!process.env.LIFEBOAT_E2E_BROWSER) expect(found.createSplit).toBe('function');
+    expect(found.createSplit).toBe(split ? 'function' : 'undefined');
     expect(found.permissions.origins).toContain('*://*/*');
     // Peek's page script is registered to run before anything on the page does.
     expect(found.registered).toContainEqual(['lifeboat.peek', 'document_start']);
@@ -273,6 +279,17 @@ describe('Peek, Split View, Boosts and media controls in Chrome for Testing', ()
       await pinned.page.bringToFront();
       await pinned.page.click('#other');
       await waitFor(async () => (await popups()).length === 1, 'the preview window');
+      if (!split) {
+        // No Split View in this browser: the preview offers no "Open beside", and closes as usual.
+        await panel.waitForSelector('.peek-bar');
+        expect(await panel.$('.peek-bar [aria-label="Open the preview beside this page"]')).toBeNull();
+        const peekPage = await harness.pageAt(harness.other('/article'));
+        await peekPage.bringToFront();
+        await peekPage.keyboard.press('Escape');
+        await waitFor(async () => (await popups()).length === 0, 'the preview window to go');
+        await panel.waitForSelector('.peek-bar', { hidden: true });
+        return;
+      }
       await clickInPanel('.peek-bar [aria-label="Open the preview beside this page"]');
       await waitFor(async () => (await popups()).length === 0, 'the preview window to go');
       await waitFor(async () => ((await tabs()).find((tab) => tab.id === pinned.tab.id)?.split ?? -1) !== -1, 'the split');
@@ -328,7 +345,8 @@ describe('Peek, Split View, Boosts and media controls in Chrome for Testing', ()
       c = (await openTab(harness.other('/split-right'))).tab;
     });
 
-    it('"Split with" a chosen tab that is not next to it first moves the tab beside it, then pairs them (requirements 1 and 5)', async () => {
+    it('"Split with" a chosen tab that is not next to it first moves the tab beside it, then pairs them (requirements 1 and 5)', async (context) => {
+      if (!split) context.skip('this browser has no Split View an extension can drive (tabs.createSplit)');
       expect((await fresh(c)).index).toBe((await fresh(a)).index + 2);
       await ask(panel, 'command.run', { id: 'split.with', tabId: a.id, windowId, targetTabId: c.id });
       await waitFor(async () => (await fresh(a)).split !== -1, 'the split');
@@ -339,7 +357,8 @@ describe('Peek, Split View, Boosts and media controls in Chrome for Testing', ()
       expect(middle.index).toBe(right.index + 1);
     });
 
-    it('the side panel shows the pair as one row with two halves (requirement 2)', async () => {
+    it('the side panel shows the pair as one row with two halves (requirement 2)', async (context) => {
+      if (!split) context.skip('this browser has no Split View an extension can drive (tabs.createSplit)');
       await panel.waitForSelector('.row.tab [data-split] .half[data-half="right"]');
       const halves = await panel.$$eval('.row.tab [data-split] .half', (els) => els.map((el) => [el.getAttribute('data-half'), el.textContent]));
       expect(halves).toEqual([
@@ -353,7 +372,8 @@ describe('Peek, Split View, Boosts and media controls in Chrome for Testing', ()
       await harness.shot(panel, 'split-row');
     });
 
-    it('"Swap sides" puts the right page on the left and keeps the pair (requirement 1)', async () => {
+    it('"Swap sides" puts the right page on the left and keeps the pair (requirement 1)', async (context) => {
+      if (!split) context.skip('this browser has no Split View an extension can drive (tabs.createSplit)');
       const before = [await fresh(a), await fresh(c)];
       await ask(panel, 'command.run', { id: 'split.swap', tabId: a.id, windowId });
       await waitFor(async () => (await fresh(c)).index < (await fresh(a)).index, 'the sides to swap');
@@ -365,7 +385,8 @@ describe('Peek, Split View, Boosts and media controls in Chrome for Testing', ()
       await panel.waitForFunction(() => document.querySelector('.row.tab [data-split] .half[data-half="left"]')?.textContent === 'Split right');
     });
 
-    it('a split pair is pinned as one item, and reopening it restores both pages side by side (scenario and requirement 3)', async () => {
+    it('a split pair is pinned as one item, and reopening it restores both pages side by side (scenario and requirement 3)', async (context) => {
+      if (!split) context.skip('this browser has no Split View an extension can drive (tabs.createSplit)');
       const item = (await ask(panel, 'split.pin', { tabId: a.id })) as { id: string; kind: string; url: string; secondUrl: string };
       expect(item).toMatchObject({ kind: 'splitPair', url: harness.other('/split-right'), secondUrl: harness.site('/split-left') });
       await panel.waitForSelector('.row.item [data-split] .half[data-half="right"]');
@@ -390,12 +411,14 @@ describe('Peek, Split View, Boosts and media controls in Chrome for Testing', ()
       c = first;
     });
 
-    it('"Unsplit" separates the pair (requirement 1)', async () => {
+    it('"Unsplit" separates the pair (requirement 1)', async (context) => {
+      if (!split) context.skip('this browser has no Split View an extension can drive (tabs.createSplit)');
       await ask(panel, 'command.run', { id: 'split.remove', tabId: a.id, windowId });
       await waitFor(async () => (await fresh(a)).split === -1 && (await fresh(c)).split === -1, 'the pair to separate');
     });
 
-    it('"Open link in Split View" opens the link beside the page it was on (requirement 1)', async () => {
+    it('"Open link in Split View" opens the link beside the page it was on (requirement 1)', async (context) => {
+      if (!split) context.skip('this browser has no Split View an extension can drive (tabs.createSplit)');
       await ask(panel, 'split.openLink', { tabId: b.id, url: harness.other('/opened-beside') });
       const opened = await tabAt(harness.other('/opened-beside'));
       await waitFor(async () => (await fresh(b)).split !== -1, 'the split');
@@ -540,9 +563,23 @@ describe('Peek, Split View, Boosts and media controls in Chrome for Testing', ()
     });
 
     it('the JavaScript editor is disabled, with the risk explained, until the browser’s own user-scripts switch is on (requirement 3)', async () => {
-      expect(await ask(panel, 'boosts.status', {})).toMatchObject({ userScripts: 'needsToggle' });
+      const status = ((await ask(panel, 'boosts.status', {})) as { userScripts: string }).userScripts;
       await ask(panel, 'command.run', { id: 'boosts.open', tabId: tab.id, windowId });
       await panel.waitForSelector('[data-boost-section="javascript"] textarea');
+      if (process.env.LIFEBOAT_E2E_BROWSER && status === 'ready') {
+        // Vivaldi 8.3 runs user scripts without any switch of its own: the extension's check finds
+        // them usable at once, so the editor is open and the code runs, with the risk still shown.
+        await panel.bringToFront();
+        await panel.evaluate(() => window.dispatchEvent(new Event('focus')));
+        await panel.waitForFunction(() => (document.querySelector('[data-boost-section="javascript"] textarea') as HTMLTextAreaElement | null)?.disabled === false);
+        expect(await panel.$eval('[data-testid="js-risk"]', (el) => el.textContent)).toContain('it can read what you type there');
+        await save({ javascript: 'document.documentElement.dataset.boostJs = "ran";', javascriptEnabled: true });
+        await ask(panel, 'boosts.sync', {});
+        await reload();
+        await page.waitForFunction(() => document.documentElement.dataset.boostJs === 'ran');
+        return;
+      }
+      expect(status).toBe('needsToggle');
       expect(await panel.$eval('[data-boost-section="javascript"] textarea', (el) => (el as HTMLTextAreaElement).disabled)).toBe(true);
       expect(await panel.$eval('[data-testid="js-risk"]', (el) => el.textContent)).toContain('it can read what you type there');
       expect(await panel.$eval('[data-boost-section="javascript"] .boost-steps', (el) => el.textContent)).toContain('Allow User Scripts');

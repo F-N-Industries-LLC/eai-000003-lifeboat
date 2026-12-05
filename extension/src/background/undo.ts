@@ -105,6 +105,9 @@ async function putInPlace(tabId: number, windowId: number, spaceId: Id, position
   const siblings = strip.filter((other) => other.id !== tabId && other.id !== undefined && live.tabs[other.id]?.spaceId === spaceId && live.tabs[other.id]?.closing === undefined);
   const before = siblings[position];
   if (before?.id !== undefined) await placeBefore(tabId, before.id);
+  // Last of its Space: at the end of its group. Where the browser put the new tab is not relied
+  // on: Chrome adds it at the end, Vivaldi 8.3 next to the active tab.
+  else await placeBefore(tabId, null);
 }
 
 /** Puts the document, the tabs' Spaces and the archive back as they were before an import. */

@@ -312,6 +312,36 @@ automated run nobody answers, so the host would hang).
 
 Set `LIFEBOAT_SHOTS=/some/folder` to have the end-to-end run save screenshots of the panel there.
 
+### Against another Chromium-family browser
+
+`LIFEBOAT_E2E_BROWSER` runs the same suite against another browser's executable, always in a fresh
+temporary profile (never the browser's own):
+
+```sh
+npm run build && node scripts/build.mjs chrome --e2e
+LIFEBOAT_E2E_BROWSER="/Applications/Brave Browser.app/Contents/MacOS/Brave Browser" \
+  npx vitest run --config e2e/vitest.config.ts
+```
+
+The extension is loaded the same way everywhere, over the DevTools pipe (`Extensions.loadUnpacked`,
+Puppeteer's `enableExtensions`): Brave 158, Edge 158, Vivaldi 8.3 and Opera 141 all accept it,
+headless or not, without `--load-extension` (they accept that too, with
+`--disable-features=DisableLoadExtensionCommandLineSwitch`). Two more switches:
+
+- `LIFEBOAT_E2E_HEADFUL=1` runs with real windows, to tell a headless quirk from a real difference
+  (headless Edge 158 and Brave 158 failed the Boosts and media-controls scenarios in some runs;
+  with windows they all passed).
+- `LIFEBOAT_E2E_PANEL=gesture` opens the side panel with `chrome.sidePanel.open()` from a real click
+  in a page of the extension. Vivaldi 8.3 needs it: its browser process exits when the DevTools
+  protocol presses an extension's toolbar button (`Extensions.triggerAction`), whatever the button
+  does.
+
+Scenarios follow what the browser has, as the capability module finds it: without Split View
+(Opera 141) the Split View scenarios are skipped and Peek is checked to offer no "Open beside".
+`e2e/pairing.e2e.ts` is skipped where the browser does not look for native messaging hosts in
+`<user-data-dir>/NativeMessagingHosts` (Brave 158 and Opera 141), because the fake app may be
+registered nowhere else.
+
 ## The section X additions
 
 Each is a feature module that can be switched off in Settings > Features, and each is feature-detected

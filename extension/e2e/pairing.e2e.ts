@@ -11,7 +11,7 @@ import { readFileSync } from 'node:fs';
 import type { Page } from 'puppeteer';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Harness, Received } from './harness';
-import { ask, DIST, launch, storedDocument, waitFor } from './harness';
+import { ask, DIST, launch, nativeHostsInProfile, storedDocument, waitFor } from './harness';
 
 interface SnapshotTab {
   id: number;
@@ -72,7 +72,13 @@ interface PairingShape {
 const STATUS = '[data-testid="pairing-status"]';
 const SWITCH = '[role="switch"][aria-label="Pair with the Lifeboat app"]';
 
-describe('pairing with the Lifeboat app, in Chrome for Testing', () => {
+// The fake app can only be registered in the test profile. A browser that does not look there for
+// native messaging hosts (Brave 158, Opera 141) cannot run these scenarios: they are skipped, and
+// the reason printed, rather than reported as failures of the extension.
+const hostsReachable = await nativeHostsInProfile();
+if (!hostsReachable) console.warn('pairing.e2e.ts skipped: this browser does not look for native messaging hosts in <user-data-dir>/NativeMessagingHosts, so the fake app cannot be registered without writing into its real per-user folder.');
+
+describe.skipIf(!hostsReachable)('pairing with the Lifeboat app, in Chrome for Testing', () => {
   let harness: Harness;
   let panel: Page;
   let windowId: number;
@@ -186,9 +192,17 @@ describe('pairing with the Lifeboat app, in Chrome for Testing', () => {
     expect(hello?.v).toBe(1);
     expect(hello?.payload).toEqual({
       extensionVersion: await inWorker(() => chrome.runtime.getManifest().version),
-      // Chrome for Testing does not carry the Google Chrome brand, so it says what it is.
-      browser: 'chromium',
-      capabilities: { sidePanel: true, tabGroups: true, splitView: true, userScripts: expect.any(Boolean), tabsMove: true },
+      // Chrome for Testing does not carry the Google Chrome brand, so it says what it is. Another
+      // browser (LIFEBOAT_E2E_BROWSER) names itself with one of the schema's ids.
+      browser: process.env.LIFEBOAT_E2E_BROWSER ? expect.stringMatching(/^(chrome|chromium|brave|edge|vivaldi|opera)$/) : 'chromium',
+      capabilities: {
+        sidePanel: true,
+        tabGroups: true,
+        // What the capability module finds: Chrome for Testing has Split View, Opera 141 has none.
+        splitView: await inWorker(() => typeof (chrome.tabs as unknown as { createSplit?: unknown }).createSplit === 'function'),
+        userScripts: expect.any(Boolean),
+        tabsMove: true,
+      },
       token: null,
       profileHint: null,
     });

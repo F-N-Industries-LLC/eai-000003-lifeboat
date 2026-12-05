@@ -263,6 +263,21 @@ struct ChromiumScriptsTests {
         #expect(script.source.contains("if not (exists tab id \"12\" of window id \"101\") then return {\"no-tab\"}"))
     }
 
+    // Opera 141 makes the window but answers `make new window` with "AppleEvent handler failed"
+    // (-10000). Only that error is caught, and only an ordinary window that was not there just before
+    // is taken for the new one.
+    @Test func aNewWindowThatIsMadeButNotHandedBackIsFoundAmongTheNewOrdinaryWindows() throws {
+        let source = scripts.openWindow(url: "https://example.com/", frame: nil, activate: false).source
+        let ids = try #require(source.range(of: "set priorWindowIDs to id of windows"))
+        let make = try #require(source.range(of: "set newWindow to make new window"))
+        #expect(ids.upperBound <= make.lowerBound, "the ids are read before the window is made")
+        #expect(source.contains("on error number -10000"))
+        #expect(!source.contains("on error\n"), "no other error is swallowed")
+        #expect(source.contains("repeat with candidate in (every window whose mode is \"normal\")"))
+        #expect(source.contains("if priorWindowIDs does not contain (id of candidate) then"))
+        #expect(source.contains("if newWindow is missing value then return {\"no-window\"}"))
+    }
+
     @Test func openingATabInTheBackgroundRestoresTheActiveTab() {
         let window = ChromiumObjectID("101", numeric: false)
         let background = scripts.openTab(in: window, url: "https://example.com/a?b=\"c\"", activate: false).source

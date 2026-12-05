@@ -139,6 +139,17 @@ describe('Clear (X9.4)', () => {
     expect(worker.fake.activeTab([...worker.fake.windows.keys()][0] as number)?.url).toBe(site('e'));
   });
 
+  it('its Undo puts the last tabs back at the end where the browser opens new tabs beside the active one (Vivaldi)', async () => {
+    const { worker, spaceId, ids, order, undo } = await setUp(['a', 'b', 'c', 'd', 'e']);
+    worker.fake.newTabsBesideActive = true;
+    worker.fake.userActivates(ids.a!);
+    await worker.settle();
+    await worker.ask('sidebar.clear', { spaceId });
+    expect(order()).toEqual(['a']);
+    expect(await undo()).toBe(true);
+    expect(order()).toEqual(['a', 'b', 'c', 'd', 'e']);
+  });
+
   it('from its shortcut, asks in the sidebar first when there are more than a handful', async () => {
     const names = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
     const { worker, windowId, order } = await setUp(names);

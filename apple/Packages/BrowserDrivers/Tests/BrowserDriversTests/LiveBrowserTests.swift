@@ -17,8 +17,28 @@ import BrowserDriverKit
 
 @Suite("Live browsers (opt-in)", .enabled(if: liveEnabled), .serialized, .timeLimit(.minutes(3)))
 struct LiveBrowserTests {
+    /// The Chromium-family browser the `chrome...` tests drive: Chrome unless `LIFEBOAT_LIVE_CHROMIUM`
+    /// names another catalogue id (`brave`, `edge`, `vivaldi`, `opera`, `chromium`, ...).
+    static let chromium: BrowserCatalogEntry = {
+        let wanted = ProcessInfo.processInfo.environment["LIFEBOAT_LIVE_CHROMIUM"].map { BrowserID($0.lowercased()) } ?? .chrome
+        guard let entry = BrowserCatalogEntry.entry(for: wanted), entry.family == .chromium else {
+            preconditionFailure("LIFEBOAT_LIVE_CHROMIUM=\(wanted.rawValue) is not a Chromium-family browser of the catalogue")
+        }
+        return entry
+    }()
+
+    /// The command-line switch that opens a private window in that browser. Test knowledge only: the
+    /// driver itself never opens one, it only has to leave it alone.
+    static var privateWindowSwitch: String {
+        switch chromium.id {
+        case .edge: return "--inprivate"
+        case .opera: return "--private"
+        default: return "--incognito"
+        }
+    }
+
     static func chrome(_ runner: CountingRunner) throws -> ChromiumDriver {
-        try #require(ChromiumDriver(browser: .chrome, environment: DriverEnvironment(makeScriptRunner: { _ in runner })))
+        ChromiumDriver(entry: chromium, environment: DriverEnvironment(makeScriptRunner: { _ in runner }))
     }
 
     static func safari(_ runner: CountingRunner) throws -> SafariDriver {
@@ -192,7 +212,7 @@ struct LiveBrowserTests {
 
     @Test func chromeReadsWhatIsOpen() async throws {
         let runner = CountingRunner(threadName: "app.lifeboat.live.chrome")
-        try await withLiveSession(name: "Chrome", driver: try Self.chrome(runner), runner: runner) { try await reading($0) }
+        try await withLiveSession(name: LiveBrowserTests.chromium.displayName, driver: try Self.chrome(runner), runner: runner) { try await reading($0) }
     }
 
     @Test func safariReadsWhatIsOpen() async throws {
@@ -202,7 +222,7 @@ struct LiveBrowserTests {
 
     @Test func chromeOpensFocusesNavigatesSizesAndCloses() async throws {
         let runner = CountingRunner(threadName: "app.lifeboat.live.chrome")
-        try await withLiveSession(name: "Chrome", driver: try Self.chrome(runner), runner: runner) { try await lifecycle($0) }
+        try await withLiveSession(name: LiveBrowserTests.chromium.displayName, driver: try Self.chrome(runner), runner: runner) { try await lifecycle($0) }
     }
 
     @Test func safariOpensFocusesNavigatesSizesAndCloses() async throws {
@@ -274,7 +294,7 @@ struct LiveBrowserTests {
         let runner = CountingRunner(threadName: "app.lifeboat.live.chrome")
         let otherRunner = CountingRunner(threadName: "app.lifeboat.live.chrome.other")
         let other = try Self.chrome(otherRunner)
-        try await withLiveSession(name: "Chrome", driver: try Self.chrome(runner), runner: runner) { session in
+        try await withLiveSession(name: LiveBrowserTests.chromium.displayName, driver: try Self.chrome(runner), runner: runner) { session in
             session.audit(otherRunner)
             try await events(session, other: other)
         }
@@ -338,18 +358,19 @@ struct LiveBrowserTests {
     @Test func chromeMiniWindowIsAnAppWindowThatCanBeSizedAndClosed() async throws {
         let runner = CountingRunner(threadName: "app.lifeboat.live.chrome")
         let driver = try Self.chrome(runner)
-        try await withLiveSession(name: "Chrome", driver: driver, runner: runner) { session in
-            try await miniWindow(session, chromeless: true)
+        try await withLiveSession(name: LiveBrowserTests.chromium.displayName, driver: driver, runner: runner) { session in
+            try await miniWindow(session, chromeless: Self.chromium.capabilities.chromelessMiniWindow)
             #expect(driver.appWindowIDs.isEmpty, "a closed mini window is forgotten")
         }
     }
 
     /// What the driver knows about app windows is in its memory only. A driver that starts later
     /// (Lifeboat restarted while the browser kept running) sees an ordinary window until it is told.
-    @Test func chromeAppWindowIsRecognisedAgainOnceAdopted() async throws {
+    @Test(.enabled(if: chromium.capabilities.chromelessMiniWindow, "the catalogue does not claim a chromeless mini window (--app) for this browser"))
+    func chromeAppWindowIsRecognisedAgainOnceAdopted() async throws {
         let runner = CountingRunner(threadName: "app.lifeboat.live.chrome")
         let driver = try Self.chrome(runner)
-        try await withLiveSession(name: "Chrome", driver: driver, runner: runner) { session in
+        try await withLiveSession(name: LiveBrowserTests.chromium.displayName, driver: driver, runner: runner) { session in
             let url = session.address("example.org", "adopt")
             let opened = try await driver.open(OpenRequest(url: url, placement: .miniWindow(frame: nil), activate: false))
             session.track(opened.window)
@@ -389,7 +410,7 @@ struct LiveBrowserTests {
     @Test func chromeNeverListsOrTouchesAnIncognitoWindow() async throws {
         let runner = CountingRunner(threadName: "app.lifeboat.live.chrome")
         let driver = try Self.chrome(runner)
-        try await withLiveSession(name: "Chrome", driver: driver, runner: runner) { session in
+        try await withLiveSession(name: LiveBrowserTests.chromium.displayName, driver: driver, runner: runner) { session in
             // Ids only. Of an Incognito window that is not ours, nothing else is ever read.
             func incognitoIDs() async throws -> Set<String> {
                 let reply = try await session.rawScript("live.incognitoIDs", ["return id of (every window whose mode is \"incognito\")"])
@@ -405,7 +426,7 @@ struct LiveBrowserTests {
 
             let open = Process()
             open.executableURL = URL(fileURLWithPath: "/usr/bin/open")
-            open.arguments = ["-na", application.path, "--args", "--incognito", url.absoluteString]
+            open.arguments = ["-na", application.path, "--args", Self.privateWindowSwitch, url.absoluteString]
             try open.run()
             open.waitUntilExit()
             #expect(open.terminationStatus == 0)
@@ -424,6 +445,10 @@ struct LiveBrowserTests {
                         "repeat with address in (get URL of tabs of window id \(literal))",
                         "\tif address does not contain \(AppleScriptLiteral.string(session.token)) then return \"not ours\"",
                         "end repeat",
+                        // A window of several tabs may ask first (Opera) or stay open (Brave): tabs first.
+                        "repeat while (count of tabs of window id \(literal)) > 1",
+                        "\tclose tab (count of tabs of window id \(literal)) of window id \(literal)",
+                        "end repeat",
                         "close window id \(literal)",
                         "return \"closed\"",
                     ])
@@ -432,7 +457,7 @@ struct LiveBrowserTests {
             do {
                 #expect(ours.count == 1, "one Incognito window appeared")
                 let id = try #require(ours.first)
-                let incognito = WindowRef(browser: .chrome, id: id)
+                let incognito = WindowRef(browser: Self.chromium.id, id: id)
 
                 // Wait until it really shows our address, so that "not listed" is not just "not loaded".
                 var loaded = false
@@ -480,7 +505,7 @@ struct LiveBrowserTests {
                 #expect(!eventLeak, "no event carried the Incognito window")
 
                 // Even with its id in hand, the driver will not act on it.
-                let tab = TabRef(browser: .chrome, windowID: id, id: "1")
+                let tab = TabRef(browser: Self.chromium.id, windowID: id, id: "1")
                 await #expect(throws: DriverError.windowNotFound) { try await driver.setFrame(WindowFrame(x: 100, y: 100, width: 500, height: 500), of: incognito) }
                 await #expect(throws: DriverError.windowNotFound) { try await driver.focus(window: incognito) }
                 await #expect(throws: DriverError.windowNotFound) { try await driver.close(window: incognito) }
@@ -501,18 +526,45 @@ struct LiveBrowserTests {
     /// True when this process may read Chrome's "Local State". A restricted session may not, and
     /// then no existing profile directory is known.
     static let chromeProfilesAreReadable: Bool = {
-        guard liveEnabled, let driver = ChromiumDriver(browser: .chrome) else { return false }
-        return !ChromiumProfileReader.profiles(localStateURL: driver.localStateURL).isEmpty
+        guard liveEnabled, chromium.capabilities.profiles else { return false }
+        return !ChromiumProfileReader.profiles(localStateURL: ChromiumDriver(entry: chromium).localStateURL).isEmpty
     }()
+
+    /// The real "Local State" of the browser under test, read the way `profiles()` reads it, whether
+    /// or not the catalogue claims profiles for it. Read only; sends nothing to the browser. Prints
+    /// counts only, never a profile's name.
+    @Test func chromeLocalStateIsReadOnlyWhereThisSessionMayReadIt() throws {
+        let url = ChromiumDriver(entry: Self.chromium).localStateURL
+        let name = Self.chromium.displayName
+        guard FileManager.default.fileExists(atPath: url.path) else {
+            liveNote(name, "no Local State file: the browser has not been started with its own profile yet")
+            return
+        }
+        do {
+            _ = try Data(contentsOf: url, options: .mappedIfSafe)
+        } catch {
+            let code = (error as NSError).code
+            liveNote(name, "Local State exists but this session may not read it (error \(code)); no profile directory is known")
+            return
+        }
+        let profiles = ChromiumProfileReader.profiles(localStateURL: url)
+        let unique = Set(profiles.map(\.directory)).count == profiles.count
+        let named = profiles.allSatisfy { !$0.name.isEmpty && ChromiumProfileReader.isSafeDirectoryName($0.directory) }
+        let count = profiles.count
+        #expect(count > 0, "a browser that has been started has at least one profile")
+        #expect(unique, "every profile directory is listed once")
+        #expect(named, "every profile has a name and a safe directory")
+        liveNote(name, "Local State read: \(count) profile(s); the catalogue \(Self.chromium.capabilities.profiles ? "offers" : "does not offer") a profile choice for this browser")
+    }
 
     /// `--profile-directory`, only ever with a profile directory that already exists: a name that
     /// does not exist would make the browser create a profile. Skipped, not passed, where the list
     /// of profiles cannot be read.
-    @Test(.enabled(if: chromeProfilesAreReadable, "this session may not read Chrome's Local State, so no existing profile directory is known"))
+    @Test(.enabled(if: chromeProfilesAreReadable, "the catalogue claims no profiles for this browser, or this session may not read its Local State, so no existing profile directory is known"))
     func chromeOpensALinkInAnExistingProfile() async throws {
         let runner = CountingRunner(threadName: "app.lifeboat.live.chrome")
         let driver = try Self.chrome(runner)
-        try await withLiveSession(name: "Chrome", driver: driver, runner: runner) { session in
+        try await withLiveSession(name: LiveBrowserTests.chromium.displayName, driver: driver, runner: runner) { session in
             let profiles = await driver.profiles()
             liveNote(session.name, "\(profiles.count) profile(s) read from the real Local State")
             try #require(!profiles.isEmpty)
@@ -905,7 +957,7 @@ struct LiveMeasurementTests {
 
     @Test func chromeSnapshotTimeByNumberOfWindows() async throws {
         let runner = CountingRunner(threadName: "app.lifeboat.live.chrome")
-        try await withLiveSession(name: "Chrome", driver: try LiveBrowserTests.chrome(runner), runner: runner) { try await scaling($0) }
+        try await withLiveSession(name: LiveBrowserTests.chromium.displayName, driver: try LiveBrowserTests.chrome(runner), runner: runner) { try await scaling($0) }
     }
 
     @Test func safariSnapshotTimeByNumberOfWindows() async throws {
@@ -915,7 +967,7 @@ struct LiveMeasurementTests {
 
     @Test func chrome() async throws {
         let runner = CountingRunner(threadName: "app.lifeboat.live.chrome")
-        try await withLiveSession(name: "Chrome", driver: try LiveBrowserTests.chrome(runner), runner: runner) { try await measure($0) }
+        try await withLiveSession(name: LiveBrowserTests.chromium.displayName, driver: try LiveBrowserTests.chrome(runner), runner: runner) { try await measure($0) }
     }
 
     @Test func safari() async throws {

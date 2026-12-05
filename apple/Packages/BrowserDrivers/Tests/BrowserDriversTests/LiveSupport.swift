@@ -346,7 +346,13 @@ final class LiveSession: @unchecked Sendable {
             if mine.isEmpty && strays.isEmpty { break }
             if !strays.isEmpty { Issue.record("\(name): \(strays.count) test tab(s) were opened in a window that is not the test's own") }
             for tab in strays { try? await driver.close(tab: tab.ref) }
-            for window in mine { try? await driver.close(window: window.ref) }
+            for window in mine {
+                // Opera 141 asks "Close this window?" before closing a window of several tabs (its own
+                // setting, on by default), and keeps the window until somebody answers. A window of one
+                // tab closes without asking, so the other tabs go first.
+                for tab in window.tabs.dropFirst() { try? await driver.close(tab: tab.ref) }
+                try? await driver.close(window: window.ref)
+            }
             try? await Task.sleep(for: .milliseconds(400))
         }
         var missing = 0

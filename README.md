@@ -547,10 +547,21 @@ Stated plainly, so you know what you are installing.
   private. Lifeboat recognises one by the marker Safari puts in a private window's name and skips
   it, but this rule has not yet been checked against a real private window. Chrome's Incognito
   windows were checked live and are never listed.
-- **Only Chrome and Safari have been tested live** (Chrome 158 and Safari 27 with the opt-in
-  driver suite; the extension in Chrome for Testing 158). Chrome Beta, Dev and Canary, Chromium,
-  Brave, Edge, Vivaldi and Opera use the same Chromium driver and build but have not been tried.
-  Opera's profile and `--app` options are unconfirmed, and Opera cannot pair on Windows.
+- **Browser coverage, as tested on December 5, 2026.** Live on a Mac: Chrome 158 and Safari 27,
+  plus Brave 158, Edge 158, Vivaldi 8.3 and Opera 141 through the Mac app's driver suite (all
+  passed; private windows never listed) and the extension's end-to-end suite in a fresh profile:
+
+  | Browser | Extension end to end | Notes |
+  | --- | --- | --- |
+  | Chrome for Testing 158 | 85 of 85 | the reference run |
+  | Brave 158 | 60 passed, 25 skipped | pairing not verified: Brave reads native messaging hosts only from its real profile folder |
+  | Edge 158 | 74 of 85 | 10 Boosts/media tests pass with a visible window but not headless; one pairing scenario (switching a Boost) hangs |
+  | Vivaldi 8.3 | 74 of 85 | Vivaldi opens new tabs beside the active one and differs in Split View, the command bar closing, Boost scripts and Open in Space; causes not established |
+  | Opera 141 | 54 passed, 31 skipped | no Split View API (hidden, as designed); pairing not verified, as for Brave |
+
+  Not tried: Chrome Beta, Dev and Canary, and Chromium itself (Homebrew disables its unsigned
+  build). Brave and Edge profile names could not be read in this test session. Opera cannot pair on
+  Windows (no native messaging location is defined for it).
 - **The Safari build of the extension has not yet been loaded in Safari.** It builds, Apple's
   converter accepts it, and its paths are unit-tested; Safari has no side panel, tab groups, Split
   View or user scripts, so those features are absent there by design.

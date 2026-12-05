@@ -37,6 +37,26 @@ export const EXTENSION_ID_FILE = `${SHARED}schema/extension-id.json`;
 /** Set LIFEBOAT_SHOTS to a folder to keep screenshots of what the tests saw. */
 const SHOTS = process.env.LIFEBOAT_SHOTS;
 
+/**
+ * Set LIFEBOAT_E2E_BROWSER to the executable of another Chromium-family browser (Brave, Edge,
+ * Vivaldi, Opera...) to run the suite against it instead of Chrome for Testing. Every run still
+ * gets a fresh temporary profile, never the browser's own. The extension is loaded the same way
+ * for every browser: over the DevTools pipe (`Extensions.loadUnpacked`), which needs no
+ * `--load-extension` and no feature switch.
+ */
+export const BROWSER = process.env.LIFEBOAT_E2E_BROWSER || undefined;
+if (BROWSER && !existsSync(BROWSER)) throw new Error(`LIFEBOAT_E2E_BROWSER is ${BROWSER}, which does not exist.`);
+/** Set LIFEBOAT_E2E_HEADFUL=1 to run with real windows on screen, to tell a headless quirk from a real difference. */
+const HEADLESS = process.env.LIFEBOAT_E2E_HEADFUL !== '1';
+/**
+ * How the side panel is opened. By default the toolbar button is pressed through the DevTools
+ * protocol (`Extensions.triggerAction`), as a person presses it. Vivaldi 8.3 draws its own toolbar
+ * and its browser process exits on that call (with or without a side panel behind the button), so
+ * LIFEBOAT_E2E_PANEL=gesture opens the same real side panel with `chrome.sidePanel.open()` from a
+ * trusted click in a page of the extension instead.
+ */
+const PANEL_ROUTE = process.env.LIFEBOAT_E2E_PANEL === 'gesture' ? 'gesture' : 'button';
+
 export interface LaunchOptions {
   /** `e2e` loads dist/chrome-e2e, where the optional permissions are already granted. */
   build?: 'chrome' | 'e2e';
@@ -340,7 +360,8 @@ export async function launch(options: LaunchOptions = {}): Promise<Harness> {
 
   const userDataDir = mkdtempSync(join(tmpdir(), 'lifeboat-e2e-'));
   const start = (extra: string[] = []): Promise<Browser> => puppeteer.launch({
-    headless: true,
+    ...(BROWSER ? { executablePath: BROWSER } : {}),
+    headless: HEADLESS,
     pipe: true,
     userDataDir,
     enableExtensions: [dist],
@@ -453,13 +474,36 @@ export async function launch(options: LaunchOptions = {}): Promise<Harness> {
     async sidePanel() {
       const page = await browser.newPage();
       await page.goto(site('/start-page'));
-      const session = await browser.target().createCDPSession();
-      const { targetInfos } = await session.send('Target.getTargets', { filter: [{ type: 'tab' }] });
-      const tab = targetInfos.find((info) => info.url === site('/start-page'));
-      if (!tab) throw new Error('The tab to open the side panel on was not found.');
-      await session.send('Extensions.triggerAction', { id, targetId: tab.targetId });
-      await session.detach();
+      let opener: Page | undefined;
+      if (PANEL_ROUTE === 'gesture') {
+        // A page of the extension in the same window, a button in it, and a real click: the user
+        // gesture `sidePanel.open` needs. The page is closed again and the start page shown.
+        opener = await browser.newPage();
+        await opener.goto(`chrome-extension://${id}/sidepanel.html?e2e-opener`);
+        await opener.evaluate(() => {
+          const button = document.createElement('button');
+          button.id = 'lifeboat-e2e-open-panel';
+          button.style.cssText = 'position:fixed;top:0;left:0;width:80px;height:40px;z-index:2147483647';
+          button.onclick = async () => {
+            const current = await chrome.windows.getCurrent();
+            if (current.id !== undefined) await chrome.sidePanel.open({ windowId: current.id });
+          };
+          document.body.append(button);
+        });
+        await opener.click('#lifeboat-e2e-open-panel');
+      } else {
+        const session = await browser.target().createCDPSession();
+        const { targetInfos } = await session.send('Target.getTargets', { filter: [{ type: 'tab' }] });
+        const tab = targetInfos.find((info) => info.url === site('/start-page'));
+        if (!tab) throw new Error('The tab to open the side panel on was not found.');
+        await session.send('Extensions.triggerAction', { id, targetId: tab.targetId });
+        await session.detach();
+      }
       const target = await browser.waitForTarget((candidate) => candidate.url() === `chrome-extension://${id}/sidepanel.html`, { timeout: 15_000 });
+      if (opener) {
+        await opener.close();
+        await page.bringToFront();
+      }
       const panel = await target.asPage();
       await panel.setViewport({ width: 380, height: 860, deviceScaleFactor: 2 });
       return panel;
@@ -470,6 +514,59 @@ export async function launch(options: LaunchOptions = {}): Promise<Harness> {
       rmSync(userDataDir, { recursive: true, force: true, maxRetries: 5 });
     },
   };
+}
+
+/**
+ * Whether the browser under test looks for native messaging hosts in its own profile folder
+ * (`<user-data-dir>/NativeMessagingHosts`), which is the only place the harness may put the fake
+ * app. Chrome for Testing, Edge 158 and Vivaldi 8.3 do; Brave 158 and Opera 141 answer "Specified
+ * native messaging host not found" for a manifest there (and for one under a temporary HOME), so
+ * on them the pairing scenarios cannot run without writing into the browser's real per-user
+ * folder, which a test run never does. Asked once, in a throwaway browser and profile, with a
+ * probe host that is not the fake app.
+ */
+let hostsInProfile: Promise<boolean> | undefined;
+export function nativeHostsInProfile(): Promise<boolean> {
+  // Chrome for Testing, the default, is known to: a default run starts no extra browser for this.
+  if (!BROWSER) return Promise.resolve(true);
+  hostsInProfile ??= (async () => {
+    const userDataDir = mkdtempSync(join(tmpdir(), 'lifeboat-e2e-hosts-'));
+    const browser = await puppeteer.launch({
+      ...(BROWSER ? { executablePath: BROWSER } : {}),
+      headless: true,
+      pipe: true,
+      userDataDir,
+      enableExtensions: [DIST_E2E],
+      args: ['--no-first-run', '--no-default-browser-check', '--disable-background-networking', '--disable-component-update', '--disable-sync'],
+    });
+    try {
+      const target = await browser.waitForTarget((candidate) => candidate.type() === 'service_worker' && candidate.url().endsWith('/service-worker.js'), { timeout: 30_000 });
+      const id = new URL(target.url()).host;
+      const host = join(userDataDir, 'probe-host');
+      writeFileSync(host, '#!/bin/sh\nsleep 1\n');
+      chmodSync(host, 0o755);
+      mkdirSync(join(userDataDir, 'NativeMessagingHosts'), { recursive: true });
+      writeFileSync(
+        join(userDataDir, 'NativeMessagingHosts', 'com.lifeboat.e2e_probe.json'),
+        JSON.stringify({ name: 'com.lifeboat.e2e_probe', description: 'Lifeboat e2e probe', path: host, type: 'stdio', allowed_origins: [`chrome-extension://${id}/`] }),
+      );
+      const worker = await target.worker();
+      if (!worker) return false;
+      const error = await worker.evaluate(
+        () =>
+          new Promise<string>((resolve) => {
+            const port = chrome.runtime.connectNative('com.lifeboat.e2e_probe');
+            port.onDisconnect.addListener(() => resolve(chrome.runtime.lastError?.message ?? ''));
+            setTimeout(() => resolve(''), 3000);
+          }),
+      );
+      return !/not found/i.test(error);
+    } finally {
+      await browser.close();
+      rmSync(userDataDir, { recursive: true, force: true, maxRetries: 5 });
+    }
+  })();
+  return hostsInProfile;
 }
 
 /** Polls until `check` is true. Browser state settles asynchronously; nothing here sleeps blindly. */

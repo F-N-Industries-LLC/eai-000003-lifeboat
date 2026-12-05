@@ -143,6 +143,8 @@ export class FakeBrowser {
   readonly userScripts = new Map<string, Record<string, unknown>>();
   /** The browser's own "Allow User Scripts" switch for this extension. */
   userScriptsAllowed = false;
+  /** Where a tab made without an index goes: the end of the window (Chrome), or right after the active tab (Vivaldi 8.3). */
+  newTabsBesideActive = false;
   /** What Lifeboat's content script in a tab answers to a message, by tab id. No entry: nothing is listening there. */
   readonly tabScripts = new Map<number, (message: unknown) => unknown>();
   /** Page zoom, by tab id. */
@@ -548,9 +550,14 @@ export class FakeBrowser {
         const url = props.url ?? 'chrome://newtab/';
         const tab = this.makeTab(win, url);
         tab.pendingUrl = url;
-        if (props.index !== undefined) {
+        const beside = props.index === undefined && this.newTabsBesideActive ? win.tabIds.findIndex((id) => id !== tab.id && this.tabs.get(id)?.active) : -1;
+        const at = props.index ?? (beside >= 0 ? beside + 1 : undefined);
+        // As in Chromium, a tab opened right after a grouped tab joins that group.
+        const neighbour = beside >= 0 ? this.tabs.get(win.tabIds[beside] as number) : undefined;
+        if (props.index === undefined && neighbour && neighbour.groupId !== undefined && neighbour.groupId !== -1) tab.groupId = neighbour.groupId;
+        if (at !== undefined) {
           win.tabIds = win.tabIds.filter((id) => id !== tab.id);
-          win.tabIds.splice(props.index, 0, tab.id);
+          win.tabIds.splice(at, 0, tab.id);
         }
         this.reindex(win);
         this.events.tabCreated.fire(this.toTab(tab));
