@@ -1,0 +1,103 @@
+1
+00:00:00,300 --> 00:00:02,096
+Arc stops working on December
+
+2
+00:00:02,096 --> 00:00:03,122
+twenty-second.
+
+3
+00:00:03,122 --> 00:00:05,218
+You can keep its sidebar.
+
+4
+00:00:05,618 --> 00:00:07,138
+Lifeboat brings Arc's sidebar
+
+5
+00:00:07,138 --> 00:00:08,480
+to Chrome and Safari.
+
+6
+00:00:08,480 --> 00:00:09,955
+It's not a new browser.
+
+7
+00:00:09,955 --> 00:00:11,507
+Your tabs stay put.
+
+8
+00:00:11,907 --> 00:00:13,189
+Choose Import from Arc.
+
+9
+00:00:13,189 --> 00:00:14,150
+Lifeboat finds Arc's
+
+10
+00:00:14,150 --> 00:00:15,231
+sidebar file and shows
+
+11
+00:00:15,231 --> 00:00:16,653
+what it will bring.
+
+12
+00:00:17,053 --> 00:00:18,632
+Spaces, pinned tabs,
+
+13
+00:00:18,632 --> 00:00:19,865
+folders and favorites
+
+14
+00:00:19,865 --> 00:00:20,704
+come over.
+
+15
+00:00:20,704 --> 00:00:22,929
+Each Space picks its browser.
+
+16
+00:00:23,329 --> 00:00:25,220
+Nothing opens until you click.
+
+17
+00:00:25,220 --> 00:00:26,544
+Your Spaces are waiting
+
+18
+00:00:26,544 --> 00:00:27,932
+in the sidebar.
+
+19
+00:00:28,332 --> 00:00:29,392
+Still on Arc?
+
+20
+00:00:29,392 --> 00:00:30,806
+Copy its StorableSidebar
+
+21
+00:00:30,806 --> 00:00:32,873
+file somewhere safe today.
+
+22
+00:00:33,273 --> 00:00:34,169
+Lifeboat is free
+
+23
+00:00:34,169 --> 00:00:35,244
+and open source.
+
+24
+00:00:35,244 --> 00:00:36,543
+The importer is new,
+
+25
+00:00:36,543 --> 00:00:38,065
+so if yours looks wrong,
+
+26
+00:00:38,065 --> 00:00:39,809
+please open an issue.

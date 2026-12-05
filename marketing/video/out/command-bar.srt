@@ -1,0 +1,115 @@
+1
+00:00:00,300 --> 00:00:01,474
+Dozens of tabs,
+
+2
+00:00:01,474 --> 00:00:02,495
+two browsers,
+
+3
+00:00:02,495 --> 00:00:03,465
+four Spaces.
+
+4
+00:00:03,465 --> 00:00:05,450
+Where was that one tab?
+
+5
+00:00:05,850 --> 00:00:07,420
+Lifeboat's command bar opens
+
+6
+00:00:07,420 --> 00:00:09,719
+over any app with one shortcut.
+
+7
+00:00:10,119 --> 00:00:11,417
+Type a few letters.
+
+8
+00:00:11,417 --> 00:00:12,622
+It searches open tabs
+
+9
+00:00:12,622 --> 00:00:13,688
+in every Space,
+
+10
+00:00:13,688 --> 00:00:15,656
+Chrome and Safari together.
+
+11
+00:00:16,056 --> 00:00:16,872
+Pinned tabs and
+
+12
+00:00:16,872 --> 00:00:17,903
+the archive too,
+
+13
+00:00:17,903 --> 00:00:19,192
+so a page you closed is
+
+14
+00:00:19,192 --> 00:00:20,824
+still one search away.
+
+15
+00:00:21,224 --> 00:00:22,380
+A typo is fine.
+
+16
+00:00:22,380 --> 00:00:23,825
+Sprint, misspelled,
+
+17
+00:00:23,825 --> 00:00:26,003
+still finds the sprint board.
+
+18
+00:00:26,403 --> 00:00:27,529
+Option Return opens
+
+19
+00:00:27,529 --> 00:00:28,801
+it somewhere else:
+
+20
+00:00:28,801 --> 00:00:29,878
+a mini window,
+
+21
+00:00:29,878 --> 00:00:31,395
+another Chrome profile,
+
+22
+00:00:31,395 --> 00:00:32,527
+or Safari.
+
+23
+00:00:32,927 --> 00:00:34,126
+And the archive window
+
+24
+00:00:34,126 --> 00:00:35,370
+has its own search,
+
+25
+00:00:35,370 --> 00:00:36,381
+by Space.
+
+26
+00:00:36,781 --> 00:00:37,482
+Lifeboat.
+
+27
+00:00:37,482 --> 00:00:38,885
+Free and open source,
+
+28
+00:00:38,885 --> 00:00:40,100
+for Chrome and Safari
+
+29
+00:00:40,100 --> 00:00:41,389
+on the Mac.

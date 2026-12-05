@@ -1,0 +1,154 @@
+{
+  "name": "arc-style-in-30-seconds",
+  "title": "Your browser, Arc-style, in 30 seconds",
+  "background": {
+    "colors": [
+      "#0E1A33",
+      "#1D3461",
+      "#2B4C7E"
+    ],
+    "angle": 35,
+    "glow": "#4F7BD9"
+  },
+  "beats": [
+    {
+      "narration": "Arc's way of working, on the browser you already use. Thirty seconds.",
+      "caption": "Arc-style, on the browser you have",
+      "visual": {
+        "show": [
+          "motion/spaces-01"
+        ],
+        "width": 660,
+        "anchor": [
+          0.5,
+          0
+        ],
+        "zoom": [
+          1.0,
+          1.04
+        ]
+      }
+    },
+    {
+      "narration": "A sidebar: favorites, pinned tabs in folders, and your open tabs.",
+      "caption": "Favorites, pins, folders",
+      "visual": {
+        "show": [
+          "motion/spaces-01"
+        ],
+        "width": 660,
+        "anchor": [
+          0.5,
+          0
+        ],
+        "anchorTo": [
+          0.5,
+          1
+        ]
+      }
+    },
+    {
+      "narration": "Spaces keep work and home apart. Switch, and you see only that Space's tabs.",
+      "caption": "Spaces keep things apart",
+      "visual": {
+        "show": [
+          "motion/spaces"
+        ],
+        "width": 660,
+        "step": 1.0,
+        "anchor": [
+          0.5,
+          0
+        ]
+      }
+    },
+    {
+      "narration": "One shortcut opens the command bar. Type, and it finds the tab.",
+      "caption": "Type to find any tab",
+      "visual": {
+        "show": [
+          "motion/command-q3"
+        ],
+        "width": 1300,
+        "align": "top",
+        "step": 0.28,
+        "anchor": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "narration": "Links from Mail or Slack open in a mini window. Keep one by sending it to a Space.",
+      "caption": "Links open in a mini window",
+      "visual": {
+        "show": [
+          {
+            "ref": "motion/mini-window-02",
+            "width": 890
+          },
+          {
+            "ref": "motion/mini-window-03",
+            "width": 890
+          }
+        ],
+        "step": 2.2
+      }
+    },
+    {
+      "narration": "Tabs left unused for twelve hours move to a searchable archive.",
+      "caption": "Idle tabs archive themselves",
+      "visual": {
+        "show": [
+          {
+            "ref": "motion/auto-archive-01",
+            "width": 660,
+            "anchor": [
+              0.5,
+              1
+            ]
+          },
+          {
+            "ref": "motion/auto-archive-02",
+            "width": 660,
+            "anchor": [
+              0.5,
+              1
+            ]
+          },
+          {
+            "ref": "motion/auto-archive-03",
+            "width": 1350,
+            "anchor": [
+              0,
+              0
+            ]
+          }
+        ],
+        "step": 1.5
+      }
+    },
+    {
+      "narration": "Or clear them yourself, with undo.",
+      "caption": "Clear, with Undo",
+      "visual": {
+        "show": [
+          "motion/clear"
+        ],
+        "width": 660,
+        "anchor": [
+          0.5,
+          1
+        ],
+        "step": 1.3
+      }
+    },
+    {
+      "narration": "Lifeboat. Free and open source, for Chrome and Safari.",
+      "caption": "",
+      "visual": {
+        "endcard": true
+      }
+    }
+  ]
+}

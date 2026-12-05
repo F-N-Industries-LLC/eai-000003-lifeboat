@@ -1,0 +1,149 @@
+{
+  "name": "keep-your-arc",
+  "title": "Arc is shutting down. Keep your Arc.",
+  "background": {
+    "colors": [
+      "#0D2A2B",
+      "#16454A",
+      "#1F6B6B"
+    ],
+    "angle": 35,
+    "glow": "#3FB8A8"
+  },
+  "beats": [
+    {
+      "narration": "Arc stops working on December twenty-second. You can keep its sidebar.",
+      "caption": "Arc stops working December 22",
+      "visual": {
+        "show": [
+          "motion/spaces-01"
+        ],
+        "width": 660,
+        "anchor": [
+          0.5,
+          0
+        ],
+        "zoom": [
+          1.0,
+          1.04
+        ]
+      }
+    },
+    {
+      "narration": "Lifeboat brings Arc's sidebar to Chrome and Safari. It's not a new browser. Your tabs stay put.",
+      "caption": "Arc's sidebar, on Chrome or Safari",
+      "visual": {
+        "show": [
+          "motion/spaces"
+        ],
+        "width": 660,
+        "step": 1.1,
+        "anchor": [
+          0.5,
+          0
+        ]
+      }
+    },
+    {
+      "narration": "Choose Import from Arc. Lifeboat finds Arc's sidebar file and shows what it will bring.",
+      "caption": "Import from Arc",
+      "visual": {
+        "show": [
+          {
+            "ref": "motion/arc-import-01",
+            "width": 660
+          },
+          {
+            "ref": "motion/arc-import-02",
+            "width": 1150,
+            "anchor": [
+              0,
+              0
+            ]
+          }
+        ],
+        "step": 1.4
+      }
+    },
+    {
+      "narration": "Spaces, pinned tabs, folders and favorites come over. Each Space picks its browser.",
+      "caption": "Spaces, pinned tabs, folders",
+      "visual": {
+        "show": [
+          "motion/arc-import-02"
+        ],
+        "width": 1150,
+        "anchor": [
+          0,
+          0
+        ],
+        "anchorTo": [
+          0.1,
+          0.9
+        ],
+        "zoom": [
+          1.0,
+          1.04
+        ]
+      }
+    },
+    {
+      "narration": "Nothing opens until you click. Your Spaces are waiting in the sidebar.",
+      "caption": "Your Spaces, back",
+      "visual": {
+        "show": [
+          {
+            "ref": "motion/arc-import-03",
+            "width": 1300,
+            "anchor": [
+              0,
+              0
+            ]
+          },
+          {
+            "ref": "motion/arc-import-04",
+            "width": 660
+          },
+          {
+            "ref": "motion/arc-import-05",
+            "width": 660
+          },
+          {
+            "ref": "motion/arc-import-06",
+            "width": 660
+          }
+        ],
+        "step": 1.0
+      }
+    },
+    {
+      "narration": "Still on Arc? Copy its StorableSidebar file somewhere safe today.",
+      "caption": "Back up StorableSidebar.json",
+      "visual": {
+        "show": [
+          "motion/arc-import-02"
+        ],
+        "width": 1300,
+        "anchor": [
+          0,
+          0
+        ],
+        "anchorTo": [
+          0,
+          0.06
+        ],
+        "zoom": [
+          1.0,
+          1.04
+        ]
+      }
+    },
+    {
+      "narration": "Lifeboat is free and open source. The importer is new, so if yours looks wrong, please open an issue.",
+      "caption": "",
+      "visual": {
+        "endcard": true
+      }
+    }
+  ]
+}

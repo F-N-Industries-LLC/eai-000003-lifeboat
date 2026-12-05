@@ -59,7 +59,7 @@ extension SnapshotScenes {
                 _ = try stage.model.beginCommandBarOpenWith()
             }
             // One letter wrong still finds it.
-            + typing("command-typo", "sprnit")
+            + typing("command-typo", "sprnit board")
     }
 
     /// Switching Space: Work, Personal, Side Project, Reading. The sidebar shows only that Space's

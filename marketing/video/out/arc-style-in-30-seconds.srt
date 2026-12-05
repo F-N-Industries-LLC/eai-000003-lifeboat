@@ -1,0 +1,107 @@
+1
+00:00:00,300 --> 00:00:01,681
+Arc's way of working,
+
+2
+00:00:01,681 --> 00:00:02,740
+on the browser you
+
+3
+00:00:02,740 --> 00:00:03,614
+already use.
+
+4
+00:00:03,614 --> 00:00:04,927
+Thirty seconds.
+
+5
+00:00:05,327 --> 00:00:06,990
+A sidebar: favorites,
+
+6
+00:00:06,990 --> 00:00:08,604
+pinned tabs in folders,
+
+7
+00:00:08,604 --> 00:00:10,315
+and your open tabs.
+
+8
+00:00:10,715 --> 00:00:11,694
+Spaces keep work
+
+9
+00:00:11,694 --> 00:00:12,820
+and home apart.
+
+10
+00:00:12,820 --> 00:00:13,456
+Switch,
+
+11
+00:00:13,456 --> 00:00:14,778
+and you see only that
+
+12
+00:00:14,778 --> 00:00:16,057
+Space's tabs.
+
+13
+00:00:16,457 --> 00:00:17,494
+One shortcut opens
+
+14
+00:00:17,494 --> 00:00:18,625
+the command bar.
+
+15
+00:00:18,625 --> 00:00:20,905
+Type, and it finds the tab.
+
+16
+00:00:21,305 --> 00:00:22,597
+Links from Mail or Slack
+
+17
+00:00:22,597 --> 00:00:23,976
+open in a mini window.
+
+18
+00:00:23,976 --> 00:00:25,010
+Keep one by sending
+
+19
+00:00:25,010 --> 00:00:26,300
+it to a Space.
+
+20
+00:00:26,700 --> 00:00:27,796
+Tabs left unused for
+
+21
+00:00:27,796 --> 00:00:28,891
+twelve hours move to
+
+22
+00:00:28,891 --> 00:00:30,461
+a searchable archive.
+
+23
+00:00:31,050 --> 00:00:32,441
+Or clear them yourself,
+
+24
+00:00:32,441 --> 00:00:33,479
+with undo.
+
+25
+00:00:35,000 --> 00:00:35,723
+Lifeboat.
+
+26
+00:00:35,723 --> 00:00:37,169
+Free and open source,
+
+27
+00:00:37,169 --> 00:00:39,063
+for Chrome and Safari.
