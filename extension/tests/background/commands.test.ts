@@ -37,6 +37,7 @@ describe('commands that land on a part of the sidebar', () => {
     ['archive.clear', { view: 'archive', action: 'clear' }],
     ['sidebar.newFolder', { view: 'sidebar', action: 'newFolder' }],
     ['arcImport.start', { view: 'arcImport' }],
+    ['import.bookmarks', { view: 'otherImports', action: 'bookmarks' }],
   ])('%s opens the side panel and names where to go', async (id, where) => {
     const { worker, windowId } = await setUp();
     worker.fake.userGrants('nativeMessaging');

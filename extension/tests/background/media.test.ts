@@ -88,6 +88,14 @@ describe('with no access to any page', () => {
     await worker.settle();
     expect(await players(worker)).toEqual([]);
 
+    // Still called audible for a moment after leaving the site: the row goes all the same.
+    worker.fake.setAudible(video, true);
+    await worker.settle();
+    expect((await players(worker)).map((p) => p.tabId)).toEqual([video]);
+    worker.fake.userNavigates(video, 'https://quiet.example.org/', 'Quiet page');
+    await worker.settle();
+    expect(await players(worker)).toEqual([]);
+
     const secret = worker.fake.seedWindow(['https://private.example.com/'], { incognito: true });
     worker.fake.setAudible(worker.fake.tabsIn(secret.id)[0]!.id, true);
     await worker.settle();

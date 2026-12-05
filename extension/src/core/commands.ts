@@ -113,6 +113,7 @@ export const COMMANDS: readonly CommandDef[] = [
   { id: 'settings.open', title: 'Open Lifeboat settings', aliases: ['Open settings', 'Settings'], module: 'sidebar', keywords: 'preferences options' },
   { id: 'shortcuts.open', title: 'Open shortcut settings', aliases: ['Shortcuts'], module: 'sidebar', keywords: 'keyboard keys rebind', requires: ['commands'] },
   { id: 'arcImport.start', title: 'Import from Arc', module: 'arcImport', keywords: 'storablesidebar migrate' },
+  { id: 'import.bookmarks', title: 'Import a bookmarks file', aliases: ['Import bookmarks', 'Import Search spaces'], module: 'otherImports', keywords: 'html netscape favorites search-spaces migrate' },
   { id: 'backup.export', title: 'Export a backup', aliases: ['Export a backup file'], module: 'backup', keywords: 'save file transfer' },
   { id: 'backup.import', title: 'Import a backup', aliases: ['Import a backup file'], module: 'backup', keywords: 'restore file transfer merge replace' },
 

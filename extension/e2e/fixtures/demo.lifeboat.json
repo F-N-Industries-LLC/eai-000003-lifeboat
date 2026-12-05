@@ -1,0 +1,488 @@
+{
+  "format": "lifeboat-backup",
+  "version": 1,
+  "exportedAt": "2026-12-04T16:00:00Z",
+  "app": {
+    "product": "extension",
+    "version": "1.0.0"
+  },
+  "spaces": [
+    {
+      "id": "dddddddd-0001-4000-8000-000000000001",
+      "name": "Work",
+      "color": "#3B82F6",
+      "icon": "💼",
+      "homeBrowser": "chrome",
+      "profile": null,
+      "profileName": null,
+      "archivePeriod": "12h",
+      "order": 1,
+      "updatedAt": "2026-12-04T16:00:00Z"
+    },
+    {
+      "id": "dddddddd-0001-4000-8000-000000000002",
+      "name": "Personal",
+      "color": "#10B981",
+      "icon": "🏡",
+      "homeBrowser": "chrome",
+      "profile": null,
+      "profileName": null,
+      "archivePeriod": "24h",
+      "order": 2,
+      "updatedAt": "2026-12-04T16:00:00Z"
+    },
+    {
+      "id": "dddddddd-0001-4000-8000-000000000003",
+      "name": "Studio",
+      "color": "#8B5CF6",
+      "icon": "🎨",
+      "homeBrowser": "chrome",
+      "profile": null,
+      "profileName": null,
+      "archivePeriod": "7d",
+      "order": 3,
+      "updatedAt": "2026-12-04T16:00:00Z"
+    }
+  ],
+  "items": [
+    {
+      "id": "dddddddd-0002-4000-8000-000000000001",
+      "spaceId": null,
+      "parentId": null,
+      "kind": "favorite",
+      "title": "Inbox – Harbour Mail",
+      "customTitle": null,
+      "url": "http://mail.example.com/inbox",
+      "order": 1,
+      "updatedAt": "2026-12-04T16:00:00Z"
+    },
+    {
+      "id": "dddddddd-0002-4000-8000-000000000002",
+      "spaceId": null,
+      "parentId": null,
+      "kind": "favorite",
+      "title": "Calendar",
+      "customTitle": null,
+      "url": "http://calendar.example.com/week",
+      "order": 2,
+      "updatedAt": "2026-12-04T16:00:00Z"
+    },
+    {
+      "id": "dddddddd-0002-4000-8000-000000000003",
+      "spaceId": null,
+      "parentId": null,
+      "kind": "favorite",
+      "title": "Team chat",
+      "customTitle": null,
+      "url": "http://chat.example.com/general",
+      "order": 3,
+      "updatedAt": "2026-12-04T16:00:00Z"
+    },
+    {
+      "id": "dddddddd-0002-4000-8000-000000000004",
+      "spaceId": null,
+      "parentId": null,
+      "kind": "favorite",
+      "title": "Tidewater Music",
+      "customTitle": null,
+      "url": "http://music.example.net/library",
+      "order": 4,
+      "updatedAt": "2026-12-04T16:00:00Z"
+    },
+    {
+      "id": "dddddddd-0002-4000-8000-000000000005",
+      "spaceId": null,
+      "parentId": null,
+      "kind": "favorite",
+      "title": "Maps",
+      "customTitle": null,
+      "url": "http://maps.example.org/",
+      "order": 5,
+      "updatedAt": "2026-12-04T16:00:00Z"
+    },
+    {
+      "id": "dddddddd-0002-4000-8000-000000000006",
+      "spaceId": null,
+      "parentId": null,
+      "kind": "favorite",
+      "title": "Notes",
+      "customTitle": null,
+      "url": "http://notes.example.com/",
+      "order": 6,
+      "updatedAt": "2026-12-04T16:00:00Z"
+    },
+    {
+      "id": "dddddddd-0002-4000-8000-000000000007",
+      "spaceId": "dddddddd-0001-4000-8000-000000000001",
+      "parentId": null,
+      "kind": "folder",
+      "title": "Planning",
+      "customTitle": null,
+      "url": null,
+      "order": 1,
+      "updatedAt": "2026-12-04T16:00:00Z"
+    },
+    {
+      "id": "dddddddd-0002-4000-8000-000000000008",
+      "spaceId": "dddddddd-0001-4000-8000-000000000001",
+      "parentId": "dddddddd-0002-4000-8000-000000000007",
+      "kind": "pin",
+      "title": "Roadmap 2027",
+      "customTitle": null,
+      "url": "http://docs.example.com/roadmap",
+      "order": 1,
+      "updatedAt": "2026-12-04T16:00:00Z"
+    },
+    {
+      "id": "dddddddd-0002-4000-8000-000000000009",
+      "spaceId": "dddddddd-0001-4000-8000-000000000001",
+      "parentId": "dddddddd-0002-4000-8000-000000000007",
+      "kind": "pin",
+      "title": "Q1 goals",
+      "customTitle": null,
+      "url": "http://docs.example.com/q1-goals",
+      "order": 2,
+      "updatedAt": "2026-12-04T16:00:00Z"
+    },
+    {
+      "id": "dddddddd-0002-4000-8000-000000000010",
+      "spaceId": "dddddddd-0001-4000-8000-000000000001",
+      "parentId": "dddddddd-0002-4000-8000-000000000007",
+      "kind": "pin",
+      "title": "Hiring plan",
+      "customTitle": null,
+      "url": "http://docs.example.com/hiring",
+      "order": 3,
+      "updatedAt": "2026-12-04T16:00:00Z"
+    },
+    {
+      "id": "dddddddd-0002-4000-8000-000000000011",
+      "spaceId": "dddddddd-0001-4000-8000-000000000001",
+      "parentId": null,
+      "kind": "folder",
+      "title": "Engineering",
+      "customTitle": null,
+      "url": null,
+      "order": 2,
+      "updatedAt": "2026-12-04T16:00:00Z"
+    },
+    {
+      "id": "dddddddd-0002-4000-8000-000000000012",
+      "spaceId": "dddddddd-0001-4000-8000-000000000001",
+      "parentId": "dddddddd-0002-4000-8000-000000000011",
+      "kind": "pin",
+      "title": "Issue tracker",
+      "customTitle": null,
+      "url": "http://tracker.example.com/board",
+      "order": 1,
+      "updatedAt": "2026-12-04T16:00:00Z"
+    },
+    {
+      "id": "dddddddd-0002-4000-8000-000000000013",
+      "spaceId": "dddddddd-0001-4000-8000-000000000001",
+      "parentId": "dddddddd-0002-4000-8000-000000000011",
+      "kind": "pin",
+      "title": "Build pipelines",
+      "customTitle": null,
+      "url": "http://ci.example.com/pipelines",
+      "order": 2,
+      "updatedAt": "2026-12-04T16:00:00Z"
+    },
+    {
+      "id": "dddddddd-0002-4000-8000-000000000014",
+      "spaceId": "dddddddd-0001-4000-8000-000000000001",
+      "parentId": "dddddddd-0002-4000-8000-000000000011",
+      "kind": "folder",
+      "title": "Reference",
+      "customTitle": null,
+      "url": null,
+      "order": 3,
+      "updatedAt": "2026-12-04T16:00:00Z",
+      "collapsed": true
+    },
+    {
+      "id": "dddddddd-0002-4000-8000-000000000015",
+      "spaceId": "dddddddd-0001-4000-8000-000000000001",
+      "parentId": "dddddddd-0002-4000-8000-000000000014",
+      "kind": "pin",
+      "title": "API reference",
+      "customTitle": null,
+      "url": "http://developer.example.org/api",
+      "order": 1,
+      "updatedAt": "2026-12-04T16:00:00Z"
+    },
+    {
+      "id": "dddddddd-0002-4000-8000-000000000016",
+      "spaceId": "dddddddd-0001-4000-8000-000000000001",
+      "parentId": "dddddddd-0002-4000-8000-000000000014",
+      "kind": "pin",
+      "title": "Style guide",
+      "customTitle": null,
+      "url": "http://design.example.org/style",
+      "order": 2,
+      "updatedAt": "2026-12-04T16:00:00Z"
+    },
+    {
+      "id": "dddddddd-0002-4000-8000-000000000017",
+      "spaceId": "dddddddd-0001-4000-8000-000000000001",
+      "parentId": null,
+      "kind": "pin",
+      "title": "Team wiki",
+      "customTitle": "Wiki",
+      "url": "http://wiki.example.com/",
+      "order": 3,
+      "updatedAt": "2026-12-04T16:00:00Z"
+    },
+    {
+      "id": "dddddddd-0002-4000-8000-000000000018",
+      "spaceId": "dddddddd-0001-4000-8000-000000000001",
+      "parentId": null,
+      "kind": "pin",
+      "title": "Design system",
+      "customTitle": null,
+      "url": "http://design.example.org/system",
+      "order": 4,
+      "updatedAt": "2026-12-04T16:00:00Z"
+    },
+    {
+      "id": "dddddddd-0002-4000-8000-000000000019",
+      "spaceId": "dddddddd-0001-4000-8000-000000000002",
+      "parentId": null,
+      "kind": "folder",
+      "title": "Recipes",
+      "customTitle": null,
+      "url": null,
+      "order": 1,
+      "updatedAt": "2026-12-04T16:00:00Z"
+    },
+    {
+      "id": "dddddddd-0002-4000-8000-000000000020",
+      "spaceId": "dddddddd-0001-4000-8000-000000000002",
+      "parentId": "dddddddd-0002-4000-8000-000000000019",
+      "kind": "pin",
+      "title": "Weeknight dinners",
+      "customTitle": null,
+      "url": "http://recipes.example.net/weeknight",
+      "order": 1,
+      "updatedAt": "2026-12-04T16:00:00Z"
+    },
+    {
+      "id": "dddddddd-0002-4000-8000-000000000021",
+      "spaceId": "dddddddd-0001-4000-8000-000000000002",
+      "parentId": "dddddddd-0002-4000-8000-000000000019",
+      "kind": "pin",
+      "title": "Sourdough starter",
+      "customTitle": null,
+      "url": "http://recipes.example.net/sourdough",
+      "order": 2,
+      "updatedAt": "2026-12-04T16:00:00Z"
+    },
+    {
+      "id": "dddddddd-0002-4000-8000-000000000022",
+      "spaceId": "dddddddd-0001-4000-8000-000000000002",
+      "parentId": null,
+      "kind": "pin",
+      "title": "Bank",
+      "customTitle": null,
+      "url": "http://bank.example.com/accounts",
+      "order": 2,
+      "updatedAt": "2026-12-04T16:00:00Z"
+    },
+    {
+      "id": "dddddddd-0002-4000-8000-000000000023",
+      "spaceId": "dddddddd-0001-4000-8000-000000000002",
+      "parentId": null,
+      "kind": "pin",
+      "title": "Running log",
+      "customTitle": null,
+      "url": "http://run.example.org/log",
+      "order": 3,
+      "updatedAt": "2026-12-04T16:00:00Z"
+    },
+    {
+      "id": "dddddddd-0002-4000-8000-000000000024",
+      "spaceId": "dddddddd-0001-4000-8000-000000000002",
+      "parentId": null,
+      "kind": "pin",
+      "title": "Lisbon trip",
+      "customTitle": null,
+      "url": "http://travel.example.org/lisbon",
+      "order": 4,
+      "updatedAt": "2026-12-04T16:00:00Z"
+    },
+    {
+      "id": "dddddddd-0002-4000-8000-000000000025",
+      "spaceId": "dddddddd-0001-4000-8000-000000000003",
+      "parentId": null,
+      "kind": "pin",
+      "title": "Portfolio",
+      "customTitle": null,
+      "url": "http://portfolio.example.com/",
+      "order": 1,
+      "updatedAt": "2026-12-04T16:00:00Z"
+    },
+    {
+      "id": "dddddddd-0002-4000-8000-000000000026",
+      "spaceId": "dddddddd-0001-4000-8000-000000000003",
+      "parentId": null,
+      "kind": "pin",
+      "title": "Moodboard",
+      "customTitle": null,
+      "url": "http://board.example.net/autumn",
+      "order": 2,
+      "updatedAt": "2026-12-04T16:00:00Z"
+    },
+    {
+      "id": "dddddddd-0002-4000-8000-000000000027",
+      "spaceId": "dddddddd-0001-4000-8000-000000000003",
+      "parentId": null,
+      "kind": "pin",
+      "title": "Type foundry",
+      "customTitle": null,
+      "url": "http://type.example.org/specimens",
+      "order": 3,
+      "updatedAt": "2026-12-04T16:00:00Z"
+    }
+  ],
+  "rules": [
+    {
+      "id": "dddddddd-0003-4000-8000-000000000001",
+      "matchType": "hostIs",
+      "matchValue": "tracker.example.com",
+      "sourceApp": null,
+      "destinationKind": "space",
+      "destinationValue": "dddddddd-0001-4000-8000-000000000001",
+      "enabled": true,
+      "order": 1,
+      "updatedAt": "2026-12-04T16:00:00Z"
+    },
+    {
+      "id": "dddddddd-0003-4000-8000-000000000002",
+      "matchType": "hostEndsWith",
+      "matchValue": "recipes.example.net",
+      "sourceApp": null,
+      "destinationKind": "space",
+      "destinationValue": "dddddddd-0001-4000-8000-000000000002",
+      "enabled": true,
+      "order": 2,
+      "updatedAt": "2026-12-04T16:00:00Z"
+    },
+    {
+      "id": "dddddddd-0003-4000-8000-000000000003",
+      "matchType": "contains",
+      "matchValue": "figma",
+      "sourceApp": null,
+      "destinationKind": "space",
+      "destinationValue": "dddddddd-0001-4000-8000-000000000003",
+      "enabled": true,
+      "order": 3,
+      "updatedAt": "2026-12-04T16:00:00Z"
+    }
+  ],
+  "routingFallback": {
+    "kind": "miniWindow"
+  },
+  "settings": {
+    "appearance": "light"
+  },
+  "boosts": [
+    {
+      "id": "dddddddd-0004-4000-8000-000000000001",
+      "site": "news.example.org",
+      "enabled": true,
+      "tint": "#F59E0B",
+      "colorScheme": null,
+      "font": "serif",
+      "textSize": 110,
+      "hiddenElements": [
+        "#subscribe-banner"
+      ],
+      "css": "",
+      "javascript": "",
+      "javascriptEnabled": false,
+      "updatedAt": "2026-12-04T16:00:00Z"
+    }
+  ],
+  "archive": [
+    {
+      "id": "dddddddd-0005-4000-8000-000000000001",
+      "title": "Release notes – 4.2",
+      "url": "http://docs.example.com/release-notes/4-2",
+      "spaceId": "dddddddd-0001-4000-8000-000000000001",
+      "spaceName": "Work",
+      "browser": "chrome",
+      "closedAt": "2026-12-04T15:20:00Z",
+      "reason": "auto"
+    },
+    {
+      "id": "dddddddd-0005-4000-8000-000000000002",
+      "title": "Pull request #482: faster sync",
+      "url": "http://code.example.com/harbour/pull/482",
+      "spaceId": "dddddddd-0001-4000-8000-000000000001",
+      "spaceName": "Work",
+      "browser": "chrome",
+      "closedAt": "2026-12-04T14:05:00Z",
+      "reason": "auto"
+    },
+    {
+      "id": "dddddddd-0005-4000-8000-000000000003",
+      "title": "Incident review, 2 December",
+      "url": "http://wiki.example.com/incidents/2026-12-02",
+      "spaceId": "dddddddd-0001-4000-8000-000000000001",
+      "spaceName": "Work",
+      "browser": "chrome",
+      "closedAt": "2026-12-04T11:47:00Z",
+      "reason": "clear"
+    },
+    {
+      "id": "dddddddd-0005-4000-8000-000000000004",
+      "title": "Conference talk ideas",
+      "url": "http://notes.example.com/talks",
+      "spaceId": "dddddddd-0001-4000-8000-000000000001",
+      "spaceName": "Work",
+      "browser": "chrome",
+      "closedAt": "2026-12-03T18:30:00Z",
+      "reason": "auto"
+    },
+    {
+      "id": "dddddddd-0005-4000-8000-000000000005",
+      "title": "Lisbon – best pastry shops",
+      "url": "http://travel.example.org/lisbon/pastry",
+      "spaceId": "dddddddd-0001-4000-8000-000000000002",
+      "spaceName": "Personal",
+      "browser": "chrome",
+      "closedAt": "2026-12-04T09:12:00Z",
+      "reason": "manual"
+    },
+    {
+      "id": "dddddddd-0005-4000-8000-000000000006",
+      "title": "Trail running shoes compared",
+      "url": "http://run.example.org/shoes",
+      "spaceId": "dddddddd-0001-4000-8000-000000000002",
+      "spaceName": "Personal",
+      "browser": "chrome",
+      "closedAt": "2026-12-03T21:40:00Z",
+      "reason": "auto"
+    },
+    {
+      "id": "dddddddd-0005-4000-8000-000000000007",
+      "title": "Winter squash soup",
+      "url": "http://recipes.example.net/squash-soup",
+      "spaceId": "dddddddd-0001-4000-8000-000000000002",
+      "spaceName": "Personal",
+      "browser": "chrome",
+      "closedAt": "2026-12-02T19:05:00Z",
+      "reason": "auto"
+    },
+    {
+      "id": "dddddddd-0005-4000-8000-000000000008",
+      "title": "Kinetic type experiments",
+      "url": "http://type.example.org/kinetic",
+      "spaceId": "dddddddd-0001-4000-8000-000000000003",
+      "spaceName": "Studio",
+      "browser": "chrome",
+      "closedAt": "2026-12-01T16:55:00Z",
+      "reason": "auto"
+    }
+  ]
+}

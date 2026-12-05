@@ -50,7 +50,8 @@ targets:
         product: LifeboatUI
       # lifeboat-host goes beside the app's own executable, where the manifests point.
       - target: LifeboatNativeHost
-        embed: false
+        embed: true
+        codeSign: true
         copy:
           destination: executables
       # "Lifeboat Extension.appex" goes in Contents/PlugIns.

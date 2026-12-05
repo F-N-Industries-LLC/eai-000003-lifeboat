@@ -137,9 +137,10 @@ async function tabChanged(tabId: number, change: chrome.tabs.OnUpdatedInfo, tab:
       else if (!existing.playing) existing.stoppedAt ??= now;
     }
     if (change.url !== undefined && siteOf(change.url) !== siteOf(existing.url)) {
-      // The tab went somewhere else: whatever was playing is gone.
-      if (tab.audible) Object.assign(existing, { ...newPlayer(tab, now), since: existing.since });
-      else delete state.players[tabId];
+      // The tab went somewhere else: whatever was playing is gone with the page that played it. The browser
+      // goes on calling the tab audible for a moment after it leaves, so that is no sign the new page plays;
+      // if it does, it gets a row of its own when it reports or when the tab becomes audible again.
+      delete state.players[tabId];
     } else if (change.url !== undefined) {
       existing.url = change.url;
     }

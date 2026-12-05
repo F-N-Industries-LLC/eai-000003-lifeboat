@@ -517,7 +517,12 @@ private struct DragGhost: View {
             .background(RoundedRectangle(cornerRadius: LBRadius.row, style: .continuous).fill(theme.raised.color)
                 .shadow(color: .black.opacity(0.22), radius: 8, x: 0, y: 3))
             .opacity(0.94)
-            .offset(x: max(4, drag.location.x - 30), y: drag.location.y - state.metrics.rowPitch / 2)
+            .overlay(RoundedRectangle(cornerRadius: LBRadius.row, style: .continuous)
+                .strokeBorder(theme.textPrimary.color(opacity: theme.isDark ? 0.14 : 0.08), lineWidth: 1))
+            // Just below and right of the pointer, so the row or folder it would land on, and the
+            // line that shows where, stay in sight.
+            .offset(x: min(max(4, drag.location.x - 12), max(4, state.layout.width - 224)),
+                    y: drag.location.y + 10)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
         }

@@ -6,6 +6,8 @@ import { fileURLToPath } from 'node:url';
 export const SHARED_DIR = `${resolve(dirname(fileURLToPath(import.meta.url)), '../../../shared')}/`;
 export const ARC_DIR = `${SHARED_DIR}fixtures/arc/`;
 export const BACKUP_DIR = `${SHARED_DIR}fixtures/backup/`;
+export const BOOKMARKS_DIR = `${SHARED_DIR}fixtures/bookmarks-html/`;
+export const SEARCH_DIR = `${SHARED_DIR}fixtures/search-spaces/`;
 export const ROUTING_TABLE = `${SHARED_DIR}fixtures/routing/routing-table.json`;
 
 export function readBytes(path: string): Uint8Array {
@@ -40,4 +42,14 @@ export function countBoostFolders(folder: string): number {
     const inside = readdirSync(`${folder}/${entry.name}`);
     return inside.includes('boost.config.json') || inside.includes('manifest.json');
   }).length;
+}
+
+/** Every sample in a folder with the given extension that has a `<name>.expected.json` beside it. */
+export function samplesIn(folder: string, extension: string): string[] {
+  const names = readdirSync(folder);
+  return names
+    .filter((name) => name.endsWith(extension) && !name.endsWith('.expected.json'))
+    .map((name) => name.slice(0, -extension.length))
+    .filter((name) => names.includes(`${name}.expected.json`))
+    .sort();
 }

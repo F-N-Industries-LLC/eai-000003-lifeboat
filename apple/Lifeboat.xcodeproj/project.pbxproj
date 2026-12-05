@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		0A57C2EA818D3D3C4535F6C2 /* LifeboatNativeHost in Embed Dependencies */ = {isa = PBXBuildFile; fileRef = 30EA1D9F76617D72FCD7EBE2 /* LifeboatNativeHost */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		14A13A4D5A52197A698DD3F6 /* AppBundleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4DDCF9E584A1C8F08AE580FC /* AppBundleTests.swift */; };
 		18D00E9D5DECCB3E1C69B72C /* LifeboatSafariExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 5ABFDE271CE7789879673661 /* LifeboatSafariExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		1CCABF04E2BFB9F40166159B /* LifeboatHostKit in Frameworks */ = {isa = PBXBuildFile; productRef = BE4B2BD3B4BE3362D8F29F99 /* LifeboatHostKit */; };
@@ -49,6 +50,17 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
+		127303F6EC34BA34820044DF /* Embed Dependencies */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 6;
+			files = (
+				0A57C2EA818D3D3C4535F6C2 /* LifeboatNativeHost in Embed Dependencies */,
+			);
+			name = "Embed Dependencies";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		BC61B6A9F16FEB8677478710 /* Embed Foundation Extensions */ = {
 			isa = PBXCopyFilesBuildPhase;
 			buildActionMask = 2147483647;
@@ -302,6 +314,7 @@
 				6DA283C15510415E03290A1E /* Resources */,
 				B54974E61B5CA73D727057A3 /* Frameworks */,
 				BC61B6A9F16FEB8677478710 /* Embed Foundation Extensions */,
+				127303F6EC34BA34820044DF /* Embed Dependencies */,
 			);
 			buildRules = (
 			);

@@ -2,9 +2,11 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { arcImportResult, parseArcSidebar } from '../../src/core/arc-import';
+import { parseBookmarksHtml } from '../../src/core/bookmarks-import';
+import { parseSearchSpaces, searchSpacesResult } from '../../src/core/search-spaces-import';
 import { pinnedTree, spacesInOrder } from '../../src/core/document';
 import { readBackup, validateBackup } from '../../src/core/backup';
-import { ARC_DIR, BACKUP_DIR, readBytes, readJson } from '../helpers/fixtures';
+import { ARC_DIR, BACKUP_DIR, BOOKMARKS_DIR, readBytes, readJson, SEARCH_DIR } from '../helpers/fixtures';
 import { boot, spaceIds } from '../helpers/worker';
 
 const text = (name: string) => readFileSync(`${BACKUP_DIR}${name}`, 'utf8');
@@ -245,5 +247,47 @@ describe('automatic daily backups (F9 requirement 4)', () => {
     await worker.ask('item.delete', { id: (await worker.doc()).items[0]!.id });
     await worker.ask('backup.apply', { text: latest, mode: 'replace' });
     expect((await worker.doc()).items.map((i) => i.title)).toEqual(['Mail']);
+  });
+});
+
+describe('the other ways in (X2), through the requests the sidebar sends', () => {
+  it('a bookmarks file goes into the chosen Space only, opens no tab, and a second import adds nothing', async () => {
+    const worker = await boot();
+    const tabsBefore = worker.fake.tabs.size;
+    const parsed = parseBookmarksHtml(readBytes(`${BOOKMARKS_DIR}chrome.html`));
+    if (!parsed.ok) throw new Error(parsed.message);
+    const other = await worker.ask('space.create', { name: 'Elsewhere' });
+    const spaceId = spaceIds(await worker.doc())['Personal'] as string;
+    const first = await worker.ask('bookmarks.apply', { parsed: parsed.parsed, spaceId });
+    expect(first.added).toEqual({ folders: 3, pinnedTabs: 12 });
+    const doc = await worker.doc();
+    expect(doc.items.filter((i) => i.spaceId === spaceId)).toHaveLength(15);
+    expect(doc.items.filter((i) => i.spaceId === other.id || i.kind === 'favorite')).toEqual([]);
+    expect(worker.fake.tabs.size).toBe(tabsBefore);
+    const second = await worker.ask('bookmarks.apply', { parsed: parsed.parsed, spaceId });
+    expect(second.added).toEqual({ folders: 0, pinnedTabs: 0 });
+    expect(second.skipped.duplicates).toBe(12);
+    const log = (await worker.ask('log.read', {})) as { event: string; count?: number }[];
+    expect(log.filter((entry) => entry.event === 'import.bookmarks').map((entry) => entry.count)).toEqual([12, 0]);
+  });
+
+  it('a bookmarks file for a Space that has gone is refused and changes nothing', async () => {
+    const worker = await boot();
+    const parsed = parseBookmarksHtml(readBytes(`${BOOKMARKS_DIR}chrome.html`));
+    if (!parsed.ok) throw new Error(parsed.message);
+    const before = JSON.stringify(await worker.doc());
+    await expect(worker.ask('bookmarks.apply', { parsed: parsed.parsed, spaceId: 'gone' })).rejects.toMatchObject({ code: 'noSpace' });
+    expect(JSON.stringify(await worker.doc())).toBe(before);
+  });
+
+  it('a Search spaces file brings its Spaces and favorites, and importing again adds nothing', async () => {
+    const worker = await boot();
+    const parsed = parseSearchSpaces(readBytes(`${SEARCH_DIR}two-profiles.json`));
+    if (!parsed.ok) throw new Error(parsed.message);
+    const result = searchSpacesResult(parsed.parsed);
+    const { added } = await worker.ask('searchSpaces.apply', { result });
+    expect(added).toEqual(result.counts);
+    const again = await worker.ask('searchSpaces.apply', { result });
+    expect(again.added).toEqual({ spaces: 0, folders: 0, pinnedTabs: 0, favorites: 0 });
   });
 });

@@ -74,7 +74,10 @@ public final class LifeboatAppDelegate: NSObject, NSApplicationDelegate {
 
     private func runSnapshots(into directory: URL) async {
         do {
-            let written = try await SnapshotRunner.run(into: directory)
+            let filter = options.sceneFilter
+            let scenes = filter.isEmpty ? SnapshotScenes.all
+                : SnapshotScenes.all.filter { scene in filter.contains { scene.name.hasPrefix($0) } }
+            let written = try await SnapshotRunner.run(into: directory, scenes: scenes)
             print("Lifeboat: wrote \(written.count) pictures to \(directory.path)")
             exit(0)
         } catch {
@@ -123,7 +126,14 @@ public enum LifeboatApplication {
         for number in [SIGTERM, SIGINT] {
             signal(number, SIG_IGN)
             let source = DispatchSource.makeSignalSource(signal: number, queue: .main)
-            source.setEventHandler { MainActor.assumeIsolated { NSApp.terminate(nil) } }
+            // The handler runs as a block on the main queue. Quitting waits for the data to be
+            // written by work that is itself queued on the main queue, so the quit is started from
+            // the run loop instead, where that work can still run while it waits.
+            source.setEventHandler {
+                MainActor.assumeIsolated {
+                    NSApp.perform(#selector(NSApplication.terminate(_:)), with: nil, afterDelay: 0)
+                }
+            }
             source.resume()
             signalSources.append(source)
         }

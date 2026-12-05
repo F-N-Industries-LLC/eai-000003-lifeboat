@@ -9,7 +9,9 @@ The bundle around the packages. There is no logic here.
   copied into the app beside the app's own executable.
 - `Resources/`: for images and other resources of the app target. The icon comes from
   `../../shared/brand/Lifeboat.icns`.
-- `Tests/`: tests that need the built app around them (its Info.plist, what is embedded in it).
+- `Tests/`: tests of the built `Lifeboat.app` (its Info.plist, what is embedded in it, how its
+  executable treats its arguments). They read the app beside the test bundle and are run by
+  `scripts/test.sh` with `xcrun xctest`.
 - `Info.plist` and `Lifeboat.entitlements` are written by XcodeGen from `../project.yml`. Change
   them there.
 

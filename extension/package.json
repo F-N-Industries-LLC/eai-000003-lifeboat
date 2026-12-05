@@ -19,7 +19,8 @@
     "e2e": "node scripts/build.mjs chrome && node scripts/build.mjs chrome --e2e && vitest run --config e2e/vitest.config.ts",
     "icons": "node scripts/icons.mjs",
     "keygen": "node scripts/keygen.mjs",
-    "package": "node scripts/build.mjs chrome --release && node scripts/package.mjs"
+    "package": "node scripts/build.mjs chrome --release && node scripts/package.mjs",
+    "capture": "node scripts/build.mjs chrome && node scripts/build.mjs chrome --e2e && vitest run --config e2e/capture/vitest.config.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

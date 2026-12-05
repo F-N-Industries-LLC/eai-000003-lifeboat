@@ -51,7 +51,8 @@ public final class SnapshotStage {
     public init(options: DemoWorld.Options = .snapshot, screens: ScreenGeometry = .fixed()) async throws {
         world = try await DemoWorld.make(options)
         let services = AppServices(model: world.model, follower: world.follower, hotKeys: FakeHotKeyCenter(),
-                                   screens: screens, processIdentifier: { DemoWorld.processIdentifier(of: $0) }, demo: world)
+                                   screens: screens, processIdentifier: { DemoWorld.processIdentifier(of: $0) }, demo: world,
+                                   system: world.pretendSystem())
         controller = AppController(services: services, options: .windowsOnly)
         controller.start()
         await settle()

@@ -30,6 +30,7 @@ npx puppeteer browsers install chrome   # once, for `npm run e2e`
 | `npm run e2e` | Builds `dist/chrome` and `dist/chrome-e2e`, loads them into Chrome for Testing and runs the acceptance scenarios. |
 | `npm run lint` | TypeScript in strict mode, then ESLint. |
 | `npm run package` | Makes a minified release build and `dist/lifeboat-chrome-<version>.zip` for the store. |
+| `npm run capture` | Builds both targets, then takes the marketing screenshots from the real extension in Chrome for Testing into `../marketing/captures/extension/` (see "Marketing captures"). |
 | `npm run icons` | Redraws `assets/icons/*.png` from `assets/icon.svg`. |
 | `npm run keygen` | Makes the key pair that fixes the unpacked extension's id (see below). |
 
@@ -106,7 +107,8 @@ At install: `sidePanel`, `tabs`, `tabGroups`, `storage`, `unlimitedStorage`, `al
 Optional, asked for at the moment of need with one sentence saying why
 (`src/platform/permissions.ts`): `activeTab` + `scripting` (command bar on top of the page),
 `favicon` (site icons from the browser's own store), `clipboardWrite` (copy without an extra key
-press), `downloads`, `nativeMessaging` (asked when pairing is turned on), `userScripts` (asked when a
+press), `bookmarks` and `history` (each asked when its command-bar source is switched on in
+settings), `downloads`, `nativeMessaging` (asked when pairing is turned on), `userScripts` (asked when a
 Boost's JavaScript is first switched on), and site access. Without any of them the core works: the
 command bar opens in a small window, rows show a letter instead of a site icon.
 
@@ -178,7 +180,8 @@ tab, and all but the per-Space and per-tab rows can be given a key at `chrome://
 | Sidebar and tabs | `sidebar.toggle` (Alt+S), `sidebar.clear`, `sidebar.newFolder`, `tab.pin`, `tab.unpin`, `tab.addToFavorites`, `tab.close`, `tab.moveToSpace`, `tab.returnToPinnedAddress`, `tab.copyUrl` (Alt+Shift+C), `tab.copyMarkdownLink`, `tab.switchToPrevious`, `edit.undo` |
 | Spaces | `space.new`, `space.edit`, `space.delete`, `space.next`, `space.previous`, `space.switch1` to `space.switch9` |
 | Command bar, mini window | `commandBar.open` (Ctrl+Shift+K, Command+Shift+K on a Mac), `miniWindow.new` (Alt+Shift+N), `miniWindow.openInSpace` |
-| Archive, routing, data | `archive.open`, `archive.runCheck`, `archive.clear`, `routing.open`, `settings.open`, `shortcuts.open`, `backup.export`, `backup.import`, `arcImport.start` |
+| Archive, routing, data | `archive.open`, `archive.runCheck`, `archive.clear`, `routing.open`, `settings.open`, `shortcuts.open`, `backup.export`, `backup.import`, `arcImport.start`, `import.bookmarks` |
+| Section X additions | `sidebar.toggleCompact`, `sidebar.selectAll`, `tab.togglePin`, `tab.nextInSpace`, `tab.previousInSpace`, `tab.showRecent`, `help.guide` |
 | Peek | `peek.expand`, `peek.split`, `peek.close` |
 | Split View | `split.with`, `split.withPrevious`, `split.openLink`, `split.remove`, `split.swap`, `split.pin` |
 | Boosts | `boosts.open`, `boosts.zap`, `boosts.restore`, `boosts.disableAll`, `boosts.enableAll` |
@@ -283,7 +286,55 @@ sidebar with 500 open tabs that must stay under 100 ms.
 The test browser resolves no host name but `127.0.0.1` and `localhost`, where the harness serves its
 pages.
 
+- `e2e/additions.e2e.ts`, with `dist/chrome-e2e`: the section X additions (19 tests): a content
+  script refused every privileged request (X9.9); the guide; icons only and text size; the closed
+  folder's preview, the active item shown in a closed folder and folder delete; the Space drawer and
+  wrap-around; selecting several tabs with one Undo; Clear's question and in-place Undo; next and
+  previous tab in the Space and the pin toggle; typo tolerance and whole-phrase commands; bookmarks
+  and history in the command bar; the recent-tab picker (tap, held walk over the page with the real
+  modifier release, the small window on a browser page); the diagnostics log; hand-off tabs closed
+  by the real one-minute alarm; Arc, bookmarks-file and Search-spaces imports through the real file
+  inputs; and a second file, `X7`, that quits the browser for six seconds and checks the idle clock
+  kept running.
+
+The fake app is copied into the test profile before the browser starts it: a process the browser
+starts may not be allowed to read the checkout (on an external volume macOS asks the user, and in an
+automated run nobody answers, so the host would hang).
+
 Set `LIFEBOAT_SHOTS=/some/folder` to have the end-to-end run save screenshots of the panel there.
+
+## The section X additions
+
+Each is a feature module that can be switched off in Settings > Features, and each is feature-detected
+through `src/platform/capabilities.ts`, never by browser name.
+
+| Addition | Where | What the browser decides instead, or does not allow |
+| --- | --- | --- |
+| X1 Arc import reads imperfect files | `src/core/arc-import.ts`, `src/core/import-plan.ts` | The extension is handed one file and cannot see whether Arc is running, so the pick step asks the user to quit Arc and says importing anyway may give a copy a few seconds old. Every Space and item keeps its `arcId`. |
+| X2 Bookmarks file, Search spaces file | `src/core/bookmarks-import.ts`, `src/core/search-spaces-import.ts`, `src/ui/sidepanel/OtherImportsView.tsx` | — |
+| X3 Open in another browser | `src/ui/sidepanel/features/additions.tsx` | Shown only while paired, and disabled with its reason: version 1 of the pairing protocol has no message for the extension to ask the app to open something. |
+| X5 Sidebar comforts | `Sidebar.tsx`, `Spaces.tsx` | The browser decides the panel's side and width and sets a smallest width; no floating, edge reveal or trackpad tap. Settings says so. |
+| X6 Command bar | `src/core/fuzzy.ts`, `src/ui/commandbar/results.ts` | — |
+| X7 Auto-archive details | `src/core/archive-policy.ts`, `src/background/archive.ts` | — |
+| X8 Routing details | `src/core/routing.ts` | There are no links from other apps inside a browser, so the fallback is never used here: a tab no rule matches stays where it opened. |
+| X9.1 Recent-tab picker | `src/background/recent.ts`, `src/ui/recent/`, `src/content/recent-overlay.ts` | The browser reports a shortcut being pressed, never released, and an extension gets no key events while a web page has the keyboard. So a tap switches at once; a second press while the modifier is held opens the picker (over the page where the overlay access is given, otherwise a small window), whose own page then sees the release. No default key: the four suggested-key slots are taken. |
+| X9.2 Bookmarks and history sources | `src/platform/browser-sources.ts` | Off until switched on; the permission is asked at that moment. Not in Safari (no API). |
+| X9.3 to X9.8 | `src/background/multi.ts`, `src/background/features/handoff.ts`, `src/background/guide.ts`, `src/background/diagnostics.ts` | On a Mac, Control-click is the context menu, so Command-click selects. |
+| X9.9 Who may ask | `src/bus/bus.ts` | Content scripts get an allow-list of 12 harmless requests; every refusal is logged by request type only. |
+
+## Marketing captures
+
+`npm run capture` builds both targets, starts Chrome for Testing headless at device scale 2, and
+loads `dist/chrome-e2e` (the code of `dist/chrome` with its optional permissions granted at install,
+since nobody can answer the browser's prompts). It brings in the invented data set
+`e2e/fixtures/demo.lifeboat.json` through the extension's own backup import, opens invented pages at
+`*.example.com/org/net` addresses that a local server answers as the browser's proxy (nothing leaves
+the machine, and HTTPS is refused), and saves the sidebar, the command bar, the archive, settings,
+Peek over a page, a Boost being edited and the boosted page, the media rows and the recent-tab
+picker, each in light and dark, into `../marketing/captures/extension/` with a `manifest.json`.
+Peek is a small browser window over the page; a headless browser photographs pages, not windows,
+so that one image places the two real captures where the two windows are, and the manifest says so.
+The two demo players play a very quiet tone for about a minute.
 
 ## Not built: on-device tidy features (A1)
 

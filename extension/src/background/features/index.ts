@@ -10,7 +10,7 @@ import { boostsFeature } from './boosts';
 import { browserSourcesFeature } from './browser-sources';
 import { diagnosticsFeature, guideFeature } from './guide';
 import { handoffFeature } from './handoff';
-import { arcImportFeature, backupFeature } from './import-export';
+import { arcImportFeature, backupFeature, otherImportsFeature } from './import-export';
 import { mediaFeature } from './media';
 import { miniWindowFeature } from './mini-window';
 import { multiSelectFeature } from './multi-select';
@@ -31,6 +31,7 @@ export const FEATURES: readonly FeatureModule[] = [
   commandBarFeature,
   quickKeysFeature,
   arcImportFeature,
+  otherImportsFeature,
   backupFeature,
   peekFeature,
   splitViewFeature,

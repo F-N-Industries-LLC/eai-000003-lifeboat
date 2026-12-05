@@ -52,8 +52,20 @@ cd apple/Packages/LifeboatUI && DEVELOPER_DIR=/Applications/Xcode.app/Contents/D
 The tests run the real windows and views on `DemoWorld`. They touch no real browser, send no
 Apple Event, register no real hot key and write only to temporary folders. Each acceptance
 scenario of F3, F4, F7 and F8 has a test (`AcceptanceF3Tests.swift` and so on) that drives the
-view state, the hot keys and the command bar's field, and reads the window the way VoiceOver
-does.
+view state, the hot keys and the command bar's field, and then reads what the real window shows.
+
+How a window is read (`Tests/LifeboatUITests/Support.swift`): the window is drawn exactly as the
+snapshot harness draws it and its words are recognised with Vision (`spokenText(in:)`,
+`speaks(_:_:)`, `showsLine(_:_:)`). SwiftUI builds its accessibility tree only for an outside
+assistive client, which a test process cannot be without Accessibility consent, so the tree is
+not readable from a test. VoiceOver labels are tested through the `accessibilityLabel` of the
+rows the views are built from. The very first Vision run on a Mac compiles its model and takes
+about a minute; after that a read takes about 50 ms.
+
+The app's own tests (`apple/App/Tests`) read the built `Lifeboat.app`; they are not hosted in it.
+`test.sh` builds them with `xcodebuild build-for-testing` and runs them with `xcrun xctest`,
+because `xcodebuild test` needs Developer Mode on this Mac to attach its runner and otherwise
+waits forever.
 
 ## Run
 

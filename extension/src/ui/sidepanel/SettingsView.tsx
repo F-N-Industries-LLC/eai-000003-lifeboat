@@ -332,6 +332,11 @@ export function SettingsView({ context, action }: { context: PanelContext; actio
               Import from Arc
             </button>
           ) : null}
+          {on('otherImports') ? (
+            <button type="button" class="btn" onClick={() => context.go('otherImports')}>
+              Import bookmarks or Search Spaces
+            </button>
+          ) : null}
         </div>
         <p class="hint">
           Lifeboat keeps everything in this browser profile. It makes no network requests of its own, collects nothing and needs no account. Private windows are never listed or stored. It asks for no access to the pages you visit unless you switch on a feature that needs it.

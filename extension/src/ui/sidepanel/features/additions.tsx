@@ -21,7 +21,8 @@ import { KEYS } from '../../../storage/keys';
 import { CloseIcon } from '../../shared/icons';
 import { Section } from '../SettingsView';
 import type { PanelContext } from '../slots';
-import { contribute, contributeMenu, registerModuleInfo } from '../slots';
+import { OtherImportsView } from '../OtherImportsView';
+import { contribute, contributeMenu, registerModuleInfo, registerView } from '../slots';
 import { useKey } from './shared';
 
 // ───────────────────────────── the getting-started guide ─────────────────────────────
@@ -271,6 +272,7 @@ export function registerAdditions(): void {
     limit: () => 'Kept in this browser profile only. It is never sent anywhere.',
   });
 
+  registerView({ id: 'otherImports', module: 'otherImports', title: 'Import bookmarks', menuLabel: 'Import bookmarks…', render: ({ context }) => <OtherImportsView context={context} /> });
   contribute({ id: 'guide.card', module: 'guide', slot: 'sidebar.top', render: ({ context }) => <GuideCard context={context} /> });
   contribute({ id: 'guide.settings', module: 'guide', slot: 'settings.sections', render: ({ context }) => <GuideSettings context={context} /> });
   contribute({ id: 'recent.settings', module: 'recentTabs', requires: ['windows'], slot: 'settings.sections', render: ({ context }) => <RecentSettings context={context} /> });

@@ -5,6 +5,11 @@
  * nothing: it is rejected before anything is written.
  */
 import { applyArcImport } from '../../core/arc-import';
+import type { BookmarksParsed, BookmarksPreview } from '../../core/bookmarks-import';
+import { applyBookmarks } from '../../core/bookmarks-import';
+import type { PlanCounts } from '../../core/import-plan';
+import type { SearchSpacesResult } from '../../core/search-spaces-import';
+import { applySearchSpaces } from '../../core/search-spaces-import';
 import { spacesInOrder, touch } from '../../core/document';
 import type { ImportOutcome, ImportPreview } from '../../core/backup';
 import { applyMerge, applyReplace, backupFileName, ensureSpace, exportBackup, previewImport, readBackup, serializeBackup, validateBackup } from '../../core/backup';
@@ -123,13 +128,53 @@ export const arcImportFeature: FeatureModule = {
         return applied;
       });
       await markGuideStep('arcImport');
-      await record('import.arc', { count: outcome.added });
+      await record('import.arc', { count: outcome.added.pinnedTabs + outcome.added.favorites });
       return { added: outcome.added };
     },
   },
 
   commands: {
     'arcImport.start': ({ windowId }) => showPanel('arcImport', undefined, windowId),
+  },
+};
+
+declare module '../../bus/protocol' {
+  interface PanelViews {
+    otherImports: true;
+  }
+  interface Requests {
+    /** A bookmarks file, read and checked in the page, into one Space the user chose (X2). */
+    'bookmarks.apply': { req: { parsed: BookmarksParsed; spaceId: string }; res: BookmarksPreview };
+    /** A Search spaces export, read and checked in the page (X2). */
+    'searchSpaces.apply': { req: { result: SearchSpacesResult }; res: { added: PlanCounts } };
+  }
+}
+
+/**
+ * The other ways in (build document X2). As with Arc import, the page reads
+ * and checks the file, so a refused file never reaches this worker; what
+ * arrives is applied against the document as it is now, inside the lock.
+ * Nothing is opened.
+ */
+export const otherImportsFeature: FeatureModule = {
+  id: 'otherImports',
+
+  handlers: {
+    'bookmarks.apply': async ({ parsed, spaceId }) => {
+      const outcome = await updateDocument((doc, now) => applyBookmarks(doc, parsed, spaceId, { now, homeBrowser: browserId() }));
+      if (!outcome) throw new LifeboatError('noSpace', 'That Space no longer exists. Choose another one.');
+      await record('import.bookmarks', { count: outcome.added.pinnedTabs });
+      return outcome;
+    },
+    'searchSpaces.apply': async ({ result }) => {
+      const outcome = await updateDocument((doc, now) => applySearchSpaces(doc, result, { now, homeBrowser: browserId() }));
+      await record('import.searchSpaces', { count: outcome.added.pinnedTabs + outcome.added.favorites });
+      return { added: outcome.added };
+    },
+  },
+
+  commands: {
+    'import.bookmarks': ({ windowId }) => showPanel('otherImports', 'bookmarks', windowId),
   },
 };
 

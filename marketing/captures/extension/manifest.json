@@ -1,0 +1,114 @@
+{
+  "generatedBy": "extension: npm run capture",
+  "browser": "Chrome for Testing (headless), device scale 2",
+  "captures": [
+    {
+      "file": "sidebar-light.png",
+      "theme": "light",
+      "surface": "side panel",
+      "description": "The sidebar in the Work Space: favorites, pinned tabs in folders, open tabs, the Space switcher and the players at the bottom."
+    },
+    {
+      "file": "command-bar-light.png",
+      "theme": "light",
+      "surface": "page with overlay",
+      "description": "The command bar over a page: one search across open tabs, pinned tabs, the archive and commands."
+    },
+    {
+      "file": "archive-light.png",
+      "theme": "light",
+      "surface": "side panel",
+      "description": "The archive: tabs closed by hand, by Clear or for being idle, searchable and restored in place."
+    },
+    {
+      "file": "settings-light.png",
+      "theme": "light",
+      "surface": "side panel",
+      "description": "Settings, in plain words, including what the browser decides instead of Lifeboat."
+    },
+    {
+      "file": "peek-light.png",
+      "theme": "light",
+      "surface": "page and Peek window (two real captures placed where the two windows are)",
+      "description": "Peek: a link from a pinned page opens in a preview over the dimmed page, without leaving it."
+    },
+    {
+      "file": "boost-editor-light.png",
+      "theme": "light",
+      "surface": "side panel",
+      "description": "A Boost being edited: tint, font, text size and Zap for one site, applied as the page loads."
+    },
+    {
+      "file": "boosted-page-light.png",
+      "theme": "light",
+      "surface": "page",
+      "description": "The same site with its Boost on: warmer tint, a serif face, slightly larger text, the subscription banner zapped."
+    },
+    {
+      "file": "media-light.png",
+      "theme": "light",
+      "surface": "side panel",
+      "description": "Media rows at the foot of the sidebar: what plays in which tab, with play, pause, mute, next and go to tab."
+    },
+    {
+      "file": "recent-picker-light.png",
+      "theme": "light",
+      "surface": "page with overlay",
+      "description": "The recent-tab picker: tap to go back one tab, hold and repeat to walk further, let go to switch."
+    },
+    {
+      "file": "sidebar-dark.png",
+      "theme": "dark",
+      "surface": "side panel",
+      "description": "The sidebar in the Work Space: favorites, pinned tabs in folders, open tabs, the Space switcher and the players at the bottom."
+    },
+    {
+      "file": "command-bar-dark.png",
+      "theme": "dark",
+      "surface": "page with overlay",
+      "description": "The command bar over a page: one search across open tabs, pinned tabs, the archive and commands."
+    },
+    {
+      "file": "archive-dark.png",
+      "theme": "dark",
+      "surface": "side panel",
+      "description": "The archive: tabs closed by hand, by Clear or for being idle, searchable and restored in place."
+    },
+    {
+      "file": "settings-dark.png",
+      "theme": "dark",
+      "surface": "side panel",
+      "description": "Settings, in plain words, including what the browser decides instead of Lifeboat."
+    },
+    {
+      "file": "peek-dark.png",
+      "theme": "dark",
+      "surface": "page and Peek window (two real captures placed where the two windows are)",
+      "description": "Peek: a link from a pinned page opens in a preview over the dimmed page, without leaving it."
+    },
+    {
+      "file": "boost-editor-dark.png",
+      "theme": "dark",
+      "surface": "side panel",
+      "description": "A Boost being edited: tint, font, text size and Zap for one site, applied as the page loads."
+    },
+    {
+      "file": "boosted-page-dark.png",
+      "theme": "dark",
+      "surface": "page",
+      "description": "The same site with its Boost on: warmer tint, a serif face, slightly larger text, the subscription banner zapped."
+    },
+    {
+      "file": "media-dark.png",
+      "theme": "dark",
+      "surface": "side panel",
+      "description": "Media rows at the foot of the sidebar: what plays in which tab, with play, pause, mute, next and go to tab."
+    },
+    {
+      "file": "recent-picker-dark.png",
+      "theme": "dark",
+      "surface": "page with overlay",
+      "description": "The recent-tab picker: tap to go back one tab, hold and repeat to walk further, let go to switch."
+    }
+  ]
+}

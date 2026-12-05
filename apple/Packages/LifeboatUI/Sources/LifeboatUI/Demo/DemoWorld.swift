@@ -20,6 +20,8 @@ public final class DemoWorld {
     public let clock: DemoClock
     /// System Settings addresses the model asked to open, in order. Nothing is really opened.
     public let openedSystemURLs = OpenedURLLog()
+    /// Whether the pretend Arc is running, for the Arc import's quit-Arc question.
+    public let arcRunning = DemoSwitch()
 
     /// The frame the pretend browser window has, in the drivers' coordinates (origin top left).
     public static let browserFrame = WindowFrame(x: 300, y: 90, width: 1120, height: 780)
@@ -83,9 +85,10 @@ public final class DemoWorld {
         clock = DemoClock(fixedAt: options.fixedClock ? DemoWorld.fixedDate : nil)
         let clock = self.clock
         let log = openedSystemURLs
+        let arcRunning = self.arcRunning
         let environment = LifeboatEnvironment(
             arcSidebarURL: directory.appendingPathComponent("no-arc/StorableSidebar.json"),
-            isArcRunning: { false },
+            isArcRunning: { arcRunning.isOn },
             openSystemURL: { log.append($0) },
             pasteboard: pasteboard,
             defaultBrowser: FakeDefaultBrowser(.isDefault),
@@ -180,6 +183,19 @@ public final class DemoClock: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         if let current = fixed { fixed = current.addingTimeInterval(seconds) }
+    }
+}
+
+/// A switch the demo and the tests flip, read from any thread.
+public final class DemoSwitch: @unchecked Sendable {
+    private let lock = NSLock()
+    private var value = false
+
+    public init() {}
+
+    public var isOn: Bool {
+        get { lock.lock(); defer { lock.unlock() }; return value }
+        set { lock.lock(); value = newValue; lock.unlock() }
     }
 }
 

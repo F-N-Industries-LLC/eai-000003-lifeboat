@@ -18,7 +18,7 @@
  * browser's permission prompt. That those prompts are asked, for one site at
  * a time and at the moment of need, is covered by the unit tests.
  */
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -254,8 +254,12 @@ function installFakeApp(userDataDir: string, extensionId: string): FakeApp {
   const hosts = join(userDataDir, 'NativeMessagingHosts');
   mkdirSync(hosts, { recursive: true });
   // The browser starts a host by path, with no arguments of ours: a small launcher carries them.
+  // The script is copied into the profile first: a host process the browser starts may not be
+  // allowed to read the checkout (on an external volume macOS asks the user, and nobody answers).
+  const script = join(dir, 'fake-app.mjs');
+  copyFileSync(FAKE_APP, script);
   const launcher = join(dir, 'lifeboat-host');
-  writeFileSync(launcher, `#!/bin/sh\nexport LIFEBOAT_FAKE_APP_DIR='${dir}'\nexec '${process.execPath}' '${FAKE_APP}' "$@"\n`);
+  writeFileSync(launcher, `#!/bin/sh\nexport LIFEBOAT_FAKE_APP_DIR='${dir}'\nexec '${process.execPath}' '${script}' "$@"\n`);
   chmodSync(launcher, 0o755);
   writeFileSync(
     join(hosts, 'com.lifeboat.host.json'),

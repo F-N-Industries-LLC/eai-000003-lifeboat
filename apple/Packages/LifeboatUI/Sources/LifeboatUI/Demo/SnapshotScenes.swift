@@ -7,7 +7,7 @@ import LifeboatCore
 /// later features add their scenes to `all`.
 @MainActor
 public enum SnapshotScenes {
-    public static var all: [SnapshotScene] { sidebar + commandBar + archive + panels }
+    public static var all: [SnapshotScene] { sidebar + commandBar + archive + panels + setup + imports + settings }
 
     enum SceneError: Error, CustomStringConvertible {
         case missing(String)
@@ -179,7 +179,7 @@ public enum SnapshotScenes {
                 return .window(stage.controller.commandBar.panel)
             },
             SnapshotScene("command-bar-actions") { stage in
-                await stage.model.openCommandBar(query: "space")
+                await stage.model.openCommandBar(query: "dock the sidebar")
                 return .window(stage.controller.commandBar.panel)
             },
             SnapshotScene("command-bar-address") { stage in

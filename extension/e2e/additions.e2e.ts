@@ -12,7 +12,7 @@
 import type { Page } from 'puppeteer';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { Harness } from './harness';
-import { ask, launch, storedDocument, waitFor } from './harness';
+import { ask, launch, SHARED, storedDocument, waitFor } from './harness';
 
 interface TabInfo {
   id: number;
@@ -696,6 +696,96 @@ describe('the section X additions in Chrome for Testing', () => {
     // What the browser decides instead of Lifeboat is stated here too.
     expect(await panel.$eval('#sidebar-browser-decides', (el) => el.textContent)).toContain('decides where the sidebar sits and how wide it is');
     await panel.click('[aria-label="Back to the sidebar"]');
+  });
+
+  // ───────────────────────────── X1 and X2 the ways in ─────────────────────────────
+
+  const showView = async (view: string): Promise<void> => {
+    await ask(panel, 'panel.show', { view, windowId });
+  };
+  const upload = async (selector: string, path: string): Promise<void> => {
+    const input = await panel.waitForSelector(selector);
+    await (input as unknown as { uploadFile(...paths: string[]): Promise<void> }).uploadFile(path);
+  };
+  const statusText = (): Promise<string> => panel.$eval('.preview-line', (el) => el.textContent ?? '');
+
+  it('X1: an imperfect Arc file is imported, not refused; the preview names what comes in empty; a second file adds only the new pins, matched by Arc id', async () => {
+    await showView('arcImport');
+    // Arc may be running: the user is asked to quit it, and may import anyway (X1 item 10).
+    expect(await (await panel.waitForSelector('#arc-quit-note'))?.evaluate((el) => el.textContent)).toContain('import anyway');
+    await upload('input[aria-label="Arc sidebar file"]', `${SHARED}fixtures/arc/lenient-space-without-sections.json`);
+    await panel.waitForSelector('.preview-line');
+    expect(await statusText()).toBe('4 Spaces, 1 pinned tab');
+    const ticks = await panel.$$eval('.tick', (els) => els.map((el) => el.textContent ?? ''));
+    expect(ticks.filter((text) => text.includes('Comes in empty'))).toHaveLength(2);
+    await harness.shot(panel, 'x-arc-lenient-preview');
+    await panel.click('button[aria-label="Choose another file"], .dialog-actions .btn:not(.primary)');
+
+    // The acceptance pair: 3 Spaces and 40 pins, then the same sidebar with 2 more pins.
+    await upload('input[aria-label="Arc sidebar file"]', `${SHARED}fixtures/arc/acceptance-3-spaces-40-pins.json`);
+    await panel.waitForFunction(() => document.querySelector('.preview-line')?.textContent?.startsWith('3 Spaces, 40 pinned tabs'));
+    await panel.click('.dialog-actions .btn.primary');
+    await panel.waitForFunction(() => document.querySelector('.card[role="status"] h2')?.textContent?.includes('Import finished'));
+    const after = await doc();
+    expect(after.items.filter((item) => item.kind === 'pin')).toHaveLength(40);
+    expect((after.items as { arcId?: string }[]).every((item) => typeof item.arcId === 'string')).toBe(true);
+    // A pin renamed in Lifeboat keeps its Arc id, so the second import does not bring the old name back.
+    const renamed = after.items.find((item) => item.kind === 'pin') as { id: string };
+    await ask(panel, 'item.rename', { id: renamed.id, name: 'Renamed in Lifeboat' });
+    await panel.click('.card[role="status"] .btn.primary'); // "Show my sidebar"
+    await panel.waitForSelector('.tree');
+    await showView('arcImport');
+    await upload('input[aria-label="Arc sidebar file"]', `${SHARED}fixtures/arc/acceptance-3-spaces-40-pins-plus-2.json`);
+    await panel.waitForSelector('.preview-line');
+    await panel.click('.dialog-actions .btn.primary');
+    await panel.waitForFunction(() => /Added 2 pinned tabs\./.test(document.querySelector('.card[role="status"]')?.textContent ?? ''));
+    expect((await doc()).items.filter((item) => item.kind === 'pin')).toHaveLength(42);
+    await panel.click('.card[role="status"] .btn.primary');
+  });
+
+  it('X2: a bookmarks file goes into the Space the user picks, through a preview, and a second import adds nothing', async () => {
+    const target = (await ask(panel, 'space.create', { name: 'Bookmarks' })) as { id: string };
+    await showView('otherImports');
+    await upload('input[aria-label="Bookmarks file"]', `${SHARED}fixtures/bookmarks-html/chrome.html`);
+    await panel.waitForSelector('#bookmarks-ready');
+    await panel.select('[aria-labelledby="bookmarks-ready"] select', target.id);
+    await panel.waitForFunction(() => document.querySelector('[aria-labelledby="bookmarks-ready"] .preview-line')?.textContent === '12 pinned tabs, 3 folders');
+    await harness.shot(panel, 'x-bookmarks-preview');
+    const before = (await doc()).items.length;
+    expect(before).toBe(0);
+    await panel.click('[aria-labelledby="bookmarks-ready"] .btn.primary');
+    await panel.waitForFunction(() => document.querySelector('.card[role="status"]')?.textContent?.includes('Added 12 pinned tabs, 3 folders to Bookmarks'));
+    const items = (await doc()).items;
+    expect(items).toHaveLength(15);
+    expect(items.every((item) => (item as { spaceId?: string }).spaceId === target.id)).toBe(true);
+    // The same file again: the preview says there is nothing new, and Import is not offered.
+    await panel.evaluate(() => [...document.querySelectorAll<HTMLElement>('.card[role="status"] .btn')].find((button) => button.textContent?.includes('Import another file'))?.click());
+    await upload('input[aria-label="Bookmarks file"]', `${SHARED}fixtures/bookmarks-html/chrome.html`);
+    await panel.waitForSelector('#bookmarks-ready');
+    await panel.select('[aria-labelledby="bookmarks-ready"] select', target.id);
+    await panel.waitForFunction(() => (document.querySelector('[aria-labelledby="bookmarks-ready"] .preview-line')?.textContent ?? '').startsWith('Nothing new'));
+    expect(await panel.$eval('[aria-labelledby="bookmarks-ready"] .btn.primary', (el) => (el as HTMLButtonElement).disabled)).toBe(true);
+    // A file that is not a bookmarks file is refused in the page and changes nothing.
+    await panel.click('[aria-labelledby="bookmarks-ready"] .btn:not(.primary)');
+    await upload('input[aria-label="Bookmarks file"]', `${SHARED}fixtures/bookmarks-html/damaged-chrome-json.html`);
+    await panel.waitForSelector('#import-bookmarks .callout.error');
+    expect((await doc()).items).toHaveLength(15);
+  });
+
+  it('X2: a Search spaces file brings its Spaces, pins and favorites', async () => {
+    await showView('otherImports');
+    await upload('input[aria-label="Search spaces file"]', `${SHARED}fixtures/search-spaces/simple.json`);
+    await panel.waitForSelector('#search-ready');
+    expect(await panel.$eval('[aria-labelledby="search-ready"] .preview-line', (el) => el.textContent)).toBe('1 Space, 5 pinned tabs, 1 folder, 2 favorites');
+    await panel.click('[aria-labelledby="search-ready"] .btn.primary');
+    await panel.waitForFunction(() => document.querySelector('.card[role="status"]')?.textContent?.includes('Added 1 Space, 5 pinned tabs, 1 folder, 2 favorites'));
+    const after = await doc();
+    expect(after.spaces.map((space) => space.name)).toContain('Home');
+    expect(after.items.filter((item) => item.kind === 'favorite')).toHaveLength(2);
+    // The command bar's command reaches the same view.
+    await panel.click('.card[role="status"] .btn.primary');
+    await ask(panel, 'command.run', { id: 'import.bookmarks', windowId });
+    await panel.waitForSelector('#import-bookmarks');
   });
 
   // ───────────────────────────── X9.5 hand-off tabs ─────────────────────────────

@@ -38,12 +38,16 @@ if [ "$run_packages" = 1 ]; then
 fi
 
 if [ "$run_app" = 1 ]; then
-  echo "==> xcodebuild test: Lifeboat"
+  echo "==> app tests: Lifeboat"
   if ! command -v xcodegen >/dev/null 2>&1; then
     echo "error: xcodegen is not installed. Install it with: brew install xcodegen" >&2
     failed+=("Lifeboat app (xcodegen missing)")
   else
     xcodegen generate --quiet --spec project.yml
+    # The app's tests read the built Lifeboat.app; they are not hosted in it. They are built by
+    # xcodebuild and run by xctest directly, which needs neither Developer Mode nor the test
+    # runner attaching to a process (`xcodebuild test` needs both, and on a Mac without Developer
+    # Mode it waits for an approval nobody can give).
     if ! xcodebuild \
         -project Lifeboat.xcodeproj \
         -scheme Lifeboat \
@@ -52,7 +56,9 @@ if [ "$run_app" = 1 ]; then
         -skipPackagePluginValidation \
         CODE_SIGN_IDENTITY="${CODE_SIGN_IDENTITY:--}" \
         DEVELOPMENT_TEAM="${DEVELOPMENT_TEAM:-}" \
-        test; then
+        build-for-testing; then
+      failed+=("Lifeboat app (build)")
+    elif ! xcrun xctest build/Build/Products/Debug/LifeboatAppTests.xctest; then
       failed+=("Lifeboat app")
     fi
   fi

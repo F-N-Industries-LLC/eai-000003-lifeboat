@@ -7,7 +7,8 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { request } from '../../bus/bus';
 import type { ImportPreview, KindDelta } from '../../core/backup';
 import type { ArcImportResult, ArcParsed } from '../../core/arc-import';
-import { arcImportResult, arcPreviewText, arcSkippedLines, parseArcSidebar } from '../../core/arc-import';
+import { ARC_PART_MESSAGES, arcImportResult, arcPreviewText, arcSkippedLines, parseArcSidebar } from '../../core/arc-import';
+import { IMPORT_MAX_BYTES, previewText } from '../../core/import-plan';
 import { userMessage } from '../../core/errors';
 import { KEYS } from '../../storage/keys';
 import { countBoostFolders, plural, readFileBytes, saveTextFile } from '../shared/files';
@@ -31,6 +32,11 @@ export function ArcImportView({ context }: { context: PanelContext }) {
 
   const read = async (file: File | undefined, boosts = 0): Promise<void> => {
     if (!file) return;
+    // Refused by its size before a byte of it is read (X1 item 7).
+    if (file.size > IMPORT_MAX_BYTES) {
+      setStage({ step: 'pick', error: ARC_PART_MESSAGES.size });
+      return;
+    }
     const bytes = await readFileBytes(file);
     const outcome = parseArcSidebar(bytes, boosts);
     if (!outcome.ok) {
@@ -61,6 +67,9 @@ export function ArcImportView({ context }: { context: PanelContext }) {
             </li>
             <li>Choose it below. You will see what will be imported before anything changes.</li>
           </ol>
+          <p class="hint" id="arc-quit-note">
+            Quit Arc first if you can: Arc rewrites this file while it runs. You can also import anyway, while Arc is open; the copy you choose may then be a few seconds behind what Arc shows. Lifeboat only reads the file and never changes it.
+          </p>
           {stage.error ? (
             <p class="callout error" role="alert">
               {stage.error}
@@ -100,7 +109,7 @@ export function ArcImportView({ context }: { context: PanelContext }) {
             </span>
             {nothing ? 'Already up to date' : 'Import finished'}
           </h2>
-          <p>{nothing ? 'Everything in this file was already in Lifeboat, so nothing was added.' : `Added ${arcPreviewText(stage.added)}. They appear closed until you click them.`}</p>
+          <p>{nothing ? 'Everything in this file was already in Lifeboat, so nothing was added.' : `Added ${previewText(stage.added, stage.added.spaces > 0)}. They appear closed until you click them.`}</p>
           {skipped.length > 0 ? (
             <>
               <h3>Not imported</h3>
@@ -125,6 +134,7 @@ export function ArcImportView({ context }: { context: PanelContext }) {
 
   const all = arcImportResult(stage.parsed, null);
   const chosen = arcImportResult(stage.parsed, stage.ticked);
+  const manyProfiles = new Set(all.spaces.map((space) => space.arcProfile)).size > 1;
   const toggle = (name: string): void => {
     const ticked = new Set(stage.ticked);
     if (ticked.has(name)) ticked.delete(name);
@@ -142,17 +152,22 @@ export function ArcImportView({ context }: { context: PanelContext }) {
           <legend>Spaces to import</legend>
           {all.spaces.map((space) => {
             const pins = all.items.filter((item) => item.space === space.name && item.kind === 'pin').length;
+            // The Arc profile is shown only when the file has more than one, where it tells Spaces apart.
+            const profile = manyProfiles ? ` · Arc profile ${space.arcProfile}` : '';
             return (
               <label key={space.name} class="tick">
                 <input type="checkbox" checked={stage.ticked.has(space.name)} onChange={() => toggle(space.name)} />
                 <SpaceGlyph space={{ name: space.name, color: space.color, icon: space.icon }} />
                 <span class="tick-name">{space.name}</span>
-                <span class="hint">{plural(pins, 'pinned tab')}</span>
+                <span class="hint">
+                  {space.note === 'noPinnedSection' ? 'Comes in empty: the file does not say where its pinned tabs are' : plural(pins, 'pinned tab')}
+                  {profile}
+                </span>
               </label>
             );
           })}
         </fieldset>
-        {all.counts.favorites > 0 ? <p class="hint">Favorites are shared by every Space and are always imported.</p> : null}
+        {all.counts.favorites > 0 ? <p class="hint">Favorites are shared by every Space and are always imported. Beyond 12, the rest become pinned tabs in the first Space of their Arc profile.</p> : null}
         <p class="hint">
           Importing again later is safe: items you already have are not duplicated.
           {arcSkippedLines(chosen.skipped).length > 0 ? ` Not imported: ${arcSkippedLines(chosen.skipped).join(', ')}.` : ''}

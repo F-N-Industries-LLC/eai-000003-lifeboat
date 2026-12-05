@@ -49,6 +49,20 @@ public final class AppController {
     public let shortcuts: GlobalShortcutController
     public let menus: MenuController
     public let links: LinkReceiver
+    /// Starting at login, file choosers, Accessibility, the Cmd+T tap, manifests, updates.
+    public let system: SystemServices
+    /// The first-launch setup window.
+    public let setupWindow: SetupWindowController
+    /// The command bar taking over Cmd+T in a connected browser.
+    public let newTab: NewTabTakeover
+    /// What the import and backup windows do besides calling the model.
+    public let imports: ImportCoordinator
+    /// The bookmarks and search-spaces import windows.
+    public let auxiliary: AuxiliaryWindowController
+    /// The settings window.
+    public let settings: SettingsWindowController
+    /// The one-time question when an extension asks to pair.
+    public let pairingPrompt: PairingPromptController
     /// The stand-in browser window of demo mode, which the docked sidebar follows.
     public private(set) var demoBrowser: DemoBrowserWindow?
 
@@ -72,6 +86,54 @@ public final class AppController {
         shortcuts = GlobalShortcutController(model: model, registrar: services.hotKeys, frontmost: frontmost)
         menus = MenuController(model: model)
         self.links = links ?? LinkReceiver()
+        let system = services.system ?? Self.pretendSystem(for: model)
+        self.system = system
+        setupWindow = SetupWindowController(model: model, system: system, screens: services.screens)
+        setupWindow.activates = options.activates
+        newTab = NewTabTakeover(model: model, trust: system.accessibility, taps: system.keyTaps, frontmost: frontmost)
+        imports = ImportCoordinator(model: model, system: system)
+        auxiliary = AuxiliaryWindowController(model: model, imports: imports, screens: services.screens)
+        auxiliary.activates = options.activates
+        settings = SettingsWindowController(
+            context: SettingsContext(model: model, system: system, newTab: newTab, sidebar: sidebar, imports: imports,
+                                     hotKeys: shortcuts),
+            screens: services.screens)
+        settings.activates = options.activates
+        pairingPrompt = PairingPromptController(model: model, screens: services.screens)
+        pairingPrompt.activates = options.activates
+        registerScreens()
+    }
+
+    /// The windows this layer adds to the panel router: the Arc import, and backup import and export.
+    private func registerScreens() {
+        let imports = self.imports
+        // Settings is a window of its own that stays open beside the panels: the router hands the
+        // request over and lets the panel go.
+        panels.register(.settings) { [weak self] _, panel in
+            if case .settings(let pane) = panel { self?.settings.show(SettingsSection(pane)) }
+            return nil
+        }
+        panels.register(.arcImport) { model, _ in
+            PanelPresentation(title: "Import from Arc", size: ArcImportView.size, style: .window(resizable: false, frameKey: nil)) {
+                ArcImportView(model: model, imports: imports)
+            }
+        }
+        panels.register(.backupImport) { model, _ in
+            PanelPresentation(title: "Import a Backup", size: BackupImportView.size, style: .window(resizable: false, frameKey: nil)) {
+                BackupImportView(model: model, imports: imports)
+            }
+        }
+        panels.register(.backupExport) { model, _ in
+            PanelPresentation(title: "Export a Backup", size: BackupExportView.size, style: .window(resizable: false, frameKey: nil)) {
+                BackupExportView(model: model, imports: imports)
+            }
+        }
+    }
+
+    /// A system that changes nothing, for an AppServices made without one.
+    private static func pretendSystem(for model: LifeboatModel) -> SystemServices {
+        let home = model.store.documentURL.deletingLastPathComponent().appendingPathComponent("PretendHome", isDirectory: true)
+        return .pretend(home: home, store: model.store, log: OpenedURLLog())
     }
 
     /// Starts everything following the model. The model itself is started by whoever made it.
@@ -93,6 +155,17 @@ public final class AppController {
         commandBar.start()
         panels.start()
         shortcuts.start()
+        newTab.start()
+        setupWindow.start()
+        auxiliary.start()
+        pairingPrompt.start()
+        if options.appliesActivationPolicy {
+            loops.append(ObservationLoop { [weak self] in self?.applyAppearance() })
+        }
+        if services.demo == nil {
+            system.nativeHost.installIfWanted(pairingEnabled: model.isEnabled(.pairing))
+            system.updates?.start(model: model)
+        }
         links.attach(model)
     }
 
@@ -105,6 +178,12 @@ public final class AppController {
         for (center, observer) in observers { center.removeObserver(observer) }
         observers.removeAll()
         shortcuts.stop()
+        newTab.stop()
+        setupWindow.stop()
+        auxiliary.stop()
+        pairingPrompt.stop()
+        settings.close()
+        system.updates?.stop()
         sidebar.stop()
         commandBar.stop()
         panels.stop()
@@ -126,6 +205,18 @@ public final class AppController {
         let wanted: NSApplication.ActivationPolicy = model.setup.hidesDockIcon ? .accessory : .regular
         guard let app = NSApp, app.activationPolicy() != wanted else { return }
         app.setActivationPolicy(wanted)
+    }
+
+    /// The appearance chosen in settings: the system's, or always light or dark.
+    private func applyAppearance() {
+        let wanted: NSAppearance?
+        switch model.settings.appearance {
+        case .system: wanted = nil
+        case .light: wanted = NSAppearance(named: .aqua)
+        case .dark: wanted = NSAppearance(named: .darkAqua)
+        }
+        guard let app = NSApp, app.appearance?.name != wanted?.name else { return }
+        app.appearance = wanted
     }
 
     // MARK: Demo mode

@@ -215,9 +215,6 @@ public final class GlobalShortcutController {
     private let registrar: any HotKeyRegistering
     private let frontmost: FrontmostApp
     private var loop: ObservationLoop?
-    /// The key the browser's own "new tab" uses.
-    static let newTab = Shortcut("Cmd+T")!
-
     public init(model: LifeboatModel, registrar: any HotKeyRegistering, frontmost: FrontmostApp) {
         self.model = model
         self.registrar = registrar
@@ -256,13 +253,10 @@ public final class GlobalShortcutController {
     /// Registers what is wanted and lets go of the rest. Runs by itself whenever the bindings,
     /// the feature switches, the connections or the app in front change.
     public func sync() {
-        // Read through the observed settings, so that turning the Cmd+T option or a feature on
-        // or off runs this again.
-        _ = model.settings.commandBarReplacesNewTab
+        // Cmd+T is not a hot key: the takeover is an event tap (NewTabTakeover), so that the key
+        // still reaches the browser whenever Lifeboat cannot answer.
         let wanted = self.wanted
-        let takesNewTab = model.commandBarTakesNewTab(frontmostBundleIdentifier: frontmost.bundleIdentifier)
-        var keep = Set(wanted.keys)
-        if takesNewTab { keep.insert(Self.newTab) }
+        let keep = Set(wanted.keys)
         for shortcut in registrar.registered where !keep.contains(shortcut) {
             registrar.unregister(shortcut)
         }
@@ -273,12 +267,6 @@ public final class GlobalShortcutController {
                 Task { @MainActor in _ = await model.handleShortcut(shortcut) }
             }
             if !ok { refused[commandID] = shortcut }
-        }
-        if takesNewTab, wanted[Self.newTab] == nil {
-            let frontmost = self.frontmost
-            registrar.register(Self.newTab) {
-                Task { @MainActor in _ = await model.handleNewTabShortcut(frontmostBundleIdentifier: frontmost.bundleIdentifier) }
-            }
         }
     }
 }

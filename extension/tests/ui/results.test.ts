@@ -166,7 +166,7 @@ describe('command bar results', () => {
     // Warm up once, as the first keystroke would.
     buildResults('p', all);
     const times: number[] = [];
-    for (const query of ['pa', 'page 4', 'long day', 'archive 99', 'site-7.example', 'zzzz', '']) {
+    for (const query of ['pa', 'page 4', 'long day', 'archive 99', 'site-7.example', 'zzzz', 'wroking dya', '']) {
       const started = performance.now();
       const results = buildResults(query, all);
       times.push(performance.now() - started);

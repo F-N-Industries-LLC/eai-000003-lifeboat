@@ -86,41 +86,54 @@ struct AcceptanceF7Tests {
     }
 
     /// Given the Cmd+T option is on and Chrome is frontmost, when the user presses Cmd+T, then the
-    /// command bar opens and Chrome opens no new tab.
+    /// command bar opens and Chrome opens no new tab. The takeover is an event tap that exists only
+    /// while the option is on, after Accessibility access was asked for with one sentence first.
     @Test("with the Cmd+T option on and Chrome in front, Cmd+T opens the command bar and Chrome opens no tab")
     func commandTReplacement() async throws {
         try await withStage { stage in
             let world = stage.world
-            let keys = try hotKeys(stage)
-            let commandT = try #require(Shortcut("Cmd+T"))
+            let taps = try #require(stage.controller.system.keyTaps as? FakeKeyTaps)
+            let trust = try #require(stage.controller.system.accessibility as? FakeAccessibilityTrust)
             let chrome = world.chrome.descriptor.bundleIdentifier
+            let commandT = TappedKey.commandT(to: 0)
 
-            // Option off: Lifeboat does not hold Cmd+T, so the key is Chrome's.
+            // Option off: there is no tap at all, so the key is Chrome's.
             stage.controller.noteFrontmost(bundleIdentifier: chrome, isLifeboat: false)
             await stage.settle()
-            #expect(!keys.registered.contains(commandT))
-            #expect(!keys.press(commandT))
+            #expect(taps.live == nil)
+            #expect(await taps.press(commandT) == .pass)
 
+            // Turning the option on shows the sentence first; macOS is not asked by itself.
             try world.model.setCommandBarReplacesNewTab(true)
-            #expect(await eventually { keys.registered.contains(commandT) })
+            #expect(await eventually { stage.controller.newTab.state == .needsAccess })
+            #expect(trust.requestCount == 0)
+            #expect(taps.live == nil)
+            stage.controller.newTab.requestAccess()
+            #expect(trust.requestCount == 1)
+            #expect(stage.controller.newTab.state == .active)
+
             let tabsBefore = world.chrome.state.windows.flatMap(\.tabs).count
             world.chrome.resetCalls()
-
-            #expect(keys.press(commandT), "Lifeboat takes the key, so Chrome never sees it")
+            #expect(await taps.press(commandT) == .consume, "Lifeboat takes the key, so Chrome never sees it")
             #expect(await eventually { world.model.commandBar.isOpen && stage.controller.commandBar.panel.isVisible })
             await stage.settle()
             #expect(!world.chrome.calls.contains { if case .open = $0 { return true } else { return false } })
             #expect(world.chrome.state.windows.flatMap(\.tabs).count == tabsBefore, "Chrome opened no new tab")
             world.model.closeCommandBar()
 
-            // Another app in front: the key is that app's again.
+            // Another app in front: the key is that app's.
             stage.controller.noteFrontmost(bundleIdentifier: "com.apple.TextEdit", isLifeboat: false)
-            #expect(await eventually { !keys.registered.contains(commandT) })
+            #expect(await taps.press(commandT) == .pass)
             // A browser that is not connected keeps its Cmd+T too.
             try world.model.disconnectBrowser(.safari)
             stage.controller.noteFrontmost(bundleIdentifier: world.safari.descriptor.bundleIdentifier, isLifeboat: false)
             await stage.settle()
-            #expect(!keys.registered.contains(commandT))
+            #expect(await taps.press(commandT) == .pass)
+            #expect(!world.model.commandBar.isOpen)
+
+            // Option off again: the tap is taken down.
+            try world.model.setCommandBarReplacesNewTab(false)
+            #expect(await eventually { taps.live == nil && stage.controller.newTab.state == .off })
         }
     }
 
