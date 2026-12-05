@@ -29,7 +29,7 @@ describe('where the browser has no Split View', () => {
     expect(availableCommands(doc.settings, capabilities()).filter((command) => command.module === 'splitView')).toEqual([]);
     expect(worker.fake.menus.some((menu) => menu.id.includes('split'))).toBe(false);
     await expect(worker.ask('split.create', { tabId: a, withTabId: b })).rejects.toThrow(/no Split View/);
-    await expect(worker.ask('command.run', { id: 'split.unsplit' })).rejects.toThrow(/switched off, or this browser cannot do it/);
+    await expect(worker.ask('command.run', { id: 'split.remove' })).rejects.toThrow(/switched off, or this browser cannot do it/);
     const { runRemoteCommand } = await import('../../src/background/runtime');
     await expect(runRemoteCommand('split.create', { tabId: a, withTabId: b })).rejects.toMatchObject({ code: 'unsupported' });
   });
@@ -44,7 +44,7 @@ describe('where the browser has no Split View', () => {
       const actions = buildResults(query, sources, { tabs: 0, items: 0, archive: 0, actions: 500 }).filter((result) => result.group === 'actions');
       const ids = actions.map((result) => (result.action.do === 'command' ? result.action.commandId : ''));
       expect(ids.filter((id) => id.startsWith('split.') || id === 'peek.split'), query).toEqual([]);
-      if (query === '') expect(ids).toContain('boosts.allOff');
+      if (query === '') expect(ids).toContain('boosts.disableAll');
     }
   });
 });
@@ -123,7 +123,7 @@ describe('unsplit and swap', () => {
   it('Unsplit separates the pair', async () => {
     const { worker, a, b } = await setUp();
     await worker.ask('split.create', { tabId: a, withTabId: b });
-    await worker.ask('command.run', { id: 'split.unsplit', tabId: b });
+    await worker.ask('command.run', { id: 'split.remove', tabId: b });
     expect([split(worker, a), split(worker, b)]).toEqual([-1, -1]);
     const live = await worker.live();
     expect(live.tabs[a]?.splitId).toBeUndefined();

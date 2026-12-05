@@ -314,14 +314,7 @@ public sealed class ArchiveViewModel : ScreenViewModel, IDisposable
         if (outcome.Note is { } note) _services.Notices.Show(note);
     }
 
-    /// <summary>Clearing the archive asks for confirmation (F8 requirement 9), and can be undone.</summary>
-    private void AskToClear()
-    {
-        var count = _session.Archive.Count();
-        _services.Windows.Show(new ConfirmViewModel("Clear the archive",
-            count == 1 ? "Remove the 1 page in the archive? You can undo this straight afterwards." : $"Remove all {count} pages in the archive? You can undo this straight afterwards.",
-            "Clear the archive", () => _session.ClearArchive()));
-    }
+    private void AskToClear() => ArchiveActions.AskToClear(_services);
 
     public override void OnClosed() => Dispose();
 
@@ -329,5 +322,19 @@ public sealed class ArchiveViewModel : ScreenViewModel, IDisposable
     {
         _session.Archive.Changed -= _gate.Request;
         _session.Changed -= _gate.Request;
+    }
+}
+
+/// <summary>What the archive window and the "Clear the archive" command share.</summary>
+public static class ArchiveActions
+{
+    /// <summary>Clearing the archive asks for confirmation (F8 requirement 9), and can be undone.</summary>
+    public static void AskToClear(AppServices services)
+    {
+        var session = services.Session;
+        var count = session.Archive.Count();
+        services.Windows.Show(new ConfirmViewModel("Clear the archive",
+            count == 1 ? "Remove the 1 page in the archive? You can undo this straight afterwards." : $"Remove all {count} pages in the archive? You can undo this straight afterwards.",
+            "Clear the archive", () => session.ClearArchive()));
     }
 }

@@ -268,6 +268,21 @@ describe('tabs.snapshot', () => {
     expect(urls).not.toContain('chrome-extension://');
   });
 
+  it('a Peek preview is not a tab of the user’s, so the app is not told of one until it is expanded', async () => {
+    const { worker, app, windowId } = await paired();
+    const origin = worker.fake.tabsIn(windowId)[0]!;
+    await worker.ask('peek.open', { url: 'https://preview.example.org/article', originTabId: origin.id });
+    await wait(80);
+    await worker.settle();
+    await app.send('snapshot.request');
+    expect(JSON.stringify(app.last('tabs.snapshot')?.payload)).not.toContain('preview.example.org');
+    await worker.ask('peek.expand', {});
+    await wait(80);
+    await worker.settle();
+    const snapshot = app.last('tabs.snapshot')?.payload as { windows: { type: string; tabs: { url: string }[] }[] };
+    expect(snapshot.windows.filter((win) => win.type === 'normal').flatMap((win) => win.tabs.map((tab) => tab.url))).toContain('https://preview.example.org/article');
+  });
+
   it('says which tabs are split with which, which are boosted, and which belong to a pinned item', async () => {
     const { worker, app, windowId } = await paired({ with: ['splitView'] });
     const [a, b] = worker.fake.tabsIn(windowId).map((tab) => tab.id) as [number, number];

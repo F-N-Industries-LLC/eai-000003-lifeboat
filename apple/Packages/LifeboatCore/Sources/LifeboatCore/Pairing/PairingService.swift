@@ -40,6 +40,9 @@ final class PairingService {
         var assembler = PairingChunkAssembler()
         var pending: [String: CheckedContinuation<JSONObject, any Error>] = [:]
         var lastSentDocument: Data?
+        /// True while this peer's `data.changed` is being merged. Its answer carries the merged
+        /// document, so the broadcast that the merge itself sets off leaves this peer out.
+        var isAwaitingMergedDocument = false
         var inbox: AsyncStream<PairingEnvelope>.Continuation?
 
         init(connection: PairingConnection) {
@@ -198,34 +201,66 @@ final class PairingService {
         var message: String
     }
 
+    /// What became of a message, for the `result` a message with an `id` expects.
+    private enum Outcome {
+        case handled
+        /// A state message from an extension that is not paired (yet, or any more).
+        case unpaired
+        /// A type this version does not know. Ignored, as the protocol says.
+        case unknown
+    }
+
     private func process(_ envelope: PairingEnvelope, from peer: Peer) async {
+        let outcome = await handle(envelope, from: peer)
+        // "A message with an id expects a result with replyTo set to it."
+        guard let id = envelope.id, !id.isEmpty, !peer.connection.isClosed else { return }
+        let payload: JSONObject
+        switch outcome {
+        case .handled: payload = ["ok": true, "data": .object([:])]
+        case .unpaired: payload = ["ok": false, "error": "unpaired"]
+        case .unknown: payload = ["ok": false, "error": "unsupported"]
+        }
+        peer.connection.send(PairingEnvelope(type: PairingMessageType.result, replyTo: id, payload: payload))
+    }
+
+    private func handle(_ envelope: PairingEnvelope, from peer: Peer) async -> Outcome {
         switch envelope.type {
         case PairingMessageType.hostHello:
             peer.hostBrowser = envelope.payload["browser"]?.stringValue.flatMap { $0.isEmpty ? nil : BrowserID($0) }
             peer.origin = envelope.payload["origin"]?.stringValue
+            return .handled
         case PairingMessageType.hello:
             handleHello(envelope.payload, from: peer)
-        case PairingMessageType.tabsSnapshot where peer.stage == .paired:
+            return .handled
+        case PairingMessageType.tabsSnapshot, PairingMessageType.mediaState, PairingMessageType.dataChanged,
+             PairingMessageType.archiveAdded, PairingMessageType.linkRouted:
+            // Anything but the handshake from an unpaired peer is ignored.
+            guard peer.stage == .paired else { return .unpaired }
+        default:
+            return .unknown
+        }
+        switch envelope.type {
+        case PairingMessageType.tabsSnapshot:
             // A snapshot that cannot be read is not a browser with no windows: it is dropped.
             guard let snapshot = WireSnapshot(json: envelope.payload) else { break }
             await handleSnapshot(snapshot, from: peer)
-        case PairingMessageType.mediaState where peer.stage == .paired:
+        case PairingMessageType.mediaState:
             players[peer.id] = (envelope.payload["players"]?.arrayValue ?? []).compactMap { $0.objectValue.flatMap(WirePlayer.init(json:)) }
             owner?.refresh()
-        case PairingMessageType.dataChanged where peer.stage == .paired:
+        case PairingMessageType.dataChanged:
             await handleDataChanged(envelope.payload, from: peer)
-        case PairingMessageType.archiveAdded where peer.stage == .paired:
+        case PairingMessageType.archiveAdded:
             let entries = (envelope.payload["entries"]?.arrayValue ?? []).compactMap { $0.objectValue.flatMap(ArchiveEntry.init(json:)) }
             if !entries.isEmpty {
                 try? await owner?.archiveStore.add(entries)
                 await owner?.syncArchiveViews()
             }
-        case PairingMessageType.linkRouted where peer.stage == .paired:
+        case PairingMessageType.linkRouted:
             handleLinkRouted(envelope.payload, from: peer)
         default:
-            // Unknown types are ignored, and so is anything but the handshake from an unpaired peer.
             break
         }
+        return .handled
     }
 
     // MARK: Handshake
@@ -243,7 +278,12 @@ final class PairingService {
         if BrowserCatalog.family(of: browser) == .safari {
             // The Safari build ships inside the app, so it is paired without a question.
             let key = "safari:\(browser.rawValue)"
-            if record(key) == nil { saveRecord(key, browser: browser, profileHint: hello.profileHint) }
+            if record(key) == nil {
+                saveRecord(key, browser: browser, profileHint: hello.profileHint)
+                // The first time, as after a confirmation: pairing connects the browser. Later it
+                // is the user's to connect or disconnect in settings.
+                peer.connectsBrowser = true
+            }
             peer.pairKey = key
             peer.isFirstSync = !(record(key)?["synced"]?.boolValue ?? false)
             sendWelcome(to: peer, paired: true, needsConfirmation: false)
@@ -253,6 +293,12 @@ final class PairingService {
             peer.isFirstSync = !(known["synced"]?.boolValue ?? false)
             sendWelcome(to: peer, paired: true, needsConfirmation: false)
             didPair(peer)
+        } else if peer.stage == .paired, peer.pairKey != nil {
+            // The extension greets again while it waits (its retry alarm), and one such greeting
+            // can cross the confirmation on its way: this connection is already paired, so the
+            // user is not asked a second time.
+            sendWelcome(to: peer, paired: true, needsConfirmation: false)
+            peer.connection.send(PairingEnvelope(type: PairingMessageType.snapshotRequest))
         } else {
             peer.stage = .awaitingConfirmation
             sendWelcome(to: peer, paired: false, needsConfirmation: true)
@@ -576,7 +622,7 @@ final class PairingService {
             guard let peer = peers[id], peer.stage == .paired, peer.hasExchangedData else { continue }
             if let only {
                 guard peer.id == only.id else { continue }
-            } else if peer.lastSentDocument == stamp {
+            } else if peer.lastSentDocument == stamp || peer.isAwaitingMergedDocument {
                 continue
             }
             peer.lastSentDocument = stamp
@@ -600,6 +646,8 @@ final class PairingService {
         // pairing the two were made apart, so the full Merge rules apply.
         let plan = BackupImporter.plan(file: incoming, mode: .merge, device: model.document,
                                        options: MergeOptions(matchByIDOnly: !peer.isFirstSync, keepJavaScriptEnabled: true))
+        peer.isAwaitingMergedDocument = true
+        defer { peer.isAwaitingMergedDocument = false }
         do {
             try await model.applyPairedMerge(plan)
         } catch {
@@ -612,7 +660,8 @@ final class PairingService {
             if let key = peer.pairKey { markSynced(key) }
         }
         peer.hasExchangedData = true
-        // The answer goes to the sender whatever happened, and to the others if anything changed.
+        peer.isAwaitingMergedDocument = false
+        // The answer goes to the sender whatever happened, once, and to the others if anything changed.
         sendDocument(to: peer)
         sendDocument(to: nil)
         owner?.refresh()

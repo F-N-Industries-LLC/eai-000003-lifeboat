@@ -21,6 +21,7 @@ public final class BrowserSession {
     public private(set) var revision = 0
     /// The browser whose window is frontmost on screen, as the app layer last reported it.
     public private(set) var frontmostBrowser: BrowserID?
+    private var broughtForward: [BrowserID: TabRef] = [:]
     /// The last error from writing a hand-closed tab to the archive, if any.
     public private(set) var lastArchiveError: String?
     /// Entries for tabs the user closed by hand that the archive would not take. They are kept on
@@ -538,6 +539,8 @@ public final class BrowserSession {
 
     private func apply(_ snapshot: BrowserSnapshot) async {
         let browser = snapshot.browser
+        // The browser has been looked at again: what it shows is the truth from here on.
+        broughtForward[browser] = nil
         let hasUnsettled = tabs.values.contains { $0.browser == browser && !$0.isConfirmed }
             || recentlyClosed.keys.contains { $0.browser == browser }
         if lastSnapshots[browser] == snapshot, reconciledOnce.contains(browser), !hasUnsettled { return }
@@ -1003,10 +1006,15 @@ public final class BrowserSession {
     /// The app layer reports which browser's window is frontmost on screen, or nil when none is.
     /// The active Space follows the front window of that browser.
     public func noteFrontmostBrowser(_ browser: BrowserID?) {
+        let isNews = frontmostBrowser != browser
         frontmostBrowser = browser
         guard let browser, document.settings.isEnabled(.spaces), let snapshot = lastSnapshots[browser],
               let activeTab = snapshot.windows.first(where: \.isFrontmost)?.activeTab,
-              let space = tabs[activeTab.ref]?.spaceId, space != activeSpaceID, document.space(space) != nil else { return }
+              let space = tabs[activeTab.ref]?.spaceId, space != activeSpaceID, document.space(space) != nil else {
+            // Which tab is the current one depends on the frontmost browser even when the Space stays.
+            if isNews { didChange() }
+            return
+        }
         setActiveSpace(space)
         didChange()
     }
@@ -1311,10 +1319,18 @@ public final class BrowserSession {
             throw LifeboatError.browser(ref.browser, error)
         }
         windows[ref.window]?.lastFrontAt = now
+        broughtForward[ref.browser] = ref
         if let space = tabs[ref]?.spaceId, space != activeSpaceID, document.settings.isEnabled(.spaces) {
             setActiveSpace(space)
         }
         didChange()
+    }
+
+    /// The tab Lifeboat itself brought forward in a browser, until that browser is next looked at.
+    /// A driver that only looks at its browser now and then still shows the tab that was in front
+    /// before; whoever asks which tab is current trusts this first.
+    public func tabBroughtForward(in browser: BrowserID) -> TabRef? {
+        broughtForward[browser]
     }
 
     /// Loads another address in an existing tab.

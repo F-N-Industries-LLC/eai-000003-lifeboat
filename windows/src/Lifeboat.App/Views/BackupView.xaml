@@ -1,0 +1,79 @@
+<UserControl x:Class="Lifeboat.App.Views.BackupView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Lifeboat.App.ViewModels;assembly=Lifeboat.App.ViewModels"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:BackupViewModel}">
+    <Grid Margin="28,24,28,20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Export, and choose a file to import. -->
+        <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto" Focusable="False" Visibility="{Binding IsChoosing, Converter={StaticResource Lb.Show}}">
+            <StackPanel>
+                <TextBlock Text="Export" Style="{StaticResource Lb.Text.Heading}" AutomationProperties.HeadingLevel="Level1" />
+                <TextBlock Text="{Binding ExportExplanation}" Style="{StaticResource Lb.Text.Body}" />
+                <CheckBox IsChecked="{Binding IncludeArchive}" Content="Include the archive of closed tabs" Margin="0,10,0,0" />
+                <Button Content="Export a backup file…" Command="{Binding ExportCommand}" HorizontalAlignment="Left" MinHeight="32" Padding="14,0" Margin="0,10,0,0" />
+                <TextBlock Style="{StaticResource Lb.Text.Note}" Margin="0,8,0,0" AutomationProperties.LiveSetting="Polite"
+                           Visibility="{Binding HasExported, Converter={StaticResource Lb.Show}}">
+                    <Run Text="Written to" /> <Run Text="{Binding ExportedTo, Mode=OneWay}" />
+                </TextBlock>
+
+                <TextBlock Text="Import" Style="{StaticResource Lb.Text.Heading}" Margin="0,24,0,8" AutomationProperties.HeadingLevel="Level1" />
+                <TextBlock Style="{StaticResource Lb.Text.Body}"
+                           Text="Bring in a backup file from this PC, from Lifeboat for Mac or from the Lifeboat extension. You see what would change before anything does." />
+                <RadioButton IsChecked="{Binding Merge}" GroupName="ImportMode" Content="Merge: keep what is here and add what the file has. The newer version of each record wins."
+                             Margin="0,10,0,0" />
+                <RadioButton IsChecked="{Binding Replace}" GroupName="ImportMode" Content="Replace: make this PC match the file exactly."
+                             Margin="0,6,0,0" />
+                <Button Content="Choose a backup file…" Command="{Binding ChooseImportFileCommand}" HorizontalAlignment="Left" MinHeight="32" Padding="14,0" Margin="0,10,0,0" />
+                <TextBlock Text="{Binding Error}" Style="{StaticResource Lb.Text.Error}" AutomationProperties.LiveSetting="Assertive"
+                           Visibility="{Binding HasError, Converter={StaticResource Lb.Show}}" />
+
+                <TextBlock Text="Automatic copies" Style="{StaticResource Lb.Text.Heading}" Margin="0,24,0,8" AutomationProperties.HeadingLevel="Level1" />
+                <TextBlock Text="{Binding DailyBackupsText}" Style="{StaticResource Lb.Text.Body}" />
+                <Button Content="Open the folder of copies" Command="{Binding OpenBackupFolderCommand}" HorizontalAlignment="Left" MinHeight="32" Padding="14,0" Margin="0,10,0,0" />
+            </StackPanel>
+        </ScrollViewer>
+        <Button Grid.Row="1" Content="Close" Command="{Binding CloseCommand}" IsCancel="True" HorizontalAlignment="Right" MinWidth="96" MinHeight="32" Margin="0,14,0,0"
+                Visibility="{Binding IsChoosing, Converter={StaticResource Lb.Show}}" />
+
+        <!-- What importing the chosen file would do. Nothing has changed yet. -->
+        <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto" Focusable="False" Visibility="{Binding IsPreviewing, Converter={StaticResource Lb.Show}}">
+            <StackPanel>
+                <TextBlock Text="Before anything changes" Style="{StaticResource Lb.Text.Heading}" AutomationProperties.HeadingLevel="Level1" />
+                <TextBlock Text="{Binding ImportPath}" Style="{StaticResource Lb.Text.Note}" Margin="0,0,0,10" />
+                <RadioButton IsChecked="{Binding Merge}" GroupName="PreviewMode" Content="Merge" />
+                <RadioButton IsChecked="{Binding Replace}" GroupName="PreviewMode" Content="Replace" Margin="0,4,0,10" />
+                <ItemsControl ItemsSource="{Binding PreviewLines}" Focusable="False" AutomationProperties.Name="What importing would do" AutomationProperties.LiveSetting="Polite">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding}" Style="{StaticResource Lb.Text.Body}" Margin="0,0,0,6" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Text="{Binding Error}" Style="{StaticResource Lb.Text.Error}" AutomationProperties.LiveSetting="Assertive"
+                           Visibility="{Binding HasError, Converter={StaticResource Lb.Show}}" />
+            </StackPanel>
+        </ScrollViewer>
+        <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0"
+                    Visibility="{Binding IsPreviewing, Converter={StaticResource Lb.Show}}">
+            <Button Content="Back" Command="{Binding BackCommand}" IsCancel="True" MinWidth="96" MinHeight="32" />
+            <Button Content="{Binding ApplyLabel}" Command="{Binding ApplyCommand}" Style="{StaticResource Lb.AccentButton}" MinWidth="160" MinHeight="32" Margin="8,0,0,0" />
+        </StackPanel>
+
+        <!-- Imported. -->
+        <StackPanel Grid.Row="0" Visibility="{Binding IsDone, Converter={StaticResource Lb.Show}}">
+            <TextBlock Text="Imported" Style="{StaticResource Lb.Text.Heading}" AutomationProperties.HeadingLevel="Level1" AutomationProperties.LiveSetting="Polite" />
+            <TextBlock Style="{StaticResource Lb.Text.Body}" Text="The backup has been imported. Undo in the sidebar takes the whole import back." />
+        </StackPanel>
+        <Button Grid.Row="1" Content="Done" Command="{Binding CloseCommand}" IsDefault="True" Style="{StaticResource Lb.AccentButton}"
+                HorizontalAlignment="Right" MinWidth="96" MinHeight="32" Margin="0,14,0,0"
+                Visibility="{Binding IsDone, Converter={StaticResource Lb.Show}}" />
+    </Grid>
+</UserControl>

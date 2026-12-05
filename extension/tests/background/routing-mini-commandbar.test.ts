@@ -127,7 +127,7 @@ describe('routing newly opened tabs', () => {
 describe('the mini window', () => {
   it('opens from its shortcut as a popup window with a search page, tracked as a mini window', async () => {
     const { worker } = await setUp();
-    worker.fake.pressCommand('miniWindow.open');
+    worker.fake.pressCommand('miniWindow.new');
     await worker.settle();
     const live = await worker.live();
     const mini = Object.values(live.windows).find((w) => w.kind === 'mini')!;
@@ -206,7 +206,7 @@ describe('the mini window', () => {
     const { worker, windowId } = await setUp();
     await worker.ask('settings.set', { patch: { miniWindowEnabled: false } });
     expect(worker.fake.menus.map((m) => m.title)).not.toContain('Open link in mini window');
-    await expect(worker.ask('command.run', { id: 'miniWindow.open', windowId })).rejects.toMatchObject({ code: 'commandOff' });
+    await expect(worker.ask('command.run', { id: 'miniWindow.new', windowId })).rejects.toMatchObject({ code: 'commandOff' });
   });
 });
 
@@ -296,7 +296,7 @@ describe('quick keys', () => {
   it('copies the address through the page when the overlay and copying are both allowed', async () => {
     const { worker, windowId } = await setUp(['https://docs.example.com/page?x=1']);
     for (const permission of ['activeTab', 'scripting', 'clipboardWrite']) worker.fake.granted.add(permission);
-    worker.fake.pressCommand('quickKeys.copyUrl');
+    worker.fake.pressCommand('tab.copyUrl');
     await worker.settle();
     expect(worker.fake.injected).toHaveLength(1);
     expect(worker.fake.injected[0]!.tabId).toBe(worker.fake.activeTab(windowId)!.id);
@@ -305,7 +305,7 @@ describe('quick keys', () => {
 
   it('copies through a small window of its own on any other page, with the text handed over in session storage', async () => {
     const { worker } = await setUp(['chrome://settings/']);
-    worker.fake.pressCommand('quickKeys.copyUrl');
+    worker.fake.pressCommand('tab.copyUrl');
     await worker.settle();
     const popup = [...worker.fake.windows.values()].find((w) => w.type === 'popup')!;
     expect(worker.fake.tabsIn(popup.id)[0]!.url).toContain('/copy.html');
@@ -317,7 +317,7 @@ describe('quick keys', () => {
     const { worker, windowId } = await setUp(['https://docs.example.com/a_(b)']);
     worker.fake.userNavigates(worker.fake.activeTab(windowId)!.id, 'https://docs.example.com/a_(b)', 'Notes [draft]');
     await worker.settle();
-    await worker.ask('command.run', { id: 'quickKeys.copyMarkdown', windowId });
+    await worker.ask('command.run', { id: 'tab.copyMarkdownLink', windowId });
     expect(worker.fake.session.data['lifeboat.handoff']).toMatchObject({ copy: { text: '[Notes \\[draft\\]](https://docs.example.com/a_%28b%29)' } });
   });
 
@@ -326,9 +326,9 @@ describe('quick keys', () => {
     const [a, , c] = worker.fake.tabsIn(windowId);
     worker.fake.userActivates(c!.id);
     await worker.settle();
-    await worker.ask('command.run', { id: 'quickKeys.previousTab', windowId });
+    await worker.ask('command.run', { id: 'tab.switchToPrevious', windowId });
     expect(worker.fake.activeTab(windowId)!.id).toBe(a!.id);
-    await worker.ask('command.run', { id: 'quickKeys.previousTab', windowId });
+    await worker.ask('command.run', { id: 'tab.switchToPrevious', windowId });
     expect(worker.fake.activeTab(windowId)!.id).toBe(c!.id);
   });
 });

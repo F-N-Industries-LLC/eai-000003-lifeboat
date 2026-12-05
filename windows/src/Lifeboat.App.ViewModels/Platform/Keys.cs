@@ -99,9 +99,33 @@ public sealed class HotkeyManager : IDisposable
 
     public event Action? FailuresChanged;
 
+    /// <summary>
+    /// True while nothing is registered on purpose: settings pauses the hotkeys while it waits for the
+    /// user to press a new shortcut, so that the press reaches settings instead of running a command.
+    /// </summary>
+    public bool IsPaused { get; private set; }
+
+    public void Pause()
+    {
+        if (IsPaused) return;
+        IsPaused = true;
+        foreach (var id in _registered.Keys.ToList()) _registrar.Unregister(id);
+        _registered.Clear();
+        _ids.Clear();
+        _signature = "\0";
+    }
+
+    public void Resume()
+    {
+        if (!IsPaused) return;
+        IsPaused = false;
+        Apply();
+    }
+
     /// <summary>Register what settings ask for now. Returns true when anything changed.</summary>
     public bool Apply()
     {
+        if (IsPaused) return false;
         var wanted = _commands.Shortcuts.GlobalHotkeys().Where(h => _commands.IsAvailable(h.CommandId)).ToList();
         var signature = string.Join('|', wanted.Select(h => $"{h.Shortcut}>{h.CommandId}"));
         if (signature == _signature) return false;

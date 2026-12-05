@@ -1,0 +1,99 @@
+<UserControl x:Class="Lifeboat.App.Views.SpaceEditorView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Lifeboat.App.ViewModels;assembly=Lifeboat.App.ViewModels"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:SpaceEditorViewModel}">
+    <Grid Margin="24,20,24,20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto" Focusable="False" Padding="0,0,8,0">
+            <StackPanel>
+                <Label x:Name="NameLabel" Content="_Name" Target="{Binding ElementName=NameBox}" Padding="0" Margin="0,0,0,6" />
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <!-- How the Space will look in the switcher. -->
+                    <Grid Grid.Column="0" Width="34" Height="34" Margin="0,0,10,0">
+                        <Ellipse Fill="{Binding Color, Converter={StaticResource Lb.HexBrush}}" />
+                        <TextBlock Text="{Binding IconPreview}" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                   Foreground="{Binding Color, Converter={StaticResource Lb.OnColor}}" />
+                    </Grid>
+                    <TextBox x:Name="NameBox" Grid.Column="1" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" MinHeight="32" VerticalContentAlignment="Center"
+                             AutomationProperties.Name="Name" />
+                </Grid>
+
+                <TextBlock Text="Colour" Style="{StaticResource Lb.Text.Section}" AutomationProperties.HeadingLevel="Level2" />
+                <ItemsControl ItemsSource="{Binding Palette}" Focusable="False" AutomationProperties.Name="Colours">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Button Style="{StaticResource Lb.IconButton}" Width="34" Height="34" Margin="0,0,4,4"
+                                    AutomationProperties.Name="{Binding StringFormat='Colour {0}'}" ToolTip="{Binding}"
+                                    Command="{Binding DataContext.PickColorCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}">
+                                <Ellipse Width="24" Height="24" Fill="{Binding Converter={StaticResource Lb.HexBrush}}" />
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Grid Margin="0,6,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="140" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="100" />
+                    </Grid.ColumnDefinitions>
+                    <Label Grid.Column="0" Content="_Hex" Target="{Binding ElementName=ColorBox}" Padding="0" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <TextBox x:Name="ColorBox" Grid.Column="1" Text="{Binding Color, UpdateSourceTrigger=PropertyChanged}" MinHeight="32" VerticalContentAlignment="Center"
+                             AutomationProperties.Name="Colour as hex, for example #3B82F6" />
+                    <Label Grid.Column="2" Content="_Icon" Target="{Binding ElementName=IconBox}" Padding="0" VerticalAlignment="Center" Margin="16,0,8,0" />
+                    <TextBox x:Name="IconBox" Grid.Column="3" Text="{Binding Icon, UpdateSourceTrigger=PropertyChanged}" MinHeight="32" VerticalContentAlignment="Center"
+                             AutomationProperties.Name="Icon: an emoji or a letter" ToolTip="An emoji or a letter. Win+. opens the emoji picker." />
+                </Grid>
+
+                <TextBlock Text="Opens in" Style="{StaticResource Lb.Text.Section}" AutomationProperties.HeadingLevel="Level2" />
+                <ComboBox ItemsSource="{Binding Browsers}" SelectedItem="{Binding Browser}" MinHeight="32" AutomationProperties.Name="Home browser" />
+                <ComboBox ItemsSource="{Binding Profiles}" SelectedItem="{Binding Profile}" MinHeight="32" Margin="0,8,0,0" AutomationProperties.Name="Browser profile"
+                          Visibility="{Binding OffersProfileChoice, Converter={StaticResource Lb.Show}}" />
+                <TextBlock Text="{Binding ProfileNote}" Style="{StaticResource Lb.Text.Note}" Visibility="{Binding HasProfileNote, Converter={StaticResource Lb.Show}}" />
+                <TextBlock Text="{Binding Problem}" Style="{StaticResource Lb.Text.Error}" Visibility="{Binding HasProblem, Converter={StaticResource Lb.Show}}" />
+
+                <TextBlock Text="Archive tabs that have not been used for" Style="{StaticResource Lb.Text.Section}" AutomationProperties.HeadingLevel="Level2" />
+                <ComboBox ItemsSource="{Binding Periods}" SelectedItem="{Binding Period}" MinHeight="32" AutomationProperties.Name="Archive idle tabs after" />
+                <TextBlock Style="{StaticResource Lb.Text.Note}" Text="Archived tabs are closed in the browser and kept in the archive. Pinned items and favorites are never archived." />
+
+                <TextBlock Text="{Binding Error}" Style="{StaticResource Lb.Text.Error}" AutomationProperties.LiveSetting="Assertive"
+                           Visibility="{Binding HasError, Converter={StaticResource Lb.Show}}" />
+            </StackPanel>
+        </ScrollViewer>
+        <Grid Grid.Row="1" Margin="0,16,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Grid.Column="0" Orientation="Horizontal" Visibility="{Binding IsNew, Converter={StaticResource Lb.Hide}}">
+                <Button Content="Delete Space" Command="{Binding DeleteCommand}" MinHeight="32" Padding="12,0"
+                        ToolTip="Its open tabs go to the archive. Undo brings the Space back." />
+                <Button Style="{StaticResource Lb.IconButton}" Width="32" Height="32" Content="&#xE76B;" Command="{Binding MoveEarlierCommand}" Margin="8,0,0,0"
+                        AutomationProperties.Name="Move this Space earlier in the switcher" ToolTip="Move earlier in the switcher" />
+                <Button Style="{StaticResource Lb.IconButton}" Width="32" Height="32" Content="&#xE76C;" Command="{Binding MoveLaterCommand}"
+                        AutomationProperties.Name="Move this Space later in the switcher" ToolTip="Move later in the switcher" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                <Button Content="Cancel" Command="{Binding CancelCommand}" IsCancel="True" MinWidth="96" MinHeight="32" />
+                <Button Content="{Binding SaveLabel}" Command="{Binding SaveCommand}" IsDefault="True" Style="{StaticResource Lb.AccentButton}"
+                        MinWidth="110" MinHeight="32" Margin="8,0,0,0" />
+            </StackPanel>
+        </Grid>
+    </Grid>
+</UserControl>

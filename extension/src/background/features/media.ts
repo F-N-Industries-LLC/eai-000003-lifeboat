@@ -272,7 +272,7 @@ export const mediaFeature: FeatureModule = {
   },
 
   commands: {
-    'media.toggle': () => commandOnMain('toggle'),
+    'media.playPause': () => commandOnMain('toggle'),
     'media.mute': () => commandOnMain('mute'),
     'media.next': () => commandOnMain('next'),
     'media.previous': () => commandOnMain('previous'),

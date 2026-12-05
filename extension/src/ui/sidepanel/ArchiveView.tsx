@@ -16,7 +16,7 @@ import { useVirtual } from './virtual';
 const ROW = 46;
 const REASONS: Record<string, string> = { auto: 'Archived automatically', manual: 'Closed', clear: 'Cleared', spaceDeleted: 'Its Space was deleted', miniWindow: 'Mini window' };
 
-export function ArchiveView({ context }: { context: PanelContext }) {
+export function ArchiveView({ context, action, onActionDone }: { context: PanelContext; action?: string | undefined; onActionDone?: () => void }) {
   const { doc, live, windowId, run } = context;
   const [entries, setEntries] = useState<ArchiveEntry[] | null>(null);
   const [query, setQuery] = useState('');
@@ -24,6 +24,13 @@ export function ArchiveView({ context }: { context: PanelContext }) {
   const [confirming, setConfirming] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
   const [focused, setFocused] = useState(0);
+
+  // "Clear the archive" as a command lands here, on the same confirmation the button opens.
+  useEffect(() => {
+    if (action !== 'clear') return;
+    setConfirming(true);
+    onActionDone?.();
+  }, [action, onActionDone]);
 
   const reload = (): void => {
     void allArchiveEntries().then(setEntries, () => setEntries([]));

@@ -1,0 +1,108 @@
+<UserControl x:Class="Lifeboat.App.Views.SetupView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Lifeboat.App.ViewModels;assembly=Lifeboat.App.ViewModels"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:SetupViewModel}">
+    <Grid Margin="28,24,28,20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <TextBlock Grid.Row="0" Text="{Binding Heading}" Style="{StaticResource Lb.Text.Heading}" AutomationProperties.HeadingLevel="Level1"
+                   AutomationProperties.LiveSetting="Polite" />
+
+        <!-- Step 1: which browsers. Nothing is asked of Windows or of a browser before Continue. -->
+        <Grid Grid.Row="1" Visibility="{Binding IsChoosingBrowsers, Converter={StaticResource Lb.Show}}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <StackPanel Grid.Row="0" Margin="0,0,0,12">
+                <TextBlock Text="{Binding Introduction}" Style="{StaticResource Lb.Text.Body}" />
+                <TextBlock Style="{StaticResource Lb.Text.Error}"
+                           Text="None of the browsers Lifeboat works with is installed on this PC. Install Chrome, Edge, Brave, Vivaldi or another Chromium browser, then choose Look again."
+                           Visibility="{Binding NoBrowserInstalled, Converter={StaticResource Lb.Show}}" />
+            </StackPanel>
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Focusable="False">
+                <ItemsControl ItemsSource="{Binding Browsers}" Focusable="False" AutomationProperties.Name="Browsers">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="{x:Type vm:SetupBrowserViewModel}">
+                            <Border Style="{StaticResource Lb.Card}">
+                                <StackPanel>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <CheckBox Grid.Column="0" IsChecked="{Binding IsSelected}" IsEnabled="{Binding IsInstalled}" Content="{Binding Name}"
+                                                  FontWeight="SemiBold" AutomationProperties.Name="{Binding AutomationName}" AutomationProperties.HelpText="{Binding AccessReason}" />
+                                        <TextBlock Grid.Column="1" Text="{Binding StatusText}" VerticalAlignment="Center" Opacity="0.8" />
+                                    </Grid>
+                                    <TextBlock Text="{Binding AccessReason}" Style="{StaticResource Lb.Text.Note}" />
+                                    <TextBlock Text="{Binding ProfilesText}" Style="{StaticResource Lb.Text.Note}"
+                                               Visibility="{Binding HasProfiles, Converter={StaticResource Lb.Show}}" />
+                                    <TextBlock Text="{Binding Message}" Style="{StaticResource Lb.Text.Body}" Margin="0,6,0,0" AutomationProperties.LiveSetting="Polite"
+                                               Visibility="{Binding HasMessage, Converter={StaticResource Lb.Show}}" />
+                                    <Button Content="{Binding FixLabel}" HorizontalAlignment="Left" Margin="0,8,0,0" MinHeight="30"
+                                            Command="{Binding DataContext.RunFixCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"
+                                            Visibility="{Binding HasFix, Converter={StaticResource Lb.Show}}" />
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+            <Grid Grid.Row="2" Margin="0,14,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Button Grid.Column="0" Content="Look again" Command="{Binding RefreshCommand}" MinWidth="96" MinHeight="32"
+                        ToolTip="Look for installed browsers again" />
+                <TextBlock Grid.Column="1" Text="Connecting…" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,12,0"
+                           AutomationProperties.LiveSetting="Polite" Visibility="{Binding IsBusy, Converter={StaticResource Lb.Show}}" />
+                <Button Grid.Column="2" Content="{Binding ContinueLabel}" Command="{Binding ContinueCommand}" IsDefault="True"
+                        Style="{StaticResource Lb.AccentButton}" MinWidth="140" MinHeight="32" />
+            </Grid>
+        </Grid>
+
+        <!-- Step 2: start at sign-in, offered once. -->
+        <Grid Grid.Row="1" Visibility="{Binding IsOfferingStartAtLogin, Converter={StaticResource Lb.Show}}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <TextBlock Grid.Row="0" Text="{Binding StartAtLoginExplanation}" Style="{StaticResource Lb.Text.Body}" />
+            <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Content="Not now" Command="{Binding NotNowCommand}" MinWidth="96" MinHeight="32" />
+                <Button Content="Start at sign-in" Command="{Binding StartAtLoginCommand}" Style="{StaticResource Lb.AccentButton}"
+                        MinWidth="140" MinHeight="32" Margin="8,0,0,0" />
+            </StackPanel>
+        </Grid>
+
+        <!-- Step 3: done. -->
+        <Grid Grid.Row="1" Visibility="{Binding IsDone, Converter={StaticResource Lb.Show}}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <StackPanel Grid.Row="0">
+                <TextBlock Text="{Binding DoneSummary}" Style="{StaticResource Lb.Text.Body}" />
+                <TextBlock Style="{StaticResource Lb.Text.Note}" Margin="0,12,0,0"
+                           Text="Lifeboat stays in the notification area, next to the clock. Its icon there shows and hides the sidebar and reaches settings." />
+                <TextBlock Style="{StaticResource Lb.Text.Note}" Margin="0,8,0,0"
+                           Text="Coming from Arc? Lifeboat can bring your Spaces, favorites, pinned tabs and folders across. Importing opens no tabs." />
+            </StackPanel>
+            <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Content="Import from Arc…" Command="{Binding ImportFromArcCommand}" MinWidth="140" MinHeight="32" />
+                <Button Content="Done" Command="{Binding FinishCommand}" IsDefault="True" Style="{StaticResource Lb.AccentButton}"
+                        MinWidth="96" MinHeight="32" Margin="8,0,0,0" />
+            </StackPanel>
+        </Grid>
+    </Grid>
+</UserControl>

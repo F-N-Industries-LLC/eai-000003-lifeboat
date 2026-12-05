@@ -101,14 +101,15 @@ function commandsFor(sources: ResultSources, originTab: LiveTab | undefined): Co
     if (command.hiddenInCommandBar) return false;
     switch (command.id) {
       case 'tab.pin':
-      case 'tab.favorite':
+      case 'tab.addToFavorites':
         return originTab !== undefined && originTab.itemId === null;
       case 'tab.unpin':
-      case 'tab.returnToPinned':
+      case 'tab.returnToPinnedAddress':
         return originTab !== undefined && originTab.itemId !== null;
       case 'tab.moveToSpace':
-      case 'quickKeys.copyUrl':
-      case 'quickKeys.copyMarkdown':
+      case 'tab.close':
+      case 'tab.copyUrl':
+      case 'tab.copyMarkdownLink':
         return originTab !== undefined;
       case 'miniWindow.openInSpace':
         return hasMini;
@@ -116,7 +117,7 @@ function commandsFor(sources: ResultSources, originTab: LiveTab | undefined): Co
       case 'peek.split':
       case 'peek.close':
         return hasPeek;
-      case 'split.unsplit':
+      case 'split.remove':
       case 'split.swap':
       case 'split.pin':
         return originTab?.splitId !== undefined;
@@ -126,6 +127,7 @@ function commandsFor(sources: ResultSources, originTab: LiveTab | undefined): Co
         return originTab !== undefined && originTab.splitId === undefined;
       case 'boosts.open':
       case 'boosts.zap':
+      case 'boosts.restore':
         return originTab !== undefined && /^https?:/i.test(originTab.url);
       default:
         return true;

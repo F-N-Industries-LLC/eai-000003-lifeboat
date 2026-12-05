@@ -6,7 +6,7 @@
  * Also the single-Boost file a user can hand to someone else (requirement 6).
  */
 import { clampTextSize, isSafeSelector, isTint } from './boost-css';
-import { addTombstone, touch } from './document';
+import { addTombstone, removeTombstones, touch } from './document';
 import type { Boost, Id, LifeboatDocument } from './model';
 import { siteOf } from './url';
 import { isRecord, newId, toTime } from './util';
@@ -59,6 +59,15 @@ export function deleteBoost(doc: LifeboatDocument, id: Id, now: number): Boost |
   doc.boosts = doc.boosts.filter((b) => b.id !== id);
   addTombstone(doc, id, now);
   return boost;
+}
+
+/** Puts Boosts back as they were, for Undo: a deleted Boost returns, a changed one gets its earlier fields. */
+export function restoreBoosts(doc: LifeboatDocument, earlier: readonly Boost[], now: number): void {
+  for (const boost of earlier) {
+    doc.boosts = doc.boosts.filter((b) => b.id !== boost.id && b.site !== boost.site);
+    doc.boosts.push(touch({ ...boost }, now));
+  }
+  removeTombstones(doc, earlier.map((boost) => boost.id));
 }
 
 /** Zap: hides one more element on the site, now and on every later visit. */

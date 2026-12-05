@@ -8,23 +8,23 @@ import Testing
 // browser's port, and a Unix socket in a temporary folder for the app. Nothing here touches the
 // real standard input, the real socket in Application Support, or a real browser.
 
-// MARK: Support
+// MARK: Support (shared with SafariBridgeTests.swift)
 
 /// A short-named temporary folder (a socket path may be at most 103 bytes).
-private func shortDirectory() -> URL {
+func shortDirectory() -> URL {
     let url = FileManager.default.temporaryDirectory.appendingPathComponent("lbh-\(UUID().uuidString.prefix(8))", isDirectory: true)
     try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
     return url
 }
 
 /// Runs blocking work off the caller's thread, so a test on the main actor never blocks the model.
-private func offThread<T: Sendable>(_ work: @escaping @Sendable () -> T) async -> T {
+func offThread<T: Sendable>(_ work: @escaping @Sendable () -> T) async -> T {
     await withCheckedContinuation { continuation in
         DispatchQueue.global().async { continuation.resume(returning: work()) }
     }
 }
 
-private enum Wire {
+enum Wire {
     /// Reads exactly `count` bytes, or nil at the end of the stream or when `deadline` passes.
     static func read(_ descriptor: Int32, _ count: Int, until deadline: Date) -> Data? {
         var data = Data(count: count)
@@ -93,7 +93,7 @@ private enum Wire {
 
 /// The browser's end of the host's port: what the extension writes is the host's input, and the
 /// host's output is what the extension reads. Lengths are in native byte order, as browsers send them.
-private final class ExtensionEnd: @unchecked Sendable {
+final class ExtensionEnd: @unchecked Sendable {
     /// The descriptor the host reads from (its standard input).
     let hostInput: Int32
     /// The descriptor the host writes to (its standard output).
@@ -171,7 +171,7 @@ private final class ExtensionEnd: @unchecked Sendable {
 
 /// A bare listening socket standing in for the app: it frames with little-endian lengths and
 /// otherwise does nothing, so every byte it sees is the host's doing.
-private final class AppEnd: @unchecked Sendable {
+final class AppEnd: @unchecked Sendable {
     let path: String
     private let listener: Int32
     private let lock = NSLock()
@@ -293,7 +293,7 @@ private final class AppEnd: @unchecked Sendable {
 }
 
 /// One run of the host on a thread of its own, as the process would run it.
-private final class HostRun: @unchecked Sendable {
+final class HostRun: @unchecked Sendable {
     private let lock = NSLock()
     private var reason: NativeHost.ExitReason?
 
@@ -326,7 +326,7 @@ private final class HostRun: @unchecked Sendable {
 }
 
 @MainActor
-private func eventually(timeout: TimeInterval = 5, _ condition: @MainActor () -> Bool) async -> Bool {
+func eventually(timeout: TimeInterval = 5, _ condition: @MainActor () -> Bool) async -> Bool {
     let deadline = Date().addingTimeInterval(timeout)
     while Date() < deadline {
         if condition() { return true }
@@ -335,9 +335,9 @@ private func eventually(timeout: TimeInterval = 5, _ condition: @MainActor () ->
     return condition()
 }
 
-private struct Missing: Error {}
+struct Missing: Error {}
 
-private func unwrap<T>(_ value: T?) throws -> T {
+func unwrap<T>(_ value: T?) throws -> T {
     guard let value else { throw Missing() }
     return value
 }

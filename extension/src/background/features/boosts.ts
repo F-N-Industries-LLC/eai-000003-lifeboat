@@ -4,6 +4,7 @@
  * ../../content/zap.ts for Zap.
  */
 import { emit } from '../../bus/bus';
+import type { UndoInfo } from '../../bus/protocol';
 import type { BoostImport, BoostPatch } from '../../core/boosts';
 import { boostFileName, boostSite, deleteBoost, exportBoostFile, findBoost, hideElement, importBoost, readBoostFile, saveBoost, showElement } from '../../core/boosts';
 import { LifeboatError } from '../../core/errors';
@@ -17,6 +18,7 @@ import { tabUrl } from '../browser';
 import type { FeatureModule } from '../feature';
 import { quietly } from '../guard';
 import { showPanel } from '../panel';
+import { pushUndo } from '../undo';
 
 export interface BoostsStatus {
   paused: boolean;
@@ -29,7 +31,9 @@ declare module '../../bus/protocol' {
   }
   interface Requests {
     'boosts.save': { req: { site: string; patch: BoostPatch }; res: Boost };
-    'boosts.delete': { req: { id: Id }; res: void };
+    'boosts.delete': { req: { id: Id }; res: UndoInfo | null };
+    /** Shows every element Zap has hidden on a site again. */
+    'boosts.restoreZaps': { req: { site: string }; res: UndoInfo | null };
     'boosts.status': { req: Record<string, never>; res: BoostsStatus };
     'boosts.setPaused': { req: { paused: boolean }; res: void };
     'boosts.export': { req: { id: Id }; res: { name: string; text: string } };
@@ -60,6 +64,21 @@ async function startZap(tabId: number): Promise<void> {
   await chrome.scripting.executeScript({ target: { tabId }, files: ['content/boost.js', 'content/zap.js'] });
 }
 
+/** Shows again everything Zap has hidden on a site. The list comes back with Undo. */
+async function restoreZaps(site: string | null): Promise<UndoInfo | null> {
+  const before = await updateDocument((doc, now) => {
+    const boost = findBoost(doc, site);
+    if (!boost || (boost.hiddenElements ?? []).length === 0) return null;
+    const earlier = { ...boost, hiddenElements: [...(boost.hiddenElements ?? [])] };
+    saveBoost(doc, boost.site, { hiddenElements: [] }, now);
+    return earlier;
+  });
+  if (!before) return null;
+  await syncBoosts();
+  const count = (before.hiddenElements ?? []).length;
+  return pushUndo({ label: `Showing ${count} hidden ${count === 1 ? 'element' : 'elements'} on ${before.site} again`, boosts: [before] });
+}
+
 async function setEnabled(id: Id, enabled: boolean): Promise<void> {
   await updateDocument((doc, now) => {
     const boost = doc.boosts.find((b) => b.id === id);
@@ -87,11 +106,12 @@ export const boostsFeature: FeatureModule = {
       return boost;
     },
     'boosts.delete': async ({ id }) => {
-      await updateDocument((doc, now) => {
-        deleteBoost(doc, id, now);
-      });
+      const removed = await updateDocument((doc, now) => deleteBoost(doc, id, now));
       await syncBoosts();
+      // Deleting can be undone for 10 seconds, like every other delete (constitution 8).
+      return removed ? pushUndo({ label: `Deleted the Boost for ${removed.site}`, boosts: [removed] }) : null;
     },
+    'boosts.restoreZaps': ({ site }) => restoreZaps(boostSite(site)),
     'boosts.status': async () => ({ paused: (await loadBoostsDevice()).paused, userScripts: await userScriptStatus() }),
     'boosts.setPaused': ({ paused }) => setBoostsPaused(paused),
     'boosts.export': async ({ id }) => {
@@ -140,11 +160,15 @@ export const boostsFeature: FeatureModule = {
       if (tab?.id !== undefined && findBoost(doc, boostSite(url)) && (await canScript(url))) await startZap(tab.id);
       else await showPanel('boosts', 'zap', windowId);
     },
-    'boosts.allOff': async () => {
-      await setBoostsPaused(true);
-      emit('panel.notice', { text: 'All Boosts are switched off. “Switch Boosts back on” brings them back.', tone: 'info' });
+    'boosts.restore': async ({ tab }) => {
+      const site = boostSite(tab ? tabUrl(tab) : null);
+      if (!(await restoreZaps(site))) emit('panel.notice', { text: site ? `Nothing is hidden on ${site}.` : 'Open a page of the site first.', tone: 'info' });
     },
-    'boosts.restore': async () => {
+    'boosts.disableAll': async () => {
+      await setBoostsPaused(true);
+      emit('panel.notice', { text: 'All Boosts are switched off. “Switch all Boosts on” brings them back.', tone: 'info' });
+    },
+    'boosts.enableAll': async () => {
       await setBoostsPaused(false);
       emit('panel.notice', { text: 'Boosts are back on.', tone: 'info' });
     },

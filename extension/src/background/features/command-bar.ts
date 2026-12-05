@@ -22,8 +22,8 @@ export const quickKeysFeature: FeatureModule = {
   id: 'quickKeys',
 
   commands: {
-    'quickKeys.copyUrl': ({ tab }) => copyTabAddress(tab, 'url'),
-    'quickKeys.copyMarkdown': ({ tab }) => copyTabAddress(tab, 'markdown'),
-    'quickKeys.previousTab': ({ tab, windowId }) => previousTab(tab?.windowId ?? windowId),
+    'tab.copyUrl': ({ tab }) => copyTabAddress(tab, 'url'),
+    'tab.copyMarkdownLink': ({ tab }) => copyTabAddress(tab, 'markdown'),
+    'tab.switchToPrevious': ({ tab, windowId }) => previousTab(tab?.windowId ?? windowId),
   },
 };

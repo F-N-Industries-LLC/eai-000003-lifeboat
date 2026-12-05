@@ -130,6 +130,7 @@ struct SafariPrivateWindowMarkerTests {
         let lines = source.components(separatedBy: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
         let exact = try #require(lines.first { $0.hasPrefix("set exactNames to ") })
         let patterns = try #require(lines.first { $0.hasPrefix("set namePatterns to ") })
+        let needles = try #require(lines.first { $0.hasPrefix("set nameNeedles to ") })
         let names = [
             "Private Browsing", "Private Browsing — Apple", "private browsing — apple", "Private Browsing - Apple",
             "Private Browsing: Start Page", "Private Browsing Is Locked", "Apple, Private Browsing",
@@ -141,11 +142,12 @@ struct SafariPrivateWindowMarkerTests {
 
         \(exact)
         \(patterns)
+        \(needles)
         set answers to {}
         repeat with candidate in {\(names.map(AppleScriptLiteral.string).joined(separator: ", "))}
-        \tset end of answers to my lifeboatIsPrivate(contents of candidate, exactNames, namePatterns)
+        \tset end of answers to my lifeboatIsPrivate(contents of candidate, exactNames, namePatterns, nameNeedles)
         end repeat
-        set end of answers to my lifeboatIsPrivate(missing value, exactNames, namePatterns)
+        set end of answers to my lifeboatIsPrivate(missing value, exactNames, namePatterns, nameNeedles)
         return answers
         """
         let reply = try await AppleScriptRunner().run(BrowserScript(label: "markers", source: script, timeout: 10))
@@ -155,6 +157,73 @@ struct SafariPrivateWindowMarkerTests {
             #expect(inScript == markers.matches(name), "\(name.debugDescription): script \(inScript)")
         }
         #expect(answers.last == false)
+    }
+
+    /// The script rules out an ordinary name in one operation before it tries any pattern
+    /// (measured on Safari 27: trying them all cost 9 ms of processor time per window per look).
+    /// That shortcut must never let a private name through. Every exact name and every pattern of
+    /// every localisation is tried here, as written, in capitals and in small letters, with the
+    /// handler cut out of the real script and run with no application involved.
+    @Test func theScriptsShortcutLosesNoPrivateName() async throws {
+        let source = SafariScripts(bundleIdentifier: "com.apple.Safari", timeout: 5).snapshot(markers: markers).source
+        let handler = try #require(source.components(separatedBy: "\n\nwith timeout").first)
+        let lines = source.components(separatedBy: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
+        let exact = try #require(lines.first { $0.hasPrefix("set exactNames to ") })
+        let patterns = try #require(lines.first { $0.hasPrefix("set namePatterns to ") })
+        let needles = try #require(lines.first { $0.hasPrefix("set nameNeedles to ") })
+
+        var names: [String] = []
+        for name in markers.exactNames { names += [name, name.uppercased(), name.lowercased()] }
+        for pattern in markers.patterns {
+            let name = pattern.prefix + "Lifeboat 123" + pattern.suffix
+            names += [name, pattern.prefix.uppercased() + "Lifeboat 123" + pattern.suffix.uppercased(),
+                      pattern.prefix.lowercased() + "Lifeboat 123" + pattern.suffix.lowercased()]
+        }
+        // Only names AppleScript itself calls equal whatever the case; the rest say nothing here.
+        let unique = Array(Set(names)).sorted()
+        #expect(unique.count > 300)
+        // Without the shortcut (no needles) and with it: the two must agree on every name.
+        let script = """
+        \(handler)
+
+        \(exact)
+        \(patterns)
+        \(needles)
+        set disagreements to 0
+        set privateCount to 0
+        repeat with candidate in {\(unique.map(AppleScriptLiteral.string).joined(separator: ", "))}
+        \tset slow to my lifeboatIsPrivate(contents of candidate, exactNames, namePatterns, {})
+        \tset fast to my lifeboatIsPrivate(contents of candidate, exactNames, namePatterns, nameNeedles)
+        \tif slow is not fast then set disagreements to disagreements + 1
+        \tif fast then set privateCount to privateCount + 1
+        end repeat
+        set ordinaryCount to 0
+        repeat with candidate in {"Apple", "Start Page", "Lifeboat 123", "Wikipedia, the free encyclopedia", "GitHub \u{2014} Where software is built", ""}
+        \tif my lifeboatIsPrivate(contents of candidate, exactNames, namePatterns, nameNeedles) then set ordinaryCount to ordinaryCount + 1
+        end repeat
+        return {disagreements, privateCount, ordinaryCount}
+        """
+        let reply = try await AppleScriptRunner().run(BrowserScript(label: "markers.shortcut", source: script, timeout: 60))
+        let counts = try #require(reply.listValue).compactMap(\.intValue)
+        #expect(counts.count == 3)
+        #expect(counts.first == 0, "the shortcut and the full check disagree on \(counts.first ?? -1) names")
+        // Nearly all of them are private by the script's own (narrower) rule; what matters is that
+        // the shortcut changes nothing, and that it is not simply saying no to everything.
+        #expect((counts.dropFirst().first ?? 0) > unique.count * 9 / 10)
+        #expect(counts.last == 0, "ordinary names are not private")
+    }
+
+    @Test func everyPrivateNameHoldsOneOfTheTextsTheShortcutLooksFor() {
+        let needles = markers.needles
+        #expect(!needles.isEmpty && needles.allSatisfy { !$0.isEmpty })
+        for name in markers.exactNames {
+            #expect(needles.contains { name.contains($0) }, "\(name)")
+        }
+        for pattern in markers.patterns {
+            #expect(needles.contains { pattern.prefix.contains($0) || pattern.suffix.contains($0) }, "\(pattern)")
+        }
+        // No markers, no shortcut: the script then tries the (empty) list of patterns.
+        #expect(SafariPrivateWindowMarkers(localisations: []).needles.isEmpty)
     }
 
     @Test func theDriversCheckIsTheBroaderOfTheTwo() {
@@ -210,6 +279,17 @@ struct SafariSnapshotParserTests {
     @Test func notRunningAndNoWindows() throws {
         #expect(try SafariSnapshotParser.parse(["not-running"], markers: markers) == nil)
         #expect(try SafariSnapshotParser.parse(safariReply([]), markers: markers) == [])
+    }
+
+    @Test func windowsThatChangedWhileBeingReadAreReportedAsInconsistent() {
+        let reply: ScriptValue = [.text(SafariScripts.snapshotMarker), .text(SafariScripts.snapshotChanged)]
+        do {
+            _ = try SafariSnapshotParser.parse(reply, markers: markers)
+            Issue.record("expected an error")
+        } catch SnapshotParseError.inconsistent {
+        } catch {
+            Issue.record("unexpected \(error)")
+        }
     }
 
     @Test func aTabThatClosedBetweenTwoEventsIsReportedAsInconsistent() {
@@ -411,21 +491,62 @@ struct SafariScriptsTests {
         }
     }
 
-    @Test func aWindowIsCheckedForPrivacyBeforeItsTabsAreRead() throws {
+    @Test func windowsAreCheckedForPrivacyBeforeAnyTabIsRead() throws {
         let source = scripts.snapshot(markers: .builtIn).source
-        let check = try #require(source.range(of: "if not my lifeboatIsPrivate(windowName, exactNames, namePatterns) then"))
-        let read = try #require(source.range(of: "URL of tabs of w"))
-        #expect(check.upperBound < read.lowerBound)
-        #expect(source.components(separatedBy: "URL of tabs").count == 2)
-        #expect(source.components(separatedBy: "name of tabs").count == 2)
+        let check = try #require(source.range(of: "set isPrivate to my lifeboatIsPrivate(item i of windowNames, exactNames, namePatterns, nameNeedles)"))
+        let firstTabRead = try #require(source.range(of: "of tabs of"))
+        #expect(check.upperBound < firstTabRead.lowerBound)
         #expect(source.contains("\"Private Browsing\""))
         #expect(source.contains("{\"Private Browsing \u{2014} \", \"\"}"))
+
+        // All windows at once only when none of them is private...
+        let together = try #require(source.range(of: "if windowCount > 0 and not anyPrivate then"))
+        let bulkURLs = try #require(source.range(of: "set tabURLs to URL of tabs of windows"))
+        let bulkNames = try #require(source.range(of: "set tabNames to name of tabs of windows"))
+        let bulkEnd = try #require(source.range(of: "set foundWindows to {}"))
+        #expect(together.upperBound < bulkURLs.lowerBound && bulkURLs.upperBound < bulkEnd.lowerBound)
+        #expect(together.upperBound < bulkNames.lowerBound && bulkNames.upperBound < bulkEnd.lowerBound)
+        // ...and then only if the same windows are still there afterwards.
+        #expect(source.contains("if windowIDsAfter is not windowIDs then return {\"lifeboat-safari-1\", \"changed\"}"))
+
+        // One window at a time only in the branch for windows that are not private.
+        let privateBranch = try #require(source.range(of: "if item i of privateFlags then"))
+        let otherBranch = try #require(source.range(of: "\telse\n", range: privateBranch.upperBound..<source.endIndex))
+        let single = try #require(source.range(of: "set theseURLs to URL of tabs of w"))
+        #expect(otherBranch.upperBound < single.lowerBound)
+        // Tabs are read in these places and nowhere else.
+        #expect(source.components(separatedBy: "URL of tabs").count == 3)
+        #expect(source.components(separatedBy: "name of tabs").count == 3)
+        // A private window's name (the title of its page) is not put in the reply either.
+        let privateRange = privateBranch.upperBound..<otherBranch.lowerBound
+        #expect(!source[privateRange].contains("windowNames"))
+        #expect(!source[privateRange].contains("foundWindows"))
+    }
+
+    // Measured on Safari 27: an Apple Event takes about 14 ms, so the script must not send a number
+    // of them that grows with the number of windows when nothing private is open.
+    @Test func theUsualSnapshotSendsAFixedNumberOfRequests() throws {
+        let source = scripts.snapshot(markers: .builtIn).source
+        let loop = try #require(source.range(of: "set foundWindows to {}"))
+        let beforeLoop = source[source.startIndex..<loop.lowerBound]
+        // Outside the per-window loop every request is about all windows at once.
+        for request in ["id of windows", "name of windows", "bounds of windows", "miniaturized of windows",
+                        "index of current tab of windows", "URL of tabs of windows", "name of tabs of windows"] {
+            #expect(beforeLoop.contains(request), "\(request)")
+        }
+        #expect(!beforeLoop.contains("window id"))
+        // Inside the loop Safari is asked only when the windows could not be read together.
+        let inLoop = source[loop.upperBound...]
+        let guardRange = try #require(inLoop.range(of: "if readTogether then"))
+        let ask = try #require(inLoop.range(of: "tell application id"))
+        #expect(guardRange.upperBound < ask.lowerBound)
+        #expect(inLoop.components(separatedBy: "tell application id").count == 2)
     }
 
     @Test func tabActionsCheckPositionAndAddressFirst() {
         for script in [all[3], all[4], all[5]] {
             let source = script.source
-            #expect(source.contains("if not (exists window id 5) then return {\"no-window\"}"), "\(script.label)")
+            #expect(source.contains("if not ((exists window id 5) and ((count of tabs of window id 5) > 0)) then return {\"no-window\"}"), "\(script.label)")
             #expect(source.contains("if (count of tabs of window id 5) < 2 then return {\"stale\"}"), "\(script.label)")
             #expect(source.contains("considering case"), "\(script.label)")
             #expect(source.contains("if currentURL is not \"https://example.com/\" then return {\"stale\"}"), "\(script.label)")
@@ -433,6 +554,19 @@ struct SafariScriptsTests {
         #expect(all[4].source.contains("close tab 2 of window id 5"))
         #expect(all[5].source.contains("set URL of tab 2 of window id 5 to \"https://example.org/\""))
         #expect(all[3].source.contains("set current tab of window id 5 to tab 2 of window id 5"))
+    }
+
+    // Found with the real Safari 27: a window that has been closed stays in Safari's list for a
+    // while, without tabs, and takes `close`, `set bounds` and `make new tab` without complaint.
+    // Every script that names a window therefore first checks that it is there and has tabs.
+    @Test func everyScriptThatNamesAWindowFirstChecksThatItIsThereAndHasTabs() throws {
+        let check = "if not ((exists window id 5) and ((count of tabs of window id 5) > 0)) then return {\"no-window\"}"
+        for script in [all[1], all[3], all[4], all[5], all[6], all[7], all[8]] {
+            let source = script.source
+            let first = try #require(source.range(of: "window id 5"), "\(script.label)")
+            let guarded = try #require(source.range(of: check), "\(script.label)")
+            #expect(guarded.lowerBound < first.lowerBound && first.upperBound <= guarded.upperBound, "\(script.label)")
+        }
     }
 
     @Test func technologyPreviewIsAddressedByItsOwnIdentifier() {

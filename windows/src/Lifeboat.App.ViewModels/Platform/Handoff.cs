@@ -19,6 +19,10 @@ public sealed record LaunchRequest(IReadOnlyList<string> Links, bool Background,
     public const string BackgroundSwitch = "--background";
     public const string RegisterSwitch = "--register";
     public const string UnregisterSwitch = "--unregister";
+    public const string QuitSwitch = "--quit";
+
+    /// <summary>Ask the Lifeboat that is running to stop, wait until it has, and exit. The installer runs this before it replaces or removes files.</summary>
+    public bool Quit { get; init; }
 
     public static LaunchRequest Empty { get; } = new([], false, false, false, []);
 
@@ -32,7 +36,7 @@ public sealed record LaunchRequest(IReadOnlyList<string> Links, bool Background,
     {
         var links = new List<string>();
         var ignored = new List<string>();
-        bool background = false, register = false, unregister = false, onlyLinks = false;
+        bool background = false, register = false, unregister = false, quit = false, onlyLinks = false;
         foreach (var raw in arguments)
         {
             var argument = raw.Trim();
@@ -55,12 +59,15 @@ public sealed record LaunchRequest(IReadOnlyList<string> Links, bool Background,
                     case UnregisterSwitch:
                         unregister = true;
                         continue;
+                    case QuitSwitch:
+                        quit = true;
+                        continue;
                 }
             }
             if (IsLink(argument)) links.Add(argument);
             else ignored.Add(argument);
         }
-        return new LaunchRequest(links, background, register, unregister, ignored);
+        return new LaunchRequest(links, background, register, unregister, ignored) { Quit = quit };
     }
 
     public static bool IsLink(string text) =>
@@ -74,12 +81,16 @@ public sealed record HandoffMessage(IReadOnlyList<string> Links, bool Background
     public const int Version = 1;
     public const int MaxBytes = 256 * 1024;
 
+    /// <summary>Stop running. Sent by <c>Lifeboat.exe --quit</c>, which the installer runs before it touches the app's files.</summary>
+    public bool Quit { get; init; }
+
     public string ToJson()
     {
         var links = new JsonArray();
         foreach (var link in Links) links.Add(link);
         var node = new JsonObject { ["v"] = Version, ["links"] = links, ["background"] = Background };
         if (Source is not null) node["source"] = new JsonObject { ["id"] = Source.Identifier, ["name"] = Source.DisplayName };
+        if (Quit) node["quit"] = true;
         return node.ToJsonString();
     }
 
@@ -101,7 +112,8 @@ public sealed record HandoffMessage(IReadOnlyList<string> Links, bool Background
                 var name = Text(s2["name"]);
                 if (id is not null || name is not null) source = new SourceApp(id, name);
             }
-            return new HandoffMessage(links, background, source);
+            var quit = node["quit"] is JsonValue q && q.TryGetValue<bool>(out var stop) && stop;
+            return new HandoffMessage(links, background, source) { Quit = quit };
         }
         catch (JsonException)
         {
@@ -296,45 +308,75 @@ internal static class HandoffWire
     }
 }
 
-/// <summary>A named mutex of the current session: held by the one Lifeboat that stays running.</summary>
+/// <summary>
+/// A named mutex of the current session: held by the one Lifeboat that stays running.
+/// A mutex belongs to the thread that took it, and Windows passes it on when that thread ends. The
+/// caller may be on any thread, and a thread-pool thread comes and goes; so the lock keeps a thread of
+/// its own for exactly as long as it is held.
+/// </summary>
 public sealed class MutexInstanceLock(string? name = null) : IInstanceLock
 {
     private readonly string _name = name ?? HandoffEndpoint.LockName();
-    private Mutex? _mutex;
-    private bool _held;
+    private Thread? _holder;
+    private ManualResetEventSlim? _release;
 
     public bool TryAcquire()
     {
-        if (_held) return true;
-        _mutex ??= new Mutex(initiallyOwned: false, _name);
+        if (_holder is not null) return true;
+        var answer = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new ManualResetEventSlim();
+        var holder = new Thread(() => Hold(answer, release)) { IsBackground = true, Name = "Lifeboat instance lock" };
+        holder.Start();
+        if (!answer.Task.GetAwaiter().GetResult())
+        {
+            holder.Join();
+            release.Dispose();
+            return false;
+        }
+        _holder = holder;
+        _release = release;
+        return true;
+    }
+
+    private void Hold(TaskCompletionSource<bool> answer, ManualResetEventSlim release)
+    {
+        Mutex mutex;
+        bool held;
         try
         {
-            _held = _mutex.WaitOne(TimeSpan.Zero);
+            mutex = new Mutex(initiallyOwned: false, _name);
+            try
+            {
+                held = mutex.WaitOne(TimeSpan.Zero);
+            }
+            catch (AbandonedMutexException)
+            {
+                // The previous instance crashed while holding it. It is ours now.
+                held = true;
+            }
         }
-        catch (AbandonedMutexException)
+        catch (Exception e) when (e is UnauthorizedAccessException or IOException or WaitHandleCannotBeOpenedException)
         {
-            // The previous instance crashed while holding it. It is ours now.
-            _held = true;
+            answer.SetException(e);
+            return;
         }
-        return _held;
+        using (mutex)
+        {
+            answer.SetResult(held);
+            if (!held) return;
+            release.Wait();
+            mutex.ReleaseMutex();
+        }
     }
 
     public void Dispose()
     {
-        if (_held)
-        {
-            try
-            {
-                _mutex?.ReleaseMutex();
-            }
-            catch (ApplicationException)
-            {
-                // Released from another thread than took it: the handle going away frees it all the same.
-            }
-        }
-        _held = false;
-        _mutex?.Dispose();
-        _mutex = null;
+        if (_holder is not { } holder) return;
+        _release!.Set();
+        holder.Join();
+        _release.Dispose();
+        _holder = null;
+        _release = null;
     }
 }
 
@@ -350,6 +392,8 @@ public enum StartupAction
     Register,
     /// <summary>Remove the registrations and exit.</summary>
     Unregister,
+    /// <summary>Ask the running instance to stop (<see cref="Startup.QuitRunningAsync"/>) and exit.</summary>
+    Quit,
 }
 
 /// <summary>Decides what a freshly started process does (single instance with link hand-off).</summary>
@@ -361,6 +405,7 @@ public static class Startup
         LaunchRequest request, SourceApp? source, IInstanceLock instanceLock, Func<HandoffMessage, Task<bool>> send, int attempts = 3,
         Func<TimeSpan, Task>? delay = null)
     {
+        if (request.Quit) return StartupAction.Quit;
         if (request.Unregister) return StartupAction.Unregister;
         if (request.Register) return StartupAction.Register;
         var wait = delay ?? (span => Task.Delay(span));
@@ -373,5 +418,29 @@ public static class Startup
             await wait(TimeSpan.FromMilliseconds(400)).ConfigureAwait(false);
         }
         return request.Links.Count > 0 ? StartupAction.OpenDirectly : StartupAction.HandedOff;
+    }
+
+    /// <summary>
+    /// Ask the Lifeboat that is running to stop and wait until it has let go of the instance lock, so
+    /// that an installer can replace or remove its files straight afterwards.
+    /// </summary>
+    /// <returns>True when no Lifeboat is running any more. False when the running one did not stop in time.</returns>
+    public static async Task<bool> QuitRunningAsync(
+        IInstanceLock instanceLock, Func<HandoffMessage, Task<bool>> send, TimeSpan? timeout = null, Func<TimeSpan, Task>? delay = null,
+        TimeProvider? clock = null)
+    {
+        if (instanceLock.TryAcquire()) return true; // Nothing was running.
+        var wait = delay ?? (span => Task.Delay(span));
+        var time = clock ?? TimeProvider.System;
+        var deadline = time.GetUtcNow() + (timeout ?? TimeSpan.FromSeconds(15));
+        var asked = false;
+        while (time.GetUtcNow() < deadline)
+        {
+            // Ask until it has heard: a Lifeboat that is still starting has no pipe yet.
+            if (!asked) asked = await send(new HandoffMessage([], true, null) { Quit = true }).ConfigureAwait(false);
+            await wait(TimeSpan.FromMilliseconds(200)).ConfigureAwait(false);
+            if (instanceLock.TryAcquire()) return true;
+        }
+        return false;
     }
 }

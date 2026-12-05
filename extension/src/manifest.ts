@@ -72,7 +72,8 @@ export function buildManifest(target: Target, options: ManifestOptions): Record<
     optional_permissions: safari ? OPTIONAL_PERMISSIONS.filter((p) => !SAFARI_MISSING_PERMISSIONS.has(p) && !SAFARI_INSTALL_ONLY.has(p)) : [...OPTIONAL_PERMISSIONS],
     // Host access is never held up front: one site at a time, when a feature is first used there.
     optional_host_permissions: ['*://*/*'],
-    commands: manifestCommands(),
+    // Safari has no Split View an extension can drive, so its build has no Split commands at all (E3 requirement 4).
+    commands: manifestCommands(safari ? ['splitView'] : []),
     content_security_policy: { extension_pages: CONTENT_SECURITY_POLICY },
     // The command bar overlay is this page in a frame, so it has to be loadable from a page.
     web_accessible_resources: [{ resources: ['commandbar.html'], matches: ['*://*/*'] }],

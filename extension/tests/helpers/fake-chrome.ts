@@ -161,6 +161,8 @@ export class FakeBrowser {
   readonly failRemove = new Set<number>();
   /** When true, the browser refuses tab-group changes as if a tab were being dragged. */
   dragging = false;
+  /** The size of the screen. When set, a window asked for mostly outside it is refused, as the browser refuses it. */
+  screen: { width: number; height: number } | null = null;
   /** When set, script injection fails as it does on the browser's own pages. */
   refuseInjection = false;
   /** What an injected function returns. */
@@ -712,6 +714,11 @@ export class FakeBrowser {
         return this.toWindow(win, Boolean(options.populate));
       },
       create: async (props: { type?: 'normal' | 'popup'; url?: string; tabId?: number; focused?: boolean; left?: number; top?: number; width?: number; height?: number } = {}) => {
+        if (this.screen && props.left !== undefined && props.top !== undefined) {
+          const [width, height] = [props.width ?? 1280, props.height ?? 800];
+          const seen = Math.max(0, Math.min(this.screen.width, props.left + width) - Math.max(0, props.left)) * Math.max(0, Math.min(this.screen.height, props.top + height) - Math.max(0, props.top));
+          if (seen < (width * height) / 2) throw new Error('Invalid value for bounds. Bounds must be at least 50% within visible screen space.');
+        }
         const id = this.nextId++;
         const win: FakeWindow = { id, type: props.type ?? 'normal', focused: false, incognito: false, left: props.left ?? 0, top: props.top ?? 0, width: props.width ?? 1280, height: props.height ?? 800, tabIds: [] };
         this.windows.set(id, win);

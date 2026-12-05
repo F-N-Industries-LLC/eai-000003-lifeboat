@@ -486,3 +486,55 @@ describe('500 open tabs', () => {
     expect(focused()).toContain('page/499');
   });
 });
+
+describe('commands that land in the sidebar', () => {
+  it('“Edit the current Space” opens that Space’s dialog, filled in', async () => {
+    const { worker, windowId, page } = await setUp();
+    await worker.ask('command.run', { id: 'space.edit', windowId });
+    await page.settle();
+    const dialog = document.querySelector('[role="dialog"]');
+    expect(dialog?.getAttribute('aria-label')).toBe('Edit Space');
+    expect((dialog?.querySelector('input[type="text"]') as HTMLInputElement | null)?.value).toBe('Personal');
+  });
+
+  it('“Clear the archive” opens the archive on its confirmation, and Cancel clears nothing', async () => {
+    const { worker, windowId, page } = await setUp();
+    await worker.ask('tab.close', { tabId: worker.fake.tabsIn(windowId)[1]!.id });
+    await worker.ask('command.run', { id: 'archive.clear', windowId });
+    await page.settle();
+    const dialog = document.querySelector('[role="dialog"]');
+    expect(dialog?.getAttribute('aria-label')).toBe('Clear the archive?');
+    expect(dialog?.textContent).toContain('cannot be undone');
+    expect(await worker.archive()).toHaveLength(1);
+    click(byText(dialog as Element, 'button', 'Cancel'));
+    await page.settle();
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    expect(await worker.archive()).toHaveLength(1);
+    // The confirmation was for that one command: coming back to the archive later does not ask again.
+    click(byLabel(page.root, 'Back to the sidebar'));
+    await page.settle();
+    click(byLabel(page.root, 'Archive'));
+    await page.settle();
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+  });
+
+  it.each([
+    ['routing.open', 'settings-routing'],
+    ['shortcuts.open', 'settings-shortcuts'],
+  ])('%s shows settings at its own section', async (id, heading) => {
+    const { worker, windowId, page } = await setUp();
+    const shown: string[] = [];
+    const original = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = function (this: Element) {
+      shown.push(this.querySelector('h2')?.id ?? this.tagName);
+    };
+    try {
+      await worker.ask('command.run', { id, windowId });
+      await page.settle();
+    } finally {
+      Element.prototype.scrollIntoView = original;
+    }
+    expect(document.getElementById(heading)).not.toBeNull();
+    expect(shown).toContain(heading);
+  });
+});

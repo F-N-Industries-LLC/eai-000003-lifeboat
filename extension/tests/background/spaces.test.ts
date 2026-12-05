@@ -115,9 +115,9 @@ describe('entering a Space', () => {
     expect(await shown()).toBe(personal);
     await worker.ask('command.run', { id: 'space.previous', windowId });
     expect(await shown()).toBe(third.id);
-    await worker.ask('command.run', { id: 'space.2', windowId });
+    await worker.ask('command.run', { id: 'space.switch2', windowId });
     expect(await shown()).toBe(work.id);
-    await worker.ask('command.run', { id: 'space.9', windowId }); // No ninth Space: nothing happens.
+    await worker.ask('command.run', { id: 'space.switch9', windowId }); // No ninth Space: nothing happens.
     expect(await shown()).toBe(work.id);
   });
 });

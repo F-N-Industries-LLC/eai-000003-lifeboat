@@ -8,6 +8,29 @@ using Lifeboat.Pairing;
 
 namespace Lifeboat.App.ViewModels;
 
+/// <summary>The pages of the settings window, in the order its tabs stand.</summary>
+public static class SettingsPages
+{
+    public const int General = 0;
+    public const int Browsers = 1;
+    public const int Features = 2;
+    public const int Shortcuts = 3;
+    public const int Routing = 4;
+    public const int MiniWindow = 5;
+    public const int Pairing = 6;
+    public const int Data = 7;
+    public const int Count = 8;
+
+    public static int Of(SettingsSection section) => section switch
+    {
+        SettingsSection.Browsers => Browsers,
+        SettingsSection.Shortcuts => Shortcuts,
+        SettingsSection.Routing => Routing,
+        SettingsSection.Pairing => Pairing,
+        _ => General,
+    };
+}
+
 /// <summary>One feature with its switch (constitution principle 13: every feature is a module that can be switched off).</summary>
 public sealed class ModuleToggleViewModel(string id, string name, string description, string? limit, Func<bool> get, Action<bool> set) : ObservableObject
 {
@@ -366,7 +389,8 @@ public sealed class SettingsViewModel : ScreenViewModel, IDisposable
     public RoutingViewModel Routing { get; }
     public MiniWindowsViewModel MiniWindows { get; }
     public PairingViewModel Pairing { get; }
-    public int SelectedPage { get => _selectedPage; set => Set(ref _selectedPage, value); }
+    /// <summary>One of <see cref="SettingsPages"/>.</summary>
+    public int SelectedPage { get => _selectedPage; set => Set(ref _selectedPage, Math.Clamp(value, 0, SettingsPages.Count - 1)); }
 
     // ---- General ----
 
@@ -575,12 +599,20 @@ public sealed class SettingsViewModel : ScreenViewModel, IDisposable
 
     private void BeginRecording(ShortcutRowViewModel row)
     {
+        // Pressing Change on the row that is already waiting stops it waiting.
+        var stop = ReferenceEquals(_recording, row);
         if (_recording is not null) _recording.IsRecording = false;
-        _recording = row.IsRecording ? null : row;
+        _recording = stop ? null : row;
         if (_recording is not null)
         {
             row.Message = null;
             row.IsRecording = true;
+            // Lifeboat's own hotkeys would swallow the very key press being recorded.
+            _services.Hotkeys?.Pause();
+        }
+        else
+        {
+            _services.Hotkeys?.Resume();
         }
         Raise(nameof(IsRecordingShortcut));
     }
@@ -591,6 +623,7 @@ public sealed class SettingsViewModel : ScreenViewModel, IDisposable
         if (_recording is null) return;
         _recording.IsRecording = false;
         _recording = null;
+        _services.Hotkeys?.Resume();
         Raise(nameof(IsRecordingShortcut));
     }
 
@@ -621,6 +654,7 @@ public sealed class SettingsViewModel : ScreenViewModel, IDisposable
     {
         _recording = null;
         _services.Commands.SetShortcut(row.CommandId, shortcut, unbind);
+        _services.Hotkeys?.Resume();
         _services.Hotkeys?.Apply();
         Refresh();
     }

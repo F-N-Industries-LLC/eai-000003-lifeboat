@@ -163,7 +163,7 @@ public class CommandRegistryTests
         });
         Assert.Null(CommandRegistry.Find("nothing.here"));
         // The ids every product uses are fixed by shared/schema/commands.json; they are the keys of settings.shortcuts.
-        using var shared = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(Repository.Root, "shared", "schema", "commands.json")));
+        using var shared = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(Fixtures.Root, "..", "schema", "commands.json")));
         var canonical = new HashSet<string>();
         var forWindows = new HashSet<string>();
         foreach (var command in shared.RootElement.GetProperty("commands").EnumerateArray())

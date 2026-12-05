@@ -5,11 +5,14 @@ import SQLite3
 public enum ArchiveStoreError: Error, Equatable, Sendable, CustomStringConvertible {
     case cannotOpen(String)
     case sqlite(String)
+    /// Another process holds the archive (a second copy of Lifeboat, most likely). The file is sound.
+    case busy(String)
 
     public var description: String {
         switch self {
         case .cannotOpen(let detail): return "The archive could not be opened. \(detail)"
         case .sqlite(let detail): return "The archive reported a problem. \(detail)"
+        case .busy(let detail): return "The archive is in use by another copy of Lifeboat. \(detail)"
         }
     }
 }
@@ -39,35 +42,51 @@ public actor SQLiteArchive: ArchiveStore {
     private var changes = 0
 
     /// Opens the archive in the Lifeboat data directory (default `~/Library/Application Support/Lifeboat/`).
-    public init(directory: URL? = nil) throws {
+    /// - Parameter busyTimeout: how long to wait, in seconds, for another process to let go of the file.
+    public init(directory: URL? = nil, busyTimeout: TimeInterval = 2) throws {
         let folder = directory ?? Self.defaultDirectory
         do {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         } catch {
             throw ArchiveStoreError.cannotOpen("The folder \(folder.path) could not be created.")
         }
-        try self.init(url: folder.appendingPathComponent(Self.fileName))
+        try self.init(url: folder.appendingPathComponent(Self.fileName), busyTimeout: busyTimeout)
     }
 
     /// Opens or creates the archive file at `url`. A file that is not a readable archive is kept
-    /// aside as `archive.damaged-<time>.sqlite` and a new archive is started.
-    public init(url: URL) throws {
+    /// aside as `archive.damaged-<time>.sqlite` and a new archive is started. An archive that
+    /// another process is holding is sound, so it is left where it is and the error is thrown.
+    public init(url: URL, busyTimeout: TimeInterval = 2) throws {
         self.url = url
         do {
-            let opened = try Self.open(url)
+            let opened = try Self.open(url, busyTimeout: busyTimeout)
             connection = opened.connection
             indexKind = opened.kind
             damagedCopy = nil
         } catch let error as ArchiveStoreError {
+            if case .busy = error { throw error }
             guard FileManager.default.fileExists(atPath: url.path) else { throw error }
             let aside = url.deletingLastPathComponent()
                 .appendingPathComponent("archive.damaged-\(Int(Date().timeIntervalSince1970)).sqlite")
             guard (try? FileManager.default.moveItem(at: url, to: aside)) != nil else { throw error }
-            for suffix in ["-wal", "-shm"] { try? FileManager.default.removeItem(atPath: url.path + suffix) }
-            let opened = try Self.open(url)
+            // The write-ahead log belongs to the file that was set aside and goes with it, so that
+            // whatever can still be recovered from the pair stays recoverable.
+            for suffix in ["-wal", "-shm"] where FileManager.default.fileExists(atPath: url.path + suffix) {
+                if (try? FileManager.default.moveItem(atPath: url.path + suffix, toPath: aside.path + suffix)) == nil {
+                    try? FileManager.default.removeItem(atPath: url.path + suffix)
+                }
+            }
+            let opened = try Self.open(url, busyTimeout: busyTimeout)
             connection = opened.connection
             indexKind = opened.kind
             damagedCopy = aside.lastPathComponent
+        }
+    }
+
+    /// What to tell the user when the archive had to be started afresh. Nil in normal running.
+    public nonisolated var recoveryMessage: String? {
+        damagedCopy.map {
+            "Lifeboat's archive could not be read, so a new one was started. The old file was kept beside it as \($0)."
         }
     }
 
@@ -81,12 +100,12 @@ public actor SQLiteArchive: ArchiveStore {
 
     private static let schemaVersion: Int32 = 1
 
-    private static func open(_ url: URL) throws -> (connection: SQLiteConnection, kind: IndexKind) {
+    private static func open(_ url: URL, busyTimeout: TimeInterval) throws -> (connection: SQLiteConnection, kind: IndexKind) {
         if !FileManager.default.fileExists(atPath: url.path) {
             // Only the user may read their browsing history.
             FileManager.default.createFile(atPath: url.path, contents: nil, attributes: [.posixPermissions: 0o600])
         }
-        let connection = try SQLiteConnection(path: url.path)
+        let connection = try SQLiteConnection(path: url.path, busyTimeout: busyTimeout)
         try connection.execute("PRAGMA journal_mode = WAL")
         try connection.execute("PRAGMA synchronous = FULL")
         let version = try connection.scalarInt("PRAGMA user_version")
@@ -336,7 +355,7 @@ enum SQLiteValue: Sendable {
 final class SQLiteConnection: @unchecked Sendable {
     private let handle: OpaquePointer
 
-    init(path: String) throws {
+    init(path: String, busyTimeout: TimeInterval = 2) throws {
         var opened: OpaquePointer?
         let flags = SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE | SQLITE_OPEN_FULLMUTEX
         let code = sqlite3_open_v2(path, &opened, flags, nil)
@@ -346,7 +365,7 @@ final class SQLiteConnection: @unchecked Sendable {
             throw ArchiveStoreError.cannotOpen(detail)
         }
         handle = opened
-        sqlite3_busy_timeout(handle, 2000)
+        sqlite3_busy_timeout(handle, Int32(max(0, busyTimeout) * 1000))
     }
 
     deinit {
@@ -357,6 +376,15 @@ final class SQLiteConnection: @unchecked Sendable {
 
     private var lastMessage: String { String(cString: sqlite3_errmsg(handle)) }
 
+    /// The error for a call that just failed on `database` with `code`.
+    static func failure(_ code: Int32, _ database: OpaquePointer) -> ArchiveStoreError {
+        let message = String(cString: sqlite3_errmsg(database))
+        switch code & 0xFF {
+        case SQLITE_BUSY, SQLITE_LOCKED: return .busy(message)
+        default: return .sqlite(message)
+        }
+    }
+
     func execute(_ sql: String) throws {
         let statement = try prepare(sql)
         while try statement.step() {}
@@ -364,8 +392,10 @@ final class SQLiteConnection: @unchecked Sendable {
 
     func prepare(_ sql: String) throws -> SQLiteStatement {
         var statement: OpaquePointer?
-        guard sqlite3_prepare_v2(handle, sql, -1, &statement, nil) == SQLITE_OK, let statement else {
-            throw ArchiveStoreError.sqlite(lastMessage)
+        let code = sqlite3_prepare_v2(handle, sql, -1, &statement, nil)
+        guard code == SQLITE_OK, let statement else {
+            if let statement { sqlite3_finalize(statement) }
+            throw Self.failure(code, handle)
         }
         return SQLiteStatement(statement: statement, database: handle)
     }
@@ -439,10 +469,11 @@ final class SQLiteStatement {
 
     /// True when a row is ready to read, false when the statement is done.
     func step() throws -> Bool {
-        switch sqlite3_step(statement) {
+        let code = sqlite3_step(statement)
+        switch code {
         case SQLITE_ROW: return true
         case SQLITE_DONE: return false
-        default: throw ArchiveStoreError.sqlite(String(cString: sqlite3_errmsg(database)))
+        default: throw SQLiteConnection.failure(code, database)
         }
     }
 

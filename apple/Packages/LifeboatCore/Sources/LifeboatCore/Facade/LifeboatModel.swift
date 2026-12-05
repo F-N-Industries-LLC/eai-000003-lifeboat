@@ -231,7 +231,9 @@ public final class LifeboatModel {
         if catalog != .standard { registry.adopt(catalog) }
         self.commands = registry
         self.session = BrowserSession(store: store, archive: archive, drivers: drivers)
-        self.recoveryNotice = store.recovery.message
+        // A data file or an archive that had to be recovered is said once, together.
+        let notices = [store.recovery.message, (archive as? SQLiteArchive)?.recoveryMessage].compactMap { $0 }
+        self.recoveryNotice = notices.isEmpty ? nil : notices.joined(separator: " ")
         // The session listens to the store first, so by the time the model looks, the live tabs
         // already agree with the document.
         tokens.append(store.observe { [weak self] change in

@@ -513,24 +513,31 @@ public sealed class MiniWindowsViewModel : ObservableObject, IDisposable
         _services.Windows.Show(new SpacePickerViewModel(_services, "Open in Space", "Open the mini window's page in:",
             spaceId => MiniWindowActions.SendToSpaceAsync(_services, miniWindowId, spaceId)));
 
+    private void MakeDefault() => DefaultBrowserActions.MakeDefault(_services);
+
+    public void Dispose() => _session.Changed -= _gate.Request;
+}
+
+/// <summary>"Make Default" (F5 requirement 9), from settings and from the command of the same name.</summary>
+public static class DefaultBrowserActions
+{
+    public const string ManualSteps = "Open Windows Settings > Apps > Default apps, and choose Lifeboat for web links.";
+
     /// <summary>
-    /// "Make Default" (F5 requirement 9). Lifeboat registers itself as a browser now, when the user
-    /// asks (constitution principle 7), and opens the Settings page where the choice is made.
+    /// Lifeboat registers itself as a browser now, when the user asks (constitution principle 7), and
+    /// opens the Settings page where the choice is made. Windows lets no app make itself the default.
     /// </summary>
-    private void MakeDefault()
+    public static void MakeDefault(AppServices services)
     {
         try
         {
-            _services.DefaultBrowser.Register();
+            services.DefaultBrowser.Register();
         }
         catch (Exception e) when (e is UnauthorizedAccessException or IOException or System.Security.SecurityException)
         {
-            _services.Notices.Show($"Lifeboat could not register itself as a browser. {e.Message}");
+            services.Notices.Show($"Lifeboat could not register itself as a browser. {e.Message}");
             return;
         }
-        if (!_services.Opener.Open(DefaultBrowserRegistration.SettingsPage))
-            _services.Notices.Show("Open Windows Settings > Apps > Default apps, and choose Lifeboat for web links.");
+        if (!services.Opener.Open(DefaultBrowserRegistration.SettingsPage)) services.Notices.Show(ManualSteps);
     }
-
-    public void Dispose() => _session.Changed -= _gate.Request;
 }

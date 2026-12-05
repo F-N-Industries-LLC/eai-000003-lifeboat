@@ -186,7 +186,7 @@ describe('commands, restarts and switching off', () => {
     await worker.ask('command.run', { id: 'media.jump' });
     expect(worker.fake.activeTab(windowId)?.id).toBe(music);
     // No access yet: the command explains instead of failing.
-    await worker.ask('command.run', { id: 'media.toggle' });
+    await worker.ask('command.run', { id: 'media.playPause' });
     expect(worker.fake.injected).toEqual([]);
   });
 
@@ -237,7 +237,7 @@ describe('commands, restarts and switching off', () => {
     worker.fake.setAudible(music, true);
     await worker.settle();
     expect(await players(worker)).toEqual([]);
-    await expect(worker.ask('command.run', { id: 'media.toggle' })).rejects.toThrow(/switched off/);
+    await expect(worker.ask('command.run', { id: 'media.playPause' })).rejects.toThrow(/switched off/);
     expect((await worker.live()).tabs[music]).toBeDefined();
   });
 

@@ -505,6 +505,64 @@ One panel for recent downloads, the archive and saved split pairs.
 
 Each new browser is one driver for the app and one build target for the extension. Edge and Brave are the cheapest next steps because they share Chrome's foundations. Firefox needs a driver of its own.
 
+### X. Additions adopted on December 5, 2026
+
+These came from two sources: SupaSidebar's feature list, and the code and public roadmap of [Search](https://github.com/driceroland/Search), an MIT-licensed WebKit browser with Arc-style Spaces and an Arc importer. Each is in scope for version 1 of every product that can carry it out, and each obeys the constitution. Nothing here turns Lifeboat into a browser.
+
+**X1. Arc import reads imperfect files.** A real sidebar must never be refused over one stray item.
+
+1. An item whose parent or child id cannot be found is skipped and counted in the summary, not a reason to refuse.
+2. A Space with no pinned section is imported empty, and the preview says so.
+3. A Space's container list is read from `newContainerIDs` first and `containerIDs` second. A section label may be a plain string or an object keyed by the label.
+4. With no `global` marker, the container object holding the most Spaces is the sidebar.
+5. Each Space's Arc profile is read and shown in the preview. Favorites belong to a profile: favorites are taken profile by profile, the default profile first, up to 12, and the extras become pins in the first imported Space of their own profile.
+6. Only http and https addresses are imported. A user name and password inside an address are removed before it is stored.
+7. A file over 64 MB is refused, and folder recursion is bounded.
+8. Emoji are compared with the variation selector U+FE0F removed.
+9. Each imported item remembers its Arc id, so a second import matches it exactly even after the user edits it.
+10. If Arc is running, Lifeboat asks the user to quit it first and also offers Import Anyway, with a note that the copy may be a few seconds old. Reading never changes Arc's file.
+11. Still refused, with the part named: text that is not JSON, JSON with no sidebar in it, and a sidebar with no Spaces.
+
+**X2. More ways in.** Import a standard bookmarks HTML file (the format every browser exports) into a chosen Space as folders and pins, and Search's `search-spaces` JSON export. Both go through the same preview, no-duplicates and nothing-changes-on-failure rules as Arc import.
+
+**X3. Open in another browser.** Any open tab, favorite, pinned item or archive entry can be opened in any other connected browser, from its menu and from the command bar's Open With (Option+Return on Mac shows the choices: mini window, each browser, each Chromium profile). The extension offers this only while paired with an app.
+
+**X4. Links and automation from other apps.** The apps register the `lifeboat://` scheme: `lifeboat://open?url=…&space=…&browser=…&profile=…&mini=1`, `lifeboat://space/<name or id>`, `lifeboat://command/<id>`. Because any web page can try to open such a link, only commands that destroy nothing are accepted this way: opening, switching, showing. Clear, delete, archive clearing, import and export are refused. The Mac app also offers Shortcuts actions for Open in Space and Switch Space.
+
+**X5. Sidebar comforts.**
+
+1. Compact mode: an icons-only sidebar, on a shortcut.
+2. A text-size setting for the sidebar.
+3. Resting the pointer on a collapsed folder previews its items in a small list that can be clicked.
+4. Dock left, dock right and float buttons on the sidebar itself.
+5. A Space drawer from the Space mark: switch, reorder by drag, add.
+6. An option for swiping past the last Space to wrap round to the first.
+7. A light trackpad tap when a swipe or a drag crosses the point where letting go changes something.
+8. Showing the sidebar by resting the pointer on the screen edge, as an option. This needs Accessibility permission and asks for it when turned on.
+9. A collapsed folder still shows the item whose tab is active.
+10. Deleting a folder moves its contents up by default; "Delete folder and its items" is one action that one Undo restores.
+
+**X6. Command bar.** Small typing mistakes still find a result (one wrong, missing or swapped letter in words of four letters or more), ranked below exact matches and inside the 50 ms budget. A command runs on Return only when the whole phrase matches it; otherwise it is only offered.
+
+**X7. Auto-archive details.** The idle clock keeps running while Lifeboat and the browser are quit. A tab that is playing audio is never auto-archived where the product can tell (the extension, or an app paired with it). A split pair is archived together or not at all.
+
+**X8. Routing details.** The fallback applies only to links arriving from other apps, never to tabs a page opens. A host typed into a rule is normalised: `https://www.Example.com/x`, `example.com` and `*.example.com` all mean `example.com` for the two host match types.
+
+**X9. Additions drawn from PrismArc.** [PrismArc](https://github.com/eladmoshe/prismarc-public) is a GPL-3.0 Chrome extension (a fork of Arcify). Its licence means ideas only: no code from it enters this repository.
+
+1. **Recent-tab picker.** Tapping the shortcut returns to the previous tab. Holding the modifier and repeating the key walks back through recently used tabs in a small picker; releasing the modifier switches. Tabs from every connected browser and Space are in one list.
+2. **Bookmarks and history in the command bar.** Optional and off until turned on. The extension asks for the browser's bookmarks and history access at that moment and adds both as result groups after archive entries. An app offers this only for a browser whose extension is paired. Nothing is copied into Lifeboat's own storage.
+3. **Selecting several tabs.** Command-click and Shift-click (Ctrl on Windows) select several open tabs, also ones that are not next to each other. Pin, move to a Space, close and drag then act on all of them, in order, and one Undo reverses the lot.
+4. **Clear says what it will do.** Clear names how many tabs it will archive before it acts when there are more than a handful, and its Undo reopens every one of them in place.
+5. **Leftover hand-off tabs.** A tab that only exists to launch another app (a Zoom join link of the form `zoom.us/j/<digits>`, plus patterns the user adds) is archived and closed 60 seconds after it opens. Optional, off by default.
+6. **Moving within a Space.** Next tab and previous tab in the current Space are commands with shortcuts, and so is one toggle for pin and unpin.
+7. **A first-run guide.** A short checklist in the sidebar (make a Space, pin a tab, open the command bar, import from Arc) that ticks itself off and can be dismissed or reopened from settings.
+8. **A local diagnostics log.** A rotating log on the device with no addresses and no titles in it, revealed from settings. It is never sent anywhere.
+9. **Who may ask the extension to act.** Privileged message handlers in the extension accept messages only from the extension's own pages. Content scripts run inside web pages and get a short allow-list of harmless requests.
+10. **Full screen.** The command bar, the recent-tab picker and the sidebar show over a browser window that is in full screen.
+
+Considered and left out: a calendar preview (it needs a Google account and network calls), element capture (not this product), and keeping Spaces as browser bookmarks so the browser's own sync carries them (attractive because it needs no server, but two-way syncing is where tab managers lose data; revisit after version 1).
+
 ## 8. Technical plan input
 
 Give this section to the design step for every feature. It fixes the stack and the shape of the code, so that each feature's plan agrees with the last.

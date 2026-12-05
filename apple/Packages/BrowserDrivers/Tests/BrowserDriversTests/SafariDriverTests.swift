@@ -67,7 +67,7 @@ struct SafariDriverSnapshotTests {
         }
         // The script the driver sent carries the check and the markers.
         let source = try #require(bench.runner.last("safari.snapshot")?.source)
-        #expect(source.contains("on lifeboatIsPrivate(windowName, exactNames, namePatterns)"))
+        #expect(source.contains("on lifeboatIsPrivate(windowName, exactNames, namePatterns, nameNeedles)"))
         #expect(source.contains("\"Private Browsing\""))
         #expect(source.contains("\"Navigation privée\""))
     }
@@ -159,6 +159,22 @@ struct SafariDriverSnapshotTests {
         bench.runner.reply("safari.snapshot", torn, safariReply([front]))
         #expect(try await driver.snapshot().allTabs.count == 2)
         #expect(bench.runner.count("safari.snapshot") == 2)
+    }
+
+    // The script says so itself when a window opened or closed while it was reading (it may have
+    // been a private one): nothing it read is used, and the driver asks once more.
+    @Test func windowsThatChangedWhileBeingReadAreReadAgainOnce() async throws {
+        let bench = Bench()
+        let driver = bench.readySafari()
+        let changed: ScriptValue = [.text(SafariScripts.snapshotMarker), .text(SafariScripts.snapshotChanged)]
+        bench.runner.reply("safari.snapshot", changed, safariReply([front]))
+        #expect(try await driver.snapshot().allTabs.count == 2)
+        #expect(bench.runner.count("safari.snapshot") == 2)
+
+        // If it keeps changing, the request fails rather than report a half-read browser.
+        bench.runner.clear("safari.snapshot")
+        bench.runner.reply("safari.snapshot", changed)
+        await #expect(throws: DriverError.self) { try await driver.snapshot() }
     }
 
     @Test func withoutMarkersGivenTheInstalledSafarisAreRead() async throws {
@@ -373,11 +389,13 @@ struct SafariDriverActionTests {
     @Test func windowActions() async throws {
         let bench = Bench()
         let driver = bench.readySafari()
+        bench.runner.reply("safari.snapshot", safariReply([front]))
         for label in ["safari.focusWindow", "safari.closeWindow", "safari.setFrame"] { bench.runner.reply(label, ["ok"]) }
         try await driver.focus(window: safariWindow("5"))
         try await driver.setFrame(WindowFrame(x: 0, y: 25, width: 1000, height: 700), of: safariWindow("5"))
         try await driver.close(window: safariWindow("5"))
-        #expect(bench.runner.labels == ["safari.focusWindow", "safari.setFrame", "safari.closeWindow"])
+        // One look first, to know the window is one the driver lists. After that it is known.
+        #expect(bench.runner.labels == ["safari.snapshot", "safari.focusWindow", "safari.setFrame", "safari.closeWindow"])
         #expect(bench.runner.last("safari.focusWindow")?.source.contains("set index of window id 5 to 1") == true)
         #expect(bench.runner.last("safari.setFrame")?.source.contains("set bounds of window id 5 to {0, 25, 1000, 725}") == true)
         #expect(bench.runner.last("safari.closeWindow")?.source.contains("close window id 5") == true)
@@ -390,6 +408,20 @@ struct SafariDriverActionTests {
         bench.runner.clear("safari.closeWindow")
         bench.runner.reply("safari.closeWindow", ["not-running"])
         await #expect(throws: DriverError.notRunning) { try await driver.close(window: safariWindow("5")) }
+
+        // A window the driver does not list is never acted on: not a private one, even when its id
+        // is known, and not one that does not exist. One fresh look, then the answer.
+        bench.runner.clear("safari.snapshot")
+        bench.runner.reply("safari.snapshot", safariReply([hidden, front]))
+        bench.runner.clear("safari.closeWindow")
+        bench.runner.reply("safari.closeWindow", ["ok"])
+        bench.runner.resetLog()
+        await #expect(throws: DriverError.windowNotFound) { try await driver.close(window: safariWindow("9")) }
+        await #expect(throws: DriverError.windowNotFound) {
+            try await driver.setFrame(WindowFrame(x: 0, y: 0, width: 500, height: 500), of: safariWindow("9"))
+        }
+        await #expect(throws: DriverError.windowNotFound) { try await driver.focus(window: safariWindow("404")) }
+        #expect(bench.runner.labels == ["safari.snapshot", "safari.snapshot", "safari.snapshot"])
 
         // A window id that is not a number cannot be one of Safari's, and never becomes script text.
         bench.runner.resetLog()

@@ -369,6 +369,32 @@ public class F6RoutingAcceptanceTests
     }
 
     [Fact]
+    public async Task A_rule_dragged_onto_another_takes_its_place_and_the_others_keep_their_order()
+    {
+        // F6 requirement 4, "drag to reorder": the settings view calls Move with the place of the rule that was dropped on.
+        await using var world = await AppWorld.WithChromeAndEdge(out _, out _).StartAsync();
+        world.AddSpace("Work", "chrome");
+        var routing = Routing(world);
+        foreach (var host in new[] { "a.example", "b.example", "c.example" }) await AddRuleAsync(routing, "Host is", host, null, "A Space", "Work");
+        string[] Order() => routing.Rules.Select(r => r.Summary[..18]).ToArray();
+        Assert.Equal(["Host is “a.example", "Host is “b.example", "Host is “c.example"], Order());
+
+        routing.Move(routing.Rules[0], routing.Rules[2].Number - 1); // The first, dropped on the last.
+        Assert.Equal(["Host is “b.example", "Host is “c.example", "Host is “a.example"], Order());
+        Assert.Equal([1, 2, 3], routing.Rules.Select(r => r.Number));
+
+        routing.Move(routing.Rules[2], routing.Rules[0].Number - 1); // The last, dropped on the first.
+        Assert.Equal(["Host is “a.example", "Host is “b.example", "Host is “c.example"], Order());
+
+        // Dropped on itself, or nowhere: nothing changes and nothing is written.
+        var revision = world.Session.Document.Rules.Select(r => r.Id).ToArray();
+        routing.Move(routing.Rules[1], 1);
+        routing.Move(routing.Rules[1], 7);
+        routing.Move(routing.Rules[1], -1);
+        Assert.Equal(revision, world.Session.Document.Rules.Select(r => r.Id));
+    }
+
+    [Fact]
     public async Task Given_the_rule_links_from_Slack_open_in_Chrome_profile_Company_when_a_link_is_clicked_in_Slack_while_an_Edge_window_is_frontmost_then_it_opens_in_a_Chrome_window_signed_in_to_Company()
     {
         await using var world = await AppWorld.WithChromeAndEdge(out var chrome, out var edge).StartAsync();

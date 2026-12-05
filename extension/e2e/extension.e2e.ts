@@ -102,7 +102,7 @@ describe('Lifeboat in Chrome for Testing', () => {
     expect([...(granted.permissions ?? [])].sort()).toEqual(['alarms', 'contextMenus', 'sidePanel', 'storage', 'tabGroups', 'tabs', 'unlimitedStorage']);
     expect(granted.origins ?? []).toEqual([]);
     const commands = await worker.evaluate(() => chrome.commands.getAll());
-    expect(commands.map((command) => command.name)).toEqual(expect.arrayContaining(['_execute_action', 'commandBar.open', 'quickKeys.copyUrl', 'miniWindow.open']));
+    expect(commands.map((command) => command.name)).toEqual(expect.arrayContaining(['_execute_action', 'commandBar.open', 'tab.copyUrl', 'miniWindow.new']));
     expect(commands.filter((command) => command.shortcut).length).toBe(4);
   });
 
@@ -365,12 +365,17 @@ describe('Lifeboat in Chrome for Testing', () => {
     expect(measured.rows).toBeLessThan(80);
     // The reconcile the panel asks for on opening then removes the records that stood for no real tab.
     await ask(panel, 'state.sync', {});
-    const left = await worker.evaluate(async () => Object.keys(((await chrome.storage.local.get('lifeboat.live'))['lifeboat.live'] as LiveShape).tabs).filter((id) => Number(id) >= 2_000_000_000).length);
+    // (The browser's own tab ids can be as large as the made-up ones, so the made-up ones are told apart by not being real tabs.)
+    const left = await worker.evaluate(async () => {
+      const real = new Set((await chrome.tabs.query({})).map((tab) => tab.id));
+      return Object.keys(((await chrome.storage.local.get('lifeboat.live'))['lifeboat.live'] as LiveShape).tabs).filter((id) => Number(id) >= 2_000_000_000 && !real.has(Number(id))).length;
+    });
     expect(left).toBe(0);
     // They never stood for a real tab, so they are not left waiting to be archived either.
     await worker.evaluate(async () => {
       const live = (await chrome.storage.local.get('lifeboat.live'))['lifeboat.live'] as LiveShape;
-      live.orphans = live.orphans.filter((orphan) => orphan.id < 2_000_000_000);
+      const real = new Set((await chrome.tabs.query({})).map((tab) => tab.id));
+      live.orphans = live.orphans.filter((orphan) => orphan.id < 2_000_000_000 || real.has(orphan.id));
       await chrome.storage.local.set({ 'lifeboat.live': live });
     });
   });

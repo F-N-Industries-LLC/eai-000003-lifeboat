@@ -441,6 +441,46 @@ public class SettingsTests
     }
 
     [Fact]
+    public async Task While_a_shortcut_is_being_recorded_no_hotkey_is_registered_so_that_the_key_press_reaches_settings()
+    {
+        var (world, settings) = await OpenAsync();
+        await using var _ = world;
+        var before = world.Platform.Hotkeys.Registered.Values.ToHashSet();
+        Assert.NotEmpty(before);
+        var row = settings.Shortcuts.Single(s => s.CommandId == CommandIds.SidebarToggle);
+
+        settings.RecordShortcutCommand.Execute(row);
+        Assert.Empty(world.Platform.Hotkeys.Registered);
+        Assert.True(world.App.Hotkeys.IsPaused);
+        // A change to settings elsewhere must not bring them back while the row is still waiting.
+        world.App.Hotkeys.Apply();
+        Assert.Empty(world.Platform.Hotkeys.Registered);
+        // A refused combination keeps the row waiting, and the hotkeys paused.
+        Assert.False(settings.OfferKey(new KeyChord(HotkeyModifiers.None, 'A')));
+        Assert.Empty(world.Platform.Hotkeys.Registered);
+
+        settings.CancelRecording();
+        Assert.False(world.App.Hotkeys.IsPaused);
+        Assert.Equal(before, world.Platform.Hotkeys.Registered.Values.ToHashSet());
+
+        // Pressing Change twice stops recording; taking a key ends it; closing settings ends it. Each brings the hotkeys back.
+        settings.RecordShortcutCommand.Execute(row);
+        settings.RecordShortcutCommand.Execute(row);
+        Assert.False(settings.IsRecordingShortcut);
+        Assert.Equal(before, world.Platform.Hotkeys.Registered.Values.ToHashSet());
+
+        settings.RecordShortcutCommand.Execute(settings.Shortcuts.Single(s => s.CommandId == CommandIds.SidebarToggle));
+        Assert.True(settings.OfferKey(new KeyChord(HotkeyModifiers.Control | HotkeyModifiers.Alt, 'B')));
+        Assert.Contains(new KeyChord(HotkeyModifiers.Control | HotkeyModifiers.Alt, 'B'), world.Platform.Hotkeys.Registered.Values);
+        Assert.Equal(before.Count, world.Platform.Hotkeys.Registered.Count);
+
+        settings.RecordShortcutCommand.Execute(settings.Shortcuts.Single(s => s.CommandId == CommandIds.CommandBarOpen));
+        Assert.Empty(world.Platform.Hotkeys.Registered);
+        settings.NotifyClosed();
+        Assert.Equal(before.Count, world.Platform.Hotkeys.Registered.Count);
+    }
+
+    [Fact]
     public async Task A_shortcut_is_rebound_by_pressing_the_new_keys_and_takes_effect_at_once()
     {
         var (world, settings) = await OpenAsync();

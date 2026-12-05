@@ -55,6 +55,14 @@ function startZap(): Zap {
   const IDLE = 'Click anything on the page to hide it here from now on. Press Esc when you are done.';
   text.textContent = IDLE;
 
+  // A Zap and its Undo reach the service worker in the order they were made, each after the one before is saved.
+  let saving: Promise<unknown> = Promise.resolve();
+  function inOrder<T>(work: () => Promise<T>): Promise<T> {
+    const next = saving.then(work, work);
+    saving = next.catch(() => undefined);
+    return next;
+  }
+
   /** What was zapped in this session, newest last, for Undo. */
   const zapped: { selector: string; element: HTMLElement; display: string; priority: string }[] = [];
   let target: Element | null = null;
@@ -106,29 +114,33 @@ function startZap(): Zap {
     }
     const styled = element as HTMLElement;
     const entry = { selector, element: styled, display: styled.style.getPropertyValue('display'), priority: styled.style.getPropertyPriority('display') };
-    // Gone at once; the saved Boost keeps it gone.
+    // Gone at once, and undoable at once; the saved Boost keeps it gone.
     styled.style.setProperty('display', 'none', 'important');
     point(null);
-    request('boosts.zap', { selector }).then(
-      () => {
-        zapped.push(entry);
-        text.textContent = zapped.length === 1 ? 'Hidden on this site from now on.' : `${zapped.length} things hidden on this site from now on.`;
-        undoButton.hidden = false;
-      },
-      (problem: unknown) => {
-        styled.style.setProperty('display', entry.display, entry.priority);
-        text.textContent = problem instanceof Error ? problem.message : 'That could not be saved.';
-      },
-    );
+    zapped.push(entry);
+    showCount();
+    inOrder(() => request('boosts.zap', { selector })).catch((problem: unknown) => {
+      const at = zapped.indexOf(entry);
+      if (at < 0) return; // Undone meanwhile.
+      zapped.splice(at, 1);
+      styled.style.setProperty('display', entry.display, entry.priority);
+      showCount();
+      text.textContent = problem instanceof Error ? problem.message : 'That could not be saved.';
+    });
+  }
+
+  function showCount(): void {
+    undoButton.hidden = zapped.length === 0;
+    text.textContent = zapped.length === 0 ? IDLE : zapped.length === 1 ? 'Hidden on this site from now on.' : `${zapped.length} things hidden on this site from now on.`;
   }
 
   function undo(): void {
     const entry = zapped.pop();
     if (!entry) return;
     entry.element.style.setProperty('display', entry.display, entry.priority);
-    void request('boosts.unzap', { selector: entry.selector }).catch(() => undefined);
-    undoButton.hidden = zapped.length === 0;
-    text.textContent = zapped.length === 0 ? IDLE : 'Shown again.';
+    void inOrder(() => request('boosts.unzap', { selector: entry.selector })).catch(() => undefined);
+    showCount();
+    if (zapped.length > 0) text.textContent = 'Shown again.';
   }
 
   function onKey(event: KeyboardEvent): void {

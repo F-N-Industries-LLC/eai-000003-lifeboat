@@ -47,7 +47,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['scripts/**/*.mjs', '*.config.{js,ts}', 'e2e/**/*.ts', '.puppeteerrc.cjs'],
+    files: ['scripts/**/*.mjs', '*.config.{js,ts}', 'e2e/**/*.ts', 'e2e/**/*.mjs', '.puppeteerrc.cjs'],
     languageOptions: { globals: { ...globals.node } },
     rules: { 'no-console': 'off', 'no-restricted-globals': 'off', '@typescript-eslint/no-require-imports': 'off' },
   },

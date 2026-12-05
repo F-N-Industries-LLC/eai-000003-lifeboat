@@ -250,6 +250,11 @@ function Editor({ boost, tabId, allowed, status, refresh, context }: { boost: Bo
         >
           <BoltIcon /> Zap something on this page
         </button>
+        {hidden.length > 1 ? (
+          <button type="button" class="btn quiet" onClick={() => void context.run(() => request('boosts.restoreZaps', { site: boost.site }))}>
+            Show all {hidden.length} again
+          </button>
+        ) : null}
         {hidden.length > 0 ? (
           <ul class="zap-list" aria-label="Hidden elements">
             {hidden.map((selector) => (

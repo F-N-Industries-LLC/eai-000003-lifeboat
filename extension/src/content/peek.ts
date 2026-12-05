@@ -130,7 +130,10 @@ function start(): void {
 
   chrome.runtime.onMessage.addListener((message: unknown, _sender, sendResponse) => {
     const envelope = message as { lifeboat?: number; kind?: string; type?: string; payload?: { open?: boolean; canSplit?: boolean } } | null;
-    if (envelope?.lifeboat !== 1 || envelope.kind !== 'event' || envelope.type !== 'peek.backdrop' || window !== window.top) return undefined;
+    if (envelope?.lifeboat !== 1 || envelope.kind !== 'event') return undefined;
+    // What the worker knows about this tab changed (it is now a pinned item's tab, or the preview itself).
+    if (envelope.type === 'peek.refresh') refresh();
+    if (envelope.type !== 'peek.backdrop' || window !== window.top) return undefined;
     if (envelope.payload?.open) showBackdrop(Boolean(envelope.payload.canSplit));
     else hideBackdrop();
     sendResponse(true); // The worker learns that the page behind is dimmed, and leaves "click outside" to it.

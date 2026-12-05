@@ -110,7 +110,19 @@ public sealed class NoticeCenter : ObservableObject
 
     public string? Message { get => _message; private set { if (Set(ref _message, value)) Raise(nameof(HasMessage)); } }
     public bool HasMessage => !string.IsNullOrEmpty(_message);
-    public FixAction? Fix { get => _fix; private set { if (Set(ref _fix, value)) { Raise(nameof(HasFix)); Raise(nameof(FixLabel)); } } }
+    public FixAction? Fix
+    {
+        get => _fix;
+        private set
+        {
+            if (!Set(ref _fix, value)) return;
+            Raise(nameof(HasFix));
+            Raise(nameof(FixLabel));
+            // A button bound to the command asks again only when told to.
+            RunFixCommand.RaiseCanExecuteChanged();
+        }
+    }
+
     public bool HasFix => _fix is not null;
     public string? FixLabel => _fix?.Label;
     public string? UndoLabel { get => _undoLabel; private set { if (Set(ref _undoLabel, value)) Raise(nameof(CanUndo)); } }
@@ -287,6 +299,47 @@ public sealed class SpacePickerViewModel : ScreenViewModel
 public sealed record SpaceChoice(string Id, string Name, string Color, string Icon, int Number, bool IsActive)
 {
     public string AutomationName => IsActive ? $"Space {Name}, current" : $"Space {Name}";
+}
+
+/// <summary>An open tab as a picker lists it.</summary>
+public sealed record TabChoice(TabRef Tab, string Title, string Url, string Icon)
+{
+    public string AutomationName => $"{Title}, {Address.Site(Url)}";
+}
+
+/// <summary>Asks the user to pick an open tab: the one to show beside the current tab (E3, "Split with").</summary>
+public sealed class TabPickerViewModel : ScreenViewModel
+{
+    private readonly Func<TabRef, Task> _picked;
+    private TabChoice? _selected;
+
+    public TabPickerViewModel(AppServices services, string title, string prompt, IEnumerable<LiveTab> tabs, Func<TabRef, Task> picked)
+    {
+        Title = title;
+        Prompt = prompt;
+        _picked = picked;
+        foreach (var tab in tabs)
+            Tabs.Add(new TabChoice(tab.Ref, string.IsNullOrWhiteSpace(tab.Title) ? tab.Url : tab.Title, tab.Url, IconText.ForSite(tab.Url, tab.Title)));
+        _selected = Tabs.FirstOrDefault();
+        PickCommand = new AsyncCommand(p => PickAsync(p as TabChoice ?? Selected), _ => Tabs.Count > 0, services.Report);
+        CancelCommand = new RelayCommand(RequestClose);
+    }
+
+    public override string Title { get; }
+    public string Prompt { get; }
+    public ObservableCollection<TabChoice> Tabs { get; } = [];
+    public bool HasTabs => Tabs.Count > 0;
+    public string EmptyText => "There is no other tab open in this browser to put beside it.";
+    public TabChoice? Selected { get => _selected; set => Set(ref _selected, value); }
+    public AsyncCommand PickCommand { get; }
+    public RelayCommand CancelCommand { get; }
+
+    private async Task PickAsync(TabChoice? choice)
+    {
+        if (choice is null) return;
+        RequestClose();
+        await _picked(choice.Tab).ConfigureAwait(true);
+    }
 }
 
 /// <summary>A yes-or-no question before something that cannot be taken back lightly (F8 requirement 9).</summary>

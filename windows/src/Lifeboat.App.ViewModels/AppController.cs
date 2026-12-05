@@ -155,6 +155,19 @@ public sealed class AppController : ILifeboatShell, IAsyncDisposable
         _session.Undo.Changed += ScheduleUndoRefresh;
         platform.WindowEvents.Changed += OnWindowChanged;
         parts.Preferences.Changed += OnPreferencesChanged;
+        Sidebar.PropertyChanged += OnSidebarChanged;
+    }
+
+    /// <summary>What is said when the sidebar is asked for while it is docked and there is no browser window to dock to.</summary>
+    public const string DockedWithNoBrowserWindow =
+        "The sidebar is docked to the browser window, and no window of a connected browser is open. It appears as soon as one is. To see it now, run “Float the sidebar” from the command bar.";
+
+    private void OnSidebarChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        // Asked for, and nothing to show it against: say so, instead of a key that seems to do nothing (constitution: degrade in plain sight).
+        if (e.PropertyName != nameof(SidebarViewModel.IsVisible) || !Sidebar.IsVisible || _disposed || !_session.IsSetupCompleted) return;
+        Dock.Recompute();
+        if (Dock.Side is not null && Dock.Frame is null) Notices.Show(DockedWithNoBrowserWindow);
     }
 
     public AppServices Services { get; }
@@ -218,13 +231,20 @@ public sealed class AppController : ILifeboatShell, IAsyncDisposable
                 ? "Lifeboat's data file was damaged. The last good copy was loaded and the damaged file was kept beside it."
                 : "Lifeboat's data file was damaged and there was no good copy, so Lifeboat started empty. The damaged file was kept beside it; a daily backup can be imported from settings.");
         if (!_session.IsSetupCompleted) ShowSetup();
-        else if (!request.Background) Sidebar.IsVisible = true;
+        // Started by hand: come forward. Started at sign-in or for a clicked link: the sidebar stays as it was left.
+        else if (!request.Background && request.Links.Count == 0) Sidebar.IsVisible = true;
         await OpenLinksAsync(request.Links, source).ConfigureAwait(true);
     }
 
     /// <summary>What a second launch handed over: links to route, or simply "come forward".</summary>
     public void Receive(HandoffMessage message) => _ui.Post(() =>
     {
+        if (message.Quit)
+        {
+            // The installer is about to replace or remove the app. Everything is already on disk.
+            Quit();
+            return;
+        }
         if (message.Links.Count > 0) _ = OpenLinksAsync(message.Links, message.Source);
         else if (!message.Background)
         {
@@ -452,7 +472,11 @@ public sealed class AppController : ILifeboatShell, IAsyncDisposable
         _platform.Windows.Show(_archive);
     });
 
-    public void ShowSettings() => _ui.Post(() =>
+    public void ShowSettings() => ShowSettingsAt(null);
+
+    public void ShowSettingsSection(SettingsSection section) => ShowSettingsAt(SettingsPages.Of(section));
+
+    private void ShowSettingsAt(int? page) => _ui.Post(() =>
     {
         if (_settings is null)
         {
@@ -471,10 +495,38 @@ public sealed class AppController : ILifeboatShell, IAsyncDisposable
             _settings = settings;
             _ = LoadAsync(settings.LoadAsync);
         }
+        if (page is { } at) _settings.SelectedPage = at;
         _platform.Windows.Show(_settings);
     });
 
     public void PromptNewSpace() => _ui.Post(() => _ = ShowSpaceEditorAsync(null));
+
+    public void PromptEditSpace(string spaceId) => _ui.Post(() =>
+    {
+        if (_session.Document.Space(spaceId) is not null) _ = ShowSpaceEditorAsync(spaceId);
+    });
+
+    public void PromptSpaceForTab(TabRef tab) => _ui.Post(() =>
+    {
+        if (_session.Tab(tab) is not { } live) return;
+        _platform.Windows.Show(new SpacePickerViewModel(Services, "Move tab to Space", $"Move “{live.Title}” to:",
+            spaceId => _session.MoveTabToSpaceAsync(tab, spaceId)));
+    });
+
+    /// <summary>"Split with a chosen tab" (E3): the other tabs of the same browser and Space are offered; the browser's own Split View shows the pair.</summary>
+    public void PromptTabForSplit(TabRef tab) => _ui.Post(() =>
+    {
+        if (_session.Tab(tab) is not { } live || _session.Driver(tab.Browser) is not IExtensionFeatures { IsExtensionConnected: true } features) return;
+        var others = _session.Tabs
+            .Where(t => t.Ref != tab && t.Ref.Browser == tab.Browser && t.SpaceId == live.SpaceId && !t.IsMiniWindow)
+            .OrderByDescending(t => t.LastViewed);
+        _platform.Windows.Show(new TabPickerViewModel(Services, "Split with", $"Show beside “{live.Title}”:", others,
+            other => features.CreateSplitAsync(tab, other)));
+    });
+
+    public void PromptClearArchive() => _ui.Post(() => ArchiveActions.AskToClear(Services));
+
+    public void MakeDefaultBrowser() => _ui.Post(() => DefaultBrowserActions.MakeDefault(Services));
 
     public void PromptNewFolder(string spaceId) => _ui.Post(() =>
         _platform.Windows.Show(new TextPromptViewModel("New folder", "Folder name", "", "Create folder", name =>
@@ -538,6 +590,7 @@ public sealed class AppController : ILifeboatShell, IAsyncDisposable
         _session.Undo.Changed -= ScheduleUndoRefresh;
         _platform.WindowEvents.Changed -= OnWindowChanged;
         _parts.Preferences.Changed -= OnPreferencesChanged;
+        Sidebar.PropertyChanged -= OnSidebarChanged;
         Takeover.Dispose();
         Hotkeys.Dispose();
         Dock.Dispose();

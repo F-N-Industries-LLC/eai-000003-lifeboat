@@ -28,7 +28,7 @@ export const miniWindowFeature: FeatureModule = {
   },
 
   commands: {
-    'miniWindow.open': ({ windowId }) => openMiniWindow(undefined, windowId),
+    'miniWindow.new': ({ windowId }) => openMiniWindow(undefined, windowId),
     'miniWindow.openInSpace': ({ tab, spaceId }) => openMiniInSpace({ ...(tab?.id !== undefined ? { tabId: tab.id } : {}), ...(spaceId ? { spaceId } : {}) }),
   },
 

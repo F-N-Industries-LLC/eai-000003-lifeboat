@@ -219,6 +219,34 @@ struct ChromiumScriptsTests {
         #expect(!source.contains("repeat"))
     }
 
+    // Incognito windows are never acted on, even by a caller that has guessed an id: every script
+    // that names a window checks first that it is there and ordinary, before anything else names it.
+    @Test func everyScriptThatNamesAWindowFirstChecksThatItIsThereAndOrdinary() throws {
+        let window = ChromiumObjectID("101", numeric: false)
+        let tab = ChromiumObjectID("12", numeric: false)
+        let acting = [
+            scripts.openTab(in: window, url: "https://example.com/", activate: true),
+            scripts.openTab(in: window, url: "https://example.com/", activate: false),
+            scripts.focusTab(window: window, tab: tab),
+            scripts.focusWindow(window),
+            scripts.closeTab(window: window, tab: tab),
+            scripts.closeWindow(window),
+            scripts.navigate(window: window, tab: tab, url: "https://example.org/"),
+            scripts.setFrame(WindowFrame(x: 0, y: 0, width: 10, height: 10), of: window),
+        ]
+        let check = "if not ((exists window id \"101\") and (mode of window id \"101\" is \"normal\")) then return {\"no-window\"}"
+        for script in acting {
+            let source = script.source
+            let first = try #require(source.range(of: "window id \"101\""), "\(script.label)")
+            let guarded = try #require(source.range(of: check), "\(script.label)")
+            // The first mention of the window is the one inside the check.
+            #expect(guarded.lowerBound < first.lowerBound && first.upperBound <= guarded.upperBound, "\(script.label)")
+        }
+        // The same with ids written as numbers.
+        let numeric = scripts.closeWindow(ChromiumObjectID("101", numeric: true)).source
+        #expect(numeric.contains("if not ((exists window id 101) and (mode of window id 101 is \"normal\")) then return {\"no-window\"}"))
+    }
+
     @Test func idsAreWrittenTheWayTheBrowserGaveThem() {
         #expect(ChromiumObjectID("123", numeric: false).literal == "\"123\"")
         #expect(ChromiumObjectID("123", numeric: true).literal == "123")

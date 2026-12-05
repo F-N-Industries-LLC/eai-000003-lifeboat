@@ -407,12 +407,14 @@ public class LinkHandoffTests
     [InlineData("--unregister")]
     [InlineData("--register")]
     [InlineData("--background")]
+    [InlineData("--quit")]
     public void After_the_double_dash_nothing_is_a_switch_so_a_crafted_address_cannot_make_Lifeboat_do_anything(string crafted)
     {
         var request = LaunchRequest.Parse(["--link", "--", crafted]);
         Assert.False(request.Unregister);
         Assert.False(request.Register);
         Assert.False(request.Background);
+        Assert.False(request.Quit);
         Assert.Empty(request.Links);
         Assert.Equal([crafted], request.Ignored);
     }
@@ -556,6 +558,76 @@ public class LinkHandoffTests
     }
 
     [Fact]
+    public async Task Quit_asks_the_running_instance_to_stop_and_waits_until_it_has()
+    {
+        // What the installer runs before it replaces or removes the app's files: Lifeboat.exe --quit.
+        var request = LaunchRequest.Parse(["--quit"]);
+        Assert.True(request.Quit);
+        var running = new FakeInstanceLock(free: false);
+        Assert.Equal(StartupAction.Quit, await Startup.DecideAsync(request, null, running, _ => Task.FromResult(true)));
+        Assert.False(running.Held);
+
+        var sent = new List<HandoffMessage>();
+        var waits = 0;
+        var stopped = await Startup.QuitRunningAsync(running, message =>
+        {
+            sent.Add(message);
+            return Task.FromResult(true);
+        }, delay: _ =>
+        {
+            // The running instance lets go of the lock a moment after it was asked.
+            if (++waits == 3) running.Free = true;
+            return Task.CompletedTask;
+        });
+
+        Assert.True(stopped);
+        Assert.True(Assert.Single(sent).Quit); // Asked once it was heard, not again and again.
+        Assert.Equal(3, waits);
+
+        // The message survives the pipe, and an ordinary message never means "quit".
+        Assert.True(HandoffMessage.FromJson(sent[0].ToJson())!.Quit);
+        Assert.False(HandoffMessage.FromJson(new HandoffMessage(["https://example.com/"], false, null).ToJson())!.Quit);
+        Assert.DoesNotContain("quit", new HandoffMessage([], true, null).ToJson());
+    }
+
+    [Fact]
+    public async Task Quit_with_nothing_running_is_done_at_once_and_a_Lifeboat_that_will_not_stop_is_reported()
+    {
+        var sends = 0;
+        Task<bool> Send(HandoffMessage _)
+        {
+            sends++;
+            return Task.FromResult(false);
+        }
+
+        Assert.True(await Startup.QuitRunningAsync(new FakeInstanceLock(free: true), Send));
+        Assert.Equal(0, sends);
+
+        var clock = new ManualClock(DateTimeOffset.Parse("2026-03-01T10:00:00Z"));
+        var stuck = new FakeInstanceLock(free: false);
+        var stopped = await Startup.QuitRunningAsync(stuck, Send, TimeSpan.FromSeconds(2), span =>
+        {
+            clock.Advance(span);
+            return Task.CompletedTask;
+        }, clock);
+        Assert.False(stopped);
+        Assert.Equal(10, sends); // Every 200 ms for 2 seconds: it never answered, so it was asked each time.
+    }
+
+    [Fact]
+    public async Task The_running_app_stops_when_it_is_asked_to_quit()
+    {
+        await using var world = await new PcWorld(FakePlatform.ChromePath).StartAsync(BrowserId.Chrome);
+        var quits = 0;
+        world.App.QuitRequested += () => quits++;
+
+        world.App.Receive(new HandoffMessage([], false, null));
+        Assert.Equal(0, quits);
+        world.App.Receive(new HandoffMessage([], true, null) { Quit = true });
+        Assert.Equal(1, quits);
+    }
+
+    [Fact]
     public void The_source_app_is_the_app_in_front_when_the_link_arrives_and_never_Lifeboat_itself()
     {
         var slack = new ForegroundApp(@"C:\Users\sam\AppData\Local\slack\app-4.0\slack.exe", "Slack", 77);
@@ -595,6 +667,38 @@ public class LinkHandoffTests
         thread.Start();
         thread.Join();
         Assert.False(second);
+    }
+
+    [Fact]
+    public void The_instance_lock_outlives_the_thread_that_took_it_and_is_free_once_disposed()
+    {
+        // A mutex is passed on when the thread that took it ends. The app takes the lock on whatever
+        // thread start-up happens to be on, so the lock must not depend on that thread staying alive.
+        var name = "lifeboat-test-lock-" + Guid.NewGuid().ToString("N")[..12];
+        var first = new MutexInstanceLock(name);
+        var taken = false;
+        var taker = new Thread(() => taken = first.TryAcquire());
+        taker.Start();
+        taker.Join();
+        Assert.True(taken);
+
+        bool TryFromAnotherThread()
+        {
+            var got = false;
+            var thread = new Thread(() =>
+            {
+                using var other = new MutexInstanceLock(name);
+                got = other.TryAcquire();
+            });
+            thread.Start();
+            thread.Join();
+            return got;
+        }
+
+        Assert.False(TryFromAnotherThread());
+        first.Dispose();
+        first.Dispose();
+        Assert.True(TryFromAnotherThread());
     }
 }
 

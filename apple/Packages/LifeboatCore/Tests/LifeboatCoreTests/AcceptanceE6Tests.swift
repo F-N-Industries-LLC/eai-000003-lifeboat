@@ -975,6 +975,9 @@ struct AcceptanceE6Tests {
         ext.sendDataChanged()
         #expect(await eventually { spaceNames() == ["Work (from the side panel)", "Casa"] })
         #expect(await ext.waitFor("data.replace", count: replies + 1))
+        // The merged result is sent to the sender once, not a second time by the change it caused.
+        try await Task.sleep(for: .milliseconds(60))
+        #expect(ext.received("data.replace").count == replies + 1)
 
         // After first pairing ids are the only match: a new Space with a name already in use is a new Space.
         var copy = try unwrap(ext.document)
@@ -1027,8 +1030,11 @@ struct AcceptanceE6Tests {
         copy["items"] = copy.list("items").filter { $0["id"] as? String != pinned.id }
         copy["tombstones"] = [["id": pinned.id, "deletedAt": LifeboatTime.format(clock.now)]]
         ext.document = copy
+        replies = ext.received("data.replace").count
         ext.sendDataChanged()
         #expect(await eventually { !model.document.items.contains { $0.id == pinned.id } })
+        // The app's answer is in before the extension changes anything else.
+        #expect(await ext.waitFor("data.replace", count: replies + 1))
         #expect(model.document.tombstones.contains { $0.id == pinned.id })
         #expect(model.session.tab(live(pair.window.tabs[1].ref))?.itemId == nil)
         #expect(model.session.tabs(in: pair.work.id).count == 3)
@@ -1192,6 +1198,32 @@ struct AcceptanceE6Tests {
         #expect(await eventually { model.session.tabs(in: work.id).count == 3 })
         #expect(model.isPaired(.chrome))
         #expect(model.pairing.lastError == nil)
+
+        // A message that carries an id is answered with a result naming it; one without is not.
+        #expect(ext.received("result").isEmpty)
+        ext.send("media.state", ["players": [Any]()], id: "m-1")
+        ext.send("telemetry.sample", ["value": 2], id: "m-2")
+        #expect(await ext.waitFor("result", count: 2))
+        let answers = ext.received("result")
+        let known = try unwrap(answers.first { $0["replyTo"] as? String == "m-1" })
+        #expect((known["payload"] as? [String: Any])?["ok"] as? Bool == true)
+        let unknown = try unwrap(answers.first { $0["replyTo"] as? String == "m-2" })
+        #expect((unknown["payload"] as? [String: Any])?["ok"] as? Bool == false)
+        #expect((unknown["payload"] as? [String: Any])?["error"] as? String == "unsupported")
+        #expect(model.isPaired(.chrome))
+
+        // A greeting that crossed the confirmation on its way (it still carries no token) does not
+        // bring the question back: the connection is paired, and is told so again.
+        let welcomes = ext.received("welcome").count
+        let token = ext.token
+        ext.token = nil
+        ext.sendHello()
+        #expect(await ext.waitFor("welcome", count: welcomes + 1))
+        #expect(ext.received("welcome").last?.object("payload")["paired"] as? Bool == true)
+        #expect(model.pairing.requests.isEmpty)
+        #expect(model.isPaired(.chrome))
+        #expect(model.pairing.knownPairs.count == 1)
+        ext.token = token
 
         // The frame is split across writes, as a socket may deliver it.
         let payload = try JSONSerialization.data(withJSONObject: ["v": 1, "type": "media.state", "payload": ["players": [

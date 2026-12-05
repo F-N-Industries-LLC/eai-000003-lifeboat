@@ -1,0 +1,81 @@
+<UserControl x:Class="Lifeboat.App.Views.ArchiveView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Lifeboat.App.ViewModels;assembly=Lifeboat.App.ViewModels"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:ArchiveViewModel}">
+    <UserControl.Resources>
+        <Style x:Key="EntryRow" TargetType="ListBoxItem" BasedOn="{StaticResource Lb.Row}" d:DataContext="{d:DesignInstance Type=vm:ArchiveRowViewModel}">
+            <Setter Property="AutomationProperties.Name" Value="{Binding AutomationName}" />
+            <Setter Property="AutomationProperties.HelpText" Value="Enter restores this page. Ctrl+C copies its address." />
+            <EventSetter Event="MouseDoubleClick" Handler="Row_MouseDoubleClick" />
+        </Style>
+    </UserControl.Resources>
+    <Grid Margin="24,20,24,20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <Grid Grid.Row="0" Margin="0,0,0,12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="200" />
+            </Grid.ColumnDefinitions>
+            <TextBox x:Name="SearchBox" Grid.Column="0" Text="{Binding Query, UpdateSourceTrigger=PropertyChanged}" MinHeight="32" VerticalContentAlignment="Center"
+                     AutomationProperties.Name="Search the archive by title or address" ToolTip="Search by title or address" />
+            <ComboBox Grid.Column="1" ItemsSource="{Binding SpaceChoices}" SelectedItem="{Binding SpaceFilter}" MinHeight="32" Margin="8,0,0,0"
+                      AutomationProperties.Name="Show pages from" />
+        </Grid>
+        <Grid Grid.Row="1">
+            <!-- Only the rows on screen are built, however long the archive has grown. -->
+            <ListBox x:Name="EntryList" Style="{StaticResource Lb.List}" ItemsSource="{Binding Entries}" ItemContainerStyle="{StaticResource EntryRow}"
+                     AutomationProperties.Name="Archived pages, newest first" KeyDown="EntryList_KeyDown"
+                     Visibility="{Binding HasEntries, Converter={StaticResource Lb.Show}}">
+                <ListBox.ItemTemplate>
+                    <DataTemplate DataType="{x:Type vm:ArchiveRowViewModel}">
+                        <Grid Margin="8,6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" />
+                                <TextBlock Text="{Binding Url}" Style="{StaticResource Lb.Text.Subtle}" />
+                                <TextBlock Text="{Binding Detail}" Style="{StaticResource Lb.Text.Subtle}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
+                                <Button Style="{StaticResource Lb.GhostButton}" Content="Restore" Focusable="False"
+                                        ToolTip="Open this page again in its Space"
+                                        Command="{Binding DataContext.RestoreCommand, RelativeSource={RelativeSource AncestorType=ListBox}}" CommandParameter="{Binding}" />
+                                <Button Style="{StaticResource Lb.IconButton}" Content="&#xE8C8;" Margin="4,0,0,0" Focusable="False"
+                                        AutomationProperties.Name="Copy address" ToolTip="Copy address"
+                                        Command="{Binding DataContext.CopyAddressCommand, RelativeSource={RelativeSource AncestorType=ListBox}}" CommandParameter="{Binding}" />
+                            </StackPanel>
+                        </Grid>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+            <TextBlock Text="{Binding EmptyText}" Style="{StaticResource Lb.Text.Note}" Margin="0,12,0,0" AutomationProperties.LiveSetting="Polite"
+                       Visibility="{Binding HasEntries, Converter={StaticResource Lb.Hide}}" />
+        </Grid>
+        <Grid Grid.Row="2" Margin="0,14,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                <TextBlock Text="{Binding CountText}" Style="{StaticResource Lb.Text.Body}" AutomationProperties.LiveSetting="Polite" />
+                <TextBlock Text="{Binding RetentionText}" Style="{StaticResource Lb.Text.Note}" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                <Button Content="Show more" Command="{Binding ShowMoreCommand}" MinWidth="96" MinHeight="32"
+                        Visibility="{Binding HasMore, Converter={StaticResource Lb.Show}}" />
+                <Button Content="Clear archive…" Command="{Binding ClearCommand}" MinWidth="120" MinHeight="32" Margin="8,0,0,0" />
+                <Button Content="Close" Command="{Binding CloseCommand}" IsCancel="True" MinWidth="96" MinHeight="32" Margin="8,0,0,0" />
+            </StackPanel>
+        </Grid>
+    </Grid>
+</UserControl>

@@ -1,0 +1,45 @@
+<UserControl x:Class="Lifeboat.App.Views.TabPickerView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Lifeboat.App.ViewModels;assembly=Lifeboat.App.ViewModels"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:TabPickerViewModel}">
+    <UserControl.Resources>
+        <Style x:Key="ChoiceRow" TargetType="ListBoxItem" BasedOn="{StaticResource Lb.Row}" d:DataContext="{d:DesignInstance Type=vm:TabChoice}">
+            <Setter Property="AutomationProperties.Name" Value="{Binding AutomationName}" />
+            <EventSetter Event="MouseDoubleClick" Handler="Row_MouseDoubleClick" />
+        </Style>
+    </UserControl.Resources>
+    <StackPanel Margin="24,20,24,20">
+        <TextBlock Text="{Binding Prompt}" Style="{StaticResource Lb.Text.Body}" Margin="0,0,0,10" />
+        <ListBox x:Name="Choices" Style="{StaticResource Lb.List}" ItemsSource="{Binding Tabs}" SelectedItem="{Binding Selected, Mode=TwoWay}"
+                 ItemContainerStyle="{StaticResource ChoiceRow}" MaxHeight="360" AutomationProperties.Name="Tabs" Loaded="Choices_Loaded"
+                 Visibility="{Binding HasTabs, Converter={StaticResource Lb.Show}}">
+            <ListBox.ItemTemplate>
+                <DataTemplate DataType="{x:Type vm:TabChoice}">
+                    <Grid Margin="8,6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border Grid.Column="0" Width="24" Height="24" CornerRadius="6" Margin="0,0,10,0" Background="{DynamicResource Lb.SurfaceRaised}">
+                            <TextBlock Text="{Binding Icon}" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource Lb.Text}" />
+                        </Border>
+                        <StackPanel Grid.Column="1">
+                            <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{Binding Url}" Style="{StaticResource Lb.Text.Note}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </Grid>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+        <TextBlock Text="{Binding EmptyText}" Style="{StaticResource Lb.Text.Note}" Visibility="{Binding HasTabs, Converter={StaticResource Lb.Hide}}" />
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
+            <Button Content="Cancel" Command="{Binding CancelCommand}" IsCancel="True" MinWidth="96" MinHeight="32" />
+            <Button Content="Choose" Command="{Binding PickCommand}" IsDefault="True" Style="{StaticResource Lb.AccentButton}"
+                    MinWidth="96" MinHeight="32" Margin="8,0,0,0" />
+        </StackPanel>
+    </StackPanel>
+</UserControl>

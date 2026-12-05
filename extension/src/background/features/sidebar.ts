@@ -2,6 +2,7 @@
  * The sidebar's actions (F4): favorites, pinned items, folders, open tabs,
  * Clear, and Undo for all of them.
  */
+import { emit } from '../../bus/bus';
 import { createItem, findItem, moveItem, renameItem, setModule, setSetting, updateItem } from '../../core/document';
 import { LifeboatError } from '../../core/errors';
 import type { Settings } from '../../core/model';
@@ -15,7 +16,7 @@ import { closeTab, newTab, openItem, pinTab, removeItem, reorderTab, returnToPin
 import { showPanel } from '../panel';
 import { activeSpaceOf, loadLive } from '../state';
 import { syncLive } from '../tracker';
-import { pushUndo, runUndo } from '../undo';
+import { pendingUndo, pushUndo, runUndo } from '../undo';
 
 async function clearWithUndo(spaceId: string) {
   const closedTabs = await clearSpace(spaceId);
@@ -67,7 +68,7 @@ export const sidebarFeature: FeatureModule = {
     'tab.pin': async ({ tab }) => {
       if (tab?.id !== undefined) await pinTab(tab.id);
     },
-    'tab.favorite': async ({ tab }) => {
+    'tab.addToFavorites': async ({ tab }) => {
       if (tab?.id !== undefined) await pinTab(tab.id, { kind: 'favorite' });
     },
     'tab.unpin': async ({ tab }) => {
@@ -75,7 +76,7 @@ export const sidebarFeature: FeatureModule = {
       const itemId = (await loadLive()).tabs[tab.id]?.itemId;
       if (itemId && findItem(await loadDocument(), itemId)) await removeItem(itemId);
     },
-    'tab.returnToPinned': async ({ tab }) => {
+    'tab.returnToPinnedAddress': async ({ tab }) => {
       if (tab?.id === undefined) return;
       const itemId = (await loadLive()).tabs[tab.id]?.itemId;
       if (itemId) await returnToPinned(itemId);
@@ -85,7 +86,15 @@ export const sidebarFeature: FeatureModule = {
       const spaceId = activeSpaceOf(live, doc, windowId ?? live.lastFocusedWindowId);
       if (spaceId) await clearWithUndo(spaceId);
     },
-    'folder.new': ({ windowId }) => showPanel('sidebar', 'newFolder', windowId),
+    'sidebar.newFolder': ({ windowId }) => showPanel('sidebar', 'newFolder', windowId),
     'settings.open': ({ windowId }) => showPanel('settings', undefined, windowId),
+    'shortcuts.open': ({ windowId }) => showPanel('settings', 'shortcuts', windowId),
+    'tab.close': async ({ tab }) => {
+      if (tab?.id !== undefined) await closeTab(tab.id);
+    },
+    'edit.undo': async () => {
+      const latest = (await pendingUndo()).pop();
+      if (!latest || !(await runUndo(latest.id))) emit('panel.notice', { text: 'There is nothing to undo. An action can be undone for 10 seconds.', tone: 'info' });
+    },
   },
 };

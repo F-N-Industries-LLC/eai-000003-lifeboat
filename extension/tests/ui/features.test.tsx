@@ -540,6 +540,21 @@ describe('pairing in settings', () => {
     expect(status.textContent).toContain('Install it and open it once');
   });
 
+  it('in the Safari build the switch pairs with the app it ships in, with no browser prompt: the permission comes with the install', async () => {
+    const { worker, page } = await setUp({ target: 'safari', without: ['tabGroups', 'sidePanel'] });
+    const queue: unknown[] = [{ v: 1, type: 'welcome', payload: { appVersion: '1.0.0', product: 'mac', paired: true, needsConfirmation: false } }];
+    worker.fake.nativeReply = () => ({ messages: queue.splice(0) });
+    await openSettings(page);
+    click(byLabel(page.root, 'Pair with the Lifeboat app'));
+    await page.settle();
+    expect(worker.fake.permissionRequests).toEqual([]);
+    expect(toasts()).toBe('');
+    expect((worker.fake.nativeMessages[0] as { type: string }).type).toBe('hello');
+    const status = page.root.querySelector('[data-testid="pairing-status"]') as HTMLElement;
+    expect(status.textContent).toBe('Paired with Lifeboat for Mac 1.0.0.');
+    expect(byLabel(page.root, 'Pair with the Lifeboat app')?.getAttribute('aria-checked')).toBe('true');
+  });
+
   it('the Safari build states its own limits: no Split View, no user JavaScript, and pairing by asking the app once a second', async () => {
     const { page } = await setUp({ target: 'safari', without: ['tabGroups', 'sidePanel'] });
     await openSettings(page);

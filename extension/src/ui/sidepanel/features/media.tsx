@@ -2,6 +2,7 @@
  * Media controls in the sidebar (E5): one row per tab that is playing, in the
  * slot between the tab list and the Space switcher.
  */
+import { useLayoutEffect, useRef } from 'preact/hooks';
 import { request } from '../../../bus/bus';
 import type { MediaAction, MediaPlayer, MediaState } from '../../../core/media';
 import { emptyMedia, playersInOrder, togglePictureInPictureInPage } from '../../../core/media';
@@ -90,9 +91,16 @@ function MediaControls({ context }: { context: PanelContext }) {
   const media = useKey<MediaState>(KEYS.media, emptyMedia);
   const origins = useOrigins();
   const players = playersInOrder({ ...emptyMedia(), ...media });
+  // Notices rise above the players instead of covering them.
+  const region = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    root.style.setProperty('--bottom-slot-height', `${region.current?.offsetHeight ?? 0}px`);
+    return () => root.style.removeProperty('--bottom-slot-height');
+  }, [players.length]);
   if (players.length === 0) return null;
   return (
-    <div class="players" role="region" aria-label="Playing now">
+    <div class="players" role="region" aria-label="Playing now" ref={region}>
       {players.map((player) => (
         <PlayerRow key={player.tabId} player={player} allowed={hostAllowed(origins, hostOf(player.url))} context={context} />
       ))}

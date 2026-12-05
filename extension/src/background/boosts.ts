@@ -21,7 +21,7 @@ import { capabilities } from '../platform/capabilities';
 import { siteOrigins } from '../platform/permissions';
 import { BOOST_KEY_PREFIX, boostKey, KEYS } from '../storage/keys';
 import { loadDocument, readKey, updateKey, withLock } from '../storage/store';
-import { coveredBy, grantedOrigins, syncPageScript } from './page-scripts';
+import { coveredBy, grantedOrigins, injectIntoOpenTabs, registeredMatches, syncPageScript } from './page-scripts';
 
 /** What this device remembers about Boosts; none of it travels in the backup. */
 export interface BoostsDevice {
@@ -165,7 +165,13 @@ export function syncBoosts(): Promise<void> {
     const boosts = activeBoosts(doc, device);
     await syncCompiled(boosts, device);
     const matches = boosts.flatMap((boost) => siteOrigins(boost.site)).filter((pattern) => coveredBy(origins, pattern.replace('*://', 'https://').replace('/*', '/')));
-    await syncPageScript({ id: BOOST_SCRIPT_ID, js: [BOOST_SCRIPT_FILE], matches, runAt: 'document_start' });
+    const script = { id: BOOST_SCRIPT_ID, js: [BOOST_SCRIPT_FILE], matches, runAt: 'document_start' as const };
+    const before = await registeredMatches(BOOST_SCRIPT_ID);
+    await syncPageScript(script);
+    // Tabs of a site that has only now come under a Boost were loaded without the page script: give it to them,
+    // so the Boost shows there without a reload. (The script itself does nothing the second time it runs.)
+    const added = matches.filter((pattern) => !before.includes(pattern));
+    if (added.length > 0) await injectIntoOpenTabs({ ...script, matches: added });
     await syncUserScripts(boosts, origins);
   });
 }

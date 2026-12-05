@@ -59,6 +59,17 @@ export async function syncPageScript(script: PageScript): Promise<boolean> {
   }
 }
 
+/** The match patterns a script is registered for right now; none when it is not registered. */
+export async function registeredMatches(id: string): Promise<string[]> {
+  if (!available()) return [];
+  try {
+    const [existing] = await chrome.scripting.getRegisteredContentScripts({ ids: [id] });
+    return existing?.matches ?? [];
+  } catch {
+    return [];
+  }
+}
+
 /** The host patterns Lifeboat has been given, as the browser reports them. */
 export async function grantedOrigins(): Promise<string[]> {
   try {

@@ -1,0 +1,198 @@
+# Lifeboat for Windows: build, test, publish and package on a real Windows machine.
+#
+# The app is developed on machines that can compile WPF but not run it, so this workflow is also
+# where the published app is first started: the last steps install it, start it, stop it and
+# uninstall it, and fail if any of that does not work.
+name: Windows
+
+on:
+  push:
+    paths:
+      - "windows/**"
+      - "shared/**"
+      - ".github/workflows/windows.yml"
+  pull_request:
+    paths:
+      - "windows/**"
+      - "shared/**"
+      - ".github/workflows/windows.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build, test and package
+    runs-on: windows-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: windows
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      DOTNET_NOLOGO: "1"
+      DOTNET_SKIP_FIRST_TIME_EXPERIENCE: "1"
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Install the .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "11.0.x"
+
+      - name: Read the version
+        id: version
+        run: |
+          $version = ([xml](Get-Content Directory.Build.props)).Project.PropertyGroup.Version
+          if (-not $version) { throw "Directory.Build.props has no <Version>." }
+          "version=$version" >> $env:GITHUB_OUTPUT
+          Write-Host "Lifeboat $version"
+
+      - name: Restore
+        run: dotnet restore Lifeboat.sln
+
+      # Warnings are errors (Directory.Build.props), so this is also the "zero warnings" gate.
+      - name: Build
+        run: dotnet build Lifeboat.sln --configuration Release --no-restore
+
+      - name: Test
+        run: dotnet test Lifeboat.sln --configuration Release --no-build --logger "trx;LogFileName=results.trx" --results-directory TestResults
+
+      - name: Publish for x64
+        run: dotnet publish src/Lifeboat.App -p:PublishProfile=win-x64
+
+      - name: Publish for ARM64
+        run: dotnet publish src/Lifeboat.App -p:PublishProfile=win-arm64
+
+      - name: Check what was published
+        run: |
+          foreach ($arch in "win-x64", "win-arm64") {
+            foreach ($file in "Lifeboat.exe", "lifeboat-host.exe") {
+              $path = "publish/$arch/$file"
+              if (-not (Test-Path $path)) { throw "$path was not published." }
+              "{0}  {1:N1} MB" -f $path, ((Get-Item $path).Length / 1MB)
+            }
+          }
+
+      - name: Find Inno Setup
+        id: inno
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup --no-progress --yes
+            if ($LASTEXITCODE -ne 0) { throw "Inno Setup could not be installed." }
+          }
+          if (-not (Test-Path $iscc)) { throw "ISCC.exe was not found at $iscc." }
+          "iscc=$iscc" >> $env:GITHUB_OUTPUT
+
+      - name: Compile the installers
+        run: |
+          foreach ($arch in "x64", "arm64") {
+            & "${{ steps.inno.outputs.iscc }}" "/DAppVersion=${{ steps.version.outputs.version }}" "/DArch=$arch" installer\Lifeboat.iss
+            if ($LASTEXITCODE -ne 0) { throw "The $arch installer did not compile." }
+            $setup = "installer\Output\Lifeboat-${{ steps.version.outputs.version }}-$arch-setup.exe"
+            if (-not (Test-Path $setup)) { throw "$setup was not produced." }
+          }
+
+      # From here on the published app runs for real: installed without a prompt and without
+      # administrator rights, registered, started, stopped and uninstalled.
+      - name: "Smoke test: install for the current user"
+        run: |
+          $setup = "installer\Output\Lifeboat-${{ steps.version.outputs.version }}-x64-setup.exe"
+          $run = Start-Process $setup -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CURRENTUSER" -Wait -PassThru
+          if ($run.ExitCode -ne 0) { throw "Setup exited with $($run.ExitCode)." }
+          $app = "$env:LOCALAPPDATA\Programs\Lifeboat"
+          foreach ($file in "Lifeboat.exe", "lifeboat-host.exe") {
+            if (-not (Test-Path "$app\$file")) { throw "$file is missing from $app after installing." }
+          }
+          $capabilities = (Get-ItemProperty "HKCU:\Software\RegisteredApplications").Lifeboat
+          if ($capabilities -ne "Software\Clients\StartMenuInternet\Lifeboat\Capabilities") { throw "Lifeboat is not under RegisteredApplications." }
+          $command = (Get-ItemProperty "HKCU:\Software\Classes\LifeboatURL\shell\open\command").'(default)'
+          if ($command -ne "`"$app\Lifeboat.exe`" --link -- `"%1`"") { throw "The link command is wrong: $command" }
+          # The pairing host is registered for each Chromium browser that is installed. Edge always is.
+          $hostKey = "HKCU:\Software\Microsoft\Edge\NativeMessagingHosts\com.lifeboat.host"
+          if (-not (Test-Path $hostKey)) { throw "The pairing host is not registered for Edge." }
+          $manifestPath = (Get-ItemProperty $hostKey).'(default)'
+          if ($manifestPath -ne "$app\com.lifeboat.host.json") { throw "Edge's host key points at $manifestPath." }
+          $manifest = Get-Content $manifestPath -Raw | ConvertFrom-Json
+          if ($manifest.name -ne "com.lifeboat.host") { throw "The host manifest has the wrong name." }
+          if ($manifest.path -ne "$app\lifeboat-host.exe") { throw "The host manifest points at $($manifest.path)." }
+          $expected = "chrome-extension://" + (Get-Content ..\shared\schema\extension-id.json -Raw | ConvertFrom-Json).chrome + "/"
+          if ($manifest.allowed_origins -notcontains $expected) { throw "The host manifest does not allow $expected." }
+          if (Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run" -Name Lifeboat -ErrorAction SilentlyContinue) {
+            throw "Installing must not switch start at sign-in on."
+          }
+
+      - name: "Smoke test: start, hand a second launch over, stop"
+        run: |
+          $exe = "$env:LOCALAPPDATA\Programs\Lifeboat\Lifeboat.exe"
+          Start-Process $exe -ArgumentList "--background"
+          Start-Sleep -Seconds 12
+          $running = @(Get-Process Lifeboat -ErrorAction SilentlyContinue)
+          if ($running.Count -ne 1) { throw "Expected one Lifeboat to be running after start, found $($running.Count)." }
+
+          # A second launch hands over to the first and exits by itself.
+          $second = Start-Process $exe -Wait -PassThru
+          if ($second.ExitCode -ne 0) { throw "The second launch exited with $($second.ExitCode)." }
+          Start-Sleep -Seconds 2
+          $running = @(Get-Process Lifeboat -ErrorAction SilentlyContinue)
+          if ($running.Count -ne 1) { throw "Expected one Lifeboat after a second launch, found $($running.Count)." }
+
+          $quit = Start-Process $exe -ArgumentList "--quit" -Wait -PassThru
+          if ($quit.ExitCode -ne 0) { throw "Lifeboat did not stop when asked (exit code $($quit.ExitCode))." }
+          Start-Sleep -Seconds 2
+          if (Get-Process Lifeboat -ErrorAction SilentlyContinue) { throw "Lifeboat is still running after --quit." }
+          if (-not (Test-Path "$env:LOCALAPPDATA\Lifeboat")) { throw "Lifeboat made no data folder." }
+          if (Test-Path "$env:LOCALAPPDATA\Lifeboat\errors.log") { throw "Lifeboat logged an error while it ran." }
+
+      - name: "Smoke test: uninstall"
+        run: |
+          $app = "$env:LOCALAPPDATA\Programs\Lifeboat"
+          $run = Start-Process "$app\unins000.exe" -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -Wait -PassThru
+          if ($run.ExitCode -ne 0) { throw "Uninstall exited with $($run.ExitCode)." }
+          Start-Sleep -Seconds 3
+          if (Test-Path "$app\Lifeboat.exe") { throw "Lifeboat.exe is still there after uninstalling." }
+          if (Test-Path "HKCU:\Software\Clients\StartMenuInternet\Lifeboat") { throw "The browser registration is still there after uninstalling." }
+          if (Test-Path "HKCU:\Software\Classes\LifeboatURL") { throw "The link class is still there after uninstalling." }
+          foreach ($vendor in "Google\Chrome", "Microsoft\Edge") {
+            if (Test-Path "HKCU:\Software\$vendor\NativeMessagingHosts\com.lifeboat.host") { throw "The pairing host key for $vendor is still there after uninstalling." }
+          }
+          # Uninstalling never takes the user's data.
+          if (-not (Test-Path "$env:LOCALAPPDATA\Lifeboat")) { throw "Uninstalling removed the user's data folder." }
+
+      - name: Show what Lifeboat logged
+        if: failure()
+        run: |
+          $log = "$env:LOCALAPPDATA\Lifeboat\errors.log"
+          if (Test-Path $log) { Get-Content $log } else { Write-Host "No errors.log was written." }
+
+      - name: Upload the test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: windows/TestResults
+          if-no-files-found: ignore
+
+      - name: Upload the installers
+        uses: actions/upload-artifact@v4
+        with:
+          name: lifeboat-windows-installers
+          path: windows/installer/Output/*.exe
+          if-no-files-found: error
+
+      - name: Upload the executables
+        uses: actions/upload-artifact@v4
+        with:
+          name: lifeboat-windows-executables
+          path: |
+            windows/publish/win-x64/*.exe
+            windows/publish/win-arm64/*.exe
+          if-no-files-found: error

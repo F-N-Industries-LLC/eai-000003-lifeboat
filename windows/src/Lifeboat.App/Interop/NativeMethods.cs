@@ -19,9 +19,13 @@ internal static class NativeMethods
     public const int WM_EXITSIZEMOVE = 0x0232;
     public const int WM_SETTINGCHANGE = 0x001A;
     public const int WM_MOUSEACTIVATE = 0x0021;
+    public const int WM_MOUSEHWHEEL = 0x020E;
     public const int MA_NOACTIVATE = 3;
 
+    public const int GWL_STYLE = -16;
     public const int GWL_EXSTYLE = -20;
+    public const long WS_MAXIMIZEBOX = 0x00010000;
+    public const long WS_MINIMIZEBOX = 0x00020000;
     public const int GWLP_HWNDPARENT = -8;
     public const long WS_EX_TOOLWINDOW = 0x00000080;
     public const long WS_EX_APPWINDOW = 0x00040000;
@@ -39,7 +43,13 @@ internal static class NativeMethods
     public static readonly nint HWND_MESSAGE = -3;
 
     public const int SW_SHOWNOACTIVATE = 4;
+    public const int SW_HIDE = 0;
     public const uint GA_ROOT = 2;
+    public const uint GW_HWNDPREV = 3;
+    public static readonly nint HWND_TOP = 0;
+
+    [DllImport("user32.dll")]
+    public static extern nint GetWindow(nint hwnd, uint relation);
 
     [StructLayout(LayoutKind.Sequential)]
     public struct RECT
@@ -251,7 +261,10 @@ internal static class NativeMethods
     public const int DWMWA_USE_IMMERSIVE_DARK_MODE = 20;
     public const int DWMWA_WINDOW_CORNER_PREFERENCE = 33;
     public const int DWMWA_SYSTEMBACKDROP_TYPE = 38;
+    public const int DWMWCP_DEFAULT = 0;
+    public const int DWMWCP_DONOTROUND = 1;
     public const int DWMWCP_ROUND = 2;
+    public const int DWMSBT_NONE = 1;
     public const int DWMSBT_MAINWINDOW = 2;      // Mica
     public const int DWMSBT_TRANSIENTWINDOW = 3; // Acrylic
 

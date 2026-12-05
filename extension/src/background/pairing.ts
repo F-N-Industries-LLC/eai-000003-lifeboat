@@ -296,9 +296,10 @@ export async function buildSnapshot(): Promise<{ windows: unknown[]; groups: unk
   const out: unknown[] = [];
   for (const win of windows) {
     // Private windows are never sent; nor are Lifeboat's own small windows, which are not the user's.
+    // A Peek preview is one of those until it is expanded: it is no tab of the user's, here or in the app.
     if (win.id === undefined || win.incognito) continue;
     const kind = live.windows[win.id]?.kind;
-    if (kind === 'commandBar' || kind === 'tool') continue;
+    if (kind === 'commandBar' || kind === 'tool' || kind === 'peek') continue;
     const tabs = win.tabs ?? [];
     out.push({
       id: win.id,

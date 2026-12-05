@@ -4,16 +4,12 @@ import OSAKit
 import Testing
 @testable import BrowserDrivers
 
-// Two kinds of test that involve a real browser's files or a real browser.
-//
-// 1. Compile only (always on, skipped when the browser is not installed): every script the drivers
-//    generate is compiled against the scripting dictionary of the installed browser. Compiling reads
-//    the dictionary from the application's bundle. It does not start the browser, sends it nothing
-//    and needs no consent, so it can run anywhere. It proves that the words the scripts use exist in
-//    that browser's dictionary; it does not prove what the browser does with them.
-//
-// 2. Live (off unless LIFEBOAT_LIVE=1): read-only requests to the running browser, with short
-//    timeouts. They never ask for consent: without it they fail saying so, and nothing is sent.
+// Compile only (always on, skipped when the browser is not installed): every script the drivers
+// generate is compiled against the scripting dictionary of the installed browser. Compiling reads
+// the dictionary from the application's bundle. It does not start the browser, sends it nothing
+// and needs no consent, so it can run anywhere. It proves that the words the scripts use exist in
+// that browser's dictionary; it does not prove what the browser does with them. That is what the
+// opt-in live suite in LiveBrowserTests.swift is for.
 
 private func installed(_ bundleIdentifier: String) -> Bool {
     NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleIdentifier) != nil
@@ -101,74 +97,5 @@ struct ScriptCompilationTests {
         // Without this, "everything compiles" could mean "nothing was checked".
         let broken = BrowserScript(label: "broken", source: "tell application id \"com.apple.Safari\"\n\treturn frobnicated widgets of window 1 whose\nend tell", timeout: 5)
         #expect(compileError(broken) != nil)
-    }
-}
-
-private let liveEnabled = ProcessInfo.processInfo.environment["LIFEBOAT_LIVE"] == "1"
-
-/// Read-only, opt-in: `LIFEBOAT_LIVE=1 swift test --filter LiveBrowserTests`.
-/// Prints counts only, never a title or an address.
-@Suite("Live browsers (opt-in)", .enabled(if: liveEnabled), .serialized, .timeLimit(.minutes(1)))
-struct LiveBrowserTests {
-    private static let timing = DriverTiming(scriptTimeout: 5, launchTimeout: 5, resolveTimeout: 2, coldResolveTimeout: 3)
-
-    private func check(_ driver: any BrowserDriver, name: String) async throws {
-        guard await driver.isInstalled() else {
-            print("LIVE \(name): not installed")
-            return
-        }
-        guard await driver.isRunning() else {
-            print("LIVE \(name): installed, not running; nothing sent (a live test never starts a browser)")
-            #expect(try await driver.snapshot() == .notRunning(driver.descriptor.id))
-            return
-        }
-        // Reads the consent database. Never shows the prompt.
-        let status = await driver.accessStatus()
-        print("LIVE \(name): running, access \(status.rawValue)")
-        guard status == .granted else {
-            Issue.record("No Automation consent for \(name) in this session (\(status.rawValue)). Nothing was sent to it and nothing was verified.")
-            return
-        }
-        let started = Date()
-        let first = try await driver.snapshot()
-        let seconds = Date().timeIntervalSince(started)
-        let second = try await driver.snapshot()
-        print("LIVE \(name): \(first.windows.count) windows, \(first.allTabs.count) tabs, first snapshot \(String(format: "%.2f", seconds)) s")
-        #expect(first.isRunning)
-        #expect(seconds < 2)
-        // Ids are unique, and the same tabs keep them from one look to the next.
-        #expect(Set(first.allTabs.map(\.ref)).count == first.allTabs.count)
-        #expect(Set(first.windows.map(\.ref)).count == first.windows.count)
-        let kept = Set(first.allTabs.map(\.ref)).intersection(second.allTabs.map(\.ref)).count
-        #expect(kept >= min(first.allTabs.count, second.allTabs.count) - 2)
-        for window in first.windows {
-            #expect(!window.tabs.isEmpty)
-            #expect(window.tabs.map(\.index) == Array(window.tabs.indices))
-            #expect(window.tabs.filter(\.isActive).count <= 1)
-            if let frame = window.frame { #expect(frame.width > 0 && frame.height > 0) }
-        }
-        #expect(first.windows.filter(\.isFrontmost).count <= 1)
-
-        // The stream starts with the current state within a poll.
-        let log = EventLog(driver.events())
-        let received = await log.wait(timeout: 4) { events in
-            events.contains { if case .snapshot = $0 { return true } else { return false } }
-        }
-        log.cancel()
-        #expect(received)
-    }
-
-    @Test func chrome() async throws {
-        let driver = try #require(ChromiumDriver(browser: .chrome, environment: DriverEnvironment(timing: Self.timing)))
-        try await check(driver, name: "Chrome")
-        if await driver.isInstalled() {
-            // Reading profiles needs the browser's own folder; a restricted session gets an empty list.
-            print("LIVE Chrome: \(await driver.profiles().count) profiles readable from Local State")
-        }
-    }
-
-    @Test func safari() async throws {
-        let driver = try #require(SafariDriver(browser: .safari, environment: DriverEnvironment(timing: Self.timing)))
-        try await check(driver, name: "Safari")
     }
 }

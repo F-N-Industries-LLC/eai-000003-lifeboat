@@ -219,6 +219,7 @@ final class FakeAutomation: AutomationPermissionChecking, @unchecked Sendable {
     private let lock = NSLock()
     private var answers: [String: AutomationConsent] = [:]
     private var answersWhenAsked: [String: AutomationConsent] = [:]
+    private var answersFirst: [String: [AutomationConsent]] = [:]
     private var silentReads = 0
     private var prompts = 0
 
@@ -226,6 +227,13 @@ final class FakeAutomation: AutomationPermissionChecking, @unchecked Sendable {
         lock.lock()
         answers[bundleIdentifier] = consent
         if let whenAsked { answersWhenAsked[bundleIdentifier] = whenAsked }
+        lock.unlock()
+    }
+
+    /// Answers the next silent reads get, in order, before the answer given with `set` applies.
+    func answerFirst(_ bundleIdentifier: String, _ consents: [AutomationConsent]) {
+        lock.lock()
+        answersFirst[bundleIdentifier] = consents
         lock.unlock()
     }
 
@@ -253,6 +261,11 @@ final class FakeAutomation: AutomationPermissionChecking, @unchecked Sendable {
         let current = answers[bundleIdentifier] ?? .notDetermined
         guard askUserIfNeeded else {
             silentReads += 1
+            if var first = answersFirst[bundleIdentifier], !first.isEmpty {
+                let answer = first.removeFirst()
+                answersFirst[bundleIdentifier] = first
+                return answer
+            }
             return current
         }
         prompts += 1

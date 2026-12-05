@@ -97,6 +97,36 @@ export async function peekBounds(originWindowId: number | null, viewport?: Viewp
   return { left: Math.round(parent.left + (parent.width - width) / 2), top: parent.top + 100, width, height };
 }
 
+type Bounds = Awaited<ReturnType<typeof peekBounds>>;
+
+/** The places to try for the preview, best first: over the page that was clicked, over its window, then wherever the browser puts it. */
+async function boundsToTry(originWindowId: number | null, viewport?: Viewport): Promise<Bounds[]> {
+  const first = await peekBounds(originWindowId, viewport);
+  const overWindow = viewport ? await peekBounds(originWindowId) : first;
+  const list: Bounds[] = [first];
+  if (JSON.stringify(overWindow) !== JSON.stringify(first)) list.push(overWindow);
+  list.push({ width: Math.min(first.width, 1000), height: Math.min(first.height, 700) });
+  return list;
+}
+
+/**
+ * Opens the popup window. A browser refuses a window that would sit mostly
+ * off the screen (a page measured on a display that has since gone, a window
+ * dragged half out of view), so each place is tried in turn rather than
+ * letting the preview fail.
+ */
+async function createPreviewWindow(what: { url: string } | { tabId: number }, places: readonly Bounds[]): Promise<chrome.windows.Window | undefined> {
+  let failure: unknown;
+  for (const bounds of places) {
+    try {
+      return await chrome.windows.create({ type: 'popup', focused: true, ...what, ...bounds });
+    } catch (error) {
+      failure = error;
+    }
+  }
+  throw failure;
+}
+
 /** Registers the preview's window as Lifeboat's own, so its tab is never listed, archived or routed. */
 async function claimWindow(window: chrome.windows.Window, origin: chrome.tabs.Tab | null): Promise<void> {
   if (window.id === undefined) return;
@@ -142,8 +172,7 @@ export async function openPeek({ url, originTabId, viewport }: OpenPeekOptions):
   if (!isWebAddress(url)) throw new LifeboatError('noAddress', 'Only web addresses can be opened in Peek.');
   await closePeek();
   const origin = originTabId != null ? await getTab(originTabId) : null;
-  const bounds = await peekBounds(origin?.windowId ?? null, viewport);
-  const created = await chrome.windows.create({ type: 'popup', url, focused: true, ...bounds });
+  const created = await createPreviewWindow({ url }, await boundsToTry(origin?.windowId ?? null, viewport));
   return remember(created, origin, url);
 }
 
@@ -155,9 +184,8 @@ export async function openPeek({ url, originTabId, viewport }: OpenPeekOptions):
 export async function adoptAsPeek(tab: chrome.tabs.Tab, origin: chrome.tabs.Tab): Promise<PeekRecord | null> {
   if (tab.id === undefined || !capabilities().windows) return null;
   await closePeek();
-  const bounds = await peekBounds(origin.windowId);
   try {
-    const created = await chrome.windows.create({ type: 'popup', tabId: tab.id, focused: true, ...bounds });
+    const created = await createPreviewWindow({ tabId: tab.id }, await boundsToTry(origin.windowId));
     return await remember(created, origin, tabUrl(tab));
   } catch {
     return null; // This browser cannot turn a tab into a popup: the tab stays an ordinary tab.

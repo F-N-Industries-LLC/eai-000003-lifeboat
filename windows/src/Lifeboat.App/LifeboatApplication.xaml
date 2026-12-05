@@ -1,0 +1,50 @@
+<Application x:Class="Lifeboat.App.LifeboatApplication"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:app="clr-namespace:Lifeboat.App;assembly=Lifeboat.App.ViewModels"
+             xmlns:vm="clr-namespace:Lifeboat.App.ViewModels;assembly=Lifeboat.App.ViewModels"
+             xmlns:views="clr-namespace:Lifeboat.App.Views"
+             ShutdownMode="OnExplicitShutdown">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/Theming/Styles.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+
+            <!-- Which view draws which screen. The window manager shows a screen's view model; these pick its view. -->
+            <DataTemplate DataType="{x:Type vm:SetupViewModel}">
+                <views:SetupView />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:SpaceEditorViewModel}">
+                <views:SpaceEditorView />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:ArchiveViewModel}">
+                <views:ArchiveView />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:SettingsViewModel}">
+                <views:SettingsView />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:ArcImportViewModel}">
+                <views:ArcImportView />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:BackupViewModel}">
+                <views:BackupView />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:TextPromptViewModel}">
+                <views:TextPromptView />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:SpacePickerViewModel}">
+                <views:SpacePickerView />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:TabPickerViewModel}">
+                <views:TabPickerView />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:ConfirmViewModel}">
+                <views:ConfirmView />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:PairingConfirmationViewModel}">
+                <views:PairingConfirmationView />
+            </DataTemplate>
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>

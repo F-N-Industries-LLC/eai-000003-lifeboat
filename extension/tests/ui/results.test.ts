@@ -12,7 +12,7 @@ function sources(overrides: Partial<ResultSources> = {}): ResultSources & Return
     archive: [archiveEntry(1, { title: 'Boat hire prices', url: 'https://boats.example.net/hire' }), archiveEntry(2, { title: 'News digest', spaceName: 'Work' })],
     caps: ALL_CAPS,
     origin: { tabId: made.tab('https://news.example.com/today').id, windowId: WINDOW },
-    shortcuts: { 'quickKeys.copyUrl': '⌥⇧C', 'miniWindow.open': 'Alt+Shift+N' },
+    shortcuts: { 'tab.copyUrl': '⌥⇧C', 'miniWindow.new': 'Alt+Shift+N' },
     ...overrides,
   };
 }
@@ -103,11 +103,11 @@ describe('command bar results', () => {
       'peek.split',
       'split.openLink',
       'split.pin',
+      'split.remove',
       'split.swap',
-      'split.unsplit',
       'split.with',
       'split.withPrevious',
-      'tab.returnToPinned',
+      'tab.returnToPinnedAddress',
       'tab.unpin',
     ]);
     expect(actions.find((result) => result.title === 'Copy the address of this tab')?.shortcut).toEqual(['⌥', '⇧', 'C']);

@@ -14,7 +14,7 @@ import { quietly } from '../guard';
 import type { FeatureModule } from '../feature';
 import { activateSpace, activateSpaceNumber, applyLayout, moveTabToSpace, refreshGroupsOf, stepSpace } from '../layout';
 import { showPanel } from '../panel';
-import { groupTitle, layoutOf, loadLive, updateLive } from '../state';
+import { activeSpaceOf, groupTitle, layoutOf, loadLive, updateLive } from '../state';
 import { pushUndo } from '../undo';
 
 /** Deletes a Space. Its open tabs are archived first (F3 requirement 8), and it can be undone for 10 seconds. */
@@ -76,11 +76,18 @@ export const spacesFeature: FeatureModule = {
   commands: {
     'space.next': ({ windowId }) => stepSpace(1, windowId),
     'space.previous': ({ windowId }) => stepSpace(-1, windowId),
-    ...Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => [`space.${n}`, ({ windowId }: { windowId?: number }) => activateSpaceNumber(n, windowId)])),
+    ...Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => [`space.switch${n}`, ({ windowId }: { windowId?: number }) => activateSpaceNumber(n, windowId)])),
     'space.switch': async ({ spaceId, windowId }) => {
       if (spaceId) await activateSpace(spaceId, { windowId });
     },
     'space.new': ({ windowId }) => showPanel('sidebar', 'newSpace', windowId),
+    'space.edit': ({ windowId }) => showPanel('sidebar', 'editSpace', windowId),
+    'space.delete': async ({ windowId }) => {
+      const [doc, live] = await Promise.all([loadDocument(), loadLive()]);
+      const spaceId = activeSpaceOf(live, doc, windowId ?? live.lastFocusedWindowId);
+      // Its open tabs are archived first, and the sidebar offers Undo for 10 seconds.
+      if (spaceId) await deleteSpaceWithUndo(spaceId);
+    },
     'tab.moveToSpace': async ({ tab, spaceId }) => {
       if (tab?.id !== undefined && spaceId) await moveTabToSpace(tab.id, spaceId);
     },

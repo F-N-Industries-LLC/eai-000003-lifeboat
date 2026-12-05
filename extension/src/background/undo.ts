@@ -5,9 +5,10 @@
  * storage, so Undo still works if the service worker restarts in between.
  */
 import type { RemovedRecords } from '../core/document';
+import { restoreBoosts } from '../core/boosts';
 import { restoreRecords } from '../core/document';
 import { UNDO_WINDOW_MS } from '../core/model';
-import type { Id } from '../core/model';
+import type { Boost, Id } from '../core/model';
 import { newId } from '../core/util';
 import type { UndoInfo } from '../bus/protocol';
 import { removeArchiveEntries } from '../storage/archive-db';
@@ -23,6 +24,8 @@ export interface UndoEntry extends UndoInfo {
   closedTabs?: ClosedTab[];
   /** Tabs that were unlinked from an item and stay open; undo links them again. */
   relink?: { tabId: number; itemId: Id; half?: 1 | 2 }[];
+  /** Boosts as they were before they were deleted or had their hidden elements shown again. */
+  boosts?: Boost[];
   /** The Space to show again afterwards. */
   activateSpaceId?: Id;
 }
@@ -67,6 +70,11 @@ export async function runUndo(id: string, now = Date.now()): Promise<boolean> {
   if (entry.records) {
     const records = entry.records;
     await updateDocument((doc, at) => restoreRecords(doc, records, at));
+  }
+
+  if (entry.boosts && entry.boosts.length > 0) {
+    const boosts = entry.boosts;
+    await updateDocument((doc, at) => restoreBoosts(doc, boosts, at));
   }
 
   for (const link of entry.relink ?? []) {

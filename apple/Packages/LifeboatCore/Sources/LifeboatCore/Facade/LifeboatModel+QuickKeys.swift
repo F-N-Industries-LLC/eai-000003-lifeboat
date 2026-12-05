@@ -84,12 +84,15 @@ public extension LifeboatModel {
     private func findCurrentTab() -> CurrentTab? {
         var candidates: [(tab: TabSnapshot, frontAt: Date)] = []
         for browser in session.connectedBrowserIDs {
-            guard let snapshot = session.lastSnapshot(of: browser), snapshot.isRunning,
-                  let window = snapshot.windows.first(where: \.isFrontmost) ?? snapshot.windows.first,
-                  let tab = window.activeTab else { continue }
+            guard let snapshot = session.lastSnapshot(of: browser), snapshot.isRunning else { continue }
+            // A tab Lifeboat has just brought forward itself is in front, whatever the last look
+            // at the browser showed.
+            let broughtForward = session.tabBroughtForward(in: browser).flatMap { ref in snapshot.allTabs.first { $0.ref == ref } }
+            let frontWindow = snapshot.windows.first(where: \.isFrontmost) ?? snapshot.windows.first
+            guard let tab = broughtForward ?? frontWindow?.activeTab else { continue }
             // The browser the app layer reported as frontmost on screen wins outright.
             if browser == session.frontmostBrowser { return makeCurrentTab(tab) }
-            candidates.append((tab, session.windows[window.ref]?.lastFrontAt ?? .distantPast))
+            candidates.append((tab, session.windows[tab.ref.window]?.lastFrontAt ?? .distantPast))
         }
         // Otherwise the window that came to the front last.
         return candidates.max { $0.frontAt < $1.frontAt }.map { makeCurrentTab($0.tab) }

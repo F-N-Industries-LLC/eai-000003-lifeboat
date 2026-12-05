@@ -209,8 +209,11 @@ public final class ChromiumDriver: BrowserDriver, @unchecked Sendable {
                 return OpenResult(tab: exact.tabs[0].ref, window: exact.ref)
             }
             // The page may have redirected before the first look. With a known "before", a single
-            // new one-tab window can only be the one that was asked for.
-            if pending.knownWindowIDs != nil, candidates.count == 1 {
+            // new one-tab window showing a page of the same kind is taken to be the one that was
+            // asked for. A window the user opens at that very moment shows the browser's own
+            // new-tab page, and must never be mistaken for a mini window (and resized).
+            if pending.knownWindowIDs != nil, candidates.count == 1,
+               AddressMatch.couldBeRedirect(from: pending.url, to: candidates[0].tabs[0].url) {
                 return OpenResult(tab: candidates[0].tabs[0].ref, window: candidates[0].ref)
             }
             return nil
@@ -223,7 +226,8 @@ public final class ChromiumDriver: BrowserDriver, @unchecked Sendable {
             if let exact = candidates.first(where: { AddressMatch.same($0.url, pending.url) }) {
                 return OpenResult(tab: exact.ref, window: exact.ref.window)
             }
-            if pending.knownTabIDs != nil, candidates.count == 1 {
+            if pending.knownTabIDs != nil, candidates.count == 1,
+               AddressMatch.couldBeRedirect(from: pending.url, to: candidates[0].url) {
                 return OpenResult(tab: candidates[0].ref, window: candidates[0].ref.window)
             }
             return nil

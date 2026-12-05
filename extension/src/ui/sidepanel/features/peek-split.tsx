@@ -155,7 +155,7 @@ export function registerPeekAndSplit(): void {
     },
   });
   contributeMenu({
-    id: 'split.unsplit',
+    id: 'split.remove',
     module: 'splitView',
     requires: ['splitView'],
     entry: (row, context) => {

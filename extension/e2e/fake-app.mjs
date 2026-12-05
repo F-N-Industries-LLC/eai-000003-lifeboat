@@ -13,7 +13,11 @@
  *   - writes every message it receives, with the time it arrived, to
  *     received.jsonl, and sends the extension whatever the test drops in
  *     outbox/, so the test can play the app's user;
- *   - exits when the test writes outbox/quit, which is the app being quit.
+ *   - exits when the test writes outbox/quit, which is the app being quit;
+ *   - while the file `down` exists, is the host with no app behind it: it
+ *     answers `hello` with `host.appNotRunning` and nothing else, as the real
+ *     host does while it waits for the app's socket;
+ *   - while the file `decline` exists, its user says no to pairing.
  */
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -56,8 +60,16 @@ function handle(message) {
   const payload = message.payload ?? {};
   switch (message.type) {
     case 'hello': {
+      if (existsSync(join(dir, 'down'))) {
+        send({ v: 1, type: 'host.appNotRunning' });
+        return;
+      }
       const paired = payload.token !== null && payload.token === knownToken();
       send({ v: 1, type: 'welcome', payload: { appVersion: '1.0.0', product: 'mac', paired, needsConfirmation: !paired } });
+      if (!paired && existsSync(join(dir, 'decline'))) {
+        setTimeout(() => send({ v: 1, type: 'pair.declined', payload: {} }), 30);
+        return;
+      }
       if (!paired) {
         // The app's user says yes.
         const token = Buffer.from(Array.from({ length: 32 }, () => Math.floor(Math.random() * 256))).toString('base64url');

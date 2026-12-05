@@ -69,10 +69,18 @@ export function App({ initial, windowId, surface }: AppProps) {
     },
     [notify],
   );
+  // The Space on show, for commands that arrive from outside this page ("Edit the current Space").
+  const currentSpace = useRef<Space | null>(null);
+  currentSpace.current = space ?? null;
   const go = useCallback((next: PanelView, nextAction?: string) => {
     if (next === 'sidebar' && nextAction === 'newSpace') {
       setView('sidebar');
       setEditing('new');
+      return;
+    }
+    if (next === 'sidebar' && nextAction === 'editSpace') {
+      setView('sidebar');
+      if (currentSpace.current) setEditing(currentSpace.current);
       return;
     }
     setView(next);
@@ -261,9 +269,9 @@ export function App({ initial, windowId, surface }: AppProps) {
               </div>
             )
           ) : view === 'archive' ? (
-            <ArchiveView context={context} />
+            <ArchiveView context={context} action={action} onActionDone={() => setAction(undefined)} />
           ) : view === 'settings' ? (
-            <SettingsView context={context} />
+            <SettingsView context={context} action={action} />
           ) : view === 'arcImport' ? (
             <ArcImportView context={context} />
           ) : view === 'backup' ? (

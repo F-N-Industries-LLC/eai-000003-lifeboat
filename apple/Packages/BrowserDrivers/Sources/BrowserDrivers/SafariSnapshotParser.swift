@@ -46,6 +46,9 @@ public enum SafariSnapshotParser {
             throw SnapshotParseError.malformed("not a list")
         }
         if marker == ScriptReply.notRunning { return nil }
+        if marker == SafariScripts.snapshotMarker, top.count == 2, top[1] == .text(SafariScripts.snapshotChanged) {
+            throw SnapshotParseError.inconsistent("a window opened or closed while the windows were being read")
+        }
         guard marker == SafariScripts.snapshotMarker, top.count == 2, let rows = top[1].listValue else {
             throw SnapshotParseError.malformed("unknown marker or shape")
         }
@@ -133,6 +136,11 @@ public struct SafariTabTracker: Sendable {
     public mutating func reset() {
         windows.removeAll()
         // Numbers are not reused, so a ref from before the reset can never name a new tab.
+    }
+
+    /// True when the last snapshot listed a window with this id.
+    public func lists(window id: String) -> Bool {
+        windows[id] != nil
     }
 
     /// Where the tab with this id was in the last snapshot.

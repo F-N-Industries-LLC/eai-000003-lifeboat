@@ -11,7 +11,7 @@
  *     the preview the moment it appears.
  *   - "Open link in Peek" in the right-click menu of any link.
  */
-import { emit } from '../../bus/bus';
+import { emit, emitToTab } from '../../bus/bus';
 import { LifeboatError } from '../../core/errors';
 import { isModuleOn } from '../../core/model';
 import { sameSite } from '../../core/peek-rules';
@@ -26,6 +26,7 @@ import { grantedOrigins, injectIntoOpenTabs, syncPageScript } from '../page-scri
 import type { PeekState, Viewport } from '../peek';
 import { adoptAsPeek, closePeek, currentPeek, expandPeek, FOCUS_GRACE_MS, isPeekSource, openPeek, peekWindowGone } from '../peek';
 import { splitTabs } from '../split';
+import type { LiveState } from '../state';
 import { isOwnWindow, loadLive } from '../state';
 
 /** What the page script needs to know to decide about a click. */
@@ -58,6 +59,13 @@ declare module '../../bus/protocol' {
     'peek.hold': { req: Record<string, never>; res: void };
     /** Access to sites changed: put the page script where it is now allowed. */
     'peek.sync': { req: Record<string, never>; res: void };
+  }
+}
+
+declare module '../../bus/protocol' {
+  interface Events {
+    /** What the worker knows about a tab changed (it became a pinned item's tab, or the preview): its page script should ask again. */
+    'peek.refresh': Record<string, never>;
   }
 }
 
@@ -127,6 +135,48 @@ async function focusMoved(windowId: number): Promise<void> {
   await closePeek((open) => open.windowId === record.windowId);
 }
 
+/** The tabs whose link to a favorite or pinned item is not what it was. */
+export function relinkedTabs(before: Pick<LiveState, 'tabs'> | undefined, after: Pick<LiveState, 'tabs'> | undefined): number[] {
+  const out: number[] = [];
+  for (const tab of Object.values(after?.tabs ?? {})) {
+    if ((before?.tabs?.[tab.id]?.itemId ?? null) !== (tab.itemId ?? null)) out.push(tab.id);
+  }
+  return out;
+}
+
+/**
+ * The page script decides about a click at the moment of the click, from
+ * what it last heard, because a click cannot wait for an answer. So whenever
+ * the answer changes for a tab, that tab's script is told to ask again.
+ */
+function watchContext(changes: Record<string, chrome.storage.StorageChange>, area: string): void {
+  if (area !== 'local') return;
+  const nudge = (tabId: number | null | undefined): void => {
+    if (typeof tabId === 'number') emitToTab(tabId, 'peek.refresh', {});
+  };
+  const live = changes[KEYS.live];
+  if (live) for (const tabId of relinkedTabs(live.oldValue as LiveState | undefined, live.newValue as LiveState | undefined)) nudge(tabId);
+  const peek = changes[KEYS.peek];
+  if (peek) {
+    const [before, after] = [(peek.oldValue as PeekState | undefined)?.open, (peek.newValue as PeekState | undefined)?.open];
+    if (before?.tabId !== after?.tabId) {
+      nudge(before?.tabId);
+      nudge(after?.tabId);
+    }
+  }
+  const doc = changes[KEYS.doc];
+  if (doc) {
+    type Loose = { items?: { id: string; peekDisabled?: boolean }[]; settings?: { modules?: Record<string, boolean> } } | undefined;
+    const sign = (value: Loose): string => JSON.stringify([value?.settings?.modules?.peek !== false, (value?.items ?? []).filter((item) => item.peekDisabled === true).map((item) => item.id).sort()]);
+    if (sign(doc.oldValue as Loose) !== sign(doc.newValue as Loose)) {
+      void quietly('peek context', async () => {
+        const state = await loadLive();
+        for (const tab of Object.values(state.tabs)) if (tab.itemId) nudge(tab.id);
+      });
+    }
+  }
+}
+
 /** A tab opened from a favorite or pinned tab, to another site, with no page script to have caught the click. */
 async function maybeAdopt(tab: chrome.tabs.Tab): Promise<void> {
   if (tab.id === undefined || tab.openerTabId === undefined || !capabilities().windows) return;
@@ -162,6 +212,7 @@ export const peekFeature: FeatureModule = {
         if (record && record.url === '' && Date.now() - record.lastViewed < 5000) await maybeAdopt(tab);
       }),
     );
+    chrome.storage.onChanged.addListener(watchContext);
     if (chrome.permissions?.onAdded) {
       chrome.permissions.onAdded.addListener(() => void quietly('peek access', () => syncPeekScript(true)));
       chrome.permissions.onRemoved.addListener(() => void quietly('peek access', () => syncPeekScript()));

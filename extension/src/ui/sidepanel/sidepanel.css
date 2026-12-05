@@ -628,7 +628,8 @@
   position: absolute;
   left: 8px;
   right: 8px;
-  bottom: 52px;
+  /* Above the Space switcher, and above whatever a feature shows over it (the players). */
+  bottom: calc(52px + var(--bottom-slot-height, 0px));
   z-index: 40;
   display: flex;
   flex-direction: column;

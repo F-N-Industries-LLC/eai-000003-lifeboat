@@ -1,0 +1,143 @@
+<UserControl x:Class="Lifeboat.App.Views.ArcImportView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Lifeboat.App.ViewModels;assembly=Lifeboat.App.ViewModels"
+             mc:Ignorable="d"
+             xmlns:arc="clr-namespace:Lifeboat.Core.ArcImport;assembly=Lifeboat.Core"
+             d:DataContext="{d:DesignInstance Type=vm:ArcImportViewModel}">
+    <Grid Margin="28,24,28,20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <TextBlock Grid.Row="0" Text="Import from Arc" Style="{StaticResource Lb.Text.Heading}" AutomationProperties.HeadingLevel="Level1" />
+
+        <!-- Step 1: find the file. -->
+        <Grid Grid.Row="1" Visibility="{Binding IsLocating, Converter={StaticResource Lb.Show}}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto" Focusable="False">
+                <StackPanel>
+                    <TextBlock Text="{Binding LocateText}" Style="{StaticResource Lb.Text.Body}" />
+                    <TextBlock Text="{Binding NoTabsNote}" Style="{StaticResource Lb.Text.Note}" Margin="0,6,0,0" />
+                    <!-- Arc may be writing the file while it runs: quit it first, then try again. -->
+                    <Border Style="{StaticResource Lb.Card}" Margin="0,14,0,0" Visibility="{Binding ArcIsRunning, Converter={StaticResource Lb.Show}}">
+                        <StackPanel>
+                            <TextBlock Text="{Binding ArcRunningMessage}" Style="{StaticResource Lb.Text.Body}" AutomationProperties.LiveSetting="Assertive" />
+                            <Button Content="Try again" Command="{Binding RetryCommand}" HorizontalAlignment="Left" MinWidth="96" MinHeight="32" Margin="0,8,0,0" />
+                        </StackPanel>
+                    </Border>
+                    <ItemsControl ItemsSource="{Binding Found}" Focusable="False" Margin="0,14,0,0" AutomationProperties.Name="Arc sidebar files found"
+                                  Visibility="{Binding HasFound, Converter={StaticResource Lb.Show}}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="{x:Type arc:ArcSidebarLocator+Found}">
+                                <Border Style="{StaticResource Lb.Card}">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="{Binding SidebarPath}" Style="{StaticResource Lb.Text.Body}" VerticalAlignment="Center" />
+                                        <Button Grid.Column="1" Content="Use this file" MinHeight="32" Padding="12,0" Margin="12,0,0,0"
+                                                Command="{Binding DataContext.UseFoundCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" />
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </ScrollViewer>
+            <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
+                <Button Content="Cancel" Command="{Binding CloseCommand}" IsCancel="True" MinWidth="96" MinHeight="32" />
+                <Button Content="Choose a file…" Command="{Binding ChooseFileCommand}" Style="{StaticResource Lb.AccentButton}" MinWidth="130" MinHeight="32" Margin="8,0,0,0" />
+            </StackPanel>
+        </Grid>
+
+        <!-- Step 2: what the file holds. Nothing has changed yet. -->
+        <Grid Grid.Row="1" Visibility="{Binding IsPreviewing, Converter={StaticResource Lb.Show}}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <StackPanel Grid.Row="0" Margin="0,0,0,10">
+                <TextBlock Text="{Binding FilePath}" Style="{StaticResource Lb.Text.Note}" />
+                <TextBlock Text="{Binding PreviewText}" Style="{StaticResource Lb.Text.Body}" FontWeight="SemiBold" Margin="0,8,0,0" AutomationProperties.LiveSetting="Polite" />
+                <TextBlock Text="{Binding AddedText}" Style="{StaticResource Lb.Text.Body}" Margin="0,4,0,0" AutomationProperties.LiveSetting="Polite" />
+                <TextBlock Text="{Binding NoTabsNote}" Style="{StaticResource Lb.Text.Note}" Margin="0,4,0,0" />
+                <TextBlock Text="Untick a Space to leave it out, and choose the browser each Space opens in." Style="{StaticResource Lb.Text.Note}" Margin="0,10,0,0" />
+            </StackPanel>
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Focusable="False">
+                <ItemsControl ItemsSource="{Binding Spaces}" Focusable="False" AutomationProperties.Name="Spaces in the file">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="{x:Type vm:ArcSpaceRowViewModel}">
+                            <Border Style="{StaticResource Lb.Card}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="200" />
+                                    </Grid.ColumnDefinitions>
+                                    <CheckBox Grid.Column="0" IsChecked="{Binding IsTicked}" VerticalAlignment="Center" AutomationProperties.Name="{Binding AutomationName}" />
+                                    <Grid Grid.Column="1" Width="26" Height="26" Margin="6,0,10,0">
+                                        <Ellipse Fill="{Binding Color, Converter={StaticResource Lb.HexBrush}}" />
+                                        <TextBlock Text="{Binding Icon}" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                   Foreground="{Binding Color, Converter={StaticResource Lb.OnColor}}" />
+                                    </Grid>
+                                    <TextBlock Grid.Column="2" Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                    <ComboBox Grid.Column="3" ItemsSource="{Binding Browsers}" SelectedItem="{Binding Home}" IsEnabled="{Binding IsTicked}" MinHeight="32"
+                                              AutomationProperties.Name="Home browser for this Space" />
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+            <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
+                <Button Content="Back" Command="{Binding BackCommand}" MinWidth="96" MinHeight="32" />
+                <Button Content="Cancel" Command="{Binding CloseCommand}" IsCancel="True" MinWidth="96" MinHeight="32" Margin="8,0,0,0" />
+                <Button Content="Import" Command="{Binding ImportCommand}" IsDefault="True" Style="{StaticResource Lb.AccentButton}" MinWidth="110" MinHeight="32" Margin="8,0,0,0" />
+            </StackPanel>
+        </Grid>
+
+        <!-- Step 3: what was imported and what could not be. -->
+        <Grid Grid.Row="1" Visibility="{Binding IsDone, Converter={StaticResource Lb.Show}}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto" Focusable="False">
+                <ItemsControl ItemsSource="{Binding Summary}" Focusable="False" AutomationProperties.Name="Import summary" AutomationProperties.LiveSetting="Polite">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding}" Style="{StaticResource Lb.Text.Body}" Margin="0,0,0,6" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+            <Button Grid.Row="1" Content="Done" Command="{Binding CloseCommand}" IsDefault="True" IsCancel="True" Style="{StaticResource Lb.AccentButton}"
+                    HorizontalAlignment="Right" MinWidth="96" MinHeight="32" Margin="0,14,0,0" />
+        </Grid>
+
+        <!-- The file could not be imported. Nothing was changed. -->
+        <Grid Grid.Row="1" Visibility="{Binding IsFailed, Converter={StaticResource Lb.Show}}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <StackPanel Grid.Row="0">
+                <TextBlock Text="{Binding Error}" Style="{StaticResource Lb.Text.Body}" AutomationProperties.LiveSetting="Assertive" />
+                <TextBlock Text="{Binding FilePath}" Style="{StaticResource Lb.Text.Note}" Margin="0,8,0,0" />
+            </StackPanel>
+            <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
+                <Button Content="Close" Command="{Binding CloseCommand}" IsCancel="True" MinWidth="96" MinHeight="32" />
+                <Button Content="Choose another file…" Command="{Binding ChooseFileCommand}" Style="{StaticResource Lb.AccentButton}" MinWidth="150" MinHeight="32" Margin="8,0,0,0" />
+            </StackPanel>
+        </Grid>
+    </Grid>
+</UserControl>

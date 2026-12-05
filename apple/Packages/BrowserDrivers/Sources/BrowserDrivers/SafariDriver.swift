@@ -7,7 +7,8 @@ import Foundation
 /// - Safari gives a tab no id. `SafariTabTracker` derives ids that survive reordering, navigation in
 ///   place and moving a tab to another window; its documentation lists where that stops.
 /// - Safari's dictionary does not say which windows are private. They are recognised by the marker
-///   Safari puts in their window title and are left out (see `SafariPrivateWindowMarkers`).
+///   Safari puts in their window title and are left out (see `SafariPrivateWindowMarkers`). A window
+///   that is not listed is never acted on either.
 /// - No profile can be chosen (`capabilities.profiles` is false; a profile in a request is ignored),
 ///   and the mini window is a small ordinary window that keeps its toolbar.
 public final class SafariDriver: BrowserDriver, @unchecked Sendable {
@@ -248,6 +249,13 @@ public final class SafariDriver: BrowserDriver, @unchecked Sendable {
     private func onWindow(_ window: WindowRef, _ make: (Int) -> BrowserScript) async throws {
         guard window.browser == entry.id, let windowID = Int(window.id) else { throw DriverError.windowNotFound }
         try await core.requireReady()
+        // Only a window this driver lists can be acted on. A private window is never listed, so it
+        // cannot be moved, focused or closed even by a caller that guessed its id. A window that is
+        // not known from the last look gets one fresh look before it is given up.
+        if !isListed(window.id) {
+            guard try await snapshot().isRunning else { throw DriverError.notRunning }
+            guard isListed(window.id) else { throw DriverError.windowNotFound }
+        }
         let reply = try await core.run(make(windowID), target: .window)
         switch ScriptReply.parse(reply).status {
         case ScriptReply.ok:
@@ -259,6 +267,10 @@ public final class SafariDriver: BrowserDriver, @unchecked Sendable {
         default:
             throw DriverError.failed("Unexpected answer from the browser.")
         }
+    }
+
+    private func isListed(_ windowID: String) -> Bool {
+        session.withLock { $0.tracker.lists(window: windowID) }
     }
 
     /// Finds where the tab is now, then acts on that position, guarded by the address it shows.

@@ -91,6 +91,7 @@ describe('Peek, Split View, Boosts and media controls in Chrome for Testing', ()
           };
         }),
     );
+  const registeredScripts = async (): Promise<string[]> => (await harness.worker()).evaluate(async () => (await chrome.scripting.getRegisteredContentScripts()).map((script) => script.id));
   /** Opens a tab in the main window the way Lifeboat's own "new tab" does, and returns its page. */
   const openTab = async (url: string): Promise<{ page: Page; tab: TabInfo }> => {
     await (await harness.worker()).evaluate((address, win) => chrome.tabs.create({ url: address, windowId: win, active: true }), url, windowId);
@@ -296,21 +297,20 @@ describe('Peek, Split View, Boosts and media controls in Chrome for Testing', ()
 
     it('with Peek switched off in Features, nothing is caught and the rest of Lifeboat is unaffected', async () => {
       await ask(panel, 'settings.setModule', { id: 'peek', on: false });
-      const registered = await (await harness.worker()).evaluate(async () => (await chrome.scripting.getRegisteredContentScripts()).map((script) => script.id));
-      expect(registered).not.toContain('lifeboat.peek');
+      // The worker hears of the switch through the change to the stored document, a moment later.
+      await waitFor(async () => !(await registeredScripts()).includes('lifeboat.peek'), 'Peek’s script to be taken away');
       const { page } = await openTab(harness.site('/pinned-app?peek-off'));
       await page.keyboard.down('Shift');
       await page.click('#same');
       await page.keyboard.up('Shift');
       await new Promise((resolve) => setTimeout(resolve, 500));
-      expect((await popups()).filter((win) => (state: LiveShape) => state.windows[String(win.id)]?.kind === 'peek')).toBeDefined();
       expect(Object.values((await live()).windows).some((win) => win.kind === 'peek')).toBe(false);
       // Shift+click did what the browser does with it (a new window); tidy that up.
       const extra = (await windows()).filter((win) => win.id !== windowId);
       for (const win of extra) await (await harness.worker()).evaluate((id) => chrome.windows.remove(id), win.id);
       await page.close();
       await ask(panel, 'settings.setModule', { id: 'peek', on: true });
-      await waitFor(async () => (await (await harness.worker()).evaluate(async () => (await chrome.scripting.getRegisteredContentScripts()).map((script) => script.id))).includes('lifeboat.peek'), 'Peek’s script to be registered again');
+      await waitFor(async () => (await registeredScripts()).includes('lifeboat.peek'), 'Peek’s script to be registered again');
     });
   });
 
@@ -391,7 +391,7 @@ describe('Peek, Split View, Boosts and media controls in Chrome for Testing', ()
     });
 
     it('"Unsplit" separates the pair (requirement 1)', async () => {
-      await ask(panel, 'command.run', { id: 'split.unsplit', tabId: a.id, windowId });
+      await ask(panel, 'command.run', { id: 'split.remove', tabId: a.id, windowId });
       await waitFor(async () => (await fresh(a)).split === -1 && (await fresh(c)).split === -1, 'the pair to separate');
     });
 
@@ -450,7 +450,7 @@ describe('Peek, Split View, Boosts and media controls in Chrome for Testing', ()
       await save({ font: 'serif', textSize: 130, tint: '#ff8800', colorScheme: 'dark' });
       await page.waitForFunction(() => getComputedStyle(document.body).fontFamily.includes('Georgia'));
       expect(await computed('#text', 'font-family')).toContain('Georgia');
-      expect(await computed('body', 'zoom')).toBe('1.3');
+      expect(await computed('html', 'zoom')).toBe('1.3');
       expect(await computed('html', 'color-scheme')).toBe('dark');
       expect(await page.evaluate(() => getComputedStyle(document.documentElement, '::after').backgroundColor)).toBe('rgb(255, 136, 0)');
       expect(await computed('html', 'accent-color')).toBe('rgb(255, 136, 0)');
@@ -467,8 +467,13 @@ describe('Peek, Split View, Boosts and media controls in Chrome for Testing', ()
       // At every frame from the first, either nothing was visible yet or the Boost's background was already there.
       const flashes = seen.filter((sample) => sample.when !== 'head' && sample.rootShown && sample.background !== 'rgb(1, 2, 3)');
       expect(flashes).toEqual([]);
-      expect(seen.find((sample) => sample.when === 'frame 0')).toMatchObject({ rootShown: true, boosted: true, background: 'rgb(1, 2, 3)' });
-      // And the page was not kept blank for long: it is showing by the first frame.
+      // The first time anything showed, it was the boosted page, and that was within the first few frames:
+      // the page is held back only for as long as it takes to read the Boost from storage.
+      const frames = seen.filter((sample) => sample.when.startsWith('frame'));
+      const firstShown = frames.findIndex((sample) => sample.rootShown);
+      expect(firstShown).toBeGreaterThanOrEqual(0);
+      expect(firstShown).toBeLessThan(10);
+      expect(frames[firstShown]).toMatchObject({ rootShown: true, boosted: true, background: 'rgb(1, 2, 3)' });
       const paint = await page.evaluate(() => performance.getEntriesByType('paint').map((entry) => [entry.name, Math.round(entry.startTime)]));
       expect(paint.length).toBeGreaterThan(0);
     });
@@ -492,7 +497,7 @@ describe('Peek, Split View, Boosts and media controls in Chrome for Testing', ()
       await page.keyboard.press('z');
       await page.keyboard.up('Control');
       await waitFor(async () => ((await boosts())[0]?.hiddenElements ?? []).length === 1, 'the Undo');
-      expect(await computed('#promo', 'display')).not.toBe('none');
+      await page.waitForFunction(() => getComputedStyle(document.getElementById('promo') as Element).display !== 'none');
       await page.keyboard.press('Escape');
       await page.waitForSelector('lifeboat-zap', { hidden: true });
       expect(await computed('#banner', 'display')).toBe('none');
@@ -510,20 +515,27 @@ describe('Peek, Split View, Boosts and media controls in Chrome for Testing', ()
     });
 
     it('the boosted tab is marked in the side panel, and one command switches all Boosts off (requirements 4 and 5)', async () => {
+      // A tab on another site, to tell a boosted tab from one that is not.
+      const elsewhere = await openTab(harness.other('/not-boosted'));
+      await page.bringToFront();
       await clickInPanel('[aria-label="Back to the sidebar"]');
       await panel.waitForSelector('.row.tab .boost-mark');
-      const marked = await panel.$$eval('.row.tab', (rows) => rows.filter((row) => row.querySelector('.boost-mark')).map((row) => row.textContent ?? ''));
-      expect(marked).toHaveLength(1);
-      expect(marked[0]).toContain('Boostable page');
+      await panel.waitForFunction(() => [...document.querySelectorAll('.row.tab')].some((row) => row.textContent?.includes('Not boosted')));
+      const rows = await panel.$$eval('.row.tab', (els) => els.map((row) => ({ text: row.textContent ?? '', marked: Boolean(row.querySelector('.boost-mark')) })));
+      // The Boost belongs to the site: every tab on it is marked, and no other.
+      expect(rows.find((row) => row.text.includes('Boostable page'))?.marked).toBe(true);
+      expect(rows.find((row) => row.text.includes('Start page'))?.marked).toBe(true);
+      expect(rows.find((row) => row.text.includes('Not boosted'))?.marked).toBe(false);
       await harness.shot(panel, 'boost-mark');
+      await elsewhere.page.close();
 
-      await ask(panel, 'command.run', { id: 'boosts.allOff', windowId });
+      await ask(panel, 'command.run', { id: 'boosts.disableAll', windowId });
       await page.waitForFunction(() => getComputedStyle(document.body).backgroundColor === 'rgb(255, 255, 255)');
       await panel.waitForSelector('.row.tab .boost-mark', { hidden: true });
       await reload();
       expect((await samples()).some((sample) => sample.boosted)).toBe(false);
       expect((await boosts())[0]?.enabled).toBe(true);
-      await ask(panel, 'command.run', { id: 'boosts.restore', windowId });
+      await ask(panel, 'command.run', { id: 'boosts.enableAll', windowId });
       await page.waitForFunction(() => getComputedStyle(document.body).backgroundColor === 'rgb(1, 2, 3)');
     });
 

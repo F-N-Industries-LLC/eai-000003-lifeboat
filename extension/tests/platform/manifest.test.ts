@@ -64,7 +64,9 @@ describe('the two targets', () => {
       expect(safariManifest.optional_permissions).not.toContain(missing);
     }
     expect(safariManifest.permissions).toEqual(expect.arrayContaining(['tabs', 'storage', 'unlimitedStorage', 'alarms', 'contextMenus']));
-    expect(safariManifest.commands).toEqual(chromeManifest.commands);
+    // The same commands, less the ones for Split View, which Safari does not have.
+    const withoutSplit = Object.fromEntries(Object.entries(chromeManifest.commands as Record<string, unknown>).filter(([name]) => !name.startsWith('split.') && name !== 'peek.split'));
+    expect(safariManifest.commands).toEqual(withoutSplit);
     expect(safariManifest.browser_specific_settings.safari.strict_min_version).toBeDefined();
   });
 
@@ -91,9 +93,18 @@ describe('the command registry', () => {
     expect(new Set(keys).size).toBe(keys.length);
   });
 
+  it('the Safari build has no Split View command to bind a key to, and keeps every other command (E3 requirement 4)', () => {
+    const safari = Object.keys(buildManifest('safari', { version: '1.0.0' }).commands as Record<string, unknown>);
+    const chrome = Object.keys(buildManifest('chrome', { version: '1.0.0' }).commands as Record<string, unknown>);
+    expect(safari.filter((name) => name.startsWith('split.') || name === 'peek.split')).toEqual([]);
+    expect(chrome.filter((name) => name.startsWith('split.') || name === 'peek.split').sort()).toEqual(['peek.split', 'split.openLink', 'split.pin', 'split.remove', 'split.swap', 'split.withPrevious']);
+    expect(chrome.filter((name) => !safari.includes(name)).every((name) => name.startsWith('split.') || name === 'peek.split')).toBe(true);
+    expect(safari).toEqual(expect.arrayContaining(['peek.expand', 'peek.close', 'boosts.open', 'boosts.zap', 'media.playPause', 'pairing.open']));
+  });
+
   it('includes every command the build document lists, and the three quick keys', () => {
     const ids = new Set(COMMANDS.map((c) => c.id));
-    for (const id of ['space.switch', 'space.new', 'tab.pin', 'tab.unpin', 'sidebar.clear', 'sidebar.toggle', 'archive.open', 'settings.open', 'quickKeys.copyUrl', 'quickKeys.copyMarkdown', 'quickKeys.previousTab', 'commandBar.open', 'miniWindow.open']) {
+    for (const id of ['space.switch', 'space.new', 'tab.pin', 'tab.unpin', 'sidebar.clear', 'sidebar.toggle', 'archive.open', 'settings.open', 'tab.copyUrl', 'tab.copyMarkdownLink', 'tab.switchToPrevious', 'commandBar.open', 'miniWindow.new']) {
       expect(ids.has(id), id).toBe(true);
     }
   });

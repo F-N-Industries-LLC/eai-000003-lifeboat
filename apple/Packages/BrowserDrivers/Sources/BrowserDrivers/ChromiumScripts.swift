@@ -8,8 +8,11 @@ import Foundation
 /// Rules every script here follows:
 /// - It never starts the browser: it returns `{"not-running"}` instead.
 /// - Its Apple Events time out after `timeout` seconds (`with timeout`).
-/// - It never names an Incognito window. Content is only ever asked of `every window whose mode is "normal"`,
+/// - It never reads an Incognito window. Content is only ever asked of `every window whose mode is "normal"`,
 ///   so the titles and addresses of Incognito tabs are not even sent to Lifeboat.
+/// - It never changes an Incognito window either. Every script that acts on a window first checks
+///   that the window exists and is an ordinary one, and answers `{"no-window"}` otherwise, so an
+///   Incognito window cannot be moved, focused, filled or closed even by a caller that guessed its id.
 /// - It never uses `execute` (JavaScript) and never reads page content.
 public struct ChromiumScripts: Sendable {
     public let bundleIdentifier: String
@@ -47,7 +50,7 @@ public struct ChromiumScripts: Sendable {
     public func openTab(in window: ChromiumObjectID, url: String, activate: Bool) -> BrowserScript {
         let w = "window id \(window.literal)"
         var lines = [
-            "if not (exists \(w)) then return {\"no-window\"}",
+            Self.guardWindow(w),
             "set previousIndex to active tab index of \(w)",
             "set newTab to make new tab at end of tabs of \(w) with properties {URL:\(AppleScriptLiteral.string(url))}",
             "set newTabID to id of newTab",
@@ -63,6 +66,11 @@ public struct ChromiumScripts: Sendable {
     }
 
     /// A new ordinary window showing one address. Reply: `{"ok", window id, tab id}`.
+    ///
+    /// Measured with Chrome 158: `make new window` brings Chrome to the front by itself, about 8 ms
+    /// after the request, whether or not `activate` follows. Nothing in the dictionary makes a
+    /// window without that, so `activate: false` cannot keep Chrome in the background for a new
+    /// window; it only means this script does not ask for it as well.
     public func openWindow(url: String, frame: WindowFrame?, activate: Bool) -> BrowserScript {
         var lines = [
             "set newWindow to make new window",
@@ -78,7 +86,7 @@ public struct ChromiumScripts: Sendable {
     public func focusTab(window: ChromiumObjectID, tab: ChromiumObjectID) -> BrowserScript {
         let w = "window id \(window.literal)"
         var lines = [
-            "if not (exists \(w)) then return {\"no-window\"}",
+            Self.guardWindow(w),
             "set tabIDs to id of tabs of \(w)",
             "set tabPosition to 0",
             "repeat with i from 1 to count of tabIDs",
@@ -97,7 +105,7 @@ public struct ChromiumScripts: Sendable {
 
     public func focusWindow(_ window: ChromiumObjectID) -> BrowserScript {
         let w = "window id \(window.literal)"
-        let lines = ["if not (exists \(w)) then return {\"no-window\"}"] + raise(w) + ["return {\"ok\"}"]
+        let lines = [Self.guardWindow(w)] + raise(w) + ["return {\"ok\"}"]
         return script("chromium.focusWindow", lines.joined(separator: "\n"))
     }
 
@@ -106,7 +114,7 @@ public struct ChromiumScripts: Sendable {
         let w = "window id \(window.literal)"
         let t = "tab id \(tab.literal) of \(w)"
         let body = """
-        if not (exists \(w)) then return {"no-window"}
+        \(Self.guardWindow(w))
         if not (exists \(t)) then return {"no-tab"}
         close \(t)
         return {"ok"}
@@ -117,7 +125,7 @@ public struct ChromiumScripts: Sendable {
     public func closeWindow(_ window: ChromiumObjectID) -> BrowserScript {
         let w = "window id \(window.literal)"
         let body = """
-        if not (exists \(w)) then return {"no-window"}
+        \(Self.guardWindow(w))
         close \(w)
         return {"ok"}
         """
@@ -128,7 +136,7 @@ public struct ChromiumScripts: Sendable {
         let w = "window id \(window.literal)"
         let t = "tab id \(tab.literal) of \(w)"
         let body = """
-        if not (exists \(w)) then return {"no-window"}
+        \(Self.guardWindow(w))
         if not (exists \(t)) then return {"no-tab"}
         set URL of \(t) to \(AppleScriptLiteral.string(url))
         return {"ok"}
@@ -139,7 +147,7 @@ public struct ChromiumScripts: Sendable {
     public func setFrame(_ frame: WindowFrame, of window: ChromiumObjectID) -> BrowserScript {
         let w = "window id \(window.literal)"
         let body = """
-        if not (exists \(w)) then return {"no-window"}
+        \(Self.guardWindow(w))
         set bounds of \(w) to \(AppleScriptLiteral.bounds(frame))
         return {"ok"}
         """
@@ -147,6 +155,13 @@ public struct ChromiumScripts: Sendable {
     }
 
     // MARK: Building
+
+    /// The check in front of everything that acts on one window: it is there, and it is not Incognito.
+    /// (`exists` comes first: AppleScript stops at the first false, so `mode` is never asked of a
+    /// window that is gone.)
+    static func guardWindow(_ w: String) -> String {
+        "if not ((exists \(w)) and (mode of \(w) is \"normal\")) then return {\"no-window\"}"
+    }
 
     private func raise(_ w: String) -> [String] {
         [

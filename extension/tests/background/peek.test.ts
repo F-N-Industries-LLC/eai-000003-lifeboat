@@ -54,6 +54,61 @@ describe('what the page script is told', () => {
   });
 });
 
+describe('keeping the page script up to date', () => {
+  const refreshes = (worker: Worker, tabId: number): unknown[] => {
+    const heard: unknown[] = [];
+    worker.fake.tabScripts.set(tabId, (message) => {
+      if ((message as { type?: string }).type === 'peek.refresh') heard.push(message);
+      return undefined;
+    });
+    return heard;
+  };
+
+  it('a tab is told to ask again the moment it becomes, or stops being, a pinned item’s tab', async () => {
+    const { worker, ordinary, mail, pinned } = await setUp();
+    const heardOrdinary = refreshes(worker, ordinary.id);
+    const heardPinned = refreshes(worker, pinned.id);
+    await worker.ask('tab.pin', { tabId: ordinary.id });
+    expect(heardOrdinary).toHaveLength(1);
+    expect((await fromTab(worker.fake, ordinary.id, 'peek.context', {})).pinned).toBe(true);
+    // Nothing changed for the other pinned tab, so it was not disturbed.
+    expect(heardPinned).toHaveLength(0);
+    await worker.ask('item.unpin', { id: mail.id });
+    expect(heardPinned).toHaveLength(1);
+    expect((await fromTab(worker.fake, pinned.id, 'peek.context', {})).pinned).toBe(false);
+  });
+
+  it('turning Peek off for an item, or switching Peek off, tells the pinned tabs; an ordinary edit does not', async () => {
+    const { worker, mail, pinned, spaceId } = await setUp();
+    const heard = refreshes(worker, pinned.id);
+    await worker.ask('item.update', { id: mail.id, patch: { peekDisabled: true } });
+    expect(heard).toHaveLength(1);
+    await worker.ask('item.rename', { id: mail.id, name: 'Post' });
+    await worker.ask('space.update', { id: spaceId, patch: { name: 'Work' } });
+    expect(heard).toHaveLength(1);
+    await worker.ask('settings.setModule', { id: 'peek', on: false });
+    expect(heard).toHaveLength(2);
+  });
+
+  it('the preview’s own page is told once the preview is on record, so Escape closes it', async () => {
+    const { worker, pinned } = await setUp();
+    const created: number[] = [];
+    worker.fake.events.tabCreated.addListener((tab) => {
+      if (tab.id !== undefined) created.push(tab.id);
+    });
+    await fromTab(worker.fake, pinned.id, 'peek.open', { url: 'https://other.example.org/article' });
+    await worker.settle();
+    const peekTab = worker.fake.tabsIn(popups(worker)[0]!.id)[0]!;
+    expect(created).toContain(peekTab.id);
+    const heard = refreshes(worker, peekTab.id);
+    // Closing tells it again (it may live on as an ordinary tab after "expand").
+    await fromTab(worker.fake, peekTab.id, 'peek.expand', {});
+    await worker.settle();
+    expect(heard).toHaveLength(1);
+    expect((await fromTab(worker.fake, peekTab.id, 'peek.context', {})).inPeek).toBe(false);
+  });
+});
+
 describe('opening and closing a preview', () => {
   it('opens the link in a popup over the page; the pinned tab does not move and no tab is added (acceptance 1)', async () => {
     const { worker, windowId, pinned } = await setUp();
@@ -80,6 +135,19 @@ describe('opening and closing a preview', () => {
     expect((await peekState(worker)).open).toMatchObject({ windowId: popup!.id, tabId: peekTab.id, originTabId: pinned.id, url: 'https://other.example.org/article', backdrop: false });
     // The page in the preview is told so: links inside it behave normally, and Escape closes it.
     expect(await fromTab(worker.fake, peekTab.id, 'peek.context', {})).toMatchObject({ inPeek: true });
+  });
+
+  it('a place the browser refuses, mostly off the screen, is not the end: the preview opens where it can', async () => {
+    const { worker, pinned } = await setUp();
+    worker.fake.screen = { width: 800, height: 600 };
+    // The page says it sits far to the right of this screen (a display that has since been unplugged).
+    await fromTab(worker.fake, pinned.id, 'peek.open', { url: 'https://other.example.org/article', place: { screenX: 5000, screenY: 400, clientX: 240, clientY: 160, innerWidth: 1000, innerHeight: 700 } });
+    await worker.settle();
+    const [popup] = popups(worker);
+    expect(popup).toBeDefined();
+    expect(worker.fake.tabsIn(popup!.id).map((tab) => tab.url)).toEqual(['https://other.example.org/article']);
+    expect(popup!.width).toBeLessThanOrEqual(1000);
+    expect((await peekState(worker)).open).toMatchObject({ windowId: popup!.id, originTabId: pinned.id });
   });
 
   it('Escape closes it and leaves no tab and no archive entry behind (acceptance 2)', async () => {

@@ -74,11 +74,15 @@ export async function showPanel(view: PanelView, action?: string, windowId?: num
 export const PANEL_COMMANDS: Record<string, { view: PanelView; action?: string }> = {
   'archive.open': { view: 'archive' },
   'settings.open': { view: 'settings' },
-  'arcImport.open': { view: 'arcImport' },
+  'arcImport.start': { view: 'arcImport' },
   'backup.export': { view: 'backup', action: 'export' },
   'backup.import': { view: 'backup', action: 'import' },
   'space.new': { view: 'sidebar', action: 'newSpace' },
-  'folder.new': { view: 'sidebar', action: 'newFolder' },
+  'sidebar.newFolder': { view: 'sidebar', action: 'newFolder' },
+  'space.edit': { view: 'sidebar', action: 'editSpace' },
+  'archive.clear': { view: 'archive', action: 'clear' },
+  'routing.open': { view: 'settings', action: 'routing' },
+  'shortcuts.open': { view: 'settings', action: 'shortcuts' },
   'boosts.open': { view: 'boosts' },
   'pairing.open': { view: 'settings', action: 'pairing' },
 };

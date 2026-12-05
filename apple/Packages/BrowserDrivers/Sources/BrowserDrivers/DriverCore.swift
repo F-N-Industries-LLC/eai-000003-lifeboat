@@ -71,8 +71,20 @@ final class DriverCore: @unchecked Sendable {
         guard isInstalled else { return .notInstalled }
         guard let process = process() else { return rememberedAccess() ?? .browserNotRunning }
         if state.withLock({ $0.grantedPID == process.processIdentifier }) { return .granted }
-        let consent = await environment.automation.consent(
+        var consent = await environment.automation.consent(
             forBundleIdentifier: entry.bundleIdentifier, askUserIfNeeded: false)
+        if consent == .targetNotRunning {
+            // The system says there is nothing to ask about, yet the browser is running. Seen with
+            // Chrome 158 on a driver's first question, moments after Chrome had been handed a
+            // command line. The question shows nothing and changes nothing, so it is put once
+            // more a moment later before the browser is called not running.
+            try? await environment.clock.sleep(seconds: timing.resolveInterval)
+            guard self.process()?.processIdentifier == process.processIdentifier else {
+                return rememberedAccess() ?? .browserNotRunning
+            }
+            consent = await environment.automation.consent(
+                forBundleIdentifier: entry.bundleIdentifier, askUserIfNeeded: false)
+        }
         return record(consent, pid: process.processIdentifier)
     }
 
@@ -256,5 +268,18 @@ enum AddressMatch {
             return reportedKey == "https://" + requestedKey.dropFirst("http://".count)
         }
         return false
+    }
+
+    /// True when a tab at `reported` may be where a request for `requested` ended up after the site
+    /// sent the browser on: both are web pages, or both have the same scheme. A page of the
+    /// browser's own (a new-tab page, settings, an extension page, an empty tab) never is.
+    static func couldBeRedirect(from requested: String, to reported: String) -> Bool {
+        func scheme(_ address: String) -> String? {
+            URLComponents(string: address.trimmingCharacters(in: .whitespacesAndNewlines))?.scheme?.lowercased()
+        }
+        guard let wanted = scheme(requested), let shown = scheme(reported) else { return false }
+        let web: Set<String> = ["http", "https"]
+        if web.contains(wanted) { return web.contains(shown) }
+        return wanted == shown
     }
 }

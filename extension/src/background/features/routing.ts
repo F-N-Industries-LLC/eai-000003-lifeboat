@@ -3,6 +3,7 @@ import { createRule, deleteRule, reorderRule, updateRule } from '../../core/docu
 import { route } from '../../core/routing';
 import { loadDocument, updateDocument } from '../../storage/store';
 import type { FeatureModule } from '../feature';
+import { showPanel } from '../panel';
 import { pushUndo } from '../undo';
 
 export const routingFeature: FeatureModule = {
@@ -25,5 +26,9 @@ export const routingFeature: FeatureModule = {
       updateDocument((doc) => {
         doc.routingFallback = { ...doc.routingFallback, kind };
       }),
+  },
+
+  commands: {
+    'routing.open': ({ windowId }) => showPanel('settings', 'routing', windowId),
   },
 };

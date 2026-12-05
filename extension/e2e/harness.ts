@@ -59,10 +59,20 @@ export interface FakeApp {
   of(type: string): Received[];
   /** The app sends the extension a message. */
   send(type: string, payload?: unknown, id?: string): void;
+  /** The app sends exactly this, whatever it is: for messages no well-behaved version 1 app would send. */
+  sendRaw(message: unknown): void;
   /** Sends a command and waits for its result. */
   command(name: string, args: Record<string, unknown>): Promise<{ ok: boolean; data?: Record<string, unknown>; error?: string }>;
-  /** The app is quit: the host exits and the extension's port closes. */
-  quit(): void;
+  /** The app is quit: the host exits and the extension's port closes. With `stayDown`, the app is not running when the host is started again. */
+  quit(options?: { stayDown?: boolean }): void;
+  /** The app is opened again after `quit({ stayDown: true })`. */
+  reopen(): void;
+  /** Whether the app's user says no to the next pairing question. */
+  decline(on: boolean): void;
+  /** The token the app gave this browser when its user said yes, or null. */
+  token(): string | null;
+  /** The document the app holds: the last one the extension sent it. */
+  document(): Record<string, unknown> | null;
   /** How many times the browser has started the host. */
   starts(): number;
 }
@@ -80,6 +90,15 @@ export interface Harness {
   pageAt(url: string): Promise<Page>;
   /** The service worker, woken if it had gone to sleep. */
   worker(): Promise<WebWorker>;
+  /**
+   * Stops the service worker the way the browser stops an idle one, from the browser's own
+   * service-worker page. The next event starts a fresh worker with nothing but storage.
+   * `worker()` cannot reach that new worker (the automation library keeps hold of the old one),
+   * so a test that calls this looks at the extension's pages and at what the fake app received.
+   */
+  stopWorker(): Promise<void>;
+  /** Lets a worker that has just been started again run: under automation it waits for a debugger first. */
+  releaseWorker(): Promise<void>;
   /** Opens a page of the extension in a tab, for example `sidepanel.html`. */
   open(path: string, size?: { width: number; height: number }): Promise<Page>;
   /** The address of a page on the local test site; its title is made from the path. */
@@ -247,17 +266,19 @@ function installFakeApp(userDataDir: string, extensionId: string): FakeApp {
           .filter(Boolean)
           .map((line) => JSON.parse(line) as Received)
       : [];
-  const send = (type: string, payload: unknown = {}, id?: string): void => {
+  const sendRaw = (message: unknown): void => {
     sent += 1;
     const name = `${String(Date.now()).padStart(15, '0')}-${String(sent).padStart(6, '0')}`;
     // Written under another name first, so the app never reads half a file.
-    writeFileSync(join(dir, `${name}.tmp`), JSON.stringify({ v: 1, type, ...(id ? { id } : {}), payload }));
+    writeFileSync(join(dir, `${name}.tmp`), JSON.stringify(message));
     renameSync(join(dir, `${name}.tmp`), join(outbox, `${name}.json`));
   };
+  const send = (type: string, payload: unknown = {}, id?: string): void => sendRaw({ v: 1, type, ...(id ? { id } : {}), payload });
   return {
     received,
     of: (type) => received().filter((entry) => entry.message.type === type),
     send,
+    sendRaw,
     async command(name, args) {
       const id = `e2e-${Date.now()}-${++sent}`;
       send('command', { name, args }, id);
@@ -265,7 +286,14 @@ function installFakeApp(userDataDir: string, extensionId: string): FakeApp {
       await waitFor(() => Boolean((reply = received().find((entry) => entry.message.type === 'result' && entry.message.replyTo === id))), `the result of ${name}`);
       return (reply as Received).message.payload as { ok: boolean; data?: Record<string, unknown>; error?: string };
     },
-    quit: () => writeFileSync(join(outbox, 'quit'), ''),
+    quit: (options = {}) => {
+      if (options.stayDown) writeFileSync(join(dir, 'down'), '');
+      writeFileSync(join(outbox, 'quit'), '');
+    },
+    reopen: () => rmSync(join(dir, 'down'), { force: true }),
+    decline: (on) => (on ? writeFileSync(join(dir, 'decline'), '') : rmSync(join(dir, 'decline'), { force: true })),
+    token: () => (existsSync(join(dir, 'token')) ? readFileSync(join(dir, 'token'), 'utf8') : null),
+    document: () => (existsSync(join(dir, 'document.json')) ? (JSON.parse(readFileSync(join(dir, 'document.json'), 'utf8')) as Record<string, unknown>) : null),
     starts: () => (existsSync(join(dir, 'starts')) ? readFileSync(join(dir, 'starts'), 'utf8').length : 0),
   };
 }
@@ -276,8 +304,15 @@ const noApp: FakeApp = {
   send: () => {
     throw new Error('This browser was launched without the fake app.');
   },
+  sendRaw: () => {
+    throw new Error('This browser was launched without the fake app.');
+  },
   command: () => Promise.reject(new Error('This browser was launched without the fake app.')),
   quit: () => undefined,
+  reopen: () => undefined,
+  decline: () => undefined,
+  token: () => null,
+  document: () => null,
   starts: () => 0,
 };
 
@@ -306,6 +341,8 @@ export async function launch(options: LaunchOptions = {}): Promise<Harness> {
       '--no-first-run',
       '--no-default-browser-check',
       '--window-size=1280,900',
+      // A headless browser's screen is 800 by 600 unless told otherwise, smaller than its own window.
+      '--screen-info={1600x1200}',
       '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE localhost',
       '--disable-background-networking',
       '--disable-component-update',
@@ -334,6 +371,39 @@ export async function launch(options: LaunchOptions = {}): Promise<Harness> {
     worker,
     other,
     app,
+    async stopWorker() {
+      const page = await browser.newPage();
+      await page.goto('chrome://serviceworker-internals/');
+      const status = (): Promise<string> => page.evaluate(() => document.body.innerText.match(/Running Status: (\w+)/)?.[1] ?? '');
+      const pressStop = (): Promise<void> =>
+        page.evaluate(() => {
+          const buttons: HTMLElement[] = [];
+          const walk = (root: Document | ShadowRoot): void => {
+            for (const element of root.querySelectorAll('*')) {
+              if (element.tagName === 'CR-BUTTON' || element.tagName === 'BUTTON') buttons.push(element as HTMLElement);
+              if (element.shadowRoot) walk(element.shadowRoot);
+            }
+          };
+          walk(document);
+          buttons.find((button) => button.textContent?.trim() === 'Stop' && button.offsetParent !== null)?.click();
+        });
+      await waitFor(async () => (await status()) === 'RUNNING', 'the worker to be listed as running');
+      // Opening this page was itself an event for the worker: let that pass, so the stop is not undone at once.
+      await new Promise((resolve) => setTimeout(resolve, 800));
+      await pressStop();
+      // Stopped, or already being started afresh by the next event: either way the old worker's memory is gone.
+      await waitFor(async () => ['STOPPED', 'STARTING'].includes(await status()), 'the worker to stop');
+      await page.close();
+    },
+    async releaseWorker() {
+      const session = await browser.target().createCDPSession();
+      const { targetInfos } = await session.send('Target.getTargets');
+      for (const info of targetInfos.filter((target) => target.type === 'service_worker' && target.url.startsWith(`chrome-extension://${id}/`))) {
+        const { sessionId } = await session.send('Target.attachToTarget', { targetId: info.targetId, flatten: true });
+        await session.connection()?.session(sessionId)?.send('Runtime.runIfWaitingForDebugger');
+      }
+      await session.detach();
+    },
     async allowUserScripts() {
       const page = await browser.newPage();
       await page.goto('chrome://extensions/');

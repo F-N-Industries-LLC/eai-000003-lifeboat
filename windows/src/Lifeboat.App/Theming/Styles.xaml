@@ -1,0 +1,258 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:t="clr-namespace:Lifeboat.App.Theming">
+
+    <!-- Converters -->
+    <t:BoolToVisibilityConverter x:Key="Lb.Show" />
+    <t:BoolToVisibilityConverter x:Key="Lb.Hide" Invert="True" />
+    <t:HexBrushConverter x:Key="Lb.HexBrush" />
+    <t:OnColorBrushConverter x:Key="Lb.OnColor" />
+    <t:IndentConverter x:Key="Lb.Indent" />
+    <t:DimConverter x:Key="Lb.Dim" />
+
+    <!-- The icon font of Windows 11, and the one of Windows 10 where the first is missing. -->
+    <FontFamily x:Key="Lb.IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
+
+    <!-- The palette. ThemeResources replaces every one of these at start and whenever the Space or the system theme changes. -->
+    <SolidColorBrush x:Key="Lb.Accent" Color="#3B82F6" />
+    <SolidColorBrush x:Key="Lb.OnAccent" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="Lb.Surface" Color="#F6F6F7" />
+    <SolidColorBrush x:Key="Lb.SurfaceRaised" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="Lb.Tint" Color="#E3EAF7" />
+    <SolidColorBrush x:Key="Lb.Text" Color="#1B1B1F" />
+    <SolidColorBrush x:Key="Lb.SubtleText" Color="#5A5F6B" />
+    <SolidColorBrush x:Key="Lb.Divider" Color="#C9CFDA" />
+    <SolidColorBrush x:Key="Lb.Hover" Color="#D6DDEA" />
+    <SolidColorBrush x:Key="Lb.Selected" Color="#BFD3F5" />
+    <SolidColorBrush x:Key="Lb.Danger" Color="#C42B1C" />
+
+    <!-- Text -->
+    <Style x:Key="Lb.Text.Heading" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="20" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="Margin" Value="0,0,0,8" />
+    </Style>
+    <Style x:Key="Lb.Text.Section" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="Margin" Value="0,16,0,6" />
+    </Style>
+    <Style x:Key="Lb.Text.Body" TargetType="TextBlock">
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <!-- A note beside a control: what a feature cannot do here, what a switch means. -->
+    <Style x:Key="Lb.Text.Note" TargetType="TextBlock">
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Opacity" Value="0.74" />
+        <Setter Property="Margin" Value="0,2,0,0" />
+    </Style>
+    <Style x:Key="Lb.Text.Error" TargetType="TextBlock">
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="Foreground" Value="{DynamicResource Lb.Danger}" />
+        <Setter Property="Margin" Value="0,4,0,0" />
+    </Style>
+    <!-- Small text on the sidebar and the command bar, in the Space's own subdued colour. -->
+    <Style x:Key="Lb.Text.Subtle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="11.5" />
+        <Setter Property="Foreground" Value="{DynamicResource Lb.SubtleText}" />
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+    <Style x:Key="Lb.Text.Icon" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource Lb.IconFont}" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+    </Style>
+
+    <!-- What keyboard focus looks like on Lifeboat's own controls: a ring in the Space's colour. -->
+    <Style x:Key="Lb.FocusRing">
+        <Setter Property="Control.Template">
+            <Setter.Value>
+                <ControlTemplate>
+                    <Border BorderBrush="{DynamicResource Lb.Accent}" BorderThickness="2" CornerRadius="6" SnapsToDevicePixels="True" />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- A small square button that shows a glyph of the icon font: close, add, settings. -->
+    <Style x:Key="Lb.IconButton" TargetType="ButtonBase">
+        <Setter Property="Width" Value="28" />
+        <Setter Property="Height" Value="28" />
+        <Setter Property="FontFamily" Value="{StaticResource Lb.IconFont}" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="Foreground" Value="{DynamicResource Lb.Text}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource Lb.FocusRing}" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ButtonBase">
+                    <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="6" SnapsToDevicePixels="True">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="False" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Lb.Hover}" />
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Lb.Selected}" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.4" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- A quiet text button on the sidebar: Clear, Undo, a fixing action. -->
+    <Style x:Key="Lb.GhostButton" TargetType="ButtonBase">
+        <Setter Property="Padding" Value="10,4" />
+        <Setter Property="MinHeight" Value="26" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Foreground" Value="{DynamicResource Lb.Text}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Lb.Divider}" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource Lb.FocusRing}" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ButtonBase">
+                    <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1"
+                            CornerRadius="6" Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="False" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Lb.Hover}" />
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Lb.Selected}" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.45" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- The one filled button of a panel, in the Space's colour. -->
+    <Style x:Key="Lb.AccentButton" TargetType="ButtonBase" BasedOn="{StaticResource Lb.GhostButton}">
+        <Setter Property="Background" Value="{DynamicResource Lb.Accent}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Lb.Accent}" />
+        <Setter Property="Foreground" Value="{DynamicResource Lb.OnAccent}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ButtonBase">
+                    <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1"
+                            CornerRadius="6" Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="False" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bd" Property="Opacity" Value="0.88" />
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Bd" Property="Opacity" Value="0.76" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.45" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- A list on the sidebar or the command bar: no frame of its own, rows drawn by the item style, only the rows on screen are built. -->
+    <Style x:Key="Lb.List" TargetType="ListBox">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Foreground" Value="{DynamicResource Lb.Text}" />
+        <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+        <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Auto" />
+        <Setter Property="ScrollViewer.CanContentScroll" Value="True" />
+        <Setter Property="VirtualizingPanel.IsVirtualizing" Value="True" />
+        <Setter Property="VirtualizingPanel.VirtualizationMode" Value="Recycling" />
+        <Setter Property="KeyboardNavigation.TabNavigation" Value="Once" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ListBox">
+                    <ScrollViewer Focusable="False" Padding="{TemplateBinding Padding}" Background="{TemplateBinding Background}">
+                        <ItemsPresenter />
+                    </ScrollViewer>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- A row of such a list. The row's own content paints the "current tab" highlight; this paints hover, selection, focus and the drop marks. -->
+    <Style x:Key="Lb.Row" TargetType="ListBoxItem">
+        <Setter Property="Foreground" Value="{DynamicResource Lb.Text}" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Margin" Value="0,1" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="VerticalContentAlignment" Value="Stretch" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ListBoxItem">
+                    <Grid>
+                        <Border x:Name="Bd" Background="Transparent" BorderBrush="Transparent" BorderThickness="2" CornerRadius="7" SnapsToDevicePixels="True">
+                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                        </Border>
+                        <Rectangle x:Name="Before" Height="2" VerticalAlignment="Top" Fill="{DynamicResource Lb.Accent}" Visibility="Collapsed" IsHitTestVisible="False" />
+                        <Rectangle x:Name="After" Height="2" VerticalAlignment="Bottom" Fill="{DynamicResource Lb.Accent}" Visibility="Collapsed" IsHitTestVisible="False" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Lb.Hover}" />
+                        </Trigger>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Lb.Hover}" />
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Lb.Accent}" />
+                        </Trigger>
+                        <Trigger Property="t:DropMark.Position" Value="Before">
+                            <Setter TargetName="Before" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                        <Trigger Property="t:DropMark.Position" Value="After">
+                            <Setter TargetName="After" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                        <Trigger Property="t:DropMark.Position" Value="Into">
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Lb.Selected}" />
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Lb.Accent}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- A thin line between two parts of a panel. -->
+    <Style x:Key="Lb.Line" TargetType="Rectangle">
+        <Setter Property="Height" Value="1" />
+        <Setter Property="Fill" Value="{DynamicResource Lb.Divider}" />
+        <Setter Property="SnapsToDevicePixels" Value="True" />
+    </Style>
+
+    <!-- A card on a dialog page: one browser, one feature, one rule. -->
+    <Style x:Key="Lb.Card" TargetType="Border">
+        <Setter Property="BorderBrush" Value="{DynamicResource Lb.Divider}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Padding" Value="14,10" />
+        <Setter Property="Margin" Value="0,0,0,8" />
+    </Style>
+</ResourceDictionary>

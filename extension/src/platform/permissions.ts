@@ -56,6 +56,17 @@ function available(permissions: readonly string[]): boolean {
   return permissions.every((permission) => optional.includes(permission));
 }
 
+/**
+ * Whether this build already holds the access from the moment it is installed,
+ * so there is nothing to ask and nothing to give back. The Safari build holds
+ * native messaging this way (Safari only ever lets the extension talk to the
+ * app it ships in), and the automated-test build holds everything.
+ */
+export function heldFromInstall(id: OptionalAccessId): boolean {
+  const installed = (chrome.runtime.getManifest().permissions ?? []) as string[];
+  return OPTIONAL_ACCESS[id].permissions.every((permission) => installed.includes(permission));
+}
+
 /** Whether this browser's build can ask for the access at all. */
 export function canRequest(id: OptionalAccessId): boolean {
   return typeof chrome.permissions?.request === 'function' && available(OPTIONAL_ACCESS[id].permissions);
@@ -63,6 +74,7 @@ export function canRequest(id: OptionalAccessId): boolean {
 
 export async function hasAccess(id: OptionalAccessId): Promise<boolean> {
   try {
+    if (heldFromInstall(id)) return true;
     if (!available(OPTIONAL_ACCESS[id].permissions)) return false;
     return await chrome.permissions.contains({ permissions: [...OPTIONAL_ACCESS[id].permissions] as chrome.runtime.ManifestPermission[] });
   } catch {
@@ -72,6 +84,7 @@ export async function hasAccess(id: OptionalAccessId): Promise<boolean> {
 
 /** Asks the browser for the access. Must be called from a click or key press. */
 export async function requestAccess(id: OptionalAccessId): Promise<boolean> {
+  if (heldFromInstall(id)) return true;
   if (!canRequest(id)) return false;
   try {
     return await chrome.permissions.request({ permissions: [...OPTIONAL_ACCESS[id].permissions] as chrome.runtime.ManifestPermission[] });

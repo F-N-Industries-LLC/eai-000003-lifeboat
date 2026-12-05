@@ -15,7 +15,7 @@ import { extensionRuleSupport, ruleHasBrokenPattern } from '../../core/routing';
 import { sortedByOrder } from '../../core/util';
 import { capabilityNotes } from '../../platform/capabilities';
 import type { OptionalAccessId } from '../../platform/permissions';
-import { canRequest, OPTIONAL_ACCESS } from '../../platform/permissions';
+import { canRequest, heldFromInstall, OPTIONAL_ACCESS } from '../../platform/permissions';
 import { useAccess } from '../shared/hooks';
 import { ChevronIcon, PlusIcon, TrashIcon } from '../shared/icons';
 import type { PanelContext } from './slots';
@@ -53,18 +53,25 @@ export function SettingRow({ title, note, limit, control }: { title: string; not
 function AccessRow({ id, title, unavailable }: { id: OptionalAccessId; title: string; unavailable?: string }) {
   const access = useAccess(id);
   const possible = canRequest(id);
+  const builtIn = heldFromInstall(id);
   return (
     <SettingRow
       title={title}
       note={OPTIONAL_ACCESS[id].reason}
-      limit={possible ? null : (unavailable ?? 'This browser does not offer this.')}
+      limit={possible ? null : builtIn ? 'In this browser this comes with Lifeboat and cannot be switched off here.' : (unavailable ?? 'This browser does not offer this.')}
       control={<Switch checked={access.granted} disabled={!possible} label={title} onChange={(on) => void (on ? access.ask() : access.revoke())} />}
     />
   );
 }
 
-export function SettingsView({ context }: { context: PanelContext }) {
+export function SettingsView({ context, action }: { context: PanelContext; action?: string | undefined }) {
   const { doc, caps, run } = context;
+  // A command such as "Open link routing" names the section to show.
+  useEffect(() => {
+    if (!action) return;
+    const heading = document.getElementById(`settings-${action}`);
+    heading?.closest('section')?.scrollIntoView?.({ block: 'start' });
+  }, [action]);
   const settings = doc.settings;
   const notes = capabilityNotes(caps);
   const set = (patch: Partial<Settings>): Promise<void> => run(() => request('settings.set', { patch }));

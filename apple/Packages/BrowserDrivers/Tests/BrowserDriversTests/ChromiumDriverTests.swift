@@ -76,6 +76,32 @@ struct ChromiumDriverSnapshotTests {
         #expect(bench.automation.silentReadCount == 0 && bench.automation.promptCount == 0)
     }
 
+    // Seen with Chrome 158: a driver's first question about consent was answered "there is no such
+    // application running" while Chrome was running, moments after Chrome had been handed a
+    // command line. The question is put once more before the browser is called not running.
+    @Test func consentIsAskedAboutOnceMoreWhenTheSystemCannotFindARunningBrowser() async throws {
+        let bench = Bench()
+        let driver = bench.readyChrome()
+        bench.automation.answerFirst(Bench.chromeBundle, [.targetNotRunning])
+        #expect(await driver.accessStatus() == .granted)
+        #expect(bench.automation.silentReadCount == 2)
+        #expect(bench.automation.promptCount == 0)
+        // Known now: no further question for this run of the browser.
+        #expect(await driver.accessStatus() == .granted)
+        #expect(bench.automation.silentReadCount == 2)
+
+        // Twice the same answer is believed, and nothing is sent.
+        let other = Bench()
+        let second = other.readyChrome()
+        other.automation.answerFirst(Bench.chromeBundle, [.targetNotRunning, .targetNotRunning])
+        #expect(await second.accessStatus() == .browserNotRunning)
+        #expect(other.automation.silentReadCount == 2)
+        other.automation.answerFirst(Bench.chromeBundle, [.targetNotRunning, .targetNotRunning])
+        await #expect(throws: DriverError.notRunning) { try await second.focus(window: chromeWindow("1")) }
+        #expect(other.runner.scripts.isEmpty)
+        #expect(other.automation.promptCount == 0)
+    }
+
     @Test func aBrowserThatIsNotRunningIsNeverSentAnything() async throws {
         let bench = Bench()
         bench.workspace.install(Bench.chromeBundle)
@@ -499,6 +525,51 @@ struct ChromiumDriverOpenTests {
         #expect(result.window == chromeWindow("300"))
     }
 
+    // Found with a real Chrome in use: a person can open a window of their own in the very moment
+    // Lifeboat asks for a mini window. Their new-tab page must not be taken for the mini window.
+    @Test func aWindowTheUserOpensAtThatMomentIsNeverTakenForTheMiniWindow() async throws {
+        let bench = Bench()
+        let driver = bench.readyChrome()
+        let theirs = ChromeWindow(id: "400", index: 1, tabs: [ChromeTab(id: "401", title: "New Tab", url: "chrome://newtab/")])
+        var behind = work
+        behind.index = 2
+        // Every look while open() waits shows only the user's new window.
+        bench.runner.reply("chromium.snapshot", chromiumReply([work]), chromiumReply([theirs, behind]))
+        bench.runner.reply("chromium.setFrame", ["ok"])
+        let frame = WindowFrame(x: 900, y: 80, width: 480, height: 640)
+
+        let result = try await driver.open(OpenRequest(url: article, placement: .miniWindow(frame: frame)))
+        #expect(result == OpenResult(tab: nil, window: nil))
+        #expect(driver.appWindowIDs.isEmpty)
+        #expect(bench.runner.count("chromium.setFrame") == 0, "the user's window is not resized")
+        #expect(try await driver.snapshot().window(chromeWindow("400"))?.kind == .normal)
+
+        // The mini window itself is recognised when it shows up, and only it is sized.
+        let mini = ChromeWindow(id: "300", index: 1, tabs: [ChromeTab(id: "301", title: "Article", url: "https://example.com/article")])
+        var second = theirs
+        second.index = 2
+        behind.index = 3
+        bench.runner.clear("chromium.snapshot")
+        bench.runner.reply("chromium.snapshot", chromiumReply([mini, second, behind]))
+        let later = try await driver.snapshot()
+        #expect(later.window(chromeWindow("300"))?.kind == .app)
+        #expect(later.window(chromeWindow("400"))?.kind == .normal)
+        #expect(driver.appWindowIDs == ["300"])
+        #expect(bench.runner.count("chromium.setFrame") == 1)
+        #expect(bench.runner.last("chromium.setFrame")?.source.contains("window id \"300\"") == true)
+    }
+
+    @Test func aTabTheUserOpensAtThatMomentIsNeverTakenForTheRequestedOne() async throws {
+        let bench = Bench()
+        let driver = bench.readyChrome()
+        var withNewTab = work
+        withNewTab.tabs.append(ChromeTab(id: "13", title: "New Tab", url: "chrome://newtab/"))
+        bench.runner.reply("chromium.snapshot", chromiumReply([work]), chromiumReply([work]), chromiumReply([withNewTab]))
+        let result = try await driver.open(OpenRequest(url: article, profile: "Profile 1"))
+        #expect(result == OpenResult(tab: nil, window: nil))
+        #expect(driver.profile(of: chromeWindow("101")) == nil)
+    }
+
     // F5 requirement 8: "If the target browser is not running, Lifeboat starts it and still opens the link."
     @Test func aBrowserThatIsNotRunningIsStartedWithTheLink() async throws {
         let bench = Bench()
@@ -869,6 +940,20 @@ struct AddressMatchTests {
         #expect(AddressMatch.same("HTTPS://Example.COM/article#part", "https://example.com/article"))
         #expect(AddressMatch.same("https://example.com/", "http://example.com"))
         #expect(AddressMatch.same("https://example.com/a?b=1", "https://example.com/a?b=1"))
+    }
+
+    @Test func whereARequestMayHaveBeenSentOn() {
+        // A site may send the browser anywhere on the web.
+        #expect(AddressMatch.couldBeRedirect(from: "https://example.com/article", to: "https://login.example.net/?next=article"))
+        #expect(AddressMatch.couldBeRedirect(from: "http://example.com/", to: "https://www.example.com/"))
+        #expect(AddressMatch.couldBeRedirect(from: "file:///tmp/a.html", to: "file:///tmp/b.html"))
+        // The browser's own pages are never where a web address ended up.
+        for own in ["chrome://newtab/", "chrome://settings/", "edge://newtab/", "brave://newtab/", "about:blank",
+                    "chrome-extension://abcdefghijklmnop/page.html", "", "   "] {
+            #expect(!AddressMatch.couldBeRedirect(from: "https://example.com/article", to: own), "\(own)")
+        }
+        #expect(!AddressMatch.couldBeRedirect(from: "file:///tmp/a.html", to: "https://example.com/"))
+        #expect(!AddressMatch.couldBeRedirect(from: "not an address", to: "https://example.com/"))
     }
 
     @Test func differentAddress() {

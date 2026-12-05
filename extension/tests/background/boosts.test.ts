@@ -85,6 +85,47 @@ describe('creating and editing a Boost', () => {
     expect((await worker.doc()).tombstones.map((t) => t.id)).toContain(first.id);
   });
 
+  it('a tab of the site that was open before its Boost existed gets the page script at once, and only that tab', async () => {
+    const { worker, news, other } = await setUp();
+    allow(worker, 'news.example.com');
+    await worker.ask('boosts.save', { site: 'news.example.com', patch: { tint: '#112233' } });
+    // Peek puts its own script into the same tabs when access arrives; this is about the Boost's.
+    const injections = (): [number, string[] | undefined][] => worker.fake.injected.filter((entry) => entry.files?.includes('content/boost.js')).map((entry) => [entry.tabId, entry.files]);
+    expect(injections()).toEqual([[news, ['content/boost.js']]]);
+    // A later edit changes what the script reads from storage; nothing is injected again.
+    await worker.ask('boosts.save', { site: 'news.example.com', patch: { tint: '#445566' } });
+    expect(injections()).toHaveLength(1);
+    // Access given after the Boost was saved: its open tab gets the script then.
+    await worker.ask('boosts.save', { site: 'other.example.org', patch: { textSize: 120 } });
+    expect(injections()).toHaveLength(1);
+    allow(worker, 'other.example.org');
+    await worker.settle();
+    expect(injections()).toEqual([
+      [news, ['content/boost.js']],
+      [other, ['content/boost.js']],
+    ]);
+  });
+
+  it('deleting a Boost can be undone for 10 seconds (constitution 8)', async () => {
+    const { worker } = await setUp();
+    allow(worker, 'news.example.com');
+    const boost = await worker.ask('boosts.save', { site: 'news.example.com', patch: { tint: '#112233', hiddenElements: ['#ad'], css: 'h1 { color: teal }' } });
+    const undo = await worker.ask('boosts.delete', { id: boost.id });
+    expect(undo?.label).toBe('Deleted the Boost for news.example.com');
+    expect((await worker.doc()).boosts).toEqual([]);
+    expect(await compiled(worker, 'news.example.com')).toBeUndefined();
+
+    expect(await worker.ask('undo.run', { id: undo!.id })).toBe(true);
+    const doc = await worker.doc();
+    expect(doc.boosts).toHaveLength(1);
+    expect(doc.boosts[0]).toMatchObject({ id: boost.id, site: 'news.example.com', tint: '#112233', hiddenElements: ['#ad'], css: 'h1 { color: teal }' });
+    expect(doc.tombstones.map((t) => t.id)).not.toContain(boost.id);
+    expect((await compiled(worker, 'news.example.com'))?.css).toContain('#ad { display: none !important; }');
+    // A second Undo of the same thing does nothing.
+    expect(await worker.ask('undo.run', { id: undo!.id })).toBe(false);
+    expect(await worker.ask('boosts.delete', { id: 'no-such-boost' })).toBeNull();
+  });
+
   it('remembers that a page has to be inverted, so the next visit starts in the right colours', async () => {
     const { worker, news } = await setUp();
     allow(worker, 'news.example.com');
@@ -127,6 +168,27 @@ describe('Zap', () => {
     expect((await compiled(worker, 'news.example.com'))?.css).not.toContain('#newsletter');
   });
 
+  it('“Restore zapped elements” shows everything hidden on the current tab’s site again, and Undo hides it again', async () => {
+    const { worker, news, other } = await setUp();
+    allow(worker, 'news.example.com');
+    await worker.ask('boosts.save', { site: 'news.example.com', patch: { tint: '#112233', hiddenElements: ['#ad', '.promo'] } });
+    await worker.ask('command.run', { id: 'boosts.restore', tabId: news });
+    expect((await worker.doc()).boosts[0]).toMatchObject({ hiddenElements: [], tint: '#112233' });
+    expect((await compiled(worker, 'news.example.com'))?.css).not.toContain('#ad');
+
+    const [undo] = (await worker.fake.local.get(KEYS.undo))[KEYS.undo] as { id: string; label: string }[];
+    expect(undo?.label).toBe('Showing 2 hidden elements on news.example.com again');
+    await worker.ask('command.run', { id: 'edit.undo' });
+    expect((await worker.doc()).boosts[0]?.hiddenElements).toEqual(['#ad', '.promo']);
+    expect((await compiled(worker, 'news.example.com'))?.css).toContain('.promo { display: none !important; }');
+
+    // The editor's "Show all again" does the same, by site; a site with nothing hidden is left alone.
+    expect((await worker.ask('boosts.restoreZaps', { site: 'news.example.com' }))?.label).toContain('2 hidden elements');
+    expect(await worker.ask('boosts.restoreZaps', { site: 'news.example.com' })).toBeNull();
+    await worker.ask('command.run', { id: 'boosts.restore', tabId: other });
+    expect((await worker.doc()).boosts).toHaveLength(1);
+  });
+
   it('refuses a selector that could break out of its rule, and a site without access', async () => {
     const { worker, news, other } = await setUp();
     allow(worker, 'news.example.com');
@@ -144,7 +206,7 @@ describe('all Boosts off', () => {
     await worker.ask('boosts.save', { site: 'news.example.com', patch: { tint: '#112233' } });
     await worker.ask('boosts.save', { site: 'other.example.org', patch: { tint: '#445566' } });
 
-    await worker.ask('command.run', { id: 'boosts.allOff' });
+    await worker.ask('command.run', { id: 'boosts.disableAll' });
     expect((await device(worker)).paused).toBe(true);
     expect(await compiled(worker, 'news.example.com')).toBeUndefined();
     expect(await compiled(worker, 'other.example.org')).toBeUndefined();
@@ -152,7 +214,7 @@ describe('all Boosts off', () => {
     expect((await worker.doc()).boosts.map((b) => b.enabled)).toEqual([true, true]);
     expect((await worker.ask('boosts.status', {})).paused).toBe(true);
 
-    await worker.ask('command.run', { id: 'boosts.restore' });
+    await worker.ask('command.run', { id: 'boosts.enableAll' });
     expect((await compiled(worker, 'news.example.com'))?.css).toContain('#112233');
     expect(worker.fake.registered.has('lifeboat.boost')).toBe(true);
   });
@@ -164,7 +226,7 @@ describe('all Boosts off', () => {
     await worker.ask('settings.setModule', { id: 'boosts', on: false });
     expect(await compiled(worker, 'news.example.com')).toBeUndefined();
     expect(worker.fake.registered.has('lifeboat.boost')).toBe(false);
-    await expect(worker.ask('command.run', { id: 'boosts.allOff' })).rejects.toThrow(/switched off/);
+    await expect(worker.ask('command.run', { id: 'boosts.disableAll' })).rejects.toThrow(/switched off/);
     await worker.ask('command.run', { id: 'tab.pin' });
     expect((await worker.doc()).items).toHaveLength(1);
     await worker.ask('settings.setModule', { id: 'boosts', on: true });

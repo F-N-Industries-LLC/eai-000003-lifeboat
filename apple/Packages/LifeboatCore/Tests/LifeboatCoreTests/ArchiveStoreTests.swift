@@ -191,8 +191,54 @@ struct ArchiveStoreTests {
         let copy = try unwrap(archive.damagedCopy)
         #expect(FileManager.default.fileExists(atPath: directory.appendingPathComponent(copy).path))
         #expect(copy.hasPrefix("archive.damaged-"))
+        #expect(try Data(contentsOf: directory.appendingPathComponent(copy)).starts(with: Data("this is not a database".utf8)))
+        #expect(archive.recoveryMessage?.contains(copy) == true)
         try await archive.add(sampleEntries())
         #expect(try await archive.count(ArchiveQuery()) == 6)
+
+        // The user is told once, through the model, and a sound archive says nothing.
+        let model = try await MainActor.run { try LifeboatModel(directory: directory, drivers: [], environment: LifeboatEnvironment(pairingSocket: .disabled, housekeepingInterval: nil)) }
+        #expect(await model.recoveryNotice == nil)
+        let second = temporaryDirectory()
+        try Data("neither is this one, however long it goes on for and whatever it says".utf8)
+            .write(to: second.appendingPathComponent(SQLiteArchive.fileName))
+        let recovered = try await MainActor.run { try LifeboatModel(directory: second, drivers: [], environment: LifeboatEnvironment(pairingSocket: .disabled, housekeepingInterval: nil)) }
+        #expect(await recovered.recoveryNotice?.contains("archive.damaged-") == true)
+        #expect(await recovered.recoveryNotice?.contains("a new one was started") == true)
+    }
+
+    @Test("An archive another process is holding is not taken for a damaged one: it is left alone and the error says so")
+    func busyArchiveIsNotSetAside() async throws {
+        let directory = temporaryDirectory()
+        let file = directory.appendingPathComponent(SQLiteArchive.fileName)
+        do {
+            let archive = try SQLiteArchive(directory: directory)
+            try await archive.add(sampleEntries())
+        }
+        // Another connection takes the database for itself, as a second copy of the app would
+        // while it writes.
+        var holder: SQLiteConnection? = try SQLiteConnection(path: file.path)
+        try holder?.execute("PRAGMA locking_mode = EXCLUSIVE")
+        try holder?.execute("BEGIN EXCLUSIVE")
+        #expect(throws: ArchiveStoreError.self) { _ = try SQLiteArchive(directory: directory, busyTimeout: 0.05) }
+        do {
+            _ = try SQLiteArchive(directory: directory, busyTimeout: 0.05)
+            Issue.record("A held archive opened.")
+        } catch let error as ArchiveStoreError {
+            guard case .busy = error else {
+                Issue.record("Expected busy, got \(error)")
+                return
+            }
+            #expect(error.description.contains("in use"))
+        }
+        let names = try FileManager.default.contentsOfDirectory(atPath: directory.path)
+        #expect(!names.contains { $0.hasPrefix("archive.damaged-") })
+        // Once the other one has let go (its connection closes), everything is still there.
+        try holder?.execute("COMMIT")
+        holder = nil
+        let reopened = try SQLiteArchive(directory: directory)
+        #expect(reopened.damagedCopy == nil)
+        #expect(try await reopened.count(ArchiveQuery()) == 6)
     }
 
     @Test("The store that only writes still gets search through the adapter")

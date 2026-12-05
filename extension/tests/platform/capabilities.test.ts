@@ -56,9 +56,9 @@ describe('capabilities()', () => {
 
   it('hides commands the browser cannot carry out', () => {
     const fake = installFakeBrowser();
-    expect(availableCommands({}, capabilities()).some((c) => c.id === 'miniWindow.open')).toBe(true);
+    expect(availableCommands({}, capabilities()).some((c) => c.id === 'miniWindow.new')).toBe(true);
     delete (fake.chrome.windows as { create?: unknown }).create;
-    expect(availableCommands({}, capabilities()).some((c) => c.id === 'miniWindow.open')).toBe(false);
+    expect(availableCommands({}, capabilities()).some((c) => c.id === 'miniWindow.new')).toBe(false);
     expect(availableCommands({ modules: { quickKeys: false } }, capabilities()).some((c) => c.module === 'quickKeys')).toBe(false);
   });
 });

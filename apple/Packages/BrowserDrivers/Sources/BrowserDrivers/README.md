@@ -20,22 +20,44 @@ DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift test
 The default test run starts no browser, sends no Apple Event to any application and can show no
 consent prompt. Browsers are replaced by canned replies behind the `ScriptRunner` protocol.
 
-Two groups of tests touch something real:
+Three groups of tests touch something real:
 
 - **Compile only, always on.** Every script the drivers generate is compiled against the scripting
   dictionary of each supported browser that is installed (skipped for the ones that are not).
   Compiling reads the dictionary from the application bundle and sends nothing.
-- **Live, off by default.** Read-only requests to the running Chrome and Safari:
+- **Live, off by default.** Drives the real Chrome and Safari on this Mac (about a minute and a half):
 
   ```sh
   LIFEBOAT_LIVE=1 DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift test --filter LiveBrowserTests
   ```
 
-  They never ask for Automation consent. If the process running the tests does not already have
-  it, they fail saying so and send nothing. They print counts, never a title or an address.
+- **Live measurements, off by default.** Snapshot time, processor time per look and one minute of
+  listening per browser (about four minutes):
 
-`swift build` prints one warning, "found 1 file(s) which are unhandled", about this README.
-Adding `exclude: ["README.md"]` to the `BrowserDrivers` target in `Package.swift` removes it.
+  ```sh
+  LIFEBOAT_LIVE=1 LIFEBOAT_LIVE_MEASURE=1 DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift test --filter LiveMeasurementTests
+  ```
+
+### What the live tests may and may not do
+
+Those browsers hold their owner's windows and tabs. The live tests (`LiveBrowserTests.swift`,
+helpers in `LiveSupport.swift`) keep to this:
+
+- They never ask for Automation consent. Without it they fail saying so and send nothing. They
+  never start a browser and never quit one.
+- They act only on windows they opened themselves, at `example.com`, `example.org`, `example.net`
+  and `127.0.0.1` addresses that carry a token unique to the run, and close every one of them,
+  whatever happened in between.
+- Each test ends by going through every script it sent and counting those that name a window or
+  tab that was open before it started. The count must be 0 and is printed.
+- Nothing about any other window is printed or put in an expectation: counts and timings only. A
+  failed expectation prints the values it was made of, so expectations are written over the run's
+  own windows only (`LiveSession.wait` and `look` return nothing else).
+- A test that needs something this session cannot have is skipped with the reason, not passed
+  (`--profile-directory` needs the list of existing profiles, which needs Chrome's `Local State`).
+
+Opening a window unavoidably shows it to whoever is at the Mac, and Chrome comes to the front when
+it does (see below). The tests hand the keyboard back to the application that had it.
 
 ## Use
 
@@ -79,6 +101,54 @@ For the docked sidebar, `AXWindowFollower` reports the frame of a browser window
 | `DriverCore.swift`, `PollingEventHub.swift`, `Locked.swift` | Shared by both drivers (internal) |
 | `WindowFollower.swift`, `AXWindowFollower.swift` | The Accessibility window follower and its fake |
 
+## What the real browsers showed (Chrome 158, Safari 27.0.1, macOS 27)
+
+Each of these is held by a unit test and, where it can be driven, by a live test.
+
+- **One Apple Event costs about 14 ms** to either browser, so the number of events is what a
+  snapshot costs. Chrome's snapshot is 12 events whatever is open (about 160 ms). Safari's read
+  each window separately (about 110 ms per window); it now reads all windows at once, 8 events
+  (about 100 ms), and goes window by window only when a private-looking window is open.
+- **Checking names against the private-browsing markers** took about 9 ms of processor time per
+  Safari window per look in AppleScript. The script now rules out an ordinary name in one
+  operation (`SafariPrivateWindowMarkers.needles`); about 1.5 ms per window is left.
+- **Safari keeps a closed window** in its list for a while, without tabs: `exists window id N`
+  stays true. Every Safari script that names a window checks that it still has tabs
+  (`SafariScripts.guardWindow`), so a closed window is reported as gone.
+- **Only listed windows can be acted on.** Every Chromium script that names a window checks that
+  it is an ordinary one (`ChromiumScripts.guardWindow`), so an Incognito window cannot be moved,
+  focused, filled or closed even with its id in hand. The Safari driver refuses a window it does
+  not list before sending anything.
+- **A window that appears while a link is being opened** is only taken for the requested one if
+  its address could be where that link led (`AddressMatch.couldBeRedirect`): a window the user
+  opens at that moment is not adopted and resized as the mini window.
+- **The system's list of running applications leaves Safari out for under a millisecond** now and
+  then while its windows close, although Safari runs on. `ProcessPresence` asks the kernel before
+  a browser that was running is called gone. For the same reason a consent check that answers
+  "no such application" for a running browser is put once more.
+- **Chrome brings itself forward for every new window** (about 8 ms after `make new window`),
+  whatever `activate` says. Nothing in its dictionary makes a window without that. A new tab in
+  an existing window, and everything in Safari, stays in the background when asked to.
+- **`--app=<url>` reaches the running Chrome** when Chrome's own program is run with it. The
+  window answers to `mode` "normal" like any other; only the driver's memory says it is an app
+  window. Chrome moves a new app window itself shortly after showing it; the driver's frame holds.
+- **Several displays.** `set index of window to 1` followed by `activate` does not always put a
+  window in front of one that is on another display, in either browser. `focus(tab:)` and
+  `focus(window:)` then show the tab and bring the browser forward, but another window of the
+  browser may keep the keyboard. Not fixed: Apple Events offer nothing else, and Accessibility
+  (`AXRaise`) could not be tried in the session that found it.
+
+### Still not verified against a real browser
+
+- **Safari private windows.** No private window can be opened without a click or a keystroke
+  (nothing in Safari's dictionary, its URL schemes, its services or its command line does it), so
+  the marker Safari puts in a private window's title has still not been seen on a real one. What
+  is verified: a window whose name starts with those words is left out of snapshots and events,
+  the windows behind it are still read, and requests naming it are refused without being sent.
+  A page whose own title starts with the marker is hidden too; that errs towards hiding.
+- **`--profile-directory` and `profiles()`** against a real `Local State`, quit and relaunch, a
+  cold start, every Chromium browser other than Chrome, and the Accessibility window follower.
+
 ## Things to know before changing anything
 
 - **A new Chromium-family browser is one row** in `BrowserCatalogEntry.all`. Claim `profiles` and
@@ -90,8 +160,8 @@ For the docked sidebar, `AXWindowFollower` reports the frame of a browser window
 - **Private windows.** Chromium reports them (`mode` of a window) and the snapshot script asks for
   the content of ordinary windows only. Safari's dictionary does not report them at all. Safari
   private windows are recognised by the marker Safari puts in the window title, in every
-  localisation Safari ships, inside the script before a window's tabs are read and again in Swift.
-  This is a heuristic and has not been confirmed against a real private window.
+  localisation Safari ships, inside the script before any tab is read and again in Swift.
+  This is a heuristic and has not been confirmed against a real private window (see above).
 - **Safari tabs have no id.** `SafariTabTracker` derives ids from position, address and title. Its
   documentation lists the cases it cannot tell apart. Every Safari script that acts on a tab first
   checks that the tab at that position still shows the expected address.

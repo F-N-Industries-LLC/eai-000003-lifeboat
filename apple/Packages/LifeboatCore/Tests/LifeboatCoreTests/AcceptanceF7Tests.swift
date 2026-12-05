@@ -582,6 +582,48 @@ struct AcceptanceF7Tests {
         #expect(model.currentTab?.title == "Trains to the coast")
     }
 
+    @Test("Requirement 8: a browser that is only looked at now and then does not put the tab it showed last between the two the user switched between")
+    func previousTabWithAPollingDriver() async throws {
+        let (harness, _, home, workWindow, homeWindow) = try await workAndHome()
+        let model = harness.model
+        // The user looks at Trains in Safari, then at Q3 budget in Chrome.
+        harness.safari.simActivateTab(homeWindow.tabs[1].ref)
+        await harness.settle()
+        try await model.session.focus(workWindow.tabs[1].ref)
+        model.noteFrontmostBrowser(.chrome)
+        await harness.settle()
+        #expect(model.recentlyUsedTabs.prefix(2) == [workWindow.tabs[1].ref, homeWindow.tabs[1].ref])
+
+        // Safari is driven by something that reports nothing by itself and has not looked since.
+        let lazy = RarelyLookingDriver(harness.safari)
+        await model.session.replaceDriver(for: .safari, with: lazy)
+        #expect(model.session.lastSnapshot(of: .safari)?.windows.first?.activeTab?.title == "Trains to the coast")
+        lazy.stopLooking()
+
+        // Lifeboat brings Recipes forward, and Safari comes to the front.
+        try await model.activateTab(homeWindow.tabs[0].ref)
+        model.noteFrontmostBrowser(.safari)
+        #expect(harness.safari.state.windows.first?.activeTab?.title == "Recipes")
+        // What Lifeboat last saw of Safari still shows Trains in front...
+        #expect(model.session.lastSnapshot(of: .safari)?.windows.first?.activeTab?.title == "Trains to the coast")
+        // ...but the current tab is the one it has just brought forward, and Trains has not jumped the queue.
+        #expect(model.currentTab?.title == "Recipes")
+        #expect(model.recentlyUsedTabs.prefix(3) == [homeWindow.tabs[0].ref, workWindow.tabs[1].ref, homeWindow.tabs[1].ref])
+        #expect(model.session.activeSpaceID == home.id)
+        // So the previous-tab key goes back to Chrome's tab, not to Trains.
+        #expect(try await model.switchToPreviousTab() == workWindow.tabs[1].ref)
+        model.noteFrontmostBrowser(.chrome)
+        #expect(model.currentTab?.title == "Q3 budget")
+
+        // Safari is looked at again: what it shows is the truth from here on.
+        lazy.lookAgain()
+        await model.session.refresh(.safari)
+        #expect(model.session.tabBroughtForward(in: .safari) == nil)
+        #expect(model.session.lastSnapshot(of: .safari)?.windows.first?.activeTab?.title == "Recipes")
+        #expect(model.currentTab?.title == "Q3 budget")
+        #expect(model.recentlyUsedTabs.prefix(3) == [workWindow.tabs[1].ref, homeWindow.tabs[0].ref, homeWindow.tabs[1].ref])
+    }
+
     @Test("Requirement 8: the three quick keys can be rebound, and say so when they have nothing to act on")
     func quickKeysAreRebindable() async throws {
         let (harness, _, _, _, _) = try await workAndHome()
@@ -643,4 +685,43 @@ struct AcceptanceF7Tests {
         #expect(await model.handleShortcut(try unwrap(Shortcut("Ctrl+Alt+Space"))) == false)
         #expect(!model.commandBar.isOpen)
     }
+}
+
+/// A driver that reports nothing by itself and, once told to stop looking, keeps answering with
+/// what it saw last: the worst case of a driver that polls. Everything else is the fake's.
+private final class RarelyLookingDriver: BrowserDriver, @unchecked Sendable {
+    private let base: FakeBrowserDriver
+    private let lock = NSLock()
+    private var lastLook: BrowserSnapshot?
+
+    init(_ base: FakeBrowserDriver) { self.base = base }
+
+    func stopLooking() {
+        let seen = base.state
+        lock.withLock { lastLook = seen }
+    }
+
+    func lookAgain() {
+        lock.withLock { lastLook = nil }
+    }
+
+    var descriptor: BrowserDescriptor { base.descriptor }
+    func isInstalled() async -> Bool { await base.isInstalled() }
+    func isRunning() async -> Bool { await base.isRunning() }
+    func accessStatus() async -> AccessStatus { await base.accessStatus() }
+    func requestAccess() async -> AccessStatus { await base.requestAccess() }
+    func profiles() async -> [BrowserProfile] { await base.profiles() }
+    func snapshot() async throws -> BrowserSnapshot {
+        if let seen = lock.withLock({ lastLook }) { return seen }
+        return try await base.snapshot()
+    }
+    func launch() async throws { try await base.launch() }
+    func open(_ request: OpenRequest) async throws -> OpenResult { try await base.open(request) }
+    func focus(tab: TabRef) async throws { try await base.focus(tab: tab) }
+    func focus(window: WindowRef) async throws { try await base.focus(window: window) }
+    func close(tab: TabRef) async throws { try await base.close(tab: tab) }
+    func close(window: WindowRef) async throws { try await base.close(window: window) }
+    func navigate(tab: TabRef, to url: URL) async throws { try await base.navigate(tab: tab, to: url) }
+    func setFrame(_ frame: WindowFrame, of window: WindowRef) async throws { try await base.setFrame(frame, of: window) }
+    func events() -> AsyncStream<BrowserEvent> { AsyncStream { _ in } }
 }

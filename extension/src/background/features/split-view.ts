@@ -90,7 +90,7 @@ export const splitViewFeature: FeatureModule = {
       if (url) await openLinkInSplit(tab.id, url);
       else emit('panel.notice', { text: 'Point at a link or move focus to it first. You can also right-click a link and choose “Open link in Split View”.', tone: 'info' });
     },
-    'split.unsplit': async ({ tab }) => {
+    'split.remove': async ({ tab }) => {
       if (tab?.id !== undefined) await unsplitTab(tab.id);
     },
     'split.swap': async ({ tab }) => {

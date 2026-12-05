@@ -1,4 +1,5 @@
 /** Auto-archive and the archive view (F8). */
+import { emit } from '../../bus/bus';
 import { LifeboatError } from '../../core/errors';
 import { loadDocument } from '../../storage/store';
 import { deleteArchiveEntry, emptyArchive, restoreTarget, runAutoArchive, takeArchiveEntry } from '../archive';
@@ -30,6 +31,12 @@ export const archiveFeature: FeatureModule = {
 
   commands: {
     'archive.open': ({ windowId }) => showPanel('archive', undefined, windowId),
+    'archive.runCheck': async () => {
+      const archived = await runAutoArchive();
+      emit('panel.notice', { text: archived === 0 ? 'No tab has been idle long enough to archive.' : `Archived ${archived} idle ${archived === 1 ? 'tab' : 'tabs'}. They are in the archive.`, tone: 'info' });
+    },
+    // Clearing cannot be undone, so the command opens the archive's own confirmation instead of clearing.
+    'archive.clear': ({ windowId }) => showPanel('archive', 'clear', windowId),
   },
 
   async onTick(now) {

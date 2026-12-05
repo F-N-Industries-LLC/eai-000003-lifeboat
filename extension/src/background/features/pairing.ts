@@ -18,6 +18,7 @@ import { focusTab, getTab, getWindow } from '../browser';
 import type { FeatureModule } from '../feature';
 import { quietly } from '../guard';
 import { openItem } from '../items';
+import { showPanel } from '../panel';
 import { activateSpace, moveTabToSpace, openInSpace } from '../layout';
 import type { PairingState } from '../pairing';
 import { connect, disconnect, greetAgain, isConnected, loadPairing, PAIRING_ALARM, poll, sendArchiveAdded, sendDocument, sendLinkRouted, sendMedia, setPairingEnabled, snapshotSoon, wireRemote } from '../pairing';
@@ -123,8 +124,7 @@ export const pairingFeature: FeatureModule = {
   },
 
   commands: {
-    // The panel is opened by the runtime (PANEL_COMMANDS); nothing more to do here.
-    'pairing.open': () => undefined,
+    'pairing.open': ({ windowId }) => showPanel('settings', 'pairing', windowId),
   },
 
   remote: {

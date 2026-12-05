@@ -98,6 +98,24 @@ public struct SafariPrivateWindowMarkers: Equatable, Sendable {
         return false
     }
 
+    /// Texts of which every name that `exactNames` or `patterns` can match contains at least one,
+    /// letter for letter. The snapshot script splits a window's name at these in one operation:
+    /// a name that does not split matches nothing, and none of the patterns has to be tried.
+    /// (Trying them all took about 9 ms of processor time for every window, every look.)
+    var needles: [String] {
+        var needles = titles
+        func covered(_ texts: [String]) -> Bool {
+            texts.contains { text in needles.contains { text.contains($0) } }
+        }
+        for name in exactNames where !covered([name]) { needles.append(name) }
+        for pattern in patterns {
+            let parts = [pattern.prefix, pattern.suffix].filter { !$0.isEmpty }
+            guard !parts.isEmpty, !covered(parts) else { continue }
+            needles.append(parts.max { $0.count < $1.count } ?? parts[0])
+        }
+        return needles
+    }
+
     public func union(_ other: SafariPrivateWindowMarkers) -> SafariPrivateWindowMarkers {
         SafariPrivateWindowMarkers(
             titles: Set(titles).union(other.titles), exactNames: Set(exactNames).union(other.exactNames),

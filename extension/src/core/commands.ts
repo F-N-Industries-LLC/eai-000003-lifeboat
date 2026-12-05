@@ -6,6 +6,12 @@
  *   - the command bar lists it under "Actions";
  *   - the settings view shows it with its current shortcut.
  *
+ * The ids are the canonical ones of shared/schema/commands.json, which every
+ * Lifeboat product uses, because they are the keys of `settings.shortcuts` in
+ * the shared backup file. Two entries exist only as command-bar rows listed
+ * once per Space (`space.switch`, beside the canonical `space.switch1` to
+ * `space.switch9`) and never as a shortcut.
+ *
  * To add a command: add an entry to COMMANDS, then give it a handler in a
  * feature module's `commands` map (src/background/feature.ts).
  */
@@ -56,40 +62,48 @@ export const COMMANDS: readonly CommandDef[] = [
     hiddenInCommandBar: true,
   },
   {
-    id: 'quickKeys.copyUrl',
+    id: 'tab.copyUrl',
     title: 'Copy the address of this tab',
     module: 'quickKeys',
     keywords: 'copy url link',
     suggestedKey: { default: 'Alt+Shift+C' },
   },
   {
-    id: 'miniWindow.open',
+    id: 'miniWindow.new',
     title: 'Open a mini window',
     module: 'miniWindow',
-    keywords: 'little small popup',
+    keywords: 'little small popup new',
     suggestedKey: { default: 'Alt+Shift+N' },
     requires: ['windows'],
   },
-  { id: 'quickKeys.copyMarkdown', title: 'Copy this tab as a Markdown link', module: 'quickKeys', keywords: 'copy url md' },
-  { id: 'quickKeys.previousTab', title: 'Switch to the previously used tab', module: 'quickKeys', keywords: 'recent last back' },
+  { id: 'tab.copyMarkdownLink', title: 'Copy this tab as a Markdown link', module: 'quickKeys', keywords: 'copy url md' },
+  { id: 'tab.switchToPrevious', title: 'Switch to the previously used tab', module: 'quickKeys', keywords: 'recent last back' },
   { id: 'miniWindow.openInSpace', title: 'Open this mini window’s page in the current Space', module: 'miniWindow', keywords: 'keep move', requires: ['windows'] },
   { id: 'space.next', title: 'Go to the next Space', module: 'spaces', keywords: 'switch' },
   { id: 'space.previous', title: 'Go to the previous Space', module: 'spaces', keywords: 'switch' },
   ...SPACE_NUMBERS.map(
-    (n): CommandDef => ({ id: `space.${n}`, title: `Go to Space ${n}`, module: 'spaces', hiddenInCommandBar: true }),
+    (n): CommandDef => ({ id: `space.switch${n}`, title: `Go to Space ${n}`, module: 'spaces', hiddenInCommandBar: true }),
   ),
   { id: 'space.switch', title: 'Switch to Space', module: 'spaces', perSpace: true },
   { id: 'space.new', title: 'New Space', module: 'spaces', keywords: 'create add' },
+  { id: 'space.edit', title: 'Edit the current Space', module: 'spaces', keywords: 'rename colour color icon' },
+  { id: 'space.delete', title: 'Delete the current Space', module: 'spaces', keywords: 'remove' },
   { id: 'tab.moveToSpace', title: 'Move this tab to Space', module: 'spaces', perSpace: true },
   { id: 'tab.pin', title: 'Pin this tab', module: 'sidebar', keywords: 'keep save' },
   { id: 'tab.unpin', title: 'Unpin this tab', module: 'sidebar', keywords: 'remove' },
-  { id: 'tab.favorite', title: 'Add this tab to Favorites', module: 'sidebar', keywords: 'star' },
-  { id: 'tab.returnToPinned', title: 'Return this tab to its pinned address', module: 'sidebar', keywords: 'reset back home' },
+  { id: 'tab.addToFavorites', title: 'Add this tab to Favorites', module: 'sidebar', keywords: 'star favourite' },
+  { id: 'tab.close', title: 'Close this tab', module: 'sidebar', keywords: 'archive' },
+  { id: 'tab.returnToPinnedAddress', title: 'Return this tab to its pinned address', module: 'sidebar', keywords: 'reset back home' },
   { id: 'sidebar.clear', title: 'Clear open tabs in this Space', module: 'sidebar', keywords: 'archive close tidy' },
-  { id: 'folder.new', title: 'New folder', module: 'sidebar', keywords: 'create add' },
+  { id: 'sidebar.newFolder', title: 'New folder', module: 'sidebar', keywords: 'create add' },
+  { id: 'edit.undo', title: 'Undo', module: 'sidebar', keywords: 'restore bring back' },
   { id: 'archive.open', title: 'Open the archive', module: 'autoArchive', keywords: 'closed tabs history restore' },
+  { id: 'archive.runCheck', title: 'Archive idle tabs now', module: 'autoArchive', keywords: 'auto tidy close' },
+  { id: 'archive.clear', title: 'Clear the archive', module: 'autoArchive', keywords: 'delete empty' },
+  { id: 'routing.open', title: 'Open link routing', module: 'routing', keywords: 'rules air traffic control' },
   { id: 'settings.open', title: 'Open Lifeboat settings', module: 'sidebar', keywords: 'preferences options' },
-  { id: 'arcImport.open', title: 'Import from Arc', module: 'arcImport', keywords: 'storablesidebar migrate' },
+  { id: 'shortcuts.open', title: 'Open shortcut settings', module: 'sidebar', keywords: 'keyboard keys rebind', requires: ['commands'] },
+  { id: 'arcImport.start', title: 'Import from Arc', module: 'arcImport', keywords: 'storablesidebar migrate' },
   { id: 'backup.export', title: 'Export a backup', module: 'backup', keywords: 'save file transfer' },
   { id: 'backup.import', title: 'Import a backup', module: 'backup', keywords: 'restore file transfer merge replace' },
 
@@ -102,18 +116,19 @@ export const COMMANDS: readonly CommandDef[] = [
   { id: 'split.with', title: 'Split with', module: 'splitView', keywords: 'side by side pair', requires: ['splitView'], perTab: true },
   { id: 'split.withPrevious', title: 'Split with the previously used tab', module: 'splitView', keywords: 'side by side pair recent', requires: ['splitView'] },
   { id: 'split.openLink', title: 'Open the focused link in Split View', module: 'splitView', keywords: 'side by side', requires: ['splitView'] },
-  { id: 'split.unsplit', title: 'Unsplit', module: 'splitView', keywords: 'separate split view', requires: ['splitView'] },
+  { id: 'split.remove', title: 'Unsplit', module: 'splitView', keywords: 'separate split view', requires: ['splitView'] },
   { id: 'split.swap', title: 'Swap the sides of this split', module: 'splitView', keywords: 'switch left right', requires: ['splitView'] },
   { id: 'split.pin', title: 'Pin this split pair', module: 'splitView', keywords: 'keep save', requires: ['splitView'] },
 
   // Boosts (E4)
   { id: 'boosts.open', title: 'Boost this site', module: 'boosts', keywords: 'style css restyle theme font' },
   { id: 'boosts.zap', title: 'Zap an element on this page', module: 'boosts', keywords: 'hide remove banner declutter' },
-  { id: 'boosts.allOff', title: 'Switch all Boosts off', module: 'boosts', keywords: 'disable pause' },
-  { id: 'boosts.restore', title: 'Switch Boosts back on', module: 'boosts', keywords: 'enable resume' },
+  { id: 'boosts.restore', title: 'Restore zapped elements on this site', module: 'boosts', keywords: 'show unhide undo zap' },
+  { id: 'boosts.disableAll', title: 'Switch all Boosts off', module: 'boosts', keywords: 'disable pause' },
+  { id: 'boosts.enableAll', title: 'Switch all Boosts on', module: 'boosts', keywords: 'enable resume back' },
 
   // Media controls (E5)
-  { id: 'media.toggle', title: 'Play or pause what is playing', module: 'media', keywords: 'music video sound' },
+  { id: 'media.playPause', title: 'Play or pause what is playing', module: 'media', keywords: 'music video sound toggle' },
   { id: 'media.mute', title: 'Mute or unmute what is playing', module: 'media', keywords: 'silence sound' },
   { id: 'media.next', title: 'Next track', module: 'media', keywords: 'skip forward' },
   { id: 'media.previous', title: 'Previous track', module: 'media', keywords: 'skip back' },
@@ -147,11 +162,17 @@ export function availableCommands(settings: Settings, caps: Capabilities): Comma
   );
 }
 
-/** The `commands` object of the manifest, generated from the registry. */
-export function manifestCommands(): Record<string, { description: string; suggested_key?: { default: string; mac?: string } }> {
+/**
+ * The `commands` object of the manifest, generated from the registry. `lacking`
+ * names what the target browser is known not to have at all (the Safari build
+ * has no Split View): commands that need it are left out of that build, so
+ * they are not offered a shortcut there either.
+ */
+export function manifestCommands(lacking: readonly (keyof Capabilities)[] = []): Record<string, { description: string; suggested_key?: { default: string; mac?: string } }> {
   const out: Record<string, { description: string; suggested_key?: { default: string; mac?: string } }> = {};
   for (const command of COMMANDS) {
     if (command.perSpace || command.perTab) continue; // Listed once per Space or per tab in the command bar; not a single key.
+    if ((command.requires ?? []).some((capability) => lacking.includes(capability))) continue;
     out[manifestName(command)] = {
       description: command.title,
       ...(command.suggestedKey ? { suggested_key: command.suggestedKey } : {}),

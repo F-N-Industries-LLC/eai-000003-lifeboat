@@ -125,7 +125,7 @@ export const arcImportFeature: FeatureModule = {
   },
 
   commands: {
-    'arcImport.open': ({ windowId }) => showPanel('arcImport', undefined, windowId),
+    'arcImport.start': ({ windowId }) => showPanel('arcImport', undefined, windowId),
   },
 };
 
