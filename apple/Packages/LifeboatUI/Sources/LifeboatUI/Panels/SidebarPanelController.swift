@@ -261,6 +261,7 @@ public final class SidebarPanelController: NSObject, NSWindowDelegate {
         frame.size.width = width
         isApplyingFrame = true
         panel.setFrame(frame, display: true)
+        panel.invalidateShadow()
         isApplyingFrame = false
     }
 
@@ -535,7 +536,10 @@ public final class SidebarPanelController: NSObject, NSWindowDelegate {
         if rect.size == current.size {
             if rect.origin != current.origin { panel.setFrameOrigin(rect.origin) }
         } else {
-            panel.setFrame(rect, display: false)
+            // A new size is drawn at once, with its shadow and rounded edge recomputed: leaving it to
+            // the next redraw showed a stale, mis-sized sidebar (most visibly the narrow icons-only one).
+            panel.setFrame(rect, display: true)
+            panel.invalidateShadow()
         }
         isApplyingFrame = false
         if model.isSidebarVisible, !panel.isVisible || panel.level != .normal { show() }
@@ -818,6 +822,9 @@ public final class SidebarPanelController: NSObject, NSWindowDelegate {
     }
 
     public func windowDidResize(_ notification: Notification) {
+        // However the size changed (the user dragging an edge, docking, icons only), the shadow
+        // follows the new shape.
+        panel.invalidateShadow()
         guard !isApplyingFrame, model.settings.sidebarMode == .floating, !panel.inLiveResize else { return }
         rememberFloatingFrame()
     }
