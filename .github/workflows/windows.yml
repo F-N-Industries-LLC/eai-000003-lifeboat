@@ -62,8 +62,15 @@ jobs:
       - name: Build
         run: dotnet build Lifeboat.sln --configuration Release --no-restore
 
+      # Bounded and diagnosable: a test that hangs for 3 minutes ends the run with a blame Sequence file
+      # naming it, and the console logger prints every test as it starts and finishes.
       - name: Test
-        run: dotnet test Lifeboat.sln --configuration Release --no-build --logger "trx;LogFileName=results.trx" --results-directory TestResults
+        timeout-minutes: 20
+        run: >
+          dotnet test Lifeboat.sln --configuration Release --no-build
+          --logger "trx;LogFileName=results.trx" --logger "console;verbosity=normal"
+          --results-directory TestResults
+          --blame-hang --blame-hang-timeout 3m --blame-hang-dump-type none
 
       - name: Publish for x64
         run: dotnet publish src/Lifeboat.App -p:PublishProfile=win-x64

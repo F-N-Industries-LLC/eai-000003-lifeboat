@@ -51,6 +51,10 @@ public sealed class AppParts
     public IPairingTokenStore? Tokens { get; init; }
     /// <summary>Makes the pairing server once the controller can ask the pairing question. Null means no pairing.</summary>
     public Func<IPairingConfirmation, PairingServer?>? CreatePairing { get; init; }
+    /// <summary>Says whether Arc is running. Null asks the system.</summary>
+    public Func<bool>? IsArcRunning { get; init; }
+    /// <summary>Finds Arc's sidebar files. Null looks on this PC.</summary>
+    public Func<IReadOnlyList<Lifeboat.Core.ArcImport.ArcSidebarLocator.Found>>? FindArcSidebars { get; init; }
 }
 
 /// <summary>Builds the app as it runs on a PC: the stores, one driver per browser in the catalogue, and pairing.</summary>
@@ -154,6 +158,8 @@ public sealed class AppController : ILifeboatShell, IAsyncDisposable
             StartAtLogin = new StartAtLogin(platform.Registry, platform.ExecutablePath),
             ExtensionIds = parts.ExtensionIds, NativeHost = parts.NativeHost, Hotkeys = Hotkeys, MiniWindows = parts.MiniWindows,
             CanRevealAtEdge = platform.Pointer is not null, Diagnostics = Diagnostics,
+            IsArcRunning = parts.IsArcRunning ?? (() => Lifeboat.Core.ArcImport.ArcRunningCheck.IsArcRunning()),
+            FindArcSidebars = parts.FindArcSidebars ?? (() => new Lifeboat.Core.ArcImport.ArcSidebarLocator().Find()),
         };
         RecentTabs = new RecentTabSwitcher(Services, platform.KeyboardHook, platform.Clock);
         RecentTabs.Shown += count => Diagnostics.Write(DiagnosticEvent.RecentTabsShown, new DiagnosticFacts(Count: count));

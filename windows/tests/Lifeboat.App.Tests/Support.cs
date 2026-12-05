@@ -207,6 +207,8 @@ internal sealed class AppWorld : IAsyncDisposable
         {
             Session = Session, Preferences = Preferences, ExtensionIds = ExtensionIds.Load(), ExecutablePathOf = FakePlatform.PathOf,
             MiniWindows = MiniWindows, Tokens = Tokens,
+            // Never the machine's own Arc: whether it runs, or its sidebar, is not the test's business.
+            IsArcRunning = () => false, FindArcSidebars = () => [],
             NativeHost = new NativeHostSetup(Platform.Registry, Platform.Files,
                 new BrowserLocator(Platform.Registry, Platform.Files, Platform.Environment), ExtensionIds.Load(), FakePlatform.HostPath),
         });

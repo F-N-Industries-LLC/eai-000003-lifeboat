@@ -382,11 +382,15 @@ public class NativeHostInstallerTests
         await using var server = new PairingServer(world.Session, listener, new FakeConfirmation(true), new InMemoryPairingTokenStore(), [chrome]);
         server.Start();
 
-        var start = new ProcessStartInfo(Environment.ProcessPath!)
+        // On Windows the browser runs lifeboat-host.exe itself, so the test does too. Elsewhere the
+        // dll is run by the dotnet host (on Windows the test process is testhost.exe, which is not one).
+        var hostExe = Path.ChangeExtension(hostDll, ".exe");
+        var runExe = OperatingSystem.IsWindows() && File.Exists(hostExe);
+        var start = new ProcessStartInfo(runExe ? hostExe : DotnetHost())
         {
             RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false,
         };
-        start.ArgumentList.Add(hostDll);
+        if (!runExe) start.ArgumentList.Add(hostDll);
         start.ArgumentList.Add($"chrome-extension://{Id}/");
         start.Environment["LIFEBOAT_PAIRING_PIPE"] = pipeName;
         using var host = Process.Start(start)!;
@@ -404,7 +408,7 @@ public class NativeHostInstallerTests
             while (!seen.Contains(MessageTypes.PairConfirmed))
             {
                 var frame = await MessageFraming.ReadAsync(fromHost, PairingProtocol.MaxBytesTowardsExtension).WaitAsync(TimeSpan.FromSeconds(20));
-                Assert.NotNull(frame);
+                if (frame is null) Assert.Fail("The host closed its output. It wrote: " + await host.StandardError.ReadToEndAsync().WaitAsync(TimeSpan.FromSeconds(5)));
                 seen.Add(PairingMessage.TryParse(frame)!.Type);
             }
             Assert.Contains(MessageTypes.Welcome, seen);
@@ -420,6 +424,13 @@ public class NativeHostInstallerTests
         {
             if (!host.HasExited) host.Kill(entireProcessTree: true);
         }
+    }
+
+    private static string DotnetHost()
+    {
+        var self = Environment.ProcessPath!;
+        if (Path.GetFileNameWithoutExtension(self).Equals("dotnet", StringComparison.OrdinalIgnoreCase)) return self;
+        return Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") is { Length: > 0 } host ? host : "dotnet";
     }
 
     private static string HostDll()
