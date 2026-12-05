@@ -71,6 +71,11 @@ public final class SidebarPanelController: NSObject, NSWindowDelegate {
     /// While the user drags the docked sidebar: the browser window goes with it.
     private var sidebarDrag: SidebarDrag?
     private var terminationObserver: (any NSObjectProtocol)?
+    /// Other apps coming forward, hiding and showing: the docked sidebar stacks with its browser.
+    private var workspaceObservers: [any NSObjectProtocol] = []
+    /// The frontmost app's process, and whether an app is hidden; replaceable for the tests.
+    var frontmostProcess: @MainActor () -> Int32? = { NSWorkspace.shared.frontmostApplication?.processIdentifier }
+    var isProcessHidden: @MainActor (Int32) -> Bool = { pid in NSRunningApplication(processIdentifier: pid)?.isHidden ?? false }
     private var trace = DockTrace()
 
     /// Whether a browser window is ordinary (not Private or Incognito, which the drivers never
@@ -142,6 +147,15 @@ public final class SidebarPanelController: NSObject, NSWindowDelegate {
             }
         }
         loop = ObservationLoop { [weak self] in self?.sync() }
+        if workspaceObservers.isEmpty {
+            let center = NSWorkspace.shared.notificationCenter
+            for name in [NSWorkspace.didActivateApplicationNotification, NSWorkspace.didHideApplicationNotification,
+                         NSWorkspace.didUnhideApplicationNotification] {
+                workspaceObservers.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                    MainActor.assumeIsolated { self?.stackWithBrowser() }
+                })
+            }
+        }
         if terminationObserver == nil {
             // Quitting gives the browser windows back their room, whichever way the app ends.
             terminationObserver = NotificationCenter.default.addObserver(
@@ -156,6 +170,8 @@ public final class SidebarPanelController: NSObject, NSWindowDelegate {
         loop = nil
         if let terminationObserver { NotificationCenter.default.removeObserver(terminationObserver) }
         terminationObserver = nil
+        for observer in workspaceObservers { NSWorkspace.shared.notificationCenter.removeObserver(observer) }
+        workspaceObservers.removeAll()
         stopFollowing()
         accessPoll?.cancel()
         accessPoll = nil
@@ -289,7 +305,34 @@ public final class SidebarPanelController: NSObject, NSWindowDelegate {
     }
 
     private func show() {
-        if !panel.isVisible { panel.orderFrontRegardless() }
+        if docking == .docked {
+            stackWithBrowser()
+        } else {
+            if panel.level != .floating { panel.level = .floating }
+            if !panel.isVisible { panel.orderFrontRegardless() }
+        }
+    }
+
+    /// The pid of the browser the docked sidebar follows.
+    private var followedProcess: Int32? { followedBrowser.flatMap { processIdentifier($0) } }
+
+    /// A docked sidebar belongs to its browser window's layer, as if it were part of that window:
+    /// it sits right above the window, goes behind other apps' windows when they come forward, and
+    /// hides with the browser (Hide, or the window going away). A floating sidebar floats.
+    func stackWithBrowser() {
+        guard docking == .docked, model.isSidebarVisible else { return }
+        if panel.level != .normal { panel.level = .normal }
+        if let pid = followedProcess, isProcessHidden(pid) {
+            panel.orderOut(nil)
+            return
+        }
+        if let number = following?.windowNumber {
+            panel.order(.above, relativeTo: number)
+        } else if !panel.isVisible || frontmostProcess() == followedProcess {
+            // The window server's number of the browser window is not known yet (it is learnt while
+            // the window is at rest): shown at the normal level, which other apps' windows cover.
+            panel.orderFrontRegardless()
+        }
     }
 
     // MARK: Content
@@ -392,6 +435,7 @@ public final class SidebarPanelController: NSObject, NSWindowDelegate {
             traceSample()
         case .attached(let frame), .restored(let frame), .settled(let frame):
             place(beside: frame, settled: true)
+            stackWithBrowser()
             traceSettled()
         case .focusedWindowChanged(let frame, _):
             // A mini window Lifeboat opened in the same browser takes the focus when it opens: the
@@ -402,7 +446,12 @@ public final class SidebarPanelController: NSObject, NSWindowDelegate {
             }
             followsMiniWindow = false
             // Another window of the browser, perhaps on another display: the sidebar goes there.
-            if let frame { place(beside: frame, settled: true) } else { hideWhileDocked() }
+            if let frame {
+                place(beside: frame, settled: true)
+                stackWithBrowser()
+            } else {
+                hideWhileDocked()
+            }
         case .minimized, .closed:
             hideWhileDocked()
         case .stopped(let reason):
@@ -489,7 +538,7 @@ public final class SidebarPanelController: NSObject, NSWindowDelegate {
             panel.setFrame(rect, display: false)
         }
         isApplyingFrame = false
-        if model.isSidebarVisible, !panel.isVisible { show() }
+        if model.isSidebarVisible, !panel.isVisible || panel.level != .normal { show() }
     }
 
     /// The docked sidebar's frame for a browser frame, for tests and the snapshot harness.
@@ -545,10 +594,14 @@ public final class SidebarPanelController: NSObject, NSWindowDelegate {
                 return result
             }
             if now() - record.wroteAt < Self.adjustmentWindow {
-                // The browser settled somewhere a little different from where it was put (its
-                // minimum width, its own rounding): taken as it is, once, so nothing oscillates.
-                record.applied = browser
-                attachments[number] = record
+                // Just after a write. A frame a little different from the one asked for is the
+                // browser settling (its minimum width, its own rounding): taken as it is, once, so
+                // nothing oscillates. A frame far from it is a report from before the write that
+                // arrived late: it changes nothing, or the next fit would start from a stale width.
+                if Self.isNear(browser, record.applied, tolerance: Self.settlingTolerance) {
+                    record.applied = browser
+                    attachments[number] = record
+                }
                 return nil
             }
             record.userMoved = true
@@ -589,6 +642,9 @@ public final class SidebarPanelController: NSObject, NSWindowDelegate {
 
     /// The browser windows this sidebar has moved, for the tests.
     var attachedWindows: [Int: Attachment] { attachments }
+
+    /// How far a browser may settle from the frame it was given and still be taken as settling.
+    static let settlingTolerance = 40.0
 
     static func isNear(_ a: WindowFrame, _ b: WindowFrame, tolerance: Double) -> Bool {
         max(abs(a.x - b.x), abs(a.y - b.y), abs(a.width - b.width), abs(a.height - b.height)) <= tolerance

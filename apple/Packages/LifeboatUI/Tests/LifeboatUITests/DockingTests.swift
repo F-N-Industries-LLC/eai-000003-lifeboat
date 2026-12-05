@@ -367,15 +367,18 @@ struct DockingTests {
         let visible = ThreeDisplays.main.visibleFrame
         let browser = WindowFrame(x: 0, y: ThreeDisplays.mainTop, width: Double(visible.width), height: Double(visible.height))
         try await withDock(mode: mode, frame: browser) { rig in
-            let full = rig.model.sidebarWidth
             let compact = Double(CompactSidebarBody.width)
-            /// The window's frame now, and that it and the sidebar fill the display exactly.
+            /// The window and the sidebar fill the display exactly, the sidebar `width` wide.
             @MainActor func fillsDisplay(sidebar width: Double) -> Bool {
                 guard let window = rig.follower.window(1)?.frame else { return false }
-                return abs(window.width - (browser.width - width)) < 0.5
+                return abs(window.width + width - browser.width) < 0.5
                     && rig.isAttached(to: window, side: mode)
-                    && abs(rig.panel.frame.width - CGFloat(width)) < 0.5
+                    && abs(Double(rig.panel.frame.width) - width) < 0.5
             }
+            // The full sidebar's width as docking gave it (the width the model holds, within its limits).
+            #expect(await eventually { rig.follower.writes.count == 1 })
+            let full = Double(rig.panel.frame.width)
+            #expect(full > compact + 50)
             #expect(await eventually { fillsDisplay(sidebar: full) }, "never attached at full width")
 
             try rig.model.updateSettings { $0.compactSidebar = true }
@@ -390,7 +393,27 @@ struct DockingTests {
 
             try rig.model.updateSettings { $0.compactSidebar = false }
             #expect(await eventually { fillsDisplay(sidebar: full) },
-                    "stuck at the icons-only fit: window \(String(describing: rig.follower.window(1)?.frame))")
+                    "stuck at the icons-only fit: window \(String(describing: rig.follower.window(1)?.frame)), sidebar \(rig.panel.frame.width), writes \(rig.follower.writes.map { "\($0.asked.x)/\($0.asked.width)" })")
+        }
+    }
+
+    @Test("docked, the sidebar is on the browser window's layer and hides with the browser; floating, it floats")
+    func stacksWithTheBrowser() async throws {
+        let browser = WindowFrame(x: 300, y: 90, width: 1120, height: 780)
+        try await withDock(frame: browser) { rig in
+            #expect(await eventually { rig.isAttached(to: rig.follower.window(1)?.frame ?? browser, side: .dockedLeft) })
+            #expect(rig.panel.level == .normal, "a docked sidebar must not float above other apps' windows")
+            // The browser is hidden (Command-H): the sidebar goes with it, and comes back with it.
+            var hidden = true
+            rig.controller.isProcessHidden = { _ in hidden }
+            rig.controller.stackWithBrowser()
+            #expect(!rig.panel.isVisible)
+            hidden = false
+            rig.controller.stackWithBrowser()
+            #expect(rig.panel.isVisible)
+            // Floating again: above other windows, as a floating panel is.
+            try rig.model.setSidebarMode(.floating)
+            #expect(await eventually { rig.panel.level == .floating })
         }
     }
 

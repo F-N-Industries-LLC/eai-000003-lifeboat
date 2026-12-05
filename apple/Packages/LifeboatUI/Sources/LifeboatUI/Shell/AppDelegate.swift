@@ -109,8 +109,9 @@ public final class LifeboatAppDelegate: NSObject, NSApplicationDelegate {
     private func runSnapshots(into directory: URL) async {
         do {
             let filter = options.sceneFilter
+            // The motion sequences (marketing/video) are drawn only when a filter asks for them.
             let scenes = filter.isEmpty ? SnapshotScenes.all
-                : SnapshotScenes.all.filter { scene in filter.contains { scene.name.hasPrefix($0) } }
+                : (SnapshotScenes.all + SnapshotScenes.motion).filter { scene in filter.contains { scene.name.hasPrefix($0) } }
             let written = try await SnapshotRunner.run(into: directory, scenes: scenes)
             print("Lifeboat: wrote \(written.count) pictures to \(directory.path)")
             exit(0)
