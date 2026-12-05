@@ -1,0 +1,70 @@
+# Shared contract
+
+Everything in `shared/` is the contract between the three products: the Mac app (`apple/`), the browser extension (`extension/`) and the Windows app (`windows/`). Each product's test suite loads these files directly. A change here is a change to all three.
+
+## Files
+
+| File | What it fixes |
+| --- | --- |
+| `schema/backup.schema.json` | The backup and transfer file (build document F9), version 1 |
+| `schema/pairing-protocol.md` | Messages between an app and the extension over native messaging (E6) |
+| `fixtures/routing/routing-table.json` | Link routing: rules, cases and the expected destination of each |
+| `fixtures/arc/*.json` | Arc sidebar samples, each with an `*.expected.json` import result |
+| `fixtures/backup/*.json` | Backup files: valid, older, newer and damaged |
+
+## Backup file rules
+
+- File name: `Lifeboat-YYYY-MM-DD.lifeboat.json`. UTF-8, no byte-order mark.
+- `version` greater than the reader's: refuse, change nothing, and say "This file was made by a newer version of Lifeboat. Update Lifeboat and try again."
+- `version` lower than the reader's: upgrade in memory, then import.
+- Unknown properties are kept on round trip where the product can keep them, and never cause a refusal.
+- Ids are lowercase UUIDs. Times are ISO 8601 in UTC with a trailing `Z` and no fractional seconds required (readers accept fractional seconds).
+- The archive is written only when the user asks for it.
+
+### Import: Replace
+
+The file's Spaces, items, rules, fallback, Boosts and settings replace the device's. The device's archive is kept, and the file's archive entries (if any) are added to it, skipping ids already present.
+
+### Import: Merge
+
+Records are matched in this order, and a matched pair becomes one record:
+
+1. Same `id`.
+2. Space: same `name`, compared case-insensitively after trimming.
+3. Item with an address (`favorite`, `pin`, `splitPair`): same `kind`, same matched Space, and same normalised `url` (and `secondUrl` for a split pair). A favorite matches a favorite by normalised `url` alone.
+4. Folder: same matched Space, same matched parent, same `title` compared case-insensitively.
+5. Rule: same `matchType`, `matchValue`, `sourceApp`, `destinationKind` and (after mapping Space ids) `destinationValue`.
+6. Boost: same `site`.
+
+For a matched pair, the record with the later `updatedAt` wins field by field as a whole record (a missing `updatedAt` counts as the oldest). The device's `id` is kept, and references in the file to the other id are rewritten. Unmatched records are added after the existing ones in their zone. Settings in the file win only for keys the device has never changed from the default. Nothing on the device is deleted by a Merge, except ids listed in `tombstones` whose `deletedAt` is later than the device record's `updatedAt`; the open tabs of a Space deleted this way are archived first.
+
+### Address normalisation (used for matching only, never for storage)
+
+Lowercase the scheme and host. Drop a leading `www.`. Drop the fragment. Drop a trailing `/` from the path. Keep the query as it is. `http` and `https` are different addresses.
+
+## Routing rules (F6)
+
+Input: an address string, an optional source app (identifier and/or display name), the ordered rules, the list of existing Space ids and the fallback. Output: the first matching rule's destination, or the fallback.
+
+1. Sort rules by `order`, ascending. Skip rules with `enabled: false`.
+2. Skip a rule whose destination is a Space that no longer exists.
+3. If the rule has a `sourceApp`, it matches only when the link's source app is known and equals it, compared case-insensitively against both the source's identifier and its display name.
+4. If `matchValue` is empty, the address part matches (this is only allowed together with a `sourceApp`; a rule with neither never matches).
+5. Otherwise the address part is tested by `matchType`:
+   - `contains`: the full address contains the value, case-insensitively.
+   - `startsWith`: if the value contains `://`, the full address starts with it, case-insensitively. If not, the address with its scheme, `://` and a leading `www.` removed starts with the value (also with a leading `www.` removed), case-insensitively.
+   - `hostIs`: the address's host equals the value, case-insensitively, ignoring a leading `www.` on both.
+   - `hostEndsWith`: after removing a leading `.` from the value, the host equals the value or ends with `.` + value, case-insensitively. `notexample.com` does not end with `example.com`.
+   - `regex`: the pattern, compiled case-insensitively, finds a match anywhere in the full address. A pattern that does not compile never matches and is flagged in settings. Stay within the syntax shared by ECMAScript, NSRegularExpression and .NET.
+6. An address whose host cannot be parsed never matches `hostIs` or `hostEndsWith`.
+7. The first rule that matches wins. With no match the result is the fallback: `miniWindow` (default) or `activeSpace`.
+
+Products that cannot honour a destination degrade in plain sight: the extension offers no `browser` destination and no `sourceApp` match, and applies a `profile` destination only when it is running in that profile; no product offers a Safari profile.
+
+## Archive periods
+
+`12h` = 43 200 s, `24h` = 86 400 s, `7d` = 604 800 s, `30d` = 2 592 000 s, `never` = no auto-archive. A tab is due when `now - lastViewed >= period`. Never archived: tabs linked to a favorite or pinned item, and the active tab of each window. The archive entry is written before the tab is closed; if the close fails the entry is removed.
+
+## Fuzzy matching (command bar, F7)
+
+Products need not rank identically, but all must satisfy: every whitespace-separated word of the query must appear as a case-insensitive subsequence of the title or of the address; a query that is a subsequence in order ("q3 bud" in "Q3 budget") must rank that item above items that only match scattered letters; an exact substring ranks above a scattered subsequence; a match at a word start ranks above one mid-word.

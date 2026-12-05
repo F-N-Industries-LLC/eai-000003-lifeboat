@@ -1,0 +1,384 @@
+{
+  "format": "lifeboat-backup",
+  "version": 1,
+  "exportedAt": "2026-11-25T09:00:00Z",
+  "app": {
+    "product": "extension",
+    "version": "1.0.0"
+  },
+  "spaces": [
+    {
+      "id": "dddddddd-0001-4000-8000-000000000001",
+      "name": "Work HQ",
+      "color": "#224499",
+      "icon": "symbol:briefcase",
+      "homeBrowser": "chrome",
+      "profile": "Profile 1",
+      "profileName": "Company",
+      "archivePeriod": "24h",
+      "order": 1,
+      "updatedAt": "2026-11-18T10:00:00Z"
+    },
+    {
+      "id": "eeeeeeee-0001-4000-8000-000000000002",
+      "name": "  home ",
+      "color": "#000000",
+      "icon": null,
+      "homeBrowser": "chrome",
+      "profile": null,
+      "profileName": null,
+      "archivePeriod": "12h",
+      "order": 2,
+      "updatedAt": "2026-11-05T10:00:00Z"
+    },
+    {
+      "id": "eeeeeeee-0001-4000-8000-000000000004",
+      "name": "Travel",
+      "color": "#8B5CF6",
+      "icon": "✈️",
+      "homeBrowser": "safari",
+      "profile": null,
+      "profileName": null,
+      "archivePeriod": "never",
+      "order": 3,
+      "updatedAt": "2026-11-15T10:00:00Z"
+    }
+  ],
+  "items": [
+    {
+      "id": "eeeeeeee-0002-4000-8000-000000000001",
+      "spaceId": null,
+      "parentId": null,
+      "kind": "favorite",
+      "title": "Mail",
+      "customTitle": null,
+      "url": "https://WWW.Mail.Example.com/#inbox",
+      "order": 1,
+      "updatedAt": "2026-11-04T10:00:00Z"
+    },
+    {
+      "id": "eeeeeeee-0002-4000-8000-000000000003",
+      "spaceId": null,
+      "parentId": null,
+      "kind": "favorite",
+      "title": "Music",
+      "customTitle": null,
+      "url": "https://music.example.net/player",
+      "order": 2,
+      "updatedAt": "2026-11-15T10:00:00Z"
+    },
+    {
+      "id": "dddddddd-0002-4000-8000-000000000010",
+      "spaceId": "dddddddd-0001-4000-8000-000000000001",
+      "parentId": null,
+      "kind": "pin",
+      "title": "Issue tracker",
+      "customTitle": "Board",
+      "url": "https://tracker.example.com/board",
+      "order": 1,
+      "updatedAt": "2026-11-19T10:00:00Z"
+    },
+    {
+      "id": "eeeeeeee-0002-4000-8000-000000000011",
+      "spaceId": "dddddddd-0001-4000-8000-000000000001",
+      "parentId": null,
+      "kind": "pin",
+      "title": "Team handbook",
+      "customTitle": null,
+      "url": "https://docs.example.com/handbook",
+      "order": 2,
+      "updatedAt": "2026-11-14T10:00:00Z"
+    },
+    {
+      "id": "eeeeeeee-0002-4000-8000-000000000012",
+      "spaceId": "dddddddd-0001-4000-8000-000000000001",
+      "parentId": null,
+      "kind": "folder",
+      "title": "READING",
+      "customTitle": null,
+      "url": null,
+      "order": 3,
+      "collapsed": true,
+      "updatedAt": "2026-11-05T10:00:00Z"
+    },
+    {
+      "id": "eeeeeeee-0002-4000-8000-000000000013",
+      "spaceId": "dddddddd-0001-4000-8000-000000000001",
+      "parentId": "eeeeeeee-0002-4000-8000-000000000012",
+      "kind": "pin",
+      "title": "Style guide (draft)",
+      "customTitle": null,
+      "url": "https://docs.example.com/style#colours",
+      "order": 1,
+      "updatedAt": "2026-11-01T10:00:00Z"
+    },
+    {
+      "id": "eeeeeeee-0002-4000-8000-000000000014",
+      "spaceId": "dddddddd-0001-4000-8000-000000000001",
+      "parentId": "eeeeeeee-0002-4000-8000-000000000012",
+      "kind": "folder",
+      "title": "papers",
+      "customTitle": null,
+      "url": null,
+      "order": 2,
+      "collapsed": false,
+      "updatedAt": "2026-11-16T10:00:00Z"
+    },
+    {
+      "id": "eeeeeeee-0002-4000-8000-000000000016",
+      "spaceId": "dddddddd-0001-4000-8000-000000000001",
+      "parentId": "eeeeeeee-0002-4000-8000-000000000014",
+      "kind": "pin",
+      "title": "Paper B",
+      "customTitle": null,
+      "url": "https://papers.example.org/b",
+      "order": 2,
+      "updatedAt": "2026-11-16T10:00:00Z"
+    },
+    {
+      "id": "eeeeeeee-0002-4000-8000-000000000017",
+      "spaceId": "dddddddd-0001-4000-8000-000000000001",
+      "parentId": "eeeeeeee-0002-4000-8000-000000000014",
+      "kind": "pin",
+      "title": "Paper A (plain http)",
+      "customTitle": null,
+      "url": "http://papers.example.org/a",
+      "order": 3,
+      "updatedAt": "2026-11-16T10:00:00Z"
+    },
+    {
+      "id": "eeeeeeee-0002-4000-8000-000000000018",
+      "spaceId": "dddddddd-0001-4000-8000-000000000001",
+      "parentId": null,
+      "kind": "splitPair",
+      "title": "Spec and board",
+      "customTitle": null,
+      "url": "https://www.docs.example.com/spec/",
+      "order": 6,
+      "secondUrl": "https://tracker.example.com/board?view=list#top",
+      "secondTitle": "Board"
+    },
+    {
+      "id": "eeeeeeee-0002-4000-8000-000000000019",
+      "spaceId": "dddddddd-0001-4000-8000-000000000001",
+      "parentId": null,
+      "kind": "pin",
+      "title": "Roadmap",
+      "customTitle": null,
+      "url": "https://tracker.example.com/roadmap",
+      "order": 2.5,
+      "updatedAt": "2026-11-17T10:00:00Z"
+    },
+    {
+      "id": "eeeeeeee-0002-4000-8000-000000000020",
+      "spaceId": "dddddddd-0001-4000-8000-000000000001",
+      "parentId": null,
+      "kind": "pin",
+      "title": "Board (list view)",
+      "customTitle": null,
+      "url": "https://tracker.example.com/board?view=list",
+      "order": 2.7,
+      "updatedAt": "2026-11-17T10:00:00Z"
+    },
+    {
+      "id": "eeeeeeee-0002-4000-8000-000000000030",
+      "spaceId": "eeeeeeee-0001-4000-8000-000000000002",
+      "parentId": null,
+      "kind": "pin",
+      "title": "Recipes",
+      "customTitle": null,
+      "url": "https://recipes.example.net",
+      "order": 1,
+      "updatedAt": "2026-11-01T10:00:00Z"
+    },
+    {
+      "id": "eeeeeeee-0002-4000-8000-000000000032",
+      "spaceId": "eeeeeeee-0001-4000-8000-000000000002",
+      "parentId": null,
+      "kind": "folder",
+      "title": "Reading",
+      "customTitle": null,
+      "url": null,
+      "order": 2,
+      "collapsed": false,
+      "updatedAt": "2026-11-20T10:00:00Z"
+    },
+    {
+      "id": "eeeeeeee-0002-4000-8000-000000000033",
+      "spaceId": "eeeeeeee-0001-4000-8000-000000000002",
+      "parentId": "eeeeeeee-0002-4000-8000-000000000032",
+      "kind": "pin",
+      "title": "Poetry",
+      "customTitle": null,
+      "url": "https://books.example.net/poetry",
+      "order": 2,
+      "updatedAt": "2026-11-20T10:00:00Z"
+    },
+    {
+      "id": "eeeeeeee-0002-4000-8000-000000000031",
+      "spaceId": "eeeeeeee-0001-4000-8000-000000000002",
+      "parentId": null,
+      "kind": "pin",
+      "title": "Issue tracker",
+      "customTitle": null,
+      "url": "https://tracker.example.com/board",
+      "order": 3,
+      "updatedAt": "2026-11-17T10:00:00Z"
+    },
+    {
+      "id": "eeeeeeee-0002-4000-8000-000000000040",
+      "spaceId": "eeeeeeee-0001-4000-8000-000000000004",
+      "parentId": null,
+      "kind": "folder",
+      "title": "Reading",
+      "customTitle": null,
+      "url": null,
+      "order": 1,
+      "collapsed": false,
+      "updatedAt": "2026-11-15T10:00:00Z"
+    },
+    {
+      "id": "eeeeeeee-0002-4000-8000-000000000041",
+      "spaceId": "eeeeeeee-0001-4000-8000-000000000004",
+      "parentId": "eeeeeeee-0002-4000-8000-000000000040",
+      "kind": "pin",
+      "title": "Lisbon guide",
+      "customTitle": null,
+      "url": "https://travel.example.org/guides/lisbon",
+      "order": 1,
+      "updatedAt": "2026-11-15T10:00:00Z"
+    },
+    {
+      "id": "eeeeeeee-0002-4000-8000-000000000042",
+      "spaceId": "eeeeeeee-0001-4000-8000-000000000004",
+      "parentId": null,
+      "kind": "pin",
+      "title": "Bookings",
+      "customTitle": null,
+      "url": "https://stays.example.net/bookings",
+      "order": 2,
+      "updatedAt": "2026-11-15T10:00:00Z"
+    }
+  ],
+  "rules": [
+    {
+      "id": "dddddddd-0003-4000-8000-000000000001",
+      "matchType": "hostIs",
+      "matchValue": "tracker.example.com",
+      "sourceApp": null,
+      "destinationKind": "space",
+      "destinationValue": "dddddddd-0001-4000-8000-000000000001",
+      "enabled": false,
+      "order": 1,
+      "updatedAt": "2026-11-01T10:00:00Z"
+    },
+    {
+      "id": "eeeeeeee-0003-4000-8000-000000000002",
+      "matchType": "contains",
+      "matchValue": "recipes",
+      "sourceApp": null,
+      "destinationKind": "space",
+      "destinationValue": "eeeeeeee-0001-4000-8000-000000000002",
+      "enabled": false,
+      "order": 2,
+      "updatedAt": "2026-11-20T10:00:00Z"
+    },
+    {
+      "id": "eeeeeeee-0003-4000-8000-000000000004",
+      "matchType": "startsWith",
+      "matchValue": "https://stays.example.net/bookings",
+      "sourceApp": null,
+      "destinationKind": "space",
+      "destinationValue": "eeeeeeee-0001-4000-8000-000000000004",
+      "enabled": true,
+      "order": 3,
+      "updatedAt": "2026-11-15T10:00:00Z"
+    },
+    {
+      "id": "eeeeeeee-0003-4000-8000-000000000005",
+      "matchType": "contains",
+      "matchValue": "",
+      "sourceApp": "com.tinyspeck.slackmacgap",
+      "destinationKind": "profile",
+      "destinationValue": "chrome:Profile 1",
+      "enabled": true,
+      "order": 4,
+      "updatedAt": "2026-11-15T10:00:00Z"
+    },
+    {
+      "id": "eeeeeeee-0003-4000-8000-000000000007",
+      "matchType": "hostIs",
+      "matchValue": "tracker.example.com",
+      "sourceApp": "Mail",
+      "destinationKind": "space",
+      "destinationValue": "dddddddd-0001-4000-8000-000000000001",
+      "enabled": true,
+      "order": 5,
+      "updatedAt": "2026-11-15T10:00:00Z"
+    }
+  ],
+  "routingFallback": {
+    "kind": "miniWindow"
+  },
+  "boosts": [
+    {
+      "id": "eeeeeeee-0004-4000-8000-000000000001",
+      "site": "news.example.org",
+      "enabled": false,
+      "tint": "#00CCFF",
+      "css": "article { max-width: 36rem; }",
+      "javascript": "",
+      "javascriptEnabled": false,
+      "updatedAt": "2026-11-19T10:00:00Z"
+    },
+    {
+      "id": "eeeeeeee-0004-4000-8000-000000000002",
+      "site": "video.example.net",
+      "enabled": false,
+      "tint": null,
+      "css": "",
+      "javascript": "",
+      "javascriptEnabled": false,
+      "updatedAt": "2026-11-01T10:00:00Z"
+    },
+    {
+      "id": "eeeeeeee-0004-4000-8000-000000000003",
+      "site": "forum.example.org",
+      "enabled": true,
+      "tint": null,
+      "hiddenElements": [
+        ".sidebar-promo"
+      ],
+      "css": "",
+      "javascript": "document.body.classList.add('compact');",
+      "javascriptEnabled": true,
+      "updatedAt": "2026-11-15T10:00:00Z"
+    }
+  ],
+  "settings": {
+    "appearance": "light",
+    "compactSidebar": true,
+    "miniWindowIdleHours": 12,
+    "shortcuts": {
+      "commandBar.open": "Ctrl+Cmd+K"
+    }
+  },
+  "tombstones": [
+    {
+      "id": "dddddddd-0002-4000-8000-000000000016",
+      "deletedAt": "2026-11-21T12:00:00Z"
+    },
+    {
+      "id": "dddddddd-0002-4000-8000-000000000017",
+      "deletedAt": "2026-11-21T12:00:00Z"
+    },
+    {
+      "id": "dddddddd-0003-4000-8000-000000000003",
+      "deletedAt": "2026-11-21T12:00:00Z"
+    },
+    {
+      "id": "eeeeeeee-0002-4000-8000-000000000099",
+      "deletedAt": "2026-11-21T12:00:00Z"
+    }
+  ]
+}

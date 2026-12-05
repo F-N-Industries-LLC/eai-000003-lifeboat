@@ -1,0 +1,290 @@
+{
+  "format": "lifeboat-backup",
+  "version": 1,
+  "exportedAt": "2026-11-24T09:00:00Z",
+  "app": {
+    "product": "mac",
+    "version": "1.0.0"
+  },
+  "spaces": [
+    {
+      "id": "dddddddd-0001-4000-8000-000000000001",
+      "name": "Work",
+      "color": "#3366CC",
+      "icon": "symbol:briefcase",
+      "homeBrowser": "chrome",
+      "profile": "Profile 1",
+      "profileName": "Company",
+      "archivePeriod": "12h",
+      "order": 1,
+      "updatedAt": "2026-11-10T10:00:00Z"
+    },
+    {
+      "id": "dddddddd-0001-4000-8000-000000000002",
+      "name": "Home",
+      "color": "#CC6633",
+      "icon": "🏡",
+      "homeBrowser": "safari",
+      "profile": null,
+      "profileName": null,
+      "archivePeriod": "24h",
+      "order": 2,
+      "updatedAt": "2026-11-12T10:00:00Z"
+    },
+    {
+      "id": "dddddddd-0001-4000-8000-000000000003",
+      "name": "Reading List",
+      "color": "#339966",
+      "icon": null,
+      "homeBrowser": "chrome",
+      "profile": null,
+      "profileName": null,
+      "archivePeriod": "7d",
+      "order": 3,
+      "updatedAt": "2026-11-01T10:00:00Z"
+    }
+  ],
+  "items": [
+    {
+      "id": "dddddddd-0002-4000-8000-000000000001",
+      "spaceId": null,
+      "parentId": null,
+      "kind": "favorite",
+      "title": "Example Mail",
+      "customTitle": null,
+      "url": "https://mail.example.com/",
+      "order": 1,
+      "updatedAt": "2026-11-10T10:00:00Z"
+    },
+    {
+      "id": "dddddddd-0002-4000-8000-000000000002",
+      "spaceId": null,
+      "parentId": null,
+      "kind": "favorite",
+      "title": "Team Calendar",
+      "customTitle": null,
+      "url": "https://calendar.example.com/week",
+      "order": 2,
+      "updatedAt": "2026-11-10T10:00:00Z"
+    },
+    {
+      "id": "dddddddd-0002-4000-8000-000000000010",
+      "spaceId": "dddddddd-0001-4000-8000-000000000001",
+      "parentId": null,
+      "kind": "pin",
+      "title": "Issue tracker",
+      "customTitle": null,
+      "url": "https://tracker.example.com/board",
+      "order": 1,
+      "updatedAt": "2026-11-10T10:00:00Z"
+    },
+    {
+      "id": "dddddddd-0002-4000-8000-000000000011",
+      "spaceId": "dddddddd-0001-4000-8000-000000000001",
+      "parentId": null,
+      "kind": "pin",
+      "title": "Handbook",
+      "customTitle": null,
+      "url": "https://docs.example.com/handbook/",
+      "order": 2,
+      "updatedAt": "2026-11-08T10:00:00Z"
+    },
+    {
+      "id": "dddddddd-0002-4000-8000-000000000012",
+      "spaceId": "dddddddd-0001-4000-8000-000000000001",
+      "parentId": null,
+      "kind": "folder",
+      "title": "Reading",
+      "customTitle": null,
+      "url": null,
+      "order": 3,
+      "collapsed": false,
+      "updatedAt": "2026-11-15T10:00:00Z"
+    },
+    {
+      "id": "dddddddd-0002-4000-8000-000000000013",
+      "spaceId": "dddddddd-0001-4000-8000-000000000001",
+      "parentId": "dddddddd-0002-4000-8000-000000000012",
+      "kind": "pin",
+      "title": "Style guide",
+      "customTitle": null,
+      "url": "https://docs.example.com/style",
+      "order": 1,
+      "updatedAt": "2026-11-09T10:00:00Z"
+    },
+    {
+      "id": "dddddddd-0002-4000-8000-000000000014",
+      "spaceId": "dddddddd-0001-4000-8000-000000000001",
+      "parentId": "dddddddd-0002-4000-8000-000000000012",
+      "kind": "folder",
+      "title": "Papers",
+      "customTitle": null,
+      "url": null,
+      "order": 2,
+      "collapsed": false,
+      "updatedAt": "2026-11-02T10:00:00Z"
+    },
+    {
+      "id": "dddddddd-0002-4000-8000-000000000015",
+      "spaceId": "dddddddd-0001-4000-8000-000000000001",
+      "parentId": "dddddddd-0002-4000-8000-000000000014",
+      "kind": "pin",
+      "title": "Paper A",
+      "customTitle": null,
+      "url": "https://papers.example.org/a",
+      "order": 1,
+      "updatedAt": "2026-11-02T10:00:00Z"
+    },
+    {
+      "id": "dddddddd-0002-4000-8000-000000000016",
+      "spaceId": "dddddddd-0001-4000-8000-000000000001",
+      "parentId": null,
+      "kind": "pin",
+      "title": "Old wiki",
+      "customTitle": null,
+      "url": "https://wiki.example.com/old",
+      "order": 4,
+      "updatedAt": "2026-11-03T10:00:00Z"
+    },
+    {
+      "id": "dddddddd-0002-4000-8000-000000000017",
+      "spaceId": "dddddddd-0001-4000-8000-000000000001",
+      "parentId": null,
+      "kind": "pin",
+      "title": "Build status",
+      "customTitle": null,
+      "url": "https://ci.example.com/status",
+      "order": 5,
+      "updatedAt": "2026-11-22T08:00:00Z"
+    },
+    {
+      "id": "dddddddd-0002-4000-8000-000000000018",
+      "spaceId": "dddddddd-0001-4000-8000-000000000001",
+      "parentId": null,
+      "kind": "splitPair",
+      "title": "Spec",
+      "customTitle": null,
+      "url": "https://docs.example.com/spec",
+      "order": 6,
+      "secondUrl": "https://tracker.example.com/board?view=list",
+      "secondTitle": "Board – list view",
+      "updatedAt": "2026-11-11T10:00:00Z"
+    },
+    {
+      "id": "dddddddd-0002-4000-8000-000000000020",
+      "spaceId": "dddddddd-0001-4000-8000-000000000002",
+      "parentId": null,
+      "kind": "pin",
+      "title": "Recipes",
+      "customTitle": null,
+      "url": "https://recipes.example.net/",
+      "order": 1,
+      "updatedAt": "2026-11-10T10:00:00Z"
+    },
+    {
+      "id": "dddddddd-0002-4000-8000-000000000021",
+      "spaceId": "dddddddd-0001-4000-8000-000000000002",
+      "parentId": null,
+      "kind": "folder",
+      "title": "Reading",
+      "customTitle": null,
+      "url": null,
+      "order": 2,
+      "collapsed": false,
+      "updatedAt": "2026-11-10T10:00:00Z"
+    },
+    {
+      "id": "dddddddd-0002-4000-8000-000000000022",
+      "spaceId": "dddddddd-0001-4000-8000-000000000002",
+      "parentId": "dddddddd-0002-4000-8000-000000000021",
+      "kind": "pin",
+      "title": "Novel",
+      "customTitle": null,
+      "url": "https://books.example.net/novel",
+      "order": 1,
+      "updatedAt": "2026-11-10T10:00:00Z"
+    },
+    {
+      "id": "dddddddd-0002-4000-8000-000000000030",
+      "spaceId": "dddddddd-0001-4000-8000-000000000003",
+      "parentId": null,
+      "kind": "pin",
+      "title": "Long read",
+      "customTitle": null,
+      "url": "https://longreads.example.org/1",
+      "order": 1
+    }
+  ],
+  "rules": [
+    {
+      "id": "dddddddd-0003-4000-8000-000000000001",
+      "matchType": "hostIs",
+      "matchValue": "tracker.example.com",
+      "sourceApp": null,
+      "destinationKind": "space",
+      "destinationValue": "dddddddd-0001-4000-8000-000000000001",
+      "enabled": true,
+      "order": 1,
+      "updatedAt": "2026-11-10T10:00:00Z"
+    },
+    {
+      "id": "dddddddd-0003-4000-8000-000000000002",
+      "matchType": "contains",
+      "matchValue": "recipes",
+      "sourceApp": null,
+      "destinationKind": "space",
+      "destinationValue": "dddddddd-0001-4000-8000-000000000002",
+      "enabled": true,
+      "order": 2,
+      "updatedAt": "2026-11-10T10:00:00Z"
+    },
+    {
+      "id": "dddddddd-0003-4000-8000-000000000003",
+      "matchType": "hostEndsWith",
+      "matchValue": "example.org",
+      "sourceApp": null,
+      "destinationKind": "browser",
+      "destinationValue": "safari",
+      "enabled": true,
+      "order": 3,
+      "updatedAt": "2026-11-04T10:00:00Z"
+    }
+  ],
+  "routingFallback": {
+    "kind": "miniWindow"
+  },
+  "boosts": [
+    {
+      "id": "dddddddd-0004-4000-8000-000000000001",
+      "site": "news.example.org",
+      "enabled": true,
+      "tint": "#FFCC00",
+      "css": "article { max-width: 42rem; }",
+      "javascript": "",
+      "javascriptEnabled": false,
+      "updatedAt": "2026-11-10T10:00:00Z"
+    },
+    {
+      "id": "dddddddd-0004-4000-8000-000000000002",
+      "site": "video.example.net",
+      "enabled": true,
+      "tint": null,
+      "css": "",
+      "javascript": "document.documentElement.classList.add('wide');",
+      "javascriptEnabled": false,
+      "updatedAt": "2026-11-18T10:00:00Z"
+    }
+  ],
+  "settings": {
+    "appearance": "dark",
+    "sidebarMode": "dockedLeft",
+    "connectedBrowsers": [
+      "chrome",
+      "safari"
+    ],
+    "modules": {
+      "boosts": false
+    }
+  },
+  "tombstones": []
+}

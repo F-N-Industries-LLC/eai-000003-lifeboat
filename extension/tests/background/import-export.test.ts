@@ -1,0 +1,249 @@
+/** Arc import (F2) and the backup file (F9), through the same requests the sidebar sends. */
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { arcImportResult, parseArcSidebar } from '../../src/core/arc-import';
+import { pinnedTree, spacesInOrder } from '../../src/core/document';
+import { readBackup, validateBackup } from '../../src/core/backup';
+import { ARC_DIR, BACKUP_DIR, readBytes, readJson } from '../helpers/fixtures';
+import { boot, spaceIds } from '../helpers/worker';
+
+const text = (name: string) => readFileSync(`${BACKUP_DIR}${name}`, 'utf8');
+
+function arcResult(name: string, ticked: Set<string> | null = null) {
+  const parsed = parseArcSidebar(readBytes(`${ARC_DIR}${name}.json`));
+  if (!parsed.ok) throw new Error(parsed.message);
+  return arcImportResult(parsed.parsed, ticked);
+}
+
+describe('Arc import', () => {
+  it('imports 3 Spaces and 40 pinned tabs, opens no tabs, and shows them as closed items (F2 acceptance 1)', async () => {
+    const worker = await boot();
+    const tabsBefore = worker.fake.tabs.size;
+    const result = arcResult('acceptance-3-spaces-40-pins');
+    expect(result.counts).toMatchObject({ spaces: 3, pinnedTabs: 40 });
+    const { added } = await worker.ask('arc.apply', { result });
+    // A new Lifeboat already has an empty Space called Personal; Arc's Personal becomes that one.
+    expect(added).toMatchObject({ spaces: 2, pinnedTabs: 40, folders: 8 });
+    expect((await worker.doc()).spaces).toHaveLength(3);
+    expect((await worker.doc()).items.filter((i) => i.kind === 'pin')).toHaveLength(40);
+
+    const doc = await worker.doc();
+    const expected = readJson<{ spaces: { name: string }[]; items: { space: string | null; kind: string; title: string; folderPath: string[] }[] }>(`${ARC_DIR}acceptance-3-spaces-40-pins.expected.json`);
+    const names = spacesInOrder(doc).map((s) => s.name);
+    expect(names.slice(-3)).toEqual(expected.spaces.map((s) => s.name));
+    for (const space of expected.spaces) {
+      const id = spaceIds(doc)[space.name] as string;
+      const rows = pinnedTree(doc, id).map((row) => ({ kind: row.item.kind, title: row.item.title, folderPath: row.folderPath }));
+      expect(rows).toEqual(expected.items.filter((i) => i.space === space.name).map((i) => ({ kind: i.kind, title: i.title, folderPath: i.folderPath })));
+    }
+    expect(worker.fake.tabs.size).toBe(tabsBefore);
+    expect(Object.values((await worker.live()).tabs).every((t) => t.itemId === null)).toBe(true);
+    expect(doc.spaces.filter((s) => expected.spaces.some((e) => e.name === s.name)).every((s) => s.homeBrowser === 'chrome')).toBe(true);
+  });
+
+  it('importing again adds only what is new (F2 acceptance 2)', async () => {
+    const worker = await boot();
+    await worker.ask('arc.apply', { result: arcResult('acceptance-3-spaces-40-pins') });
+    const before = (await worker.doc()).items.length;
+    const second = await worker.ask('arc.apply', { result: arcResult('acceptance-3-spaces-40-pins-plus-2') });
+    expect(second.added).toMatchObject({ spaces: 0, folders: 0, pinnedTabs: 2, favorites: 0 });
+    expect((await worker.doc()).items.length).toBe(before + 2);
+    const third = await worker.ask('arc.apply', { result: arcResult('acceptance-3-spaces-40-pins-plus-2') });
+    expect(third.added).toMatchObject({ spaces: 0, folders: 0, pinnedTabs: 0, favorites: 0 });
+  });
+
+  it('imports only the Spaces left ticked', async () => {
+    const worker = await boot();
+    const parsed = parseArcSidebar(readBytes(`${ARC_DIR}acceptance-3-spaces-40-pins.json`));
+    if (!parsed.ok) throw new Error('unexpected');
+    const all = arcImportResult(parsed.parsed, null);
+    const [keep, leave] = all.spaces.map((s) => s.name).filter((name) => name !== 'Personal') as [string, string];
+    const ticked = arcResult('acceptance-3-spaces-40-pins', new Set([keep]));
+    expect(ticked.counts.spaces).toBe(1);
+    await worker.ask('arc.apply', { result: ticked });
+    const doc = await worker.doc();
+    expect(doc.spaces.map((s) => s.name)).toContain(keep);
+    expect(doc.spaces.map((s) => s.name)).not.toContain(leave);
+    expect(doc.items.every((i) => i.spaceId === null || i.spaceId === spaceIds(doc)[keep])).toBe(true);
+  });
+
+  it('a damaged file is refused before anything is sent to the worker, and nothing changes (F2 acceptance 3)', async () => {
+    const worker = await boot();
+    const before = JSON.stringify(await worker.doc());
+    for (const name of ['damaged-truncated', 'damaged-wrong-shape', 'damaged-no-spaces', 'damaged-space-without-sections', 'damaged-missing-ids']) {
+      const parsed = parseArcSidebar(readBytes(`${ARC_DIR}${name}.json`));
+      expect(parsed.ok).toBe(false);
+      if (!parsed.ok) expect(parsed.message).toMatch(/Nothing was imported\.$/);
+    }
+    expect(JSON.stringify(await worker.doc())).toBe(before);
+  });
+});
+
+describe('backup import', () => {
+  it('Replace with a file made by the Mac app gives the same Spaces, items and rules (E1 acceptance 1, F9 acceptance 1 and 3)', async () => {
+    const worker = await boot({ windows: [['https://open.example.com/']] });
+    const file = JSON.parse(text('valid-v1.lifeboat.json'));
+    const preview = await worker.ask('backup.preview', { text: text('valid-v1.lifeboat.json'), mode: 'replace' });
+    expect(preview).toMatchObject({ mode: 'replace', spaces: { total: 4, added: 4, removed: 1 }, pins: { total: 13 }, favorites: { total: 3 }, rules: { total: 7 }, removedSpaces: ['Personal'] });
+    // A preview changes nothing.
+    expect((await worker.doc()).spaces.map((s) => s.name)).toEqual(['Personal']);
+
+    await worker.ask('backup.apply', { text: text('valid-v1.lifeboat.json'), mode: 'replace' });
+    const doc = await worker.doc();
+    expect(spacesInOrder(doc).map((s) => s.name)).toEqual(['Work', 'Home', 'Research', 'Travel']);
+    expect(doc.items.map((i) => i.id).sort()).toEqual(file.items.map((i: { id: string }) => i.id).sort());
+    expect(doc.rules.map((r) => r.id).sort()).toEqual(file.rules.map((r: { id: string }) => r.id).sort());
+    expect(doc.settings.searchEngine).toBe('https://search.example.com/find?q=%s');
+    // Imported Boosts never arrive with their JavaScript switched on.
+    expect(doc.boosts.every((b) => b.javascriptEnabled === false)).toBe(true);
+
+    // The tab that was open is still open, now in the first Space of the file.
+    const live = await worker.live();
+    const open = [...worker.fake.tabs.values()].find((t) => t.url === 'https://open.example.com/')!;
+    expect(live.tabs[open.id]!.spaceId).toBe(spacesInOrder(doc)[0]!.id);
+    expect(await worker.archive()).toHaveLength(0);
+    // The menu lists the new Spaces.
+    expect(worker.fake.menus.filter((m) => m.parentId === 'lifeboat.openInSpace').map((m) => m.title)).toEqual(['Work', 'Home', 'Research', 'Travel']);
+  });
+
+  it('adds the file\'s archive entries to the device\'s archive, skipping ids already there', async () => {
+    const worker = await boot();
+    await worker.ask('backup.apply', { text: text('valid-v1-with-archive.lifeboat.json'), mode: 'replace' });
+    expect(await worker.archive()).toHaveLength(6);
+    await worker.ask('backup.apply', { text: text('valid-v1-with-archive.lifeboat.json'), mode: 'merge' });
+    expect(await worker.archive()).toHaveLength(6);
+  });
+
+  it('Merge follows the shared merge example exactly, and an item on both sides appears once (F9 acceptance 2)', async () => {
+    const worker = await boot();
+    await worker.ask('backup.apply', { text: text('merge-device.lifeboat.json'), mode: 'replace' });
+    await worker.ask('backup.apply', { text: text('merge-incoming.lifeboat.json'), mode: 'merge' });
+    const doc = await worker.doc();
+    const expected = readJson<{ spaces: { id: string; name: string }[]; items: { id?: string; title: string; kind: string }[]; rules: unknown[]; deletedDeviceIds: string[] }>(`${BACKUP_DIR}merge.expected.json`);
+    expect(spacesInOrder(doc).map((s) => s.name)).toEqual(expected.spaces.map((s) => s.name));
+    expect(doc.items).toHaveLength(expected.items.length);
+    expect(doc.items.map((i) => `${i.kind}:${i.title}`).sort()).toEqual(expected.items.map((i) => `${i.kind}:${i.title}`).sort());
+    expect(doc.rules).toHaveLength(expected.rules.length);
+    for (const id of expected.deletedDeviceIds) expect(doc.items.some((i) => i.id === id) || doc.spaces.some((s) => s.id === id)).toBe(false);
+  });
+
+  it('a Merge that deletes a Space through a tombstone archives that Space\'s open tabs first', async () => {
+    const worker = await boot({ windows: [['https://keep.example.com/', 'https://doomed.example.com/']] });
+    const windowId = [...worker.fake.windows.keys()][0] as number;
+    const doomed = await worker.ask('space.create', { name: 'Doomed' });
+    await worker.ask('tab.moveToSpace', { tabId: worker.fake.tabsIn(windowId)[1]!.id, spaceId: doomed.id });
+    const exported = JSON.parse((await worker.ask('backup.export', { includeArchive: false })).text);
+    exported.spaces = exported.spaces.filter((s: { id: string }) => s.id !== doomed.id);
+    exported.tombstones = [{ id: doomed.id, deletedAt: '2099-01-01T00:00:00Z' }];
+
+    const preview = await worker.ask('backup.preview', { text: JSON.stringify(exported), mode: 'merge' });
+    expect(preview.removedSpaces).toEqual(['Doomed']);
+    await worker.ask('backup.apply', { text: JSON.stringify(exported), mode: 'merge' });
+    expect((await worker.doc()).spaces.map((s) => s.name)).toEqual(['Personal']);
+    expect([...worker.fake.tabs.values()].some((t) => t.url === 'https://doomed.example.com/')).toBe(false);
+    expect((await worker.archive()).map((e) => [e.url, e.reason, e.spaceName])).toEqual([['https://doomed.example.com/', 'spaceDeleted', 'Doomed']]);
+    expect(worker.fake.windows.has(windowId)).toBe(true);
+  });
+
+  it.each([
+    ['newer-version.lifeboat.json', 'backup.newerVersion', 'This file was made by a newer version of Lifeboat. Update Lifeboat and try again.'],
+    ['newer-version-other-shape.lifeboat.json', 'backup.newerVersion', 'This file was made by a newer version of Lifeboat. Update Lifeboat and try again.'],
+    ['damaged-truncated.lifeboat.json', 'backup.notJson', null],
+    ['damaged-wrong-format.lifeboat.json', 'backup.wrongFormat', null],
+    ['damaged-wrong-shape.lifeboat.json', 'backup.wrongShape', null],
+    ['damaged-dangling-space.lifeboat.json', 'backup.danglingReference', null],
+  ])('%s is refused for both modes and changes nothing', async (name, code, message) => {
+    const worker = await boot();
+    await worker.ask('item.create', { kind: 'favorite', spaceId: null, title: 'Mine', url: 'https://mine.example.com/' });
+    const before = JSON.stringify(await worker.doc());
+    for (const mode of ['merge', 'replace'] as const) {
+      await expect(worker.ask('backup.preview', { text: text(name), mode })).rejects.toMatchObject({ code, ...(message ? { message } : {}) });
+      await expect(worker.ask('backup.apply', { text: text(name), mode })).rejects.toMatchObject({ code });
+    }
+    expect(JSON.stringify(await worker.doc())).toBe(before);
+    expect(await worker.archive()).toHaveLength(0);
+  });
+
+  it('a Replace that would leave no Space creates one, so the sidebar always has a place for tabs', async () => {
+    const worker = await boot();
+    const exported = JSON.parse((await worker.ask('backup.export', { includeArchive: false })).text);
+    exported.spaces = [];
+    exported.items = [];
+    exported.rules = [];
+    await worker.ask('backup.apply', { text: JSON.stringify(exported), mode: 'replace' });
+    expect((await worker.doc()).spaces).toHaveLength(1);
+  });
+});
+
+describe('backup export', () => {
+  it('writes a file that passes the shared schema and reads back as the same data', async () => {
+    const worker = await boot();
+    await worker.ask('backup.apply', { text: text('valid-v1.lifeboat.json'), mode: 'replace' });
+    const { fileName, text: exported } = await worker.ask('backup.export', { includeArchive: false });
+    expect(fileName).toMatch(/^Lifeboat-\d{4}-\d{2}-\d{2}\.lifeboat\.json$/);
+    expect(exported.charCodeAt(0)).not.toBe(0xfeff);
+    const file = JSON.parse(exported);
+    expect(validateBackup(file)).toEqual([]);
+    expect(file.app).toMatchObject({ product: 'extension', version: '1.0.0' });
+    expect('archive' in file).toBe(false);
+    const outcome = readBackup(exported);
+    expect(outcome.ok).toBe(true);
+    const original = JSON.parse(text('valid-v1.lifeboat.json'));
+    expect(file.spaces).toEqual(original.spaces);
+    expect(file.items.map((i: { id: string }) => i.id).sort()).toEqual(original.items.map((i: { id: string }) => i.id).sort());
+    expect(file.rules).toEqual(expect.arrayContaining(original.rules));
+  });
+
+  it('includes the archive only when asked (F9 requirement 1)', async () => {
+    const worker = await boot({ windows: [['https://a.example.com/', 'https://b.example.com/']] });
+    const windowId = [...worker.fake.windows.keys()][0] as number;
+    await worker.ask('tab.close', { tabId: worker.fake.tabsIn(windowId)[1]!.id });
+    const withArchive = JSON.parse((await worker.ask('backup.export', { includeArchive: true })).text);
+    expect(withArchive.archive.map((e: { url: string }) => e.url)).toEqual(['https://b.example.com/']);
+    expect(validateBackup(withArchive)).toEqual([]);
+    const without = JSON.parse((await worker.ask('backup.export', { includeArchive: false })).text);
+    expect('archive' in without).toBe(false);
+  });
+
+  it('round-trips unknown properties', async () => {
+    const worker = await boot();
+    await worker.ask('backup.apply', { text: text('valid-v1-unknown-properties.lifeboat.json'), mode: 'replace' });
+    const original = JSON.parse(text('valid-v1-unknown-properties.lifeboat.json'));
+    const exported = JSON.parse((await worker.ask('backup.export', { includeArchive: false })).text);
+    expect(exported.spaces).toEqual(original.spaces);
+    const unknownTop = Object.keys(original).filter((k) => !['format', 'version', 'exportedAt', 'app', 'spaces', 'items', 'rules', 'routingFallback', 'boosts', 'settings', 'archive', 'tombstones'].includes(k));
+    expect(unknownTop.length).toBeGreaterThan(0);
+    for (const key of unknownTop) expect(exported[key]).toEqual(original[key]);
+  });
+});
+
+describe('automatic daily backups (F9 requirement 4)', () => {
+  it('keeps one copy a day and the last 7', async () => {
+    const { vi } = await import('vitest');
+    let now = new Date(2026, 10, 1, 9, 0, 0).getTime();
+    vi.spyOn(Date, 'now').mockImplementation(() => now);
+    const worker = await boot();
+    await worker.tick();
+    // A device with only its first, empty Space has nothing to back up yet.
+    expect(worker.fake.local.data['lifeboat.backups']).toBeUndefined();
+
+    await worker.ask('item.create', { kind: 'favorite', spaceId: null, title: 'Mail', url: 'https://mail.example.com/' });
+    for (let day = 0; day < 10; day++) {
+      await worker.tick();
+      await worker.tick(); // A second check on the same day adds nothing.
+      now += 86_400_000;
+    }
+    const backups = worker.fake.local.data['lifeboat.backups'] as { date: string; fileName: string; text: string }[];
+    expect(backups).toHaveLength(7);
+    expect(backups.map((b) => b.date)).toEqual(['2026-11-04', '2026-11-05', '2026-11-06', '2026-11-07', '2026-11-08', '2026-11-09', '2026-11-10']);
+    const { text: latest, fileName } = await worker.ask('backup.automatic', { date: '2026-11-10' });
+    expect(fileName).toMatch(/^Lifeboat-2026-11-\d\d\.lifeboat\.json$/);
+    expect(readBackup(latest).ok).toBe(true);
+    await expect(worker.ask('backup.automatic', { date: '2026-11-01' })).rejects.toMatchObject({ code: 'noBackup' });
+
+    // Restoring one is an ordinary Replace import of its text.
+    await worker.ask('item.delete', { id: (await worker.doc()).items[0]!.id });
+    await worker.ask('backup.apply', { text: latest, mode: 'replace' });
+    expect((await worker.doc()).items.map((i) => i.title)).toEqual(['Mail']);
+  });
+});

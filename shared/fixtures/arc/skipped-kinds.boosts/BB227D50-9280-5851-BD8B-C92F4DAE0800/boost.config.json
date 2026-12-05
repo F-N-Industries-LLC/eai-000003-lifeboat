@@ -1,0 +1,18 @@
+{
+  "id": "BB227D50-9280-5851-BD8B-C92F4DAE0800",
+  "name": "Quiet news",
+  "scope": "news.example.org",
+  "pinned": false,
+  "extensionEnabled": true,
+  "installedInProfiles": [
+    {
+      "default": {}
+    }
+  ],
+  "components": {
+    "contentStylesheet": {
+      "path": "styles.css",
+      "enabled": true
+    }
+  }
+}

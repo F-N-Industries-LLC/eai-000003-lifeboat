@@ -1,0 +1,6 @@
+{
+  "description": "The Space 'Broken' has neither containerIDs nor newContainerIDs, so nothing says where its pinned tabs are. The whole import is refused (the Space 'Fine' is not imported either) and the part named is the Spaces.",
+  "error": {
+    "part": "spaces"
+  }
+}

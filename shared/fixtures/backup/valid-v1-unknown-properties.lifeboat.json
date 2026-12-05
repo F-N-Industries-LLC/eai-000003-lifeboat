@@ -1,0 +1,111 @@
+{
+  "format": "lifeboat-backup",
+  "version": 1,
+  "exportedAt": "2026-12-01T11:00:00Z",
+  "app": {
+    "product": "windows",
+    "version": "1.0.0",
+    "build": 1234
+  },
+  "spaces": [
+    {
+      "id": "cccccccc-0001-4000-8000-000000000001",
+      "name": "Lab",
+      "color": "#14B8A6",
+      "icon": "symbol:flask",
+      "homeBrowser": "orion",
+      "profile": null,
+      "profileName": null,
+      "archivePeriod": "24h",
+      "order": 1,
+      "updatedAt": "2026-11-25T12:00:00Z",
+      "futureSpaceField": {
+        "pinnedFirst": true
+      }
+    }
+  ],
+  "items": [
+    {
+      "id": "cccccccc-0002-4000-8000-000000000001",
+      "spaceId": null,
+      "parentId": null,
+      "kind": "favorite",
+      "title": "Example Chat",
+      "customTitle": null,
+      "url": "https://chat.example.com/",
+      "order": 1,
+      "updatedAt": "2026-11-25T12:00:00Z",
+      "futureItemField": "kept"
+    },
+    {
+      "id": "cccccccc-0002-4000-8000-000000000002",
+      "spaceId": "cccccccc-0001-4000-8000-000000000001",
+      "parentId": null,
+      "kind": "pin",
+      "title": "Experiments",
+      "customTitle": null,
+      "url": "https://lab.example.org/experiments",
+      "order": 1,
+      "updatedAt": "2026-11-25T12:00:00Z",
+      "futureItemField": 42
+    }
+  ],
+  "rules": [
+    {
+      "id": "cccccccc-0003-4000-8000-000000000001",
+      "matchType": "hostIs",
+      "matchValue": "lab.example.org",
+      "sourceApp": null,
+      "destinationKind": "space",
+      "destinationValue": "cccccccc-0001-4000-8000-000000000001",
+      "enabled": true,
+      "order": 1,
+      "updatedAt": "2026-11-25T12:00:00Z",
+      "futureRuleField": [
+        1,
+        2,
+        3
+      ]
+    }
+  ],
+  "routingFallback": {
+    "kind": "miniWindow",
+    "futureFallbackField": true
+  },
+  "boosts": [
+    {
+      "id": "cccccccc-0004-4000-8000-000000000001",
+      "site": "lab.example.org",
+      "enabled": true,
+      "css": "body { font-size: 110%; }",
+      "updatedAt": "2026-11-25T12:00:00Z",
+      "futureBoostField": null
+    }
+  ],
+  "settings": {
+    "appearance": "system",
+    "futureSetting": 3,
+    "shortcuts": {
+      "commandBar.open": "Ctrl+K",
+      "future.command": "Ctrl+Alt+F"
+    },
+    "modules": {
+      "boosts": true,
+      "futureFeature": true
+    }
+  },
+  "tombstones": [
+    {
+      "id": "cccccccc-0002-4000-8000-000000000099",
+      "deletedAt": "2026-11-20T08:00:00Z",
+      "futureTombstoneField": "x"
+    }
+  ],
+  "futureTopLevelField": {
+    "anything": [
+      "goes",
+      1,
+      null
+    ]
+  }
+}

@@ -1,0 +1,121 @@
+{
+  "description": "The layout the oldest public reader (arc-export, 2023) was written for: Spaces carry only newContainerIDs with object markers, the section containers are not in the items list, and items have no childrenIds, so parentID links and file order are all there is. The first Space has no title ('Personal', because of its fixed id), the second has none either ('Space 2'), and the third stores its emoji as a code point. No Space has a colour. firebaseSyncState holds stale copies that must be ignored.",
+  "boostsFolder": null,
+  "counts": {
+    "spaces": 3,
+    "folders": 1,
+    "pinnedTabs": 7,
+    "favorites": 2
+  },
+  "skipped": {
+    "unpinnedTabs": 2,
+    "easels": 0,
+    "boosts": 0,
+    "splitViews": 0,
+    "duplicates": 0,
+    "other": 0
+  },
+  "spaces": [
+    {
+      "name": "Personal",
+      "color": "#3B82F6",
+      "icon": null
+    },
+    {
+      "name": "Space 2",
+      "color": "#EF4444",
+      "icon": "symbol:book"
+    },
+    {
+      "name": "Reading",
+      "color": "#F59E0B",
+      "icon": "📚"
+    }
+  ],
+  "items": [
+    {
+      "space": null,
+      "kind": "favorite",
+      "title": "Example Mail",
+      "customTitle": null,
+      "url": "https://mail.example.com/",
+      "folderPath": []
+    },
+    {
+      "space": null,
+      "kind": "favorite",
+      "title": "Music",
+      "customTitle": null,
+      "url": "https://music.example.net/player",
+      "folderPath": []
+    },
+    {
+      "space": "Personal",
+      "kind": "pin",
+      "title": "Example News",
+      "customTitle": null,
+      "url": "https://news.example.org/",
+      "folderPath": []
+    },
+    {
+      "space": "Personal",
+      "kind": "folder",
+      "title": "Recipes",
+      "customTitle": null,
+      "url": null,
+      "folderPath": []
+    },
+    {
+      "space": "Personal",
+      "kind": "pin",
+      "title": "Weeknight dinners",
+      "customTitle": null,
+      "url": "https://recipes.example.net/collections/weeknight",
+      "folderPath": [
+        "Recipes"
+      ]
+    },
+    {
+      "space": "Personal",
+      "kind": "pin",
+      "title": "Shopping list",
+      "customTitle": "Groceries",
+      "url": "https://lists.example.com/shopping",
+      "folderPath": [
+        "Recipes"
+      ]
+    },
+    {
+      "space": "Personal",
+      "kind": "pin",
+      "title": "Photos",
+      "customTitle": null,
+      "url": "https://photos.example.com/albums",
+      "folderPath": []
+    },
+    {
+      "space": "Space 2",
+      "kind": "pin",
+      "title": "Issue tracker",
+      "customTitle": null,
+      "url": "https://tracker.example.com/board",
+      "folderPath": []
+    },
+    {
+      "space": "Space 2",
+      "kind": "pin",
+      "title": "Team chat",
+      "customTitle": null,
+      "url": "https://chat.example.com/channels/general",
+      "folderPath": []
+    },
+    {
+      "space": "Reading",
+      "kind": "pin",
+      "title": "Long reads",
+      "customTitle": null,
+      "url": "https://longreads.example.org/",
+      "folderPath": []
+    }
+  ]
+}

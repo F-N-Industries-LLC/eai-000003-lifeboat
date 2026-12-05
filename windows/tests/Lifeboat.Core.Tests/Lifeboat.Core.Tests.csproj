@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Lifeboat.Tests</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5" />
+    <Using Include="Xunit" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Lifeboat.Drivers/Lifeboat.Drivers.csproj" />
+    <ProjectReference Include="../../src/Lifeboat.Core/Lifeboat.Core.csproj" />
+    <ProjectReference Include="../../src/Lifeboat.Pairing/Lifeboat.Pairing.csproj" />
+    <ProjectReference Include="../../src/Lifeboat.Launch/Lifeboat.Launch.csproj" />
+    <!-- Built before the tests so that one test can run the real host process; its code is not referenced. -->
+    <ProjectReference Include="../../src/Lifeboat.Host/Lifeboat.Host.csproj" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+</Project>

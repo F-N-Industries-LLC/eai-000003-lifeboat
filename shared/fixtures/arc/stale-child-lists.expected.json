@@ -1,0 +1,105 @@
+{
+  "description": "childrenIds lists that have drifted from the items, which public readers report in real files. They are tolerated, never refused: ids that name no item and repeated ids are passed over; an item listed by a folder but whose parentID is another parent ('Zone map') belongs to its parentID; an item with no parentID that a folder lists ('On-call rota') belongs to that folder; items a list leaves out follow the listed ones in file order.",
+  "boostsFolder": null,
+  "counts": {
+    "spaces": 1,
+    "folders": 1,
+    "pinnedTabs": 8,
+    "favorites": 0
+  },
+  "skipped": {
+    "unpinnedTabs": 0,
+    "easels": 0,
+    "boosts": 0,
+    "splitViews": 0,
+    "duplicates": 0,
+    "other": 0
+  },
+  "spaces": [
+    {
+      "name": "Ops",
+      "color": "#3B82F6",
+      "icon": "symbol:terminal"
+    }
+  ],
+  "items": [
+    {
+      "space": "Ops",
+      "kind": "pin",
+      "title": "Alerts",
+      "customTitle": null,
+      "url": "https://ops.example.com/alerts",
+      "folderPath": []
+    },
+    {
+      "space": "Ops",
+      "kind": "pin",
+      "title": "Billing",
+      "customTitle": null,
+      "url": "https://ops.example.com/billing",
+      "folderPath": []
+    },
+    {
+      "space": "Ops",
+      "kind": "folder",
+      "title": "Runbooks",
+      "customTitle": null,
+      "url": null,
+      "folderPath": []
+    },
+    {
+      "space": "Ops",
+      "kind": "pin",
+      "title": "Restart guide",
+      "customTitle": null,
+      "url": "https://wiki.example.com/ops/restart",
+      "folderPath": [
+        "Runbooks"
+      ]
+    },
+    {
+      "space": "Ops",
+      "kind": "pin",
+      "title": "On-call rota",
+      "customTitle": null,
+      "url": "https://wiki.example.com/ops/rota",
+      "folderPath": [
+        "Runbooks"
+      ]
+    },
+    {
+      "space": "Ops",
+      "kind": "pin",
+      "title": "Failover guide",
+      "customTitle": null,
+      "url": "https://wiki.example.com/ops/failover",
+      "folderPath": [
+        "Runbooks"
+      ]
+    },
+    {
+      "space": "Ops",
+      "kind": "pin",
+      "title": "Zone map",
+      "customTitle": null,
+      "url": "https://ops.example.com/zones",
+      "folderPath": []
+    },
+    {
+      "space": "Ops",
+      "kind": "pin",
+      "title": "Deploys",
+      "customTitle": null,
+      "url": "https://ops.example.com/deploys",
+      "folderPath": []
+    },
+    {
+      "space": "Ops",
+      "kind": "pin",
+      "title": "Capacity",
+      "customTitle": null,
+      "url": "https://ops.example.com/capacity",
+      "folderPath": []
+    }
+  ]
+}

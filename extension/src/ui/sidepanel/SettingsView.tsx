@@ -1,0 +1,469 @@
+/**
+ * Settings. Every feature can be switched off here (constitution 13), every
+ * optional permission is asked for here with one sentence saying why
+ * (constitution 7), and every limit this browser puts on a feature is stated
+ * beside that feature (E1 requirement 8).
+ */
+import type { ComponentChildren } from 'preact';
+import { useEffect, useState } from 'preact/hooks';
+import { request } from '../../bus/bus';
+import { COMMANDS, manifestName, shortcutParts } from '../../core/commands';
+import type { MatchType, ModuleId, Rule, Settings, Space } from '../../core/model';
+import { isModuleOn, MATCH_TYPES, settingValue } from '../../core/model';
+import type { RouteResult } from '../../core/routing';
+import { extensionRuleSupport, ruleHasBrokenPattern } from '../../core/routing';
+import { sortedByOrder } from '../../core/util';
+import { capabilityNotes } from '../../platform/capabilities';
+import type { OptionalAccessId } from '../../platform/permissions';
+import { canRequest, OPTIONAL_ACCESS } from '../../platform/permissions';
+import { useAccess } from '../shared/hooks';
+import { ChevronIcon, PlusIcon, TrashIcon } from '../shared/icons';
+import type { PanelContext } from './slots';
+import { contributionsFor, moduleInfoList } from './slots';
+
+const MATCH_LABELS: Record<MatchType, string> = { contains: 'Address contains', startsWith: 'Address starts with', hostIs: 'Host is', hostEndsWith: 'Host ends with', regex: 'Regular expression' };
+
+export function Section({ id, title, children }: { id: string; title: string; children: ComponentChildren }) {
+  return (
+    <section class="card settings-section" aria-labelledby={`settings-${id}`}>
+      <h2 id={`settings-${id}`}>{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+export function Switch({ checked, onChange, label, disabled }: { checked: boolean; onChange(on: boolean): void; label: string; disabled?: boolean }) {
+  return <button type="button" role="switch" class="switch" aria-checked={checked ? 'true' : 'false'} aria-label={label} disabled={disabled} onClick={() => onChange(!checked)} />;
+}
+
+export function SettingRow({ title, note, limit, control }: { title: string; note?: string; limit?: string | null; control: ComponentChildren }) {
+  return (
+    <div class="setting">
+      <div class="setting-text">
+        <span class="setting-title">{title}</span>
+        {note ? <span class="hint">{note}</span> : null}
+        {limit ? <span class="limit">{limit}</span> : null}
+      </div>
+      <div class="setting-control">{control}</div>
+    </div>
+  );
+}
+
+/** One optional permission: off until asked for, with its reason, and it can be given back. */
+function AccessRow({ id, title, unavailable }: { id: OptionalAccessId; title: string; unavailable?: string }) {
+  const access = useAccess(id);
+  const possible = canRequest(id);
+  return (
+    <SettingRow
+      title={title}
+      note={OPTIONAL_ACCESS[id].reason}
+      limit={possible ? null : (unavailable ?? 'This browser does not offer this.')}
+      control={<Switch checked={access.granted} disabled={!possible} label={title} onChange={(on) => void (on ? access.ask() : access.revoke())} />}
+    />
+  );
+}
+
+export function SettingsView({ context }: { context: PanelContext }) {
+  const { doc, caps, run } = context;
+  const settings = doc.settings;
+  const notes = capabilityNotes(caps);
+  const set = (patch: Partial<Settings>): Promise<void> => run(() => request('settings.set', { patch }));
+  const setModule = (id: ModuleId, on: boolean): Promise<void> => run(() => request('settings.setModule', { id, on }));
+  const on = (id: ModuleId): boolean => isModuleOn(settings, id);
+
+  return (
+    <div class="view padded settings">
+      <Section id="appearance" title="Appearance">
+        <SettingRow
+          title="Theme"
+          control={
+            <select class="field" aria-label="Theme" value={settingValue(settings, 'appearance')} onChange={(event) => void set({ appearance: (event.currentTarget as HTMLSelectElement).value as Settings['appearance'] })}>
+              <option value="system">Match the system</option>
+              <option value="light">Light</option>
+              <option value="dark">Dark</option>
+            </select>
+          }
+        />
+        <SettingRow title="Compact rows" note="Fit more tabs on screen." control={<Switch checked={settingValue(settings, 'compactSidebar')} label="Compact rows" onChange={(value) => void set({ compactSidebar: value })} />} />
+        <AccessRow id="siteIcons" title="Show site icons" {...(notes.favicons ? { unavailable: notes.favicons } : {})} />
+      </Section>
+
+      <Section id="features" title="Features">
+        <p class="hint">Switch off anything you do not use. The rest keeps working.</p>
+        {moduleInfoList(caps).map((info) => (
+          <SettingRow key={info.id} title={info.title} note={info.description} limit={info.limit?.(caps) ?? null} control={<Switch checked={on(info.id)} label={info.title} onChange={(value) => void setModule(info.id, value)} />} />
+        ))}
+      </Section>
+
+      {on('spaces') ? (
+        <Section id="spaces" title="Spaces">
+          <SettingRow
+            title="Give each Space its own window"
+            note="Entering a Space then brings its window forward instead of collapsing tab groups."
+            limit={caps.tabGroups ? (notes.tabsMove ?? null) : (notes.tabGroups ?? null)}
+            control={<Switch checked={!caps.tabGroups || settingValue(settings, 'spacePerWindow')} disabled={!caps.tabGroups} label="Give each Space its own window" onChange={(value) => void set({ spacePerWindow: value })} />}
+          />
+          <p class="hint">Each Space’s colour, icon and archive time are set from the Space itself: double-click it at the foot of the sidebar.</p>
+        </Section>
+      ) : null}
+
+      {on('autoArchive') ? (
+        <Section id="archive" title="Archive">
+          <SettingRow
+            title="Keep archived pages for"
+            control={
+              <select
+                class="field"
+                aria-label="Keep archived pages for"
+                value={String(settingValue(settings, 'archiveRetentionDays'))}
+                onChange={(event) => {
+                  const value = (event.currentTarget as HTMLSelectElement).value;
+                  void set({ archiveRetentionDays: value === 'null' ? null : Number(value) });
+                }}
+              >
+                {[7, 30, 90, 365].map((days) => (
+                  <option key={days} value={String(days)}>
+                    {days === 365 ? '1 year' : `${days} days`}
+                  </option>
+                ))}
+                {[7, 30, 90, 365].includes(settingValue(settings, 'archiveRetentionDays') ?? 30) || settingValue(settings, 'archiveRetentionDays') === null ? null : (
+                  <option value={String(settingValue(settings, 'archiveRetentionDays'))}>{settingValue(settings, 'archiveRetentionDays')} days</option>
+                )}
+                <option value="null">Forever</option>
+              </select>
+            }
+          />
+          <div class="setting-links">
+            <button type="button" class="btn" onClick={() => context.go('archive')}>
+              Open the archive
+            </button>
+            <button type="button" class="btn quiet" onClick={() => void run(async () => context.notify(`Archived ${(await request('archive.runNow', {})).archived} tabs`))}>
+              Run the archive check now
+            </button>
+          </div>
+        </Section>
+      ) : null}
+
+      {on('commandBar') || on('quickKeys') ? (
+        <Section id="commandbar" title="Command bar and quick keys">
+          {on('commandBar') ? (
+            <>
+              <AccessRow id="overlay" title="Open the command bar over the page" unavailable="This browser cannot draw the command bar over a page, so it opens in a small window." />
+              <SettingRow
+                title="Search the web with"
+                note="The address used for “Search the web”. %s stands for what you typed."
+                control={
+                  <input
+                    class="field wide"
+                    type="text"
+                    aria-label="Search address"
+                    defaultValue={settingValue(settings, 'searchEngine')}
+                    onChange={(event) => {
+                      const value = (event.currentTarget as HTMLInputElement).value.trim();
+                      if (/^https?:\/\/.+%s/.test(value)) void set({ searchEngine: value });
+                      else context.notify('A search address starts with https:// and contains %s.', 'error');
+                    }}
+                  />
+                }
+              />
+            </>
+          ) : null}
+          {on('quickKeys') ? <AccessRow id="clipboard" title="Copy without an extra key press" /> : null}
+        </Section>
+      ) : null}
+
+      {on('miniWindow') && caps.windows ? (
+        <Section id="mini" title="Mini window">
+          <SettingRow title="Use mini windows" note="Off: the shortcut and the right-click entry go away." control={<Switch checked={settingValue(settings, 'miniWindowEnabled')} label="Use mini windows" onChange={(value) => void set({ miniWindowEnabled: value })} />} />
+          <SettingRow
+            title="Archive and close an unused mini window after"
+            control={
+              <select class="field" aria-label="Archive and close an unused mini window after" value={String(settingValue(settings, 'miniWindowIdleHours'))} onChange={(event) => void set({ miniWindowIdleHours: Number((event.currentTarget as HTMLSelectElement).value) })}>
+                {[...new Set([1, 3, 6, 12, 24, settingValue(settings, 'miniWindowIdleHours')])].sort((a, b) => a - b).map((hours) => (
+                  <option key={hours} value={String(hours)}>
+                    {hours} {hours === 1 ? 'hour' : 'hours'}
+                  </option>
+                ))}
+              </select>
+            }
+          />
+        </Section>
+      ) : null}
+
+      {on('routing') ? <RoutingSection context={context} /> : null}
+
+      <ShortcutsSection context={context} />
+
+      <Section id="data" title="Your data">
+        <div class="setting-links">
+          {on('backup') ? (
+            <button type="button" class="btn" onClick={() => context.go('backup')}>
+              Backup and transfer
+            </button>
+          ) : null}
+          {on('arcImport') ? (
+            <button type="button" class="btn" onClick={() => context.go('arcImport')}>
+              Import from Arc
+            </button>
+          ) : null}
+        </div>
+        <p class="hint">
+          Lifeboat keeps everything in this browser profile. It makes no network requests of its own, collects nothing and needs no account. Private windows are never listed or stored. It asks for no access to the pages you visit unless you switch on a feature that needs it.
+        </p>
+        <p class="hint">Lifeboat {chrome.runtime.getManifest().version}</p>
+      </Section>
+
+      {contributionsFor('settings.sections', doc, caps).map((c) => (
+        <div key={c.id}>{c.render({ context })}</div>
+      ))}
+    </div>
+  );
+}
+
+// ───────────────────────────── shortcuts ─────────────────────────────
+
+function ShortcutsSection({ context }: { context: PanelContext }) {
+  const { caps } = context;
+  const [bound, setBound] = useState<Record<string, string>>({});
+  const [expanded, setExpanded] = useState(false);
+  // Chromium-family browsers keep their shortcut editor at this address; others have no page for it.
+  const hasShortcutPage = chrome.runtime.getURL('').startsWith('chrome-extension://');
+
+  useEffect(() => {
+    if (!caps.commands) return;
+    const load = (): void => {
+      void chrome.commands.getAll().then((all) => setBound(Object.fromEntries(all.map((command) => [command.name ?? '', command.shortcut ?? '']))));
+    };
+    load();
+    // The user may come back from the browser's shortcut page with new keys.
+    window.addEventListener('focus', load);
+    return () => window.removeEventListener('focus', load);
+  }, [caps.commands]);
+
+  const registered = COMMANDS.filter((command) => !command.perSpace && (command.requires ?? []).every((capability) => caps[capability]) && isModuleOn(context.doc.settings, command.module));
+  const withKeys = registered.filter((command) => bound[manifestName(command)]);
+  const shown = expanded ? registered : withKeys;
+
+  return (
+    <Section id="shortcuts" title="Keyboard shortcuts">
+      {!caps.commands ? <p class="limit">This browser does not let extensions register keyboard shortcuts.</p> : null}
+      <ul class="shortcut-list">
+        {shown.map((command) => {
+          const keys = shortcutParts(bound[manifestName(command)]);
+          return (
+            <li key={command.id}>
+              <span>{command.title}</span>
+              <span class="keys">{keys.length > 0 ? keys.map((key, index) => <kbd key={`${key}${index}`}>{key}</kbd>) : <span class="hint">Not set</span>}</span>
+            </li>
+          );
+        })}
+      </ul>
+      {registered.length > withKeys.length ? (
+        <button type="button" class="btn quiet disclosure" aria-expanded={expanded ? 'true' : 'false'} onClick={() => setExpanded(!expanded)}>
+          <span class={`twisty${expanded ? ' open' : ''}`} aria-hidden="true">
+            <ChevronIcon />
+          </span>
+          {expanded ? 'Show only shortcuts that are set' : `Show all ${registered.length} commands`}
+        </button>
+      ) : null}
+      <p class="hint">Every command can have a shortcut, and every shortcut can be changed. The browser allows an extension to suggest four; set the others yourself.</p>
+      {hasShortcutPage ? (
+        <button type="button" class="btn" onClick={() => void context.run(() => chrome.tabs.create({ url: 'chrome://extensions/shortcuts' }))}>
+          Change shortcuts in the browser…
+        </button>
+      ) : (
+        <p class="limit">Change them in the browser’s own settings for extensions.</p>
+      )}
+    </Section>
+  );
+}
+
+// ───────────────────────────── routing ─────────────────────────────
+
+const SUPPORT_NOTES = {
+  needsSourceApp: 'Matches on the app a link came from. Only the Lifeboat app can apply it.',
+  browserDestination: 'Sends links to another browser. Only the Lifeboat app can apply it.',
+  profileDestination: 'Sends links to a browser profile. Only the Lifeboat app can apply it.',
+} as const;
+
+function describeResult(result: RouteResult, rules: Rule[], spaces: Space[]): string {
+  if (result.ruleId === null) return 'No rule matches. The tab stays in the Space it opened in. (In the Lifeboat app, the fallback below decides.)';
+  const position = rules.findIndex((rule) => rule.id === result.ruleId) + 1;
+  if (result.kind === 'space') return `Rule ${position} matches: it opens in ${spaces.find((space) => space.id === result.value)?.name ?? 'a Space'}.`;
+  if (result.kind === 'miniWindow') return `Rule ${position} matches: it opens in a mini window.`;
+  return `Rule ${position} matches, but its destination is one only the Lifeboat app can reach, so here the tab stays where it opened.`;
+}
+
+function RoutingSection({ context }: { context: PanelContext }) {
+  const { doc, run, caps } = context;
+  const rules = sortedByOrder(doc.rules);
+  const spaces = context.model.spaces;
+  const [testUrl, setTestUrl] = useState('');
+  const [testResult, setTestResult] = useState<string | null>(null);
+  const [draft, setDraft] = useState<{ matchType: MatchType; matchValue: string; destination: string }>({ matchType: 'hostIs', matchValue: '', destination: spaces[0]?.id ?? 'miniWindow' });
+  const miniAllowed = caps.windows && isModuleOn(doc.settings, 'miniWindow');
+
+  useEffect(() => {
+    if (!testUrl.trim()) {
+      setTestResult(null);
+      return;
+    }
+    let current = true;
+    void request('routing.test', { url: testUrl }).then((result) => {
+      if (current) setTestResult(describeResult(result, rules, spaces));
+    });
+    return () => {
+      current = false;
+    };
+    // Re-tested whenever the address or the rules change.
+  }, [testUrl, doc.rules]);
+
+  const destinationOf = (value: string): { destinationKind: 'space' | 'miniWindow'; destinationValue: string | null } => (value === 'miniWindow' ? { destinationKind: 'miniWindow', destinationValue: null } : { destinationKind: 'space', destinationValue: value });
+  const destinations = (
+    <>
+      {spaces.map((space) => (
+        <option key={space.id} value={space.id}>
+          {space.name}
+        </option>
+      ))}
+      {miniAllowed ? <option value="miniWindow">A mini window</option> : null}
+    </>
+  );
+
+  return (
+    <Section id="routing" title="Link routing">
+      <p class="hint">The first rule that matches a newly opened tab decides where it goes. Rules also apply to pages restored from the archive.</p>
+      <ol class="rules">
+        {rules.map((rule, index) => {
+          const support = extensionRuleSupport(rule);
+          const broken = ruleHasBrokenPattern(rule);
+          const missingSpace = rule.destinationKind === 'space' && !spaces.some((space) => space.id === rule.destinationValue);
+          return (
+            <li key={rule.id} class={`rule${rule.enabled === false ? ' off' : ''}`}>
+              <div class="rule-head">
+                <span class="rule-number" aria-hidden="true">
+                  {index + 1}
+                </span>
+                <Switch checked={rule.enabled !== false} label={`Rule ${index + 1} on`} onChange={(value) => void run(() => request('rule.update', { id: rule.id, patch: { enabled: value } }))} />
+                <span class="spacer" />
+                <button type="button" class="icon-btn" aria-label={`Move rule ${index + 1} up`} title="Move up" disabled={index === 0} onClick={() => void run(() => request('rule.reorder', { id: rule.id, index: index - 1 }))}>
+                  <span class="twisty up" aria-hidden="true">
+                    <ChevronIcon />
+                  </span>
+                </button>
+                <button type="button" class="icon-btn" aria-label={`Move rule ${index + 1} down`} title="Move down" disabled={index === rules.length - 1} onClick={() => void run(() => request('rule.reorder', { id: rule.id, index: index + 1 }))}>
+                  <span class="twisty open" aria-hidden="true">
+                    <ChevronIcon />
+                  </span>
+                </button>
+                <button type="button" class="icon-btn" aria-label={`Delete rule ${index + 1}`} title="Delete" onClick={() => void run(async () => context.offerUndo(await request('rule.delete', { id: rule.id })))}>
+                  <TrashIcon />
+                </button>
+              </div>
+              {support === 'ok' ? (
+                <div class="rule-body">
+                  <select class="field" aria-label={`Rule ${index + 1}: how to match`} value={rule.matchType} onChange={(event) => void run(() => request('rule.update', { id: rule.id, patch: { matchType: (event.currentTarget as HTMLSelectElement).value as MatchType } }))}>
+                    {MATCH_TYPES.map((type) => (
+                      <option key={type} value={type}>
+                        {MATCH_LABELS[type]}
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    class="field"
+                    type="text"
+                    aria-label={`Rule ${index + 1}: what to match`}
+                    defaultValue={rule.matchValue}
+                    spellcheck={false}
+                    onChange={(event) => {
+                      const value = (event.currentTarget as HTMLInputElement).value.trim();
+                      if (value) void run(() => request('rule.update', { id: rule.id, patch: { matchValue: value } }));
+                    }}
+                  />
+                  <span class="rule-arrow" aria-hidden="true">
+                    opens in
+                  </span>
+                  <select
+                    class="field"
+                    aria-label={`Rule ${index + 1}: where it opens`}
+                    value={rule.destinationKind === 'miniWindow' ? 'miniWindow' : (rule.destinationValue ?? '')}
+                    onChange={(event) => void run(() => request('rule.update', { id: rule.id, patch: destinationOf((event.currentTarget as HTMLSelectElement).value) }))}
+                  >
+                    {missingSpace ? <option value={rule.destinationValue ?? ''}>A Space that no longer exists</option> : null}
+                    {rule.destinationKind === 'miniWindow' && !miniAllowed ? <option value="miniWindow">A mini window</option> : null}
+                    {destinations}
+                  </select>
+                </div>
+              ) : (
+                <div class="rule-body readonly">
+                  <span>
+                    {rule.matchValue ? `${MATCH_LABELS[rule.matchType]} “${rule.matchValue}”` : 'Any address'}
+                    {rule.sourceApp ? `, from ${rule.sourceApp}` : ''}
+                  </span>
+                  <span class="limit">{SUPPORT_NOTES[support]}</span>
+                </div>
+              )}
+              {broken ? <span class="limit">This pattern is not a valid regular expression, so the rule never matches.</span> : null}
+              {missingSpace && support === 'ok' ? <span class="limit">Its Space no longer exists, so the rule is skipped.</span> : null}
+            </li>
+          );
+        })}
+      </ol>
+      {rules.length === 0 ? <p class="hint">No rules yet. Add one below: for example “Host is zoom.us” opens in Work.</p> : null}
+
+      <form
+        class="rule new"
+        aria-label="New rule"
+        onSubmit={(event) => {
+          event.preventDefault();
+          const value = draft.matchValue.trim();
+          if (!value) return;
+          void run(async () => {
+            await request('rule.create', { matchType: draft.matchType, matchValue: value, ...destinationOf(draft.destination) });
+            setDraft({ ...draft, matchValue: '' });
+          });
+        }}
+      >
+        <div class="rule-body">
+          <select class="field" aria-label="New rule: how to match" value={draft.matchType} onChange={(event) => setDraft({ ...draft, matchType: (event.currentTarget as HTMLSelectElement).value as MatchType })}>
+            {MATCH_TYPES.map((type) => (
+              <option key={type} value={type}>
+                {MATCH_LABELS[type]}
+              </option>
+            ))}
+          </select>
+          <input class="field" type="text" aria-label="New rule: what to match" placeholder={draft.matchType === 'regex' ? '^https://.*\\.example\\.com/' : 'example.com'} spellcheck={false} value={draft.matchValue} onInput={(event) => setDraft({ ...draft, matchValue: (event.currentTarget as HTMLInputElement).value })} />
+          <span class="rule-arrow" aria-hidden="true">
+            opens in
+          </span>
+          <select class="field" aria-label="New rule: where it opens" value={draft.destination} onChange={(event) => setDraft({ ...draft, destination: (event.currentTarget as HTMLSelectElement).value })}>
+            {destinations}
+          </select>
+        </div>
+        <button type="submit" class="btn" disabled={!draft.matchValue.trim()}>
+          <PlusIcon /> Add rule
+        </button>
+      </form>
+
+      <label class="form-row">
+        <span class="form-label">Test an address</span>
+        <input class="field" type="url" placeholder="Paste an address to see which rule it triggers" value={testUrl} spellcheck={false} onInput={(event) => setTestUrl((event.currentTarget as HTMLInputElement).value)} />
+      </label>
+      <p class="test-result" role="status">
+        {testResult ?? ''}
+      </p>
+
+      <SettingRow
+        title="Links no rule matches"
+        note="Used by the Lifeboat app for links clicked in other apps; it travels in your backup."
+        limit="Here in the browser, a tab no rule matches stays in the Space it opened in."
+        control={
+          <select class="field" aria-label="Links no rule matches" value={doc.routingFallback.kind} onChange={(event) => void run(() => request('routing.setFallback', { kind: (event.currentTarget as HTMLSelectElement).value as 'miniWindow' | 'activeSpace' }))}>
+            <option value="miniWindow">Open in a mini window</option>
+            <option value="activeSpace">Open in the current Space</option>
+          </select>
+        }
+      />
+    </Section>
+  );
+}

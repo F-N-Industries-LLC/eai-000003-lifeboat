@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <!-- Lifeboat mark: a ring buoy on deep water. Original artwork, drawn for this project. -->
+  <defs>
+    <linearGradient id="water" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1B6CA8"/>
+      <stop offset="1" stop-color="#0B3558"/>
+    </linearGradient>
+    <linearGradient id="band" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FF7A45"/>
+      <stop offset="1" stop-color="#E8501F"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#water)"/>
+  <!-- The ring: white, with four orange bands at the compass points. -->
+  <circle cx="64" cy="64" r="33" fill="none" stroke="#0A2A45" stroke-opacity="0.35" stroke-width="26" transform="translate(0 3)"/>
+  <circle cx="64" cy="64" r="33" fill="none" stroke="#FFFFFF" stroke-width="24"/>
+  <circle cx="64" cy="64" r="33" fill="none" stroke="url(#band)" stroke-width="24"
+          stroke-dasharray="25.918 25.918" transform="rotate(-22.5 64 64)"/>
+  <!-- A thin line where each band meets the white, so the bands read at 16 pixels. -->
+  <circle cx="64" cy="64" r="45" fill="none" stroke="#0A2A45" stroke-opacity="0.18" stroke-width="1.5"/>
+  <circle cx="64" cy="64" r="21" fill="none" stroke="#0A2A45" stroke-opacity="0.18" stroke-width="1.5"/>
+</svg>

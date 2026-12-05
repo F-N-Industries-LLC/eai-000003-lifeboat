@@ -1,0 +1,85 @@
+{
+  "description": "The smallest realistic file: one Space with an emoji icon and a colour, 4 pinned tabs (one inside a folder), 2 favorites and 1 unpinned tab.",
+  "boostsFolder": null,
+  "counts": {
+    "spaces": 1,
+    "folders": 1,
+    "pinnedTabs": 4,
+    "favorites": 2
+  },
+  "skipped": {
+    "unpinnedTabs": 1,
+    "easels": 0,
+    "boosts": 0,
+    "splitViews": 0,
+    "duplicates": 0,
+    "other": 0
+  },
+  "spaces": [
+    {
+      "name": "Personal",
+      "color": "#339966",
+      "icon": "🏡"
+    }
+  ],
+  "items": [
+    {
+      "space": null,
+      "kind": "favorite",
+      "title": "Example Chat",
+      "customTitle": null,
+      "url": "https://chat.example.com/",
+      "folderPath": []
+    },
+    {
+      "space": null,
+      "kind": "favorite",
+      "title": "Music",
+      "customTitle": null,
+      "url": "https://music.example.net/player",
+      "folderPath": []
+    },
+    {
+      "space": "Personal",
+      "kind": "pin",
+      "title": "Inbox – Example Mail",
+      "customTitle": null,
+      "url": "https://mail.example.com/inbox",
+      "folderPath": []
+    },
+    {
+      "space": "Personal",
+      "kind": "pin",
+      "title": "Team Calendar",
+      "customTitle": null,
+      "url": "https://calendar.example.com/week",
+      "folderPath": []
+    },
+    {
+      "space": "Personal",
+      "kind": "folder",
+      "title": "Reading",
+      "customTitle": null,
+      "url": null,
+      "folderPath": []
+    },
+    {
+      "space": "Personal",
+      "kind": "pin",
+      "title": "Getting started – Example Docs",
+      "customTitle": null,
+      "url": "https://docs.example.org/start",
+      "folderPath": [
+        "Reading"
+      ]
+    },
+    {
+      "space": "Personal",
+      "kind": "pin",
+      "title": "Weather",
+      "customTitle": null,
+      "url": "https://weather.example.net/today?city=lisbon",
+      "folderPath": []
+    }
+  ]
+}

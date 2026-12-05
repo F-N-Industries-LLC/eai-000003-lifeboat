@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "Quiet news",
+  "version": "0.0.1",
+  "description": "",
+  "content_scripts": [
+    {
+      "matches": [
+        "*://*.news.example.org/*"
+      ],
+      "css": [
+        "styles.css"
+      ],
+      "run_at": "document_start"
+    }
+  ],
+  "permissions": []
+}

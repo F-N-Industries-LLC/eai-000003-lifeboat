@@ -1,0 +1,322 @@
+{
+  "version" : 1,
+  "sidebar" : {
+    "containers" : [
+      {
+        "global" : {}
+      },
+      {
+        "spaces" : [
+          "0A9ECE10-5014-58F5-A796-CF0EE6F581DE",
+          {
+            "id" : "0A9ECE10-5014-58F5-A796-CF0EE6F581DE",
+            "title" : "Desk",
+            "profile" : {
+              "default" : true
+            },
+            "customInfo" : {
+              "iconType" : {
+                "emoji_v2" : "🗂️"
+              }
+            },
+            "containerIDs" : [
+              "pinned",
+              "711A7B84-5020-53F2-B0AF-40B184B6F1F7",
+              "unpinned",
+              "FAD17A94-16CA-5F2C-9678-69547A791EEF"
+            ],
+            "newContainerIDs" : [
+              {
+                "pinned" : {}
+              },
+              "711A7B84-5020-53F2-B0AF-40B184B6F1F7",
+              {
+                "unpinned" : {
+                  "_0" : {
+                    "shared" : {}
+                  }
+                }
+              },
+              "FAD17A94-16CA-5F2C-9678-69547A791EEF"
+            ]
+          }
+        ],
+        "items" : [
+          "7F31CABE-F7E0-55AF-A0F7-8D1C492F6D76",
+          {
+            "id" : "7F31CABE-F7E0-55AF-A0F7-8D1C492F6D76",
+            "title" : "Mail",
+            "parentID" : "711A7B84-5020-53F2-B0AF-40B184B6F1F7",
+            "childrenIds" : [],
+            "createdAt" : 780021666.822,
+            "isUnread" : false,
+            "originatingDevice" : "F8048229-F9BA-5034-BDE3-5A010ED29148",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Inbox (3) – Example Mail",
+                "savedURL" : "https://mail.example.com/inbox",
+                "timeLastActiveAt" : 780018055.685,
+                "savedMuteStatus" : "allowAudio"
+              }
+            }
+          },
+          "26A61F4A-523C-51E0-9F3E-0F1DC84F495E",
+          {
+            "id" : "26A61F4A-523C-51E0-9F3E-0F1DC84F495E",
+            "title" : "Latest invoice",
+            "parentID" : "6ED94F3D-9917-5AAC-91AA-AC45C023331A",
+            "childrenIds" : [],
+            "createdAt" : 780075833.876999,
+            "isUnread" : false,
+            "originatingDevice" : "F8048229-F9BA-5034-BDE3-5A010ED29148",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Invoice #1042 – Example Billing",
+                "savedURL" : "https://billing.example.com/invoices/1042",
+                "timeLastActiveAt" : 780072222.739999,
+                "savedMuteStatus" : "allowAudio"
+              }
+            }
+          },
+          "FAD17A94-16CA-5F2C-9678-69547A791EEF",
+          {
+            "id" : "FAD17A94-16CA-5F2C-9678-69547A791EEF",
+            "title" : null,
+            "parentID" : null,
+            "childrenIds" : [],
+            "createdAt" : 780086667.287999,
+            "isUnread" : false,
+            "originatingDevice" : "F8048229-F9BA-5034-BDE3-5A010ED29148",
+            "data" : {
+              "itemContainer" : {
+                "containerType" : {
+                  "spaceItems" : {
+                    "_0" : "0A9ECE10-5014-58F5-A796-CF0EE6F581DE"
+                  }
+                }
+              }
+            }
+          },
+          "797B88D1-561B-5C23-83F3-1BC72B19BA7B",
+          {
+            "id" : "797B88D1-561B-5C23-83F3-1BC72B19BA7B",
+            "title" : "Budget",
+            "parentID" : "711A7B84-5020-53F2-B0AF-40B184B6F1F7",
+            "childrenIds" : [],
+            "createdAt" : 780050555.918,
+            "isUnread" : false,
+            "originatingDevice" : "F8048229-F9BA-5034-BDE3-5A010ED29148",
+            "data" : {
+              "tab" : {
+                "savedURL" : "https://sheets.example.com/d/budget-2026",
+                "timeLastActiveAt" : 780046944.781,
+                "savedMuteStatus" : "allowAudio"
+              }
+            }
+          },
+          "5D10730F-9842-5EA7-8C32-41DF1FDD09CC",
+          {
+            "id" : "5D10730F-9842-5EA7-8C32-41DF1FDD09CC",
+            "title" : "   ",
+            "parentID" : "711A7B84-5020-53F2-B0AF-40B184B6F1F7",
+            "childrenIds" : [],
+            "createdAt" : 780065000.465999,
+            "isUnread" : false,
+            "originatingDevice" : "F8048229-F9BA-5034-BDE3-5A010ED29148",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Notes",
+                "savedURL" : "https://notes.example.org/",
+                "timeLastActiveAt" : 780061389.328999,
+                "savedMuteStatus" : "allowAudio"
+              }
+            }
+          },
+          "F8B0DFAE-27E9-5944-A37C-EF59CBA27C47",
+          {
+            "id" : "F8B0DFAE-27E9-5944-A37C-EF59CBA27C47",
+            "title" : null,
+            "parentID" : "711A7B84-5020-53F2-B0AF-40B184B6F1F7",
+            "childrenIds" : [],
+            "createdAt" : 780028889.096,
+            "isUnread" : false,
+            "originatingDevice" : "F8048229-F9BA-5034-BDE3-5A010ED29148",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Team Calendar",
+                "savedURL" : "https://calendar.example.com/week",
+                "timeLastActiveAt" : 780025277.959,
+                "savedMuteStatus" : "allowAudio"
+              }
+            }
+          },
+          "5C5796AB-2273-544E-836B-6BE1BF1C87B1",
+          {
+            "id" : "5C5796AB-2273-544E-836B-6BE1BF1C87B1",
+            "title" : "Züge",
+            "parentID" : "711A7B84-5020-53F2-B0AF-40B184B6F1F7",
+            "childrenIds" : [],
+            "createdAt" : 780083056.150999,
+            "isUnread" : false,
+            "originatingDevice" : "F8048229-F9BA-5034-BDE3-5A010ED29148",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Fahrpläne – Beispielbahn 🚆",
+                "savedURL" : "https://rail.example.net/fahrplan?von=Köln",
+                "timeLastActiveAt" : 780079445.013999,
+                "savedMuteStatus" : "allowAudio"
+              }
+            }
+          },
+          "3DA68FA6-AD76-56A5-8FBC-A8F8C33A2C7D",
+          {
+            "id" : "3DA68FA6-AD76-56A5-8FBC-A8F8C33A2C7D",
+            "title" : "",
+            "parentID" : "711A7B84-5020-53F2-B0AF-40B184B6F1F7",
+            "childrenIds" : [],
+            "createdAt" : 780057778.191999,
+            "isUnread" : false,
+            "originatingDevice" : "F8048229-F9BA-5034-BDE3-5A010ED29148",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "",
+                "savedURL" : "https://files.example.net/shared/",
+                "timeLastActiveAt" : 780054167.054999,
+                "savedMuteStatus" : "allowAudio"
+              }
+            }
+          },
+          "318983B1-15BC-540C-AD01-893911A53D6E",
+          {
+            "id" : "318983B1-15BC-540C-AD01-893911A53D6E",
+            "title" : "Chat",
+            "parentID" : "A8943AA0-B0FE-563E-8C47-53CE4FC68619",
+            "childrenIds" : [],
+            "createdAt" : 780010833.411,
+            "isUnread" : false,
+            "originatingDevice" : "F8048229-F9BA-5034-BDE3-5A010ED29148",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "general – Example Chat",
+                "savedURL" : "https://chat.example.com/channels/general",
+                "timeLastActiveAt" : 780007222.274,
+                "savedMuteStatus" : "allowAudio"
+              }
+            }
+          },
+          "A8943AA0-B0FE-563E-8C47-53CE4FC68619",
+          {
+            "id" : "A8943AA0-B0FE-563E-8C47-53CE4FC68619",
+            "title" : null,
+            "parentID" : null,
+            "childrenIds" : [
+              "318983B1-15BC-540C-AD01-893911A53D6E"
+            ],
+            "createdAt" : 780003611.137,
+            "isUnread" : false,
+            "originatingDevice" : "F8048229-F9BA-5034-BDE3-5A010ED29148",
+            "data" : {
+              "itemContainer" : {
+                "containerType" : {
+                  "topApps" : {
+                    "_0" : {
+                      "default" : true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "6ED94F3D-9917-5AAC-91AA-AC45C023331A",
+          {
+            "id" : "6ED94F3D-9917-5AAC-91AA-AC45C023331A",
+            "title" : "  Finance ",
+            "parentID" : "711A7B84-5020-53F2-B0AF-40B184B6F1F7",
+            "childrenIds" : [
+              "26A61F4A-523C-51E0-9F3E-0F1DC84F495E"
+            ],
+            "createdAt" : 780068611.602999,
+            "isUnread" : false,
+            "originatingDevice" : "F8048229-F9BA-5034-BDE3-5A010ED29148",
+            "data" : {
+              "list" : {}
+            }
+          },
+          "6242BBE5-0569-54B3-8E64-140F9C450A56",
+          {
+            "id" : "6242BBE5-0569-54B3-8E64-140F9C450A56",
+            "title" : "  Metrics\t",
+            "parentID" : "711A7B84-5020-53F2-B0AF-40B184B6F1F7",
+            "childrenIds" : [],
+            "createdAt" : 780043333.644,
+            "isUnread" : false,
+            "originatingDevice" : "F8048229-F9BA-5034-BDE3-5A010ED29148",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "  Dashboard  ",
+                "savedURL" : "https://metrics.example.com/dashboard",
+                "timeLastActiveAt" : 780039722.507,
+                "savedMuteStatus" : "allowAudio"
+              }
+            }
+          },
+          "711A7B84-5020-53F2-B0AF-40B184B6F1F7",
+          {
+            "id" : "711A7B84-5020-53F2-B0AF-40B184B6F1F7",
+            "title" : null,
+            "parentID" : null,
+            "childrenIds" : [
+              "7F31CABE-F7E0-55AF-A0F7-8D1C492F6D76",
+              "F8B0DFAE-27E9-5944-A37C-EF59CBA27C47",
+              "C3A0A3BF-5F58-5ADF-82F0-E4C1588C32A2",
+              "6242BBE5-0569-54B3-8E64-140F9C450A56",
+              "797B88D1-561B-5C23-83F3-1BC72B19BA7B",
+              "3DA68FA6-AD76-56A5-8FBC-A8F8C33A2C7D",
+              "5D10730F-9842-5EA7-8C32-41DF1FDD09CC",
+              "6ED94F3D-9917-5AAC-91AA-AC45C023331A",
+              "5C5796AB-2273-544E-836B-6BE1BF1C87B1"
+            ],
+            "createdAt" : 780014444.548,
+            "isUnread" : false,
+            "originatingDevice" : "F8048229-F9BA-5034-BDE3-5A010ED29148",
+            "data" : {
+              "itemContainer" : {
+                "containerType" : {
+                  "spaceItems" : {
+                    "_0" : "0A9ECE10-5014-58F5-A796-CF0EE6F581DE"
+                  }
+                }
+              }
+            }
+          },
+          "C3A0A3BF-5F58-5ADF-82F0-E4C1588C32A2",
+          {
+            "id" : "C3A0A3BF-5F58-5ADF-82F0-E4C1588C32A2",
+            "title" : "Wiki",
+            "parentID" : "711A7B84-5020-53F2-B0AF-40B184B6F1F7",
+            "childrenIds" : [],
+            "createdAt" : 780036111.37,
+            "isUnread" : false,
+            "originatingDevice" : "F8048229-F9BA-5034-BDE3-5A010ED29148",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Wiki",
+                "savedURL" : "https://wiki.example.com/home",
+                "timeLastActiveAt" : 780032500.233,
+                "savedMuteStatus" : "allowAudio"
+              }
+            }
+          }
+        ],
+        "topAppsContainerIDs" : [
+          {
+            "default" : true
+          },
+          "A8943AA0-B0FE-563E-8C47-53CE4FC68619"
+        ]
+      }
+    ]
+  },
+  "sidebarSyncState" : {},
+  "firebaseSyncState" : {}
+}

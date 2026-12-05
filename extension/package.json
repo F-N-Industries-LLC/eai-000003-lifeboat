@@ -1,0 +1,42 @@
+{
+  "name": "lifeboat-extension",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Lifeboat browser extension: Spaces, sidebar, archive and command bar on top of the browser you already use.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs chrome",
+    "build:safari": "node scripts/build.mjs safari",
+    "build:all": "node scripts/build.mjs chrome && node scripts/build.mjs safari",
+    "watch": "node scripts/build.mjs chrome --watch",
+    "typecheck": "tsc --noEmit",
+    "lint": "tsc --noEmit && eslint .",
+    "test": "vitest run",
+    "e2e": "node scripts/build.mjs chrome && node scripts/build.mjs chrome --e2e && vitest run --config e2e/vitest.config.ts",
+    "icons": "node scripts/icons.mjs",
+    "keygen": "node scripts/keygen.mjs",
+    "package": "node scripts/build.mjs chrome --release && node scripts/package.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@resvg/resvg-js": "^2.6.2",
+    "@types/chrome": "^0.3.9",
+    "@types/node": "^26.6.11",
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1",
+    "esbuild": "^0.28.2",
+    "eslint": "^10.16.0",
+    "fake-indexeddb": "^6.2.9",
+    "globals": "^17.15.0",
+    "happy-dom": "^21.0.4",
+    "preact": "^11.2.0",
+    "puppeteer": "^26.0.0",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^5.1.2"
+  }
+}

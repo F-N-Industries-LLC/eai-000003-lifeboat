@@ -1,0 +1,202 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://lifeboat.local/schema/backup-v1.json",
+  "title": "Lifeboat backup and transfer file",
+  "description": "The one data file shared by the Mac app, the browser extension and the Windows app (build document F9). File extension: .lifeboat.json. All ids are lowercase UUID strings. All times are ISO 8601 UTC strings with a trailing Z. Unknown properties MUST be preserved on round trip where the product can, and MUST NOT cause a refusal.",
+  "type": "object",
+  "required": ["format", "version", "exportedAt", "spaces", "items", "rules", "routingFallback", "settings"],
+  "properties": {
+    "format": { "const": "lifeboat-backup" },
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Schema version. This schema describes version 1. A reader refuses any version greater than the one it knows, with a clear message, and upgrades any lower version."
+    },
+    "exportedAt": { "$ref": "#/$defs/time" },
+    "app": {
+      "type": "object",
+      "properties": {
+        "product": { "enum": ["mac", "extension", "windows"] },
+        "version": { "type": "string" }
+      },
+      "additionalProperties": true
+    },
+    "spaces": { "type": "array", "items": { "$ref": "#/$defs/space" } },
+    "items": { "type": "array", "items": { "$ref": "#/$defs/item" } },
+    "rules": { "type": "array", "items": { "$ref": "#/$defs/rule" } },
+    "routingFallback": {
+      "type": "object",
+      "required": ["kind"],
+      "properties": { "kind": { "enum": ["miniWindow", "activeSpace"] } },
+      "additionalProperties": true
+    },
+    "boosts": { "type": "array", "items": { "$ref": "#/$defs/boost" } },
+    "settings": { "$ref": "#/$defs/settings" },
+    "archive": {
+      "description": "Present only when the user asked for the archive to be included.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/archiveEntry" }
+    },
+    "tombstones": {
+      "description": "Ids deleted since they were last shared, so a Merge or a paired sync does not bring them back. Entries older than 90 days may be dropped.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "deletedAt"],
+        "properties": {
+          "id": { "$ref": "#/$defs/id" },
+          "deletedAt": { "$ref": "#/$defs/time" }
+        },
+        "additionalProperties": true
+      }
+    }
+  },
+  "additionalProperties": true,
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$" },
+    "time": { "type": "string", "format": "date-time" },
+    "browserId": {
+      "type": "string",
+      "description": "Stable lowercase id of a browser. Known values: chrome, chrome-beta, chrome-dev, chrome-canary, chromium, brave, edge, vivaldi, opera, safari, safari-technology-preview. Readers keep unknown values as they are and show the browser as not installed.",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "space": {
+      "type": "object",
+      "required": ["id", "name", "color", "homeBrowser", "archivePeriod", "order"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "name": { "type": "string", "minLength": 1 },
+        "color": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+        "icon": {
+          "type": ["string", "null"],
+          "description": "One emoji, or a symbol name prefixed with 'symbol:' (for example 'symbol:briefcase'). Null means no icon."
+        },
+        "homeBrowser": { "$ref": "#/$defs/browserId" },
+        "profile": {
+          "type": ["string", "null"],
+          "description": "Chromium profile directory name, for example 'Default' or 'Profile 2'. Always null when homeBrowser is a Safari."
+        },
+        "profileName": {
+          "type": ["string", "null"],
+          "description": "The profile's name as the browser shows it, kept for display on a device where the directory does not exist."
+        },
+        "archivePeriod": { "enum": ["12h", "24h", "7d", "30d", "never"] },
+        "order": { "type": "number" },
+        "updatedAt": { "$ref": "#/$defs/time" }
+      },
+      "additionalProperties": true
+    },
+    "item": {
+      "type": "object",
+      "required": ["id", "kind", "title", "order"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "spaceId": {
+          "description": "Null for a favorite, which is shared by all Spaces. Required for every other kind.",
+          "oneOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }]
+        },
+        "parentId": {
+          "description": "The folder this item is in, or null at the top level of its zone. Folders nest at most 3 levels deep.",
+          "oneOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }]
+        },
+        "kind": { "enum": ["favorite", "pin", "folder", "splitPair"] },
+        "title": { "type": "string", "description": "The page title last seen, or the folder name." },
+        "customTitle": { "type": ["string", "null"], "description": "A name the user typed. It wins over title and survives page title changes." },
+        "url": { "type": ["string", "null"], "description": "The pinned address. Null for a folder." },
+        "secondUrl": { "type": ["string", "null"], "description": "For a splitPair, the right-hand page's address." },
+        "secondTitle": { "type": ["string", "null"] },
+        "icon": { "type": ["string", "null"], "description": "Optional emoji or 'symbol:' name that replaces the site icon." },
+        "collapsed": { "type": "boolean", "description": "For a folder." },
+        "peekDisabled": { "type": "boolean", "description": "Peek is off for links clicked inside this item's tab." },
+        "order": { "type": "number", "description": "Sort key among siblings (same spaceId, parentId and zone). Ascending." },
+        "updatedAt": { "$ref": "#/$defs/time" }
+      },
+      "additionalProperties": true
+    },
+    "rule": {
+      "type": "object",
+      "required": ["id", "matchType", "matchValue", "destinationKind", "enabled", "order"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "matchType": { "enum": ["contains", "startsWith", "hostIs", "hostEndsWith", "regex"] },
+        "matchValue": { "type": "string", "description": "May be empty only when sourceApp is set; the rule then matches every address from that app." },
+        "sourceApp": {
+          "type": ["string", "null"],
+          "description": "Bundle identifier (macOS), executable name (Windows) or display name of the app the link came from. Compared case-insensitively against both the identifier and the display name."
+        },
+        "destinationKind": { "enum": ["space", "browser", "profile", "miniWindow"] },
+        "destinationValue": {
+          "type": ["string", "null"],
+          "description": "space: the Space id. browser: a browserId. profile: '<browserId>:<profile directory>', never a Safari. miniWindow: null."
+        },
+        "enabled": { "type": "boolean" },
+        "order": { "type": "number" },
+        "updatedAt": { "$ref": "#/$defs/time" }
+      },
+      "additionalProperties": true
+    },
+    "boost": {
+      "type": "object",
+      "required": ["id", "site", "enabled"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "site": { "type": "string", "description": "Host name the Boost belongs to, lowercase, without 'www.'." },
+        "enabled": { "type": "boolean" },
+        "tint": { "type": ["string", "null"], "pattern": "^#[0-9A-Fa-f]{6}$" },
+        "colorScheme": { "enum": ["light", "dark", null] },
+        "font": { "type": ["string", "null"] },
+        "textSize": { "type": ["number", "null"], "description": "Percent of the page's own size. 100 means unchanged." },
+        "hiddenElements": { "type": "array", "items": { "type": "string" }, "description": "CSS selectors hidden by Zap." },
+        "css": { "type": "string" },
+        "javascript": { "type": "string" },
+        "javascriptEnabled": { "type": "boolean", "description": "Always false on a Boost that has just been imported." },
+        "updatedAt": { "$ref": "#/$defs/time" }
+      },
+      "additionalProperties": true
+    },
+    "archiveEntry": {
+      "type": "object",
+      "required": ["id", "title", "url", "closedAt", "reason"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "title": { "type": "string" },
+        "url": { "type": "string" },
+        "spaceId": { "oneOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] },
+        "spaceName": { "type": ["string", "null"], "description": "Kept so an entry stays readable after its Space is deleted." },
+        "browser": { "oneOf": [{ "$ref": "#/$defs/browserId" }, { "type": "null" }] },
+        "closedAt": { "$ref": "#/$defs/time" },
+        "reason": { "enum": ["auto", "manual", "clear", "spaceDeleted", "miniWindow"] }
+      },
+      "additionalProperties": true
+    },
+    "settings": {
+      "type": "object",
+      "description": "Every key is optional. A missing key means the default in the description. Device-specific keys (window positions, granted permissions) are never written to this file.",
+      "properties": {
+        "appearance": { "enum": ["system", "light", "dark"], "description": "Default system." },
+        "sidebarMode": { "enum": ["floating", "dockedLeft", "dockedRight"], "description": "Default floating." },
+        "compactSidebar": { "type": "boolean", "description": "Default false." },
+        "connectedBrowsers": { "type": "array", "items": { "$ref": "#/$defs/browserId" }, "description": "In connection order. The first is 'the first connected browser'." },
+        "miniWindowEnabled": { "type": "boolean", "description": "Default true." },
+        "miniWindowBrowser": { "oneOf": [{ "$ref": "#/$defs/browserId" }, { "type": "null" }], "description": "Null means the first connected browser." },
+        "miniWindowIdleHours": { "type": "number", "description": "Default 6." },
+        "archiveRetentionDays": { "type": ["number", "null"], "description": "Default 30. Null means forever." },
+        "commandBarReplacesNewTab": { "type": "boolean", "description": "Cmd+T / Ctrl+T takeover. Default false." },
+        "spacePerWindow": { "type": "boolean", "description": "Extension only: each Space gets its own window instead of tab groups. Default false." },
+        "checkForUpdates": { "type": "boolean", "description": "Default true." },
+        "searchEngine": { "type": "string", "description": "URL template with %s. Default https://www.google.com/search?q=%s" },
+        "shortcuts": {
+          "type": "object",
+          "description": "Command id to shortcut. A shortcut is modifiers and one key joined by '+', modifiers in the order Ctrl, Alt, Shift, Cmd, for example 'Ctrl+Cmd+K'. An empty string means unbound. On Windows, Cmd is read as the Windows-neutral primary modifier Ctrl where a product needs to translate.",
+          "additionalProperties": { "type": "string" }
+        },
+        "modules": {
+          "type": "object",
+          "description": "Feature id to on/off. Missing means on. Feature ids: spaces, sidebar, miniWindow, routing, commandBar, quickKeys, autoArchive, arcImport, backup, peek, splitView, boosts, media, pairing.",
+          "additionalProperties": { "type": "boolean" }
+        }
+      },
+      "additionalProperties": true
+    }
+  }
+}

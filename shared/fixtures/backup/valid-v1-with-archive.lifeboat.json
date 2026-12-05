@@ -1,0 +1,167 @@
+{
+  "format": "lifeboat-backup",
+  "version": 1,
+  "exportedAt": "2026-12-01T10:45:00Z",
+  "app": {
+    "product": "extension",
+    "version": "1.0.0"
+  },
+  "spaces": [
+    {
+      "id": "bbbbbbbb-0001-4000-8000-000000000001",
+      "name": "Work",
+      "color": "#3366CC",
+      "icon": "symbol:briefcase",
+      "homeBrowser": "chrome",
+      "profile": null,
+      "profileName": null,
+      "archivePeriod": "30d",
+      "order": 1,
+      "updatedAt": "2026-11-28T09:15:00Z"
+    },
+    {
+      "id": "bbbbbbbb-0001-4000-8000-000000000002",
+      "name": "Home",
+      "color": "#CC6633",
+      "icon": "🏡",
+      "homeBrowser": "brave",
+      "profile": "Default",
+      "profileName": "Personal",
+      "archivePeriod": "12h",
+      "order": 2,
+      "updatedAt": "2026-11-20T18:40:00Z"
+    }
+  ],
+  "items": [
+    {
+      "id": "bbbbbbbb-0002-4000-8000-000000000001",
+      "spaceId": null,
+      "parentId": null,
+      "kind": "favorite",
+      "title": "Inbox – Example Mail",
+      "customTitle": null,
+      "url": "https://mail.example.com/inbox",
+      "order": 1,
+      "updatedAt": "2026-11-25T12:00:00Z"
+    },
+    {
+      "id": "bbbbbbbb-0002-4000-8000-000000000010",
+      "spaceId": "bbbbbbbb-0001-4000-8000-000000000001",
+      "parentId": null,
+      "kind": "pin",
+      "title": "Issue tracker",
+      "customTitle": null,
+      "url": "https://tracker.example.com/board",
+      "order": 1,
+      "updatedAt": "2026-11-25T12:00:00Z"
+    },
+    {
+      "id": "bbbbbbbb-0002-4000-8000-000000000020",
+      "spaceId": "bbbbbbbb-0001-4000-8000-000000000002",
+      "parentId": null,
+      "kind": "folder",
+      "title": "Recipes",
+      "customTitle": null,
+      "url": null,
+      "order": 1,
+      "collapsed": false,
+      "updatedAt": "2026-11-25T12:00:00Z"
+    },
+    {
+      "id": "bbbbbbbb-0002-4000-8000-000000000021",
+      "spaceId": "bbbbbbbb-0001-4000-8000-000000000002",
+      "parentId": "bbbbbbbb-0002-4000-8000-000000000020",
+      "kind": "pin",
+      "title": "Weeknight dinners",
+      "customTitle": null,
+      "url": "https://recipes.example.net/collections/weeknight",
+      "order": 1,
+      "updatedAt": "2026-11-25T12:00:00Z"
+    }
+  ],
+  "rules": [
+    {
+      "id": "bbbbbbbb-0003-4000-8000-000000000001",
+      "matchType": "hostIs",
+      "matchValue": "meet.example.com",
+      "sourceApp": null,
+      "destinationKind": "space",
+      "destinationValue": "bbbbbbbb-0001-4000-8000-000000000001",
+      "enabled": true,
+      "order": 1,
+      "updatedAt": "2026-11-25T12:00:00Z"
+    }
+  ],
+  "routingFallback": {
+    "kind": "activeSpace"
+  },
+  "settings": {
+    "archiveRetentionDays": null,
+    "connectedBrowsers": [
+      "chrome",
+      "brave"
+    ]
+  },
+  "archive": [
+    {
+      "id": "bbbbbbbb-0005-4000-8000-000000000001",
+      "title": "Pull request #482",
+      "url": "https://code.example.com/acme/harbour/pull/482",
+      "spaceId": "bbbbbbbb-0001-4000-8000-000000000001",
+      "spaceName": "Work",
+      "browser": "chrome",
+      "closedAt": "2026-11-30T21:04:05Z",
+      "reason": "auto"
+    },
+    {
+      "id": "bbbbbbbb-0005-4000-8000-000000000002",
+      "title": "Film listings",
+      "url": "https://cinema.example.org/tonight",
+      "spaceId": "bbbbbbbb-0001-4000-8000-000000000002",
+      "spaceName": "Home",
+      "browser": "brave",
+      "closedAt": "2026-11-30T19:30:00Z",
+      "reason": "manual"
+    },
+    {
+      "id": "bbbbbbbb-0005-4000-8000-000000000003",
+      "title": "Stack trace search",
+      "url": "https://search.example.com/?q=EPIPE+broken+pipe",
+      "spaceId": "bbbbbbbb-0001-4000-8000-000000000001",
+      "spaceName": "Work",
+      "browser": "chrome",
+      "closedAt": "2026-11-29T17:45:12Z",
+      "reason": "clear"
+    },
+    {
+      "id": "bbbbbbbb-0005-4000-8000-000000000004",
+      "title": "Launch checklist",
+      "url": "https://docs.example.com/d/launch-checklist",
+      "spaceId": "bbbbbbbb-0001-4000-8000-000000000009",
+      "spaceName": "Old project",
+      "browser": "safari",
+      "closedAt": "2026-11-27T09:00:00Z",
+      "reason": "spaceDeleted"
+    },
+    {
+      "id": "bbbbbbbb-0005-4000-8000-000000000005",
+      "title": "Parcel tracking",
+      "url": "https://post.example.net/track/RR123456785PT",
+      "spaceId": null,
+      "spaceName": null,
+      "browser": "chrome",
+      "closedAt": "2026-11-26T14:20:00Z",
+      "reason": "miniWindow"
+    },
+    {
+      "id": "bbbbbbbb-0005-4000-8000-000000000006",
+      "title": "Standup notes",
+      "url": "https://docs.example.com/d/standup-notes",
+      "spaceId": "bbbbbbbb-0001-4000-8000-000000000001",
+      "spaceName": "Work",
+      "browser": null,
+      "closedAt": "2026-11-25T08:15:30.250Z",
+      "reason": "auto"
+    }
+  ]
+}

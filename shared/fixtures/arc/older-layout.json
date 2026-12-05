@@ -1,0 +1,306 @@
+{
+  "version" : 1,
+  "sidebar" : {
+    "containers" : [
+      {
+        "global" : {}
+      },
+      {
+        "spaces" : [
+          "thebrowser.company.defaultPersonalSpaceID",
+          {
+            "id" : "thebrowser.company.defaultPersonalSpaceID",
+            "newContainerIDs" : [
+              {
+                "unpinned" : {
+                  "_0" : {
+                    "shared" : {}
+                  }
+                }
+              },
+              "thebrowser.company.defaultPersonalSpaceUnpinnedContainerID",
+              {
+                "pinned" : {}
+              },
+              "thebrowser.company.defaultPersonalSpacePinnedContainerID"
+            ]
+          },
+          "438CD835-6EE0-5982-8A02-B9EA2B146124",
+          {
+            "id" : "438CD835-6EE0-5982-8A02-B9EA2B146124",
+            "newContainerIDs" : [
+              {
+                "unpinned" : {
+                  "_0" : {
+                    "shared" : {}
+                  }
+                }
+              },
+              "0FB8754E-C6D5-582B-85C4-9EA9FE309955",
+              {
+                "pinned" : {}
+              },
+              "EBAB84A8-4060-55BC-94FE-9FB9191A6D83"
+            ],
+            "customInfo" : {
+              "iconType" : {
+                "icon" : "book"
+              }
+            }
+          },
+          "36321E9E-71E3-5158-9953-1DB8EB784B35",
+          {
+            "id" : "36321E9E-71E3-5158-9953-1DB8EB784B35",
+            "title" : "Reading",
+            "newContainerIDs" : [
+              {
+                "unpinned" : {
+                  "_0" : {
+                    "shared" : {}
+                  }
+                }
+              },
+              "0A8015F9-3836-55EE-BF4C-91AF8F329F96",
+              {
+                "pinned" : {}
+              },
+              "8882C958-5851-590D-8197-9C216A60D975"
+            ],
+            "customInfo" : {
+              "iconType" : {
+                "emoji" : 128218
+              }
+            }
+          }
+        ],
+        "items" : [
+          "D65FA101-342A-5DB8-A811-71BB81EA6B3F",
+          {
+            "id" : "D65FA101-342A-5DB8-A811-71BB81EA6B3F",
+            "title" : null,
+            "parentID" : "C0BFE93B-CD70-583D-90CD-97B3AD0B89A8",
+            "createdAt" : 780003611.137,
+            "isUnread" : false,
+            "originatingDevice" : "B528BCFB-53E4-5047-AEAE-F52D59CF84F4",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Example Mail",
+                "savedURL" : "https://mail.example.com/"
+              }
+            }
+          },
+          "E81D02FE-F2CF-5722-99E7-0FF78534D8CE",
+          {
+            "id" : "E81D02FE-F2CF-5722-99E7-0FF78534D8CE",
+            "title" : null,
+            "parentID" : "thebrowser.company.defaultPersonalSpacePinnedContainerID",
+            "createdAt" : 780007222.274,
+            "isUnread" : false,
+            "originatingDevice" : "B528BCFB-53E4-5047-AEAE-F52D59CF84F4",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Example News",
+                "savedURL" : "https://news.example.org/"
+              }
+            }
+          },
+          "2E8457D1-5DF4-544F-9B54-DF6825884523",
+          {
+            "id" : "2E8457D1-5DF4-544F-9B54-DF6825884523",
+            "title" : "Recipes",
+            "parentID" : "thebrowser.company.defaultPersonalSpacePinnedContainerID",
+            "createdAt" : 780010833.411,
+            "isUnread" : false,
+            "originatingDevice" : "B528BCFB-53E4-5047-AEAE-F52D59CF84F4",
+            "data" : {
+              "list" : {}
+            }
+          },
+          "B79CC322-9A41-5E16-A44A-AAAA322A2E55",
+          {
+            "id" : "B79CC322-9A41-5E16-A44A-AAAA322A2E55",
+            "title" : null,
+            "parentID" : "EBAB84A8-4060-55BC-94FE-9FB9191A6D83",
+            "createdAt" : 780014444.548,
+            "isUnread" : false,
+            "originatingDevice" : "B528BCFB-53E4-5047-AEAE-F52D59CF84F4",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Issue tracker",
+                "savedURL" : "https://tracker.example.com/board"
+              }
+            }
+          },
+          "BAD2C5F7-3CC9-56AB-8869-EDA5F313A386",
+          {
+            "id" : "BAD2C5F7-3CC9-56AB-8869-EDA5F313A386",
+            "title" : null,
+            "parentID" : "2E8457D1-5DF4-544F-9B54-DF6825884523",
+            "createdAt" : 780018055.685,
+            "isUnread" : false,
+            "originatingDevice" : "B528BCFB-53E4-5047-AEAE-F52D59CF84F4",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Weeknight dinners",
+                "savedURL" : "https://recipes.example.net/collections/weeknight"
+              }
+            }
+          },
+          "50AB7731-04EC-547B-A53A-1517451C2D1D",
+          {
+            "id" : "50AB7731-04EC-547B-A53A-1517451C2D1D",
+            "title" : null,
+            "parentID" : "thebrowser.company.defaultPersonalSpaceUnpinnedContainerID",
+            "createdAt" : 780021666.822,
+            "isUnread" : false,
+            "originatingDevice" : "B528BCFB-53E4-5047-AEAE-F52D59CF84F4",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Train times",
+                "savedURL" : "https://rail.example.net/departures"
+              }
+            }
+          },
+          "64E2D91E-42FF-5561-A139-500E7F0AE5DC",
+          {
+            "id" : "64E2D91E-42FF-5561-A139-500E7F0AE5DC",
+            "title" : null,
+            "parentID" : "C0BFE93B-CD70-583D-90CD-97B3AD0B89A8",
+            "createdAt" : 780025277.959,
+            "isUnread" : false,
+            "originatingDevice" : "B528BCFB-53E4-5047-AEAE-F52D59CF84F4",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Music",
+                "savedURL" : "https://music.example.net/player"
+              }
+            }
+          },
+          "27CA9429-21F0-5DD3-85F9-2E5D15E6168C",
+          {
+            "id" : "27CA9429-21F0-5DD3-85F9-2E5D15E6168C",
+            "title" : null,
+            "parentID" : "thebrowser.company.defaultPersonalSpacePinnedContainerID",
+            "createdAt" : 780028889.096,
+            "isUnread" : false,
+            "originatingDevice" : "B528BCFB-53E4-5047-AEAE-F52D59CF84F4",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Photos",
+                "savedURL" : "https://photos.example.com/albums"
+              }
+            }
+          },
+          "D2A0AC79-C4F2-568C-A427-57F2FA92D3E0",
+          {
+            "id" : "D2A0AC79-C4F2-568C-A427-57F2FA92D3E0",
+            "title" : "Groceries",
+            "parentID" : "2E8457D1-5DF4-544F-9B54-DF6825884523",
+            "createdAt" : 780032500.233,
+            "isUnread" : false,
+            "originatingDevice" : "B528BCFB-53E4-5047-AEAE-F52D59CF84F4",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Shopping list",
+                "savedURL" : "https://lists.example.com/shopping"
+              }
+            }
+          },
+          "BBC1D3C9-98ED-5348-904E-8226BEF13D7D",
+          {
+            "id" : "BBC1D3C9-98ED-5348-904E-8226BEF13D7D",
+            "title" : null,
+            "parentID" : "8882C958-5851-590D-8197-9C216A60D975",
+            "createdAt" : 780036111.37,
+            "isUnread" : false,
+            "originatingDevice" : "B528BCFB-53E4-5047-AEAE-F52D59CF84F4",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Long reads",
+                "savedURL" : "https://longreads.example.org/"
+              }
+            }
+          },
+          "A8B7785C-20F2-5162-8149-29C3172E54B1",
+          {
+            "id" : "A8B7785C-20F2-5162-8149-29C3172E54B1",
+            "title" : null,
+            "parentID" : "EBAB84A8-4060-55BC-94FE-9FB9191A6D83",
+            "createdAt" : 780039722.507,
+            "isUnread" : false,
+            "originatingDevice" : "B528BCFB-53E4-5047-AEAE-F52D59CF84F4",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Team chat",
+                "savedURL" : "https://chat.example.com/channels/general"
+              }
+            }
+          },
+          "769E2F99-054D-5D08-9A2D-B6462A4F03E0",
+          {
+            "id" : "769E2F99-054D-5D08-9A2D-B6462A4F03E0",
+            "title" : null,
+            "parentID" : "0FB8754E-C6D5-582B-85C4-9EA9FE309955",
+            "createdAt" : 780043333.644,
+            "isUnread" : false,
+            "originatingDevice" : "B528BCFB-53E4-5047-AEAE-F52D59CF84F4",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Search",
+                "savedURL" : "https://search.example.com/?q=sync"
+              }
+            }
+          }
+        ],
+        "topAppsContainerIDs" : [
+          {
+            "default" : {}
+          },
+          "C0BFE93B-CD70-583D-90CD-97B3AD0B89A8"
+        ]
+      }
+    ]
+  },
+  "firebaseSyncState" : {
+    "syncData" : {
+      "spaceModels" : [
+        "36321E9E-71E3-5158-9953-1DB8EB784B35",
+        {
+          "value" : {
+            "id" : "36321E9E-71E3-5158-9953-1DB8EB784B35",
+            "title" : "Books (old name)"
+          },
+          "encodedCKRecordFields" : "YnBsaXN0MDDUAQIDBAUGBwpYJHZlcnNpb24="
+        }
+      ],
+      "containerModels" : [
+        "8882C958-5851-590D-8197-9C216A60D975",
+        {
+          "value" : {
+            "id" : "8882C958-5851-590D-8197-9C216A60D975",
+            "spaceID" : "36321E9E-71E3-5158-9953-1DB8EB784B35",
+            "containerType" : {
+              "pinned" : {}
+            }
+          }
+        }
+      ],
+      "items" : [
+        "FE3D80DF-229E-50AA-B14C-E65E713E80CD",
+        {
+          "value" : {
+            "id" : "FE3D80DF-229E-50AA-B14C-E65E713E80CD",
+            "parentID" : "8882C958-5851-590D-8197-9C216A60D975",
+            "title" : null,
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Deleted long ago",
+                "savedURL" : "https://stale.example.com/"
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

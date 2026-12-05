@@ -1,0 +1,64 @@
+{
+  "description": "sidebar.containers holds marker/data pairs, and the main sidebar is the data object right after the {\"global\": {}} marker, wherever that is. Here a standalone window's pair comes first, so the main sidebar is containers[3], not containers[1]. The window's 2 tabs are not part of the sidebar: they are neither imported nor counted.",
+  "boostsFolder": null,
+  "counts": {
+    "spaces": 2,
+    "folders": 0,
+    "pinnedTabs": 3,
+    "favorites": 1
+  },
+  "skipped": {
+    "unpinnedTabs": 1,
+    "easels": 0,
+    "boosts": 0,
+    "splitViews": 0,
+    "duplicates": 0,
+    "other": 0
+  },
+  "spaces": [
+    {
+      "name": "Home",
+      "color": "#3B82F6",
+      "icon": "🏡"
+    },
+    {
+      "name": "Work",
+      "color": "#EF4444",
+      "icon": null
+    }
+  ],
+  "items": [
+    {
+      "space": null,
+      "kind": "favorite",
+      "title": "Music",
+      "customTitle": null,
+      "url": "https://music.example.net/player",
+      "folderPath": []
+    },
+    {
+      "space": "Home",
+      "kind": "pin",
+      "title": "Example News",
+      "customTitle": null,
+      "url": "https://news.example.org/",
+      "folderPath": []
+    },
+    {
+      "space": "Home",
+      "kind": "pin",
+      "title": "Weather",
+      "customTitle": null,
+      "url": "https://weather.example.net/today?city=lisbon",
+      "folderPath": []
+    },
+    {
+      "space": "Work",
+      "kind": "pin",
+      "title": "Issue tracker",
+      "customTitle": null,
+      "url": "https://tracker.example.com/board",
+      "folderPath": []
+    }
+  ]
+}

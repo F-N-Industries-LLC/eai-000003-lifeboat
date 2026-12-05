@@ -1,0 +1,207 @@
+{
+  "version" : 1,
+  "sidebar" : {
+    "containers" : [
+      {
+        "global" : {}
+      },
+      {
+        "spaces" : [
+          "C8237872-B3FB-54E2-B024-AF17722A3EF8",
+          {
+            "id" : "C8237872-B3FB-54E2-B024-AF17722A3EF8",
+            "title" : "Work",
+            "profile" : {
+              "default" : true
+            },
+            "containerIDs" : [
+              "pinned",
+              "6A4126EE-52B1-5526-8025-2896DD4ADC31",
+              "unpinned",
+              "7C8D4223-9DD0-5432-B095-8DC663A6F7A8"
+            ],
+            "newContainerIDs" : [
+              {
+                "pinned" : {}
+              },
+              "6A4126EE-52B1-5526-8025-2896DD4ADC31",
+              {
+                "unpinned" : {
+                  "_0" : {
+                    "shared" : {}
+                  }
+                }
+              },
+              "7C8D4223-9DD0-5432-B095-8DC663A6F7A8"
+            ]
+          }
+        ],
+        "items" : [
+          "0137FAA8-EC82-526A-9CE3-A44402BEA66B",
+          {
+            "id" : "0137FAA8-EC82-526A-9CE3-A44402BEA66B",
+            "title" : null,
+            "parentID" : "6A4126EE-52B1-5526-8025-2896DD4ADC31",
+            "childrenIds" : [],
+            "createdAt" : 780021666.822,
+            "isUnread" : false,
+            "originatingDevice" : "6674268D-F956-5FFD-B24A-1FF511C80D47",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Issue tracker",
+                "savedURL" : "https://tracker.example.com/board",
+                "timeLastActiveAt" : 780018055.685,
+                "savedMuteStatus" : "allowAudio"
+              }
+            }
+          },
+          "111CF390-CCE7-503C-95A0-49792AD698F3",
+          {
+            "id" : "111CF390-CCE7-503C-95A0-49792AD698F3",
+            "title" : null,
+            "parentID" : null,
+            "childrenIds" : [
+              "30269843-1A3E-5F6F-8B2F-EC9049F3F2AE"
+            ],
+            "createdAt" : 780003611.137,
+            "isUnread" : false,
+            "originatingDevice" : "6674268D-F956-5FFD-B24A-1FF511C80D47",
+            "data" : {
+              "itemContainer" : {
+                "containerType" : {
+                  "topApps" : {
+                    "_0" : {
+                      "default" : true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "CAC59F0F-7E05-536C-9A7C-019174AF3D64",
+          {
+            "id" : "CAC59F0F-7E05-536C-9A7C-019174AF3D64",
+            "title" : null,
+            "parentID" : "6A4126EE-52B1-5526-8025-2896DD4ADC31",
+            "childrenIds" : [],
+            "createdAt" : 780046944.781,
+            "isUnread" : false,
+            "originatingDevice" : "6674268D-F956-5FFD-B24A-1FF511C80D47",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Team chat",
+                "savedURL" : "https://chat.example.com/channels/general",
+                "timeLastActiveAt" : 780043333.644,
+                "savedMuteStatus" : "allowAudio"
+              }
+            }
+          },
+          "7C8D4223-9DD0-5432-B095-8DC663A6F7A8",
+          {
+            "id" : "7C8D4223-9DD0-5432-B095-8DC663A6F7A8",
+            "title" : null,
+            "parentID" : null,
+            "childrenIds" : [],
+            "createdAt" : 780050555.918,
+            "isUnread" : false,
+            "originatingDevice" : "6674268D-F956-5FFD-B24A-1FF511C80D47",
+            "data" : {
+              "itemContainer" : {
+                "containerType" : {
+                  "spaceItems" : {
+                    "_0" : "C8237872-B3FB-54E2-B024-AF17722A3EF8"
+                  }
+                }
+              }
+            }
+          },
+          "30269843-1A3E-5F6F-8B2F-EC9049F3F2AE",
+          {
+            "id" : "30269843-1A3E-5F6F-8B2F-EC9049F3F2AE",
+            "title" : null,
+            "parentID" : "111CF390-CCE7-503C-95A0-49792AD698F3",
+            "childrenIds" : [],
+            "createdAt" : 780010833.411,
+            "isUnread" : false,
+            "originatingDevice" : "6674268D-F956-5FFD-B24A-1FF511C80D47",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Example Mail",
+                "savedURL" : "https://mail.example.com/",
+                "timeLastActiveAt" : 780007222.274,
+                "savedMuteStatus" : "allowAudio"
+              }
+            }
+          },
+          "BABF2AA7-0145-5304-BDB7-0733D36E0D92",
+          {
+            "id" : "BABF2AA7-0145-5304-BDB7-0733D36E0D92",
+            "title" : null,
+            "parentID" : "1ECE280B-33C3-57CA-95CF-6AEBC1131E28",
+            "childrenIds" : [],
+            "createdAt" : 780039722.507,
+            "isUnread" : false,
+            "originatingDevice" : "6674268D-F956-5FFD-B24A-1FF511C80D47",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Northwind invoices",
+                "savedURL" : "https://finance.example.com/clients/northwind",
+                "timeLastActiveAt" : 780036111.37,
+                "savedMuteStatus" : "allowAudio"
+              }
+            }
+          },
+          "6A4126EE-52B1-5526-8025-2896DD4ADC31",
+          {
+            "id" : "6A4126EE-52B1-5526-8025-2896DD4ADC31",
+            "title" : null,
+            "parentID" : null,
+            "childrenIds" : [
+              "0137FAA8-EC82-526A-9CE3-A44402BEA66B",
+              "1ECE280B-33C3-57CA-95CF-6AEBC1131E28",
+              "CAC59F0F-7E05-536C-9A7C-019174AF3D64"
+            ],
+            "createdAt" : 780014444.548,
+            "isUnread" : false,
+            "originatingDevice" : "6674268D-F956-5FFD-B24A-1FF511C80D47",
+            "data" : {
+              "itemContainer" : {
+                "containerType" : {
+                  "spaceItems" : {
+                    "_0" : "C8237872-B3FB-54E2-B024-AF17722A3EF8"
+                  }
+                }
+              }
+            }
+          },
+          "3E85F0A8-927B-5929-8648-D29252D51A2A",
+          {
+            "id" : "3E85F0A8-927B-5929-8648-D29252D51A2A",
+            "title" : null,
+            "parentID" : "1ECE280B-33C3-57CA-95CF-6AEBC1131E28",
+            "childrenIds" : [],
+            "createdAt" : 780032500.233,
+            "isUnread" : false,
+            "originatingDevice" : "6674268D-F956-5FFD-B24A-1FF511C80D47",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Northwind brief",
+                "savedURL" : "https://docs.example.com/northwind/brief",
+                "timeLastActiveAt" : 780028889.096,
+                "savedMuteStatus" : "allowAudio"
+              }
+            }
+          }
+        ],
+        "topAppsContainerIDs" : [
+          {
+            "default" : true
+          },
+          "111CF390-CCE7-503C-95A0-49792AD698F3"
+        ]
+      }
+    ]
+  },
+  "sidebarSyncState" : {},
+  "firebaseSyncState" : {}
+}

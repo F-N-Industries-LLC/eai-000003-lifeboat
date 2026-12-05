@@ -1,0 +1,185 @@
+/** The archive (F8 requirements 7 to 9): search, filter by Space, restore, delete, and clear with confirmation. */
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { request } from '../../bus/bus';
+import type { ArchiveEntry } from '../../core/model';
+import { settingValue } from '../../core/model';
+import { hostOf } from '../../core/url';
+import { parseTime } from '../../core/util';
+import { allArchiveEntries, filterArchive } from '../../storage/archive-db';
+import { Dialog } from '../shared/dialog';
+import { plural, timeAgo } from '../shared/files';
+import { ReturnIcon, SearchIcon, TrashIcon } from '../shared/icons';
+import { SiteIcon } from '../shared/site-icon';
+import type { PanelContext } from './slots';
+import { useVirtual } from './virtual';
+
+const ROW = 46;
+const REASONS: Record<string, string> = { auto: 'Archived automatically', manual: 'Closed', clear: 'Cleared', spaceDeleted: 'Its Space was deleted', miniWindow: 'Mini window' };
+
+export function ArchiveView({ context }: { context: PanelContext }) {
+  const { doc, live, windowId, run } = context;
+  const [entries, setEntries] = useState<ArchiveEntry[] | null>(null);
+  const [query, setQuery] = useState('');
+  const [spaceFilter, setSpaceFilter] = useState('all');
+  const [confirming, setConfirming] = useState(false);
+  const listRef = useRef<HTMLDivElement>(null);
+  const [focused, setFocused] = useState(0);
+
+  const reload = (): void => {
+    void allArchiveEntries().then(setEntries, () => setEntries([]));
+  };
+  // The archive changes when tabs close, and tabs closing changes the live state.
+  const openTabs = Object.keys(live.tabs).length;
+  useEffect(() => {
+    const timer = setTimeout(reload, entries === null ? 0 : 250);
+    return () => clearTimeout(timer);
+    // `entries` is deliberately left out: this reloads on tab changes, not on its own result.
+  }, [openTabs]);
+
+  const shown = useMemo(
+    () => filterArchive(entries ?? [], { query, ...(spaceFilter === 'all' ? {} : { spaceId: spaceFilter === 'none' ? null : spaceFilter }) }),
+    [entries, query, spaceFilter],
+  );
+  const virtual = useVirtual(listRef, shown.length, ROW);
+  const retention = settingValue(doc.settings, 'archiveRetentionDays');
+  const now = Date.now();
+
+  const restore = (entry: ArchiveEntry): Promise<void> =>
+    run(async () => {
+      await request('archive.restore', { id: entry.id, ...(windowId !== null ? { windowId } : {}) });
+      setEntries((list) => (list ?? []).filter((e) => e.id !== entry.id));
+    });
+  const remove = (entry: ArchiveEntry): Promise<void> =>
+    run(async () => {
+      await request('archive.delete', { id: entry.id });
+      setEntries((list) => (list ?? []).filter((e) => e.id !== entry.id));
+    });
+  const focusRow = (index: number): void => {
+    const next = Math.max(0, Math.min(shown.length - 1, index));
+    setFocused(next);
+    virtual.reveal(next);
+    requestAnimationFrame(() => listRef.current?.querySelector<HTMLElement>(`[data-entry="${next}"]`)?.focus({ preventScroll: true }));
+  };
+
+  return (
+    <div class="view archive-view">
+      <div class="view-tools">
+        <label class="search">
+          <SearchIcon />
+          <span class="sr-only">Search the archive</span>
+          <input class="field" type="search" placeholder="Search title or address" value={query} onInput={(event) => setQuery((event.currentTarget as HTMLInputElement).value)} />
+        </label>
+        <label>
+          <span class="sr-only">Show pages from</span>
+          <select class="field" value={spaceFilter} onChange={(event) => setSpaceFilter((event.currentTarget as HTMLSelectElement).value)}>
+            <option value="all">All Spaces</option>
+            {context.model.spaces.map((space) => (
+              <option key={space.id} value={space.id}>
+                {space.name}
+              </option>
+            ))}
+            <option value="none">No Space</option>
+          </select>
+        </label>
+      </div>
+
+      {entries !== null && shown.length === 0 ? (
+        <div class="empty-state">
+          <span class="empty-art" aria-hidden="true">
+            🗂️
+          </span>
+          {entries.length === 0 ? (
+            <>
+              <strong>Nothing archived yet</strong>
+              <p>Tabs you close, and tabs Lifeboat closes for you, are kept here{retention === null ? '' : ` for ${plural(retention, 'day')}`} so you can always find them again.</p>
+            </>
+          ) : (
+            <>
+              <strong>No archived page matches</strong>
+              <p>Try fewer letters, or another Space.</p>
+            </>
+          )}
+        </div>
+      ) : (
+        <div
+          ref={listRef}
+          class="archive-list"
+          role="list"
+          aria-label={`Archived pages, ${shown.length}`}
+          onKeyDown={(event) => {
+            if (event.key === 'ArrowDown') focusRow(focused + 1);
+            else if (event.key === 'ArrowUp') focusRow(focused - 1);
+            else if (event.key === 'Home') focusRow(0);
+            else if (event.key === 'End') focusRow(shown.length - 1);
+            else if ((event.key === 'Delete' || event.key === 'Backspace') && shown[focused]) void remove(shown[focused] as ArchiveEntry);
+            else return;
+            event.preventDefault();
+          }}
+        >
+          <div class="tree-sizer" role="presentation" style={{ height: `${virtual.totalHeight}px` }}>
+            {shown.slice(virtual.start, virtual.end).map((entry, offset) => {
+              const index = virtual.start + offset;
+              const closed = parseTime(entry.closedAt);
+              return (
+                <div key={entry.id} class="archive-row" role="listitem" style={{ transform: `translateY(${index * ROW}px)`, height: `${ROW}px` }}>
+                  <button type="button" class="archive-main" data-entry={index} tabIndex={index === Math.min(focused, shown.length - 1) ? 0 : -1} onFocus={() => setFocused(index)} onClick={() => void restore(entry)} title={`Restore\n${entry.url}`}>
+                    <SiteIcon url={entry.url} title={entry.title} />
+                    <span class="archive-text">
+                      <span class="title">{entry.title || entry.url}</span>
+                      <span class="meta">
+                        {hostOf(entry.url) ?? entry.url}
+                        {entry.spaceName ? ` · ${entry.spaceName}` : ''}
+                        {Number.isNaN(closed) ? '' : ` · ${timeAgo(closed, now)}`}
+                        <span class="sr-only">. {REASONS[entry.reason ?? ''] ?? ''}. Press Return to restore.</span>
+                      </span>
+                    </span>
+                    <span class="restore-hint" aria-hidden="true">
+                      <ReturnIcon />
+                    </span>
+                  </button>
+                  <button type="button" class="icon-btn" tabIndex={-1} aria-label={`Delete ${entry.title} from the archive`} title="Delete from the archive" onClick={() => void remove(entry)}>
+                    <TrashIcon />
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      <div class="view-foot">
+        <span class="hint">
+          {entries === null ? 'Loading…' : `${plural(entries.length, 'page')} · ${retention === null ? 'kept forever' : `kept for ${plural(retention, 'day')}`}`}
+        </span>
+        <button type="button" class="btn quiet danger" disabled={!entries || entries.length === 0} onClick={() => setConfirming(true)}>
+          Clear archive…
+        </button>
+      </div>
+
+      {confirming ? (
+        <Dialog title="Clear the archive?" onClose={() => setConfirming(false)} describedBy="clear-archive-text">
+          <p id="clear-archive-text">This deletes all {plural(entries?.length ?? 0, 'archived page')} for good. It cannot be undone.</p>
+          <div class="dialog-actions">
+            <span class="spacer" />
+            <button type="button" class="btn" data-autofocus onClick={() => setConfirming(false)}>
+              Cancel
+            </button>
+            <button
+              type="button"
+              class="btn danger"
+              onClick={() =>
+                void run(async () => {
+                  await request('archive.clear', {});
+                  setEntries([]);
+                  setConfirming(false);
+                })
+              }
+            >
+              Clear archive
+            </button>
+          </div>
+        </Dialog>
+      ) : null}
+    </div>
+  );
+}

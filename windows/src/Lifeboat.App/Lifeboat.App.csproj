@@ -1,0 +1,55 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net11.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <!-- Windows Forms is used for one thing only: the notification-area icon and its menu. -->
+    <UseWindowsForms>true</UseWindowsForms>
+    <!-- Lets the project compile on a Mac or Linux build machine. It only ever runs on Windows. -->
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <RootNamespace>Lifeboat.App</RootNamespace>
+    <AssemblyName>Lifeboat</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\Lifeboat.ico</ApplicationIcon>
+    <StartupObject>Lifeboat.App.Program</StartupObject>
+    <Description>Lifeboat: Spaces, a sidebar and link routing on top of the browsers you already use.</Description>
+    <!-- ThemeMode (the Fluent look that follows light and dark) is marked as still evolving in WPF. -->
+    <NoWarn>$(NoWarn);WPF0001</NoWarn>
+    <!-- Where the pairing host is published beside the app. Set to false to publish the app alone. -->
+    <PublishHostBesideApp Condition="'$(PublishHostBesideApp)' == ''">true</PublishHostBesideApp>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Both frameworks define Application, Clipboard, Button and more. WPF's are the ones meant everywhere. -->
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Lifeboat.App.ViewModels/Lifeboat.App.ViewModels.csproj" />
+    <ProjectReference Include="../Lifeboat.Drivers/Lifeboat.Drivers.csproj" />
+    <ProjectReference Include="../Lifeboat.Core/Lifeboat.Core.csproj" />
+    <ProjectReference Include="../Lifeboat.Launch/Lifeboat.Launch.csproj" />
+    <ProjectReference Include="../Lifeboat.Pairing/Lifeboat.Pairing.csproj" />
+    <!-- Built first so that it can be copied beside the app; nothing of it is linked in. -->
+    <ProjectReference Include="../Lifeboat.Host/Lifeboat.Host.csproj" ReferenceOutputAssembly="false" Private="false" SkipGetTargetFrameworkProperties="true" UndefineProperties="TargetFramework;RuntimeIdentifier;SelfContained;PublishSingleFile" />
+    <Resource Include="Assets\Lifeboat.ico" />
+  </ItemGroup>
+
+  <!--
+    lifeboat-host.exe has to sit beside Lifeboat.exe: browsers start it from the path in the native
+    messaging manifest, and the app looks for it in its own folder.
+    A build copies the host's build output; a publish publishes the host as its own single file.
+  -->
+  <Target Name="CopyHostBesideApp" AfterTargets="Build" Condition="'$(RuntimeIdentifier)' == ''">
+    <ItemGroup>
+      <HostOutput Include="../Lifeboat.Host/bin/$(Configuration)/net11.0/lifeboat-host*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(HostOutput)" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
+  </Target>
+
+  <Target Name="PublishHostBesideApp" AfterTargets="Publish" Condition="'$(PublishHostBesideApp)' == 'true' and '$(RuntimeIdentifier)' != ''">
+    <MSBuild Projects="../Lifeboat.Host/Lifeboat.Host.csproj" Targets="Restore;Publish"
+             Properties="Configuration=$(Configuration);RuntimeIdentifier=$(RuntimeIdentifier);SelfContained=true;PublishSingleFile=true;EnableCompressionInSingleFile=true;DebugType=embedded;PublishDir=$([System.IO.Path]::GetFullPath('$(PublishDir)'))" />
+  </Target>
+</Project>

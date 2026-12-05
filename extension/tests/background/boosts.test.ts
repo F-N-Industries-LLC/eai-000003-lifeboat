@@ -1,0 +1,281 @@
+/**
+ * Boosts (E4) in the service worker: what reaches the browser when a Boost is
+ * made, changed, paused, imported or deleted.
+ */
+import { describe, expect, it } from 'vitest';
+import type { BoostsDevice, CompiledBoost } from '../../src/background/boosts';
+import { exportBoostFile } from '../../src/core/boosts';
+import type { Boost } from '../../src/core/model';
+import { boostKey, KEYS } from '../../src/storage/keys';
+import { fromTab } from '../helpers/messages';
+import { boot } from '../helpers/worker';
+
+type Worker = Awaited<ReturnType<typeof boot>>;
+
+async function setUp(options: Parameters<typeof boot>[0] = {}) {
+  const worker = await boot({ windows: [['https://news.example.com/story', 'https://other.example.org/']], ...options });
+  const windowId = [...worker.fake.windows.keys()][0] as number;
+  const [news, other] = worker.fake.tabsIn(windowId).map((tab) => tab.id) as [number, number];
+  return { worker, windowId, news, other };
+}
+
+const compiled = async (worker: Worker, site: string): Promise<CompiledBoost | undefined> => (await worker.fake.local.get(boostKey(site)))[boostKey(site)] as CompiledBoost | undefined;
+const device = async (worker: Worker): Promise<BoostsDevice> => (await worker.fake.local.get(KEYS.boosts))[KEYS.boosts] as BoostsDevice;
+/** What the sidebar does in the click that creates a site's first Boost. */
+const allow = (worker: Worker, site: string): void => worker.fake.userGrants('scripting', `*://${site}/*`, `*://www.${site}/*`);
+
+describe('creating and editing a Boost', () => {
+  it('compiles the Boost for the page and registers the page script for that site only, at document start (requirements 2 and 7)', async () => {
+    const { worker } = await setUp();
+    allow(worker, 'news.example.com');
+    const boost = await worker.ask('boosts.save', { site: 'https://www.News.Example.com/story', patch: { tint: '#3b82f6', css: 'h1 { color: teal }' } });
+    expect(boost).toMatchObject({ site: 'news.example.com', enabled: true, tint: '#3B82F6' });
+
+    const page = await compiled(worker, 'news.example.com');
+    expect(page?.css).toContain('background: #3B82F6');
+    expect(page?.css.trim().endsWith('h1 { color: teal }')).toBe(true);
+    expect(worker.fake.registered.get('lifeboat.boost')).toMatchObject({
+      js: ['content/boost.js'],
+      runAt: 'document_start',
+      matches: ['*://news.example.com/*', '*://www.news.example.com/*'],
+    });
+    // No access was taken to any other site.
+    expect([...worker.fake.granted].filter((p) => p.includes('://')).sort()).toEqual(['*://news.example.com/*', '*://www.news.example.com/*']);
+  });
+
+  it('a Boost for a site Lifeboat has no access to is saved, and its script is not registered until access is given', async () => {
+    const { worker } = await setUp();
+    await worker.ask('boosts.save', { site: 'news.example.com', patch: { textSize: 130 } });
+    expect((await worker.doc()).boosts).toHaveLength(1);
+    expect(worker.fake.registered.has('lifeboat.boost')).toBe(false);
+    allow(worker, 'news.example.com');
+    await worker.settle();
+    expect(worker.fake.registered.get('lifeboat.boost')).toMatchObject({ matches: ['*://news.example.com/*', '*://www.news.example.com/*'] });
+  });
+
+  it('an edit reaches the page at once, and switching the Boost off takes everything away (requirement 1)', async () => {
+    const { worker } = await setUp();
+    allow(worker, 'news.example.com');
+    await worker.ask('boosts.save', { site: 'news.example.com', patch: { font: 'serif' } });
+    expect((await compiled(worker, 'news.example.com'))?.css).toContain('Georgia');
+    await worker.ask('boosts.save', { site: 'news.example.com', patch: { font: 'mono', colorScheme: 'dark' } });
+    const page = await compiled(worker, 'news.example.com');
+    expect(page).toMatchObject({ scheme: 'dark', invert: false });
+    expect(page?.css).toContain('ui-monospace');
+
+    await worker.ask('boosts.save', { site: 'news.example.com', patch: { enabled: false } });
+    expect(await compiled(worker, 'news.example.com')).toBeUndefined();
+    expect(worker.fake.registered.has('lifeboat.boost')).toBe(false);
+    expect((await worker.doc()).boosts[0]).toMatchObject({ enabled: false, font: 'mono' });
+    await worker.ask('boosts.save', { site: 'news.example.com', patch: { enabled: true } });
+    expect((await compiled(worker, 'news.example.com'))?.css).toContain('ui-monospace');
+  });
+
+  it('two sites have two Boosts, and deleting one leaves the other', async () => {
+    const { worker } = await setUp();
+    allow(worker, 'news.example.com');
+    allow(worker, 'other.example.org');
+    const first = await worker.ask('boosts.save', { site: 'news.example.com', patch: { tint: '#112233' } });
+    await worker.ask('boosts.save', { site: 'other.example.org', patch: { tint: '#445566' } });
+    expect((worker.fake.registered.get('lifeboat.boost')?.matches as string[]).sort()).toEqual(['*://news.example.com/*', '*://other.example.org/*', '*://www.news.example.com/*', '*://www.other.example.org/*']);
+    await worker.ask('boosts.delete', { id: first.id });
+    expect(await compiled(worker, 'news.example.com')).toBeUndefined();
+    expect((await compiled(worker, 'other.example.org'))?.css).toContain('#445566');
+    expect(worker.fake.registered.get('lifeboat.boost')?.matches).toEqual(['*://other.example.org/*', '*://www.other.example.org/*']);
+    expect((await worker.doc()).tombstones.map((t) => t.id)).toContain(first.id);
+  });
+
+  it('remembers that a page has to be inverted, so the next visit starts in the right colours', async () => {
+    const { worker, news } = await setUp();
+    allow(worker, 'news.example.com');
+    await worker.ask('boosts.save', { site: 'news.example.com', patch: { colorScheme: 'dark' } });
+    expect(await compiled(worker, 'news.example.com')).toMatchObject({ invert: false });
+    await fromTab(worker.fake, news, 'boosts.measured', { invert: true });
+    await worker.settle();
+    const page = await compiled(worker, 'news.example.com');
+    expect(page?.invert).toBe(true);
+    expect(page?.css).toContain('invert(1)');
+    expect((await device(worker)).invert).toEqual({ 'news.example.com': true });
+    await fromTab(worker.fake, news, 'boosts.measured', { invert: false });
+    await worker.settle();
+    expect((await compiled(worker, 'news.example.com'))?.invert).toBe(false);
+  });
+});
+
+describe('Zap', () => {
+  it('hides the clicked element now and on later visits, and can be undone (requirement 3)', async () => {
+    const { worker, news } = await setUp();
+    allow(worker, 'news.example.com');
+    await worker.ask('boosts.save', { site: 'news.example.com', patch: {} });
+    await worker.ask('boosts.startZap', { tabId: news });
+    // The Boost's own page script goes in too, for a tab that was open before the Boost existed.
+    expect(worker.fake.injected.at(-1)).toMatchObject({ tabId: news, files: ['content/boost.js', 'content/zap.js'] });
+
+    await fromTab(worker.fake, news, 'boosts.zap', { selector: 'aside[data-testid="cookie-banner"]' });
+    await fromTab(worker.fake, news, 'boosts.zap', { selector: '#newsletter' });
+    await worker.settle();
+    expect((await worker.doc()).boosts[0]?.hiddenElements).toEqual(['aside[data-testid="cookie-banner"]', '#newsletter']);
+    expect((await compiled(worker, 'news.example.com'))?.css).toContain('aside[data-testid="cookie-banner"] { display: none !important; }');
+
+    // A later visit, after the worker has been stopped: the compiled Boost is still there for the page to read.
+    await worker.restartWorker();
+    expect((await compiled(worker, 'news.example.com'))?.css).toContain('#newsletter { display: none !important; }');
+
+    await fromTab(worker.fake, news, 'boosts.unzap', { selector: '#newsletter' });
+    await worker.settle();
+    expect((await worker.doc()).boosts[0]?.hiddenElements).toEqual(['aside[data-testid="cookie-banner"]']);
+    expect((await compiled(worker, 'news.example.com'))?.css).not.toContain('#newsletter');
+  });
+
+  it('refuses a selector that could break out of its rule, and a site without access', async () => {
+    const { worker, news, other } = await setUp();
+    allow(worker, 'news.example.com');
+    await expect(fromTab(worker.fake, news, 'boosts.zap', { selector: 'a } html { display: none' })).rejects.toThrow(/badSelector/);
+    expect((await worker.doc()).boosts).toEqual([]);
+    await expect(worker.ask('boosts.startZap', { tabId: other })).rejects.toThrow(/needs access to this site/);
+  });
+});
+
+describe('all Boosts off', () => {
+  it('one command switches every Boost off and another brings them back, with nothing deleted (requirement 5)', async () => {
+    const { worker } = await setUp();
+    allow(worker, 'news.example.com');
+    allow(worker, 'other.example.org');
+    await worker.ask('boosts.save', { site: 'news.example.com', patch: { tint: '#112233' } });
+    await worker.ask('boosts.save', { site: 'other.example.org', patch: { tint: '#445566' } });
+
+    await worker.ask('command.run', { id: 'boosts.allOff' });
+    expect((await device(worker)).paused).toBe(true);
+    expect(await compiled(worker, 'news.example.com')).toBeUndefined();
+    expect(await compiled(worker, 'other.example.org')).toBeUndefined();
+    expect(worker.fake.registered.has('lifeboat.boost')).toBe(false);
+    expect((await worker.doc()).boosts.map((b) => b.enabled)).toEqual([true, true]);
+    expect((await worker.ask('boosts.status', {})).paused).toBe(true);
+
+    await worker.ask('command.run', { id: 'boosts.restore' });
+    expect((await compiled(worker, 'news.example.com'))?.css).toContain('#112233');
+    expect(worker.fake.registered.has('lifeboat.boost')).toBe(true);
+  });
+
+  it('switching the Boosts module off does the same, and leaves the other features alone', async () => {
+    const { worker } = await setUp();
+    allow(worker, 'news.example.com');
+    await worker.ask('boosts.save', { site: 'news.example.com', patch: { tint: '#112233' } });
+    await worker.ask('settings.setModule', { id: 'boosts', on: false });
+    expect(await compiled(worker, 'news.example.com')).toBeUndefined();
+    expect(worker.fake.registered.has('lifeboat.boost')).toBe(false);
+    await expect(worker.ask('command.run', { id: 'boosts.allOff' })).rejects.toThrow(/switched off/);
+    await worker.ask('command.run', { id: 'tab.pin' });
+    expect((await worker.doc()).items).toHaveLength(1);
+    await worker.ask('settings.setModule', { id: 'boosts', on: true });
+    expect((await compiled(worker, 'news.example.com'))?.css).toContain('#112233');
+  });
+});
+
+describe('a Boost’s JavaScript', () => {
+  it('is registered only once the permission is held and the browser’s own switch is on', async () => {
+    const { worker } = await setUp();
+    allow(worker, 'news.example.com');
+    expect((await worker.ask('boosts.status', {})).userScripts).toBe('needsPermission');
+    const boost = await worker.ask('boosts.save', { site: 'news.example.com', patch: { javascript: 'document.title = "boosted"', javascriptEnabled: true } });
+    expect(worker.fake.userScripts.size).toBe(0);
+
+    worker.fake.userGrants('userScripts');
+    await worker.settle();
+    expect((await worker.ask('boosts.status', {})).userScripts).toBe('needsToggle');
+    expect(worker.fake.userScripts.size).toBe(0);
+
+    worker.fake.userScriptsAllowed = true;
+    expect((await worker.ask('boosts.status', {})).userScripts).toBe('ready');
+    await worker.ask('boosts.sync', {});
+    expect([...worker.fake.userScripts.values()]).toEqual([
+      { id: `lifeboat-boost-${boost.id}`, matches: ['*://news.example.com/*', '*://www.news.example.com/*'], js: [{ code: 'document.title = "boosted"' }], runAt: 'document_idle', world: 'USER_SCRIPT' },
+    ]);
+
+    // Edited code replaces the registered code; switching it off, or all Boosts off, removes it.
+    await worker.ask('boosts.save', { site: 'news.example.com', patch: { javascript: 'document.title = "again"' } });
+    expect([...worker.fake.userScripts.values()][0]).toMatchObject({ js: [{ code: 'document.title = "again"' }] });
+    await worker.ask('boosts.setPaused', { paused: true });
+    expect(worker.fake.userScripts.size).toBe(0);
+    await worker.ask('boosts.setPaused', { paused: false });
+    expect(worker.fake.userScripts.size).toBe(1);
+    await worker.ask('boosts.save', { site: 'news.example.com', patch: { javascriptEnabled: false } });
+    expect(worker.fake.userScripts.size).toBe(0);
+  });
+
+  it('never runs in a browser without user scripts, and says so', async () => {
+    const worker = await boot({ target: 'safari', without: ['tabGroups', 'sidePanel'], windows: [['https://news.example.com/story']] });
+    worker.fake.userGrants('scripting', '*://news.example.com/*', '*://www.news.example.com/*');
+    await worker.ask('boosts.save', { site: 'news.example.com', patch: { tint: '#112233', javascript: 'x()', javascriptEnabled: true } });
+    expect((await worker.ask('boosts.status', {})).userScripts).toBe('unsupported');
+    expect(worker.fake.userScripts.size).toBe(0);
+    // Colours still work there.
+    expect((await compiled(worker, 'news.example.com'))?.css).toContain('#112233');
+    expect(worker.fake.registered.has('lifeboat.boost')).toBe(true);
+  });
+});
+
+describe('export and import', () => {
+  it('exports a Boost as a file, and an imported Boost’s JavaScript arrives switched off (requirement 6)', async () => {
+    const { worker } = await setUp();
+    allow(worker, 'news.example.com');
+    worker.fake.userGrants('userScripts');
+    worker.fake.userScriptsAllowed = true;
+    const boost = await worker.ask('boosts.save', { site: 'news.example.com', patch: { tint: '#112233', javascript: 'run()', javascriptEnabled: true } });
+    const file = await worker.ask('boosts.export', { id: boost.id });
+    expect(file.name).toBe('news.example.com.lifeboat-boost.json');
+    expect(JSON.parse(file.text).boost).toMatchObject({ site: 'news.example.com', javascript: 'run()', javascriptEnabled: true });
+
+    await worker.ask('boosts.delete', { id: boost.id });
+    const result = await worker.ask('boosts.import', { text: file.text });
+    expect(result).toMatchObject({ replaced: false, javascriptOff: true });
+    expect(result.boost).toMatchObject({ site: 'news.example.com', tint: '#112233', javascript: 'run()', javascriptEnabled: false });
+    expect(worker.fake.userScripts.size).toBe(0);
+    expect((await compiled(worker, 'news.example.com'))?.css).toContain('#112233');
+  });
+
+  it('refuses a file that is not a Boost and changes nothing', async () => {
+    const { worker } = await setUp();
+    await expect(worker.ask('boosts.import', { text: '{"format":"something-else"}' })).rejects.toThrow('This file is not a Lifeboat Boost.');
+    expect((await worker.doc()).boosts).toEqual([]);
+  });
+
+  it('a Boost from someone else, for a site with no access yet, waits for access', async () => {
+    const { worker } = await setUp();
+    const foreign: Boost = { id: 'x', site: 'shop.example.net', enabled: true, css: 'body { background: beige }' };
+    await worker.ask('boosts.import', { text: exportBoostFile(foreign, Date.now()) });
+    expect((await worker.doc()).boosts.map((b) => b.site)).toEqual(['shop.example.net']);
+    expect(worker.fake.registered.has('lifeboat.boost')).toBe(false);
+    expect([...worker.fake.granted]).toEqual([]);
+  });
+
+  it('Boosts are in the backup file and come back from it with JavaScript off (requirement 8)', async () => {
+    const { worker } = await setUp();
+    await worker.ask('boosts.save', { site: 'news.example.com', patch: { tint: '#112233', hiddenElements: ['#ad'], javascript: 'run()', javascriptEnabled: true } });
+    const backup = await worker.ask('backup.export', { includeArchive: false });
+    const parsed = JSON.parse(backup.text);
+    expect(parsed.boosts).toHaveLength(1);
+    expect(parsed.boosts[0]).toMatchObject({ site: 'news.example.com', tint: '#112233', hiddenElements: ['#ad'], javascriptEnabled: true });
+    await worker.ask('boosts.delete', { id: parsed.boosts[0].id });
+    await worker.ask('backup.apply', { text: backup.text, mode: 'replace' });
+    expect((await worker.doc()).boosts[0]).toMatchObject({ site: 'news.example.com', tint: '#112233', javascriptEnabled: false });
+  });
+});
+
+describe('the app’s Boost commands', () => {
+  it('switch one Boost, or all of them, over the pairing link', async () => {
+    const { worker } = await setUp();
+    allow(worker, 'news.example.com');
+    const boost = await worker.ask('boosts.save', { site: 'news.example.com', patch: { tint: '#112233' } });
+    const { runRemoteCommand } = await import('../../src/background/runtime');
+    await runRemoteCommand('boosts.setEnabled', { id: boost.id, enabled: false });
+    expect((await worker.doc()).boosts[0]?.enabled).toBe(false);
+    expect(await compiled(worker, 'news.example.com')).toBeUndefined();
+    await runRemoteCommand('boosts.setEnabled', { id: boost.id, enabled: true });
+    await runRemoteCommand('boosts.setAllEnabled', { enabled: false });
+    expect((await device(worker)).paused).toBe(true);
+    await runRemoteCommand('boosts.setAllEnabled', { enabled: true });
+    expect((await compiled(worker, 'news.example.com'))?.css).toContain('#112233');
+    await expect(runRemoteCommand('boosts.setEnabled', { id: 'nope', enabled: true })).rejects.toThrow('That Boost no longer exists.');
+  });
+});

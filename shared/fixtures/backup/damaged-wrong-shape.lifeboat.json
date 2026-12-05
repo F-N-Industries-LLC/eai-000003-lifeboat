@@ -1,0 +1,33 @@
+{
+  "format": "lifeboat-backup",
+  "version": 1,
+  "exportedAt": "2026-12-01T11:15:00Z",
+  "app": {
+    "product": "mac",
+    "version": "1.0.0"
+  },
+  "spaces": {
+    "ffffffff-0001-4000-8000-000000000001": {
+      "name": "Work"
+    }
+  },
+  "rules": [
+    {
+      "id": "ffffffff-0003-4000-8000-000000000001",
+      "matchType": "hostIs",
+      "matchValue": "meet.example.com",
+      "sourceApp": null,
+      "destinationKind": "space",
+      "destinationValue": "ffffffff-0001-4000-8000-000000000001",
+      "enabled": true,
+      "order": 1,
+      "updatedAt": "2026-11-25T12:00:00Z"
+    }
+  ],
+  "routingFallback": {
+    "kind": "miniWindow"
+  },
+  "settings": {
+    "appearance": "light"
+  }
+}

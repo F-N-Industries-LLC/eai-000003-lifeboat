@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Lifeboat.Launch</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Lifeboat.Drivers/Lifeboat.Drivers.csproj" />
+    <InternalsVisibleTo Include="Lifeboat.Core.Tests" />
+  </ItemGroup>
+</Project>

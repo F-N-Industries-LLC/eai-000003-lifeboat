@@ -1,0 +1,33 @@
+{
+  "description": "Acceptance scenario 2 of F2. Import 'first' into an empty Lifeboat, then import 'second'. The second import must add exactly the items in 'added' and change nothing else; afterwards the sidebar equals 'afterSecondImport'. Importing 'second' a third time must add nothing.",
+  "first": "acceptance-3-spaces-40-pins.json",
+  "second": "acceptance-3-spaces-40-pins-plus-2.json",
+  "addedCounts": {
+    "spaces": 0,
+    "folders": 0,
+    "pinnedTabs": 2,
+    "favorites": 0
+  },
+  "added": [
+    {
+      "space": "Work",
+      "kind": "pin",
+      "title": "Q3 hiring plan",
+      "customTitle": null,
+      "url": "https://docs.example.com/planning/q3/hiring",
+      "folderPath": [
+        "Planning",
+        "Q3"
+      ]
+    },
+    {
+      "space": "Personal",
+      "kind": "pin",
+      "title": "Portuguese course",
+      "customTitle": null,
+      "url": "https://learn.example.org/courses/portuguese-a1",
+      "folderPath": []
+    }
+  ],
+  "afterSecondImport": "acceptance-3-spaces-40-pins-plus-2.expected.json"
+}

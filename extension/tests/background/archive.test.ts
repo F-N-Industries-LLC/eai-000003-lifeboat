@@ -1,0 +1,245 @@
+/** Auto-archive, the archive store and restoring (F8), plus the "never lose a tab" guarantees. */
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { boot, spaceIds } from '../helpers/worker';
+
+const HOUR = 3_600_000;
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+async function setUp(urls: string[]) {
+  let now = Date.UTC(2026, 11, 1, 9, 0, 0);
+  vi.spyOn(Date, 'now').mockImplementation(() => now);
+  const worker = await boot({ windows: [urls], now: () => now });
+  const spaceId = spaceIds(await worker.doc())['Personal'] as string;
+  const windowId = [...worker.fake.windows.keys()][0] as number;
+  return { worker, spaceId, windowId, advance: (ms: number) => (now += ms), time: () => now };
+}
+
+describe('the archive check', () => {
+  it('closes a tab not viewed for the Space\'s period and puts it at the top of the archive (F8 acceptance 1)', async () => {
+    const { worker, windowId, advance } = await setUp(['https://active.example.com/', 'https://old.example.com/article']);
+    const old = worker.fake.tabsIn(windowId)[1]!;
+    advance(12 * HOUR - 1000);
+    await worker.tick();
+    expect(worker.fake.tabs.has(old.id)).toBe(true); // One second short of 12 hours.
+
+    advance(1000);
+    await worker.tick();
+    expect(worker.fake.tabs.has(old.id)).toBe(false);
+    const archive = await worker.archive();
+    expect(archive[0]).toMatchObject({ url: 'https://old.example.com/article', reason: 'auto', spaceName: 'Personal', browser: 'chrome' });
+    expect(archive[0]!.closedAt).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/);
+  });
+
+  it('leaves pinned items, favorites and the active tab open (F8 acceptance 2)', async () => {
+    const { worker, spaceId, windowId, advance } = await setUp(['https://active.example.com/', 'https://old.example.com/']);
+    const pin = await worker.ask('item.create', { kind: 'pin', spaceId, title: 'Mail', url: 'https://mail.example.com/' });
+    const fav = await worker.ask('item.create', { kind: 'favorite', spaceId: null, title: 'Chat', url: 'https://chat.example.com/' });
+    await worker.ask('item.open', { id: pin.id, windowId });
+    await worker.ask('item.open', { id: fav.id, windowId });
+    worker.fake.userActivates(worker.fake.tabsIn(windowId)[0]!.id);
+    await worker.settle();
+
+    advance(48 * HOUR);
+    await worker.tick();
+    const left = worker.fake.tabsIn(windowId).map((t) => t.url).sort();
+    expect(left).toEqual(['https://active.example.com/', 'https://chat.example.com/', 'https://mail.example.com/']);
+    expect((await worker.archive()).map((e) => e.url)).toEqual(['https://old.example.com/']);
+  });
+
+  it('honours each Space\'s own period, and "never"', async () => {
+    const { worker, spaceId, windowId, advance } = await setUp(['https://active.example.com/', 'https://a.example.com/', 'https://b.example.com/']);
+    const slow = await worker.ask('space.create', { name: 'Slow', archivePeriod: '7d' });
+    const keep = await worker.ask('space.create', { name: 'Keep', archivePeriod: 'never' });
+    const [, a, b] = worker.fake.tabsIn(windowId);
+    await worker.ask('tab.moveToSpace', { tabId: a!.id, spaceId: slow.id });
+    await worker.ask('tab.moveToSpace', { tabId: b!.id, spaceId: keep.id });
+    void spaceId;
+
+    advance(24 * HOUR);
+    await worker.tick();
+    expect(worker.fake.tabs.has(a!.id)).toBe(true);
+    advance(6 * 24 * HOUR);
+    await worker.tick();
+    expect(worker.fake.tabs.has(a!.id)).toBe(false);
+    advance(400 * 24 * HOUR);
+    await worker.tick();
+    expect(worker.fake.tabs.has(b!.id)).toBe(true);
+  });
+
+  it('looking at a tab resets its clock', async () => {
+    const { worker, windowId, advance } = await setUp(['https://active.example.com/', 'https://b.example.com/']);
+    const [first, second] = worker.fake.tabsIn(windowId);
+    advance(11 * HOUR);
+    worker.fake.userActivates(second!.id);
+    await worker.settle();
+    worker.fake.userActivates(first!.id);
+    await worker.settle();
+    advance(2 * HOUR);
+    await worker.tick();
+    expect(worker.fake.tabs.has(second!.id)).toBe(true);
+  });
+
+  it('does nothing while the module is switched off', async () => {
+    const { worker, windowId, advance } = await setUp(['https://active.example.com/', 'https://old.example.com/']);
+    await worker.ask('settings.setModule', { id: 'autoArchive', on: false });
+    advance(30 * 24 * HOUR);
+    await worker.tick();
+    expect(worker.fake.tabsIn(windowId)).toHaveLength(2);
+  });
+});
+
+describe('never lose a tab', () => {
+  it('writes the archive entry before the tab is closed (F8 requirement 4)', async () => {
+    const { worker, windowId, advance } = await setUp(['https://active.example.com/', 'https://old.example.com/']);
+    const old = worker.fake.tabsIn(windowId)[1]!;
+    const seen: string[][] = [];
+    const remove = worker.fake.chrome.tabs.remove.bind(worker.fake.chrome.tabs);
+    (worker.fake.chrome.tabs as { remove: unknown }).remove = async (ids: number | number[]) => {
+      seen.push((await worker.archive()).map((e) => e.url)); // What the archive holds at the moment of closing.
+      return remove(ids as number);
+    };
+    advance(13 * HOUR);
+    await worker.tick();
+    expect(seen).toEqual([['https://old.example.com/']]);
+    expect(worker.fake.tabs.has(old.id)).toBe(false);
+  });
+
+  it('removes the entry again when the tab will not close', async () => {
+    const { worker, windowId, advance } = await setUp(['https://active.example.com/', 'https://stuck.example.com/', 'https://old.example.com/']);
+    const [, stuck, old] = worker.fake.tabsIn(windowId);
+    worker.fake.failRemove.add(stuck!.id);
+    advance(13 * HOUR);
+    await worker.tick();
+    expect(worker.fake.tabs.has(stuck!.id)).toBe(true);
+    expect(worker.fake.tabs.has(old!.id)).toBe(false);
+    expect((await worker.archive()).map((e) => e.url)).toEqual(['https://old.example.com/']);
+    expect((await worker.live()).tabs[stuck!.id]!.closing).toBeUndefined();
+    // The next check tries again, and this time it works.
+    worker.fake.failRemove.clear();
+    await worker.tick();
+    expect(worker.fake.tabs.has(stuck!.id)).toBe(false);
+    expect((await worker.archive()).map((e) => e.url).sort()).toEqual(['https://old.example.com/', 'https://stuck.example.com/']);
+  });
+
+  it('recovers when the worker stops between writing the entry and closing the tab', async () => {
+    const { worker, spaceId, windowId } = await setUp(['https://active.example.com/', 'https://half.example.com/']);
+    const half = worker.fake.tabsIn(windowId)[1]!;
+    // Exactly the state a crash would leave: an entry, and a tab marked as closing that is still open.
+    const { addArchiveEntries } = await import('../../src/storage/archive-db');
+    const { updateLive } = await import('../../src/background/state');
+    const id = '6f1c2f0e-5a0b-4c58-9d0c-3a2b1c0d9e8f';
+    await addArchiveEntries([{ id, title: 'Half', url: half.url, spaceId, spaceName: 'Personal', browser: 'chrome', closedAt: '2026-12-01T09:00:00Z', reason: 'auto' }]);
+    await updateLive((state) => {
+      state.tabs[half.id]!.closing = id;
+    });
+    await worker.restartWorker();
+    await worker.tick();
+    expect(worker.fake.tabs.has(half.id)).toBe(true);
+    expect(await worker.archive()).toHaveLength(0);
+    expect((await worker.live()).tabs[half.id]!.closing).toBeUndefined();
+  });
+
+  it('a tab the user closes by hand enters the archive (F8 requirement 5)', async () => {
+    const { worker, windowId } = await setUp(['https://active.example.com/', 'https://gone.example.com/page']);
+    const gone = worker.fake.tabsIn(windowId)[1]!;
+    worker.fake.userNavigates(gone.id, 'https://gone.example.com/page', 'A page');
+    worker.fake.userClosesTab(gone.id);
+    await worker.settle();
+    expect((await worker.archive()).map((e) => [e.title, e.url, e.reason])).toEqual([['A page', 'https://gone.example.com/page', 'manual']]);
+  });
+
+  it('a browser page or an empty tab closed by hand is not archived', async () => {
+    const { worker, windowId } = await setUp(['https://active.example.com/', 'chrome://settings/']);
+    worker.fake.userClosesTab(worker.fake.tabsIn(windowId)[1]!.id);
+    await worker.settle();
+    expect(await worker.archive()).toHaveLength(0);
+  });
+
+  it('tabs of a window that is closed are archived after a grace period, unless the browser brings them back', async () => {
+    const { worker, advance } = await setUp(['https://keep.example.com/']);
+    const second = worker.fake.seedWindow(['https://lost.example.com/', 'https://back.example.com/'], { focused: false });
+    await worker.ask('state.sync', {});
+    worker.fake.userClosesWindow(second.id);
+    await worker.settle();
+    expect(await worker.archive()).toHaveLength(0);
+    expect((await worker.live()).orphans.map((o) => o.url).sort()).toEqual(['https://back.example.com/', 'https://lost.example.com/']);
+
+    // One of them is reopened (Reopen closed tab).
+    const first = [...worker.fake.windows.keys()][0] as number;
+    worker.fake.userOpensTab(first, 'https://back.example.com/');
+    await worker.settle();
+    advance(61_000);
+    await worker.tick();
+    expect((await worker.archive()).map((e) => e.url)).toEqual(['https://lost.example.com/']);
+    expect((await worker.live()).orphans).toHaveLength(0);
+  });
+});
+
+describe('the archive view', () => {
+  it('restores an entry as an open tab in its original Space (F8 acceptance 3)', async () => {
+    const { worker, spaceId, windowId } = await setUp(['https://active.example.com/', 'https://page.example.com/']);
+    const work = await worker.ask('space.create', { name: 'Work', activate: true, windowId });
+    const page = worker.fake.tabsIn(windowId).find((t) => t.url === 'https://page.example.com/')!;
+    await worker.ask('tab.close', { tabId: page.id });
+    const [entry] = await worker.archive();
+    expect(entry!.spaceId).toBe(spaceId);
+
+    await worker.ask('archive.restore', { id: entry!.id, windowId });
+    const tab = [...worker.fake.tabs.values()].find((t) => t.url === 'https://page.example.com/')!;
+    const live = await worker.live();
+    expect(live.tabs[tab.id]).toMatchObject({ spaceId, itemId: null });
+    expect(live.windows[windowId]!.activeSpaceId).toBe(spaceId);
+    expect(await worker.archive()).toHaveLength(0);
+    void work;
+  });
+
+  it('restoring is subject to routing rules (F8 requirement 8)', async () => {
+    const { worker, windowId } = await setUp(['https://active.example.com/', 'https://zoom.example.com/j/1']);
+    const work = await worker.ask('space.create', { name: 'Work' });
+    await worker.ask('tab.close', { tabId: worker.fake.tabsIn(windowId)[1]!.id });
+    await worker.ask('rule.create', { matchType: 'hostIs', matchValue: 'zoom.example.com', destinationKind: 'space', destinationValue: work.id });
+    const [entry] = await worker.archive();
+    await worker.ask('archive.restore', { id: entry!.id, windowId });
+    const tab = [...worker.fake.tabs.values()].find((t) => t.url === 'https://zoom.example.com/j/1')!;
+    expect((await worker.live()).tabs[tab.id]!.spaceId).toBe(work.id);
+  });
+
+  it('restores into the Space being shown when the entry\'s Space is gone', async () => {
+    const { worker, spaceId, windowId } = await setUp(['https://active.example.com/']);
+    const { addArchiveEntries } = await import('../../src/storage/archive-db');
+    await addArchiveEntries([{ id: 'aaaaaaaa-0000-4000-8000-000000000001', title: 'Old', url: 'https://old.example.com/', spaceId: 'aaaaaaaa-0000-4000-8000-00000000dead', spaceName: 'Gone', browser: 'safari', closedAt: '2026-11-30T09:00:00Z', reason: 'auto' }]);
+    await worker.ask('archive.restore', { id: 'aaaaaaaa-0000-4000-8000-000000000001', windowId });
+    const tab = [...worker.fake.tabs.values()].find((t) => t.url === 'https://old.example.com/')!;
+    expect((await worker.live()).tabs[tab.id]!.spaceId).toBe(spaceId);
+  });
+
+  it('deletes one entry, clears all, and trims to the retention period', async () => {
+    const { worker, advance, time } = await setUp(['https://active.example.com/']);
+    const { addArchiveEntries } = await import('../../src/storage/archive-db');
+    const { toTime } = await import('../../src/core/util');
+    const entry = (n: number, daysAgo: number) => ({ id: `aaaaaaaa-0000-4000-8000-00000000000${n}`, title: `E${n}`, url: `https://e${n}.example.com/`, spaceId: null, spaceName: null, browser: 'chrome', closedAt: toTime(time() - daysAgo * 24 * HOUR), reason: 'manual' as const });
+    await addArchiveEntries([entry(1, 1), entry(2, 29), entry(3, 31), entry(4, 400)]);
+    advance(2 * HOUR);
+    await worker.tick();
+    expect((await worker.archive()).map((e) => e.title)).toEqual(['E1', 'E2']);
+
+    await worker.ask('archive.delete', { id: entry(1, 1).id });
+    expect((await worker.archive()).map((e) => e.title)).toEqual(['E2']);
+    await worker.ask('archive.clear', {});
+    expect(await worker.archive()).toHaveLength(0);
+  });
+
+  it('keeps entries forever when retention is set to forever', async () => {
+    const { worker, advance, time } = await setUp(['https://active.example.com/']);
+    await worker.ask('settings.set', { patch: { archiveRetentionDays: null } });
+    const { addArchiveEntries } = await import('../../src/storage/archive-db');
+    const { toTime } = await import('../../src/core/util');
+    await addArchiveEntries([{ id: 'aaaaaaaa-0000-4000-8000-000000000009', title: 'Ancient', url: 'https://ancient.example.com/', spaceId: null, spaceName: null, browser: 'chrome', closedAt: toTime(time() - 4000 * 24 * HOUR), reason: 'auto' }]);
+    advance(2 * HOUR);
+    await worker.tick();
+    expect(await worker.archive()).toHaveLength(1);
+  });
+});

@@ -1,0 +1,166 @@
+/**
+ * Arc import (F2) and the backup file (F9). The user picks the file in the
+ * sidebar; the sidebar reads it and sends its text here, and all changes to
+ * stored data happen in this one place. A file that is refused changes
+ * nothing: it is rejected before anything is written.
+ */
+import { applyArcImport } from '../../core/arc-import';
+import { spacesInOrder, touch } from '../../core/document';
+import type { ImportOutcome, ImportPreview } from '../../core/backup';
+import { applyMerge, applyReplace, backupFileName, ensureSpace, exportBackup, previewImport, readBackup, serializeBackup, validateBackup } from '../../core/backup';
+import { LifeboatError } from '../../core/errors';
+import type { BackupFile } from '../../core/model';
+import { browserId } from '../../platform/browser-id';
+import { addArchiveEntries, allArchiveEntries } from '../../storage/archive-db';
+import { loadDocument, updateDocument } from '../../storage/store';
+import { archiveAndClose } from '../archive';
+import { automaticBackup, runDailyBackup } from '../backups';
+import type { FeatureModule } from '../feature';
+import { activateSpace, refreshGroupsOf } from '../layout';
+import { showPanel } from '../panel';
+import { activeSpaceOf, groupTitle, layoutOf, loadLive, updateLive } from '../state';
+import { syncLive } from '../tracker';
+
+function read(text: string): BackupFile {
+  const outcome = readBackup(text);
+  if (!outcome.ok) throw new LifeboatError(`backup.${outcome.reason}`, outcome.message);
+  return outcome.file;
+}
+
+/** Imports a backup. Returns the same preview the user was shown, now carried out. */
+export async function importBackup(text: string, mode: 'merge' | 'replace'): Promise<ImportPreview> {
+  const file = read(text);
+  const now = Date.now();
+  const device = await loadDocument();
+  const preview = previewImport(device, file, mode, now);
+  const planned: ImportOutcome = mode === 'merge' ? applyMerge(device, file, now) : applyReplace(device, file, now);
+
+  // Spaces the import removes: their open tabs are archived first, so nothing is deleted without an archive entry.
+  if (planned.deletedSpaceIds.length > 0) {
+    const live = await loadLive();
+    const gone = new Set(planned.deletedSpaceIds);
+    const survivor = planned.doc.spaces[0]?.id;
+    if (layoutOf(device) === 'groups' && survivor && device.spaces.some((space) => space.id === survivor)) {
+      for (const win of Object.values(live.windows)) {
+        if (win.kind === 'normal' && win.activeSpaceId && gone.has(win.activeSpaceId)) await activateSpace(survivor, { windowId: win.id });
+      }
+    }
+    if (mode === 'merge') {
+      const tabIds = Object.values(live.tabs)
+        .filter((tab) => tab.spaceId && gone.has(tab.spaceId))
+        .map((tab) => tab.id);
+      await archiveAndClose(tabIds, 'spaceDeleted', { includeLinked: true });
+    }
+  }
+
+  // Apply against the document as it is now, inside the lock, so an edit made
+  // while the preview was open is not overwritten by a stale copy.
+  await updateDocument((doc, at) => {
+    const outcome = mode === 'merge' ? applyMerge(doc, file, at) : applyReplace(doc, file, at);
+    for (const key of Object.keys(doc)) delete doc[key];
+    Object.assign(doc, outcome.doc);
+    ensureSpace(doc, browserId(), at);
+  });
+  await addArchiveEntries(planned.archive);
+
+  // Open tabs keep their place where their Space survived, and join the first Space otherwise.
+  // A tab group whose Space is gone goes with its tabs, and takes the name of the Space it joins.
+  const after = await loadDocument();
+  const heir = spacesInOrder(after)[0];
+  const orphaned = new Set<string>();
+  await updateLive((state) => {
+    for (const [groupId, owner] of Object.entries(state.groups)) {
+      if (after.spaces.some((space) => space.id === owner)) continue;
+      const before = device.spaces.find((space) => space.id === owner);
+      if (mode === 'replace' && heir) {
+        state.groups[groupId] = heir.id;
+        if (before) orphaned.add(groupTitle(before));
+      } else {
+        delete state.groups[groupId];
+      }
+    }
+    if (mode === 'replace' && heir) {
+      for (const tab of Object.values(state.tabs)) {
+        if (tab.spaceId && !after.spaces.some((space) => space.id === tab.spaceId)) tab.spaceId = heir.id;
+      }
+    }
+  });
+  await syncLive();
+  if (heir) for (const title of orphaned) await refreshGroupsOf(heir, title);
+  if (mode === 'replace') {
+    const [doc, live] = await Promise.all([loadDocument(), loadLive()]);
+    const spaceId = activeSpaceOf(live, doc, live.lastFocusedWindowId);
+    if (spaceId && layoutOf(doc) === 'groups') await activateSpace(spaceId, { follow: true }).catch(() => undefined);
+  }
+  return preview;
+}
+
+export const arcImportFeature: FeatureModule = {
+  id: 'arcImport',
+
+  handlers: {
+    // Import opens no tabs: imported items appear closed until clicked (F2 requirement 5).
+    'arc.apply': async ({ result }) => {
+      const outcome = await updateDocument((doc, now) => {
+        // A new Lifeboat holds one empty Space. If Arc has a Space of the same
+        // name the two become one, and the Spaces then follow Arc's order, so
+        // the sidebar shows what Arc showed (F2 acceptance scenario 1).
+        const lone = doc.spaces.length === 1 && !doc.items.some((item) => item.spaceId === doc.spaces[0]?.id) ? doc.spaces[0] : undefined;
+        const applied = applyArcImport(doc, result, { now, homeBrowser: browserId() });
+        const key = (name: string): string => name.trim().toLowerCase();
+        const arcOrder = new Map(result.spaces.map((space, index) => [key(space.name), index]));
+        if (lone && arcOrder.has(key(lone.name)) && doc.spaces.every((space) => arcOrder.has(key(space.name)))) {
+          for (const space of doc.spaces) {
+            const order = (arcOrder.get(key(space.name)) as number) + 1;
+            if (space.order !== order) {
+              space.order = order;
+              touch(space, now);
+            }
+          }
+        }
+        return applied;
+      });
+      return { added: outcome.added };
+    },
+  },
+
+  commands: {
+    'arcImport.open': ({ windowId }) => showPanel('arcImport', undefined, windowId),
+  },
+};
+
+export const backupFeature: FeatureModule = {
+  id: 'backup',
+
+  handlers: {
+    'backup.preview': async ({ text, mode }) => previewImport(await loadDocument(), read(text), mode, Date.now()),
+    'backup.apply': ({ text, mode }) => importBackup(text, mode),
+    'backup.export': async ({ includeArchive }) => {
+      const now = Date.now();
+      const file = exportBackup(await loadDocument(), {
+        now,
+        appVersion: chrome.runtime.getManifest().version,
+        archive: includeArchive ? await allArchiveEntries() : null,
+      });
+      const issues = validateBackup(file);
+      if (issues.length > 0) {
+        // Never hand the user a file another copy of Lifeboat would refuse.
+        throw new LifeboatError('backup.invalid', `The backup could not be written: ${issues[0]?.path ?? ''} ${issues[0]?.message ?? ''}.`);
+      }
+      return { fileName: backupFileName(now), text: serializeBackup(file) };
+    },
+    'backup.automatic': async ({ date }) => {
+      const { fileName, text } = await automaticBackup(date);
+      return { fileName, text };
+    },
+  },
+
+  async onTick(now) {
+    await runDailyBackup(now);
+  },
+
+  commands: {
+    'backup.export': ({ windowId }) => showPanel('backup', 'export', windowId),
+    'backup.import': ({ windowId }) => showPanel('backup', 'import', windowId),
+  },
+};

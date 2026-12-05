@@ -1,0 +1,6 @@
+{
+  "description": "The folder 'Clients' is gone from the items list, but its two pinned tabs are still there with a parentID that names it, and the pinned section's childrenIds still lists it. Importing would silently lose two pinned tabs, so the import is refused and the part named is the items.",
+  "error": {
+    "part": "items"
+  }
+}

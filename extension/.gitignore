@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.cache/
+# The private half of the key pair that fixes the unpacked extension's id.
+# Only the public key (src/manifest-key.json) belongs in the repository.
+keys/
+*.pem
+coverage/
+.vitest/

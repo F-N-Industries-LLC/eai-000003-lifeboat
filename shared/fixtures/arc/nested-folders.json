@@ -1,0 +1,493 @@
+{
+  "version" : 1,
+  "sidebar" : {
+    "containers" : [
+      {
+        "global" : {}
+      },
+      {
+        "spaces" : [
+          "2138C71A-C0C8-51F3-AFCF-E377143183EC",
+          {
+            "id" : "2138C71A-C0C8-51F3-AFCF-E377143183EC",
+            "title" : "Studio",
+            "profile" : {
+              "default" : true
+            },
+            "customInfo" : {
+              "iconType" : {
+                "icon" : "layers"
+              }
+            },
+            "containerIDs" : [
+              "pinned",
+              "62DC928C-9AA0-53B1-A2B5-57A6F4D9567D",
+              "unpinned",
+              "68558174-BDFF-51C1-B2F4-1734DF9F4B64"
+            ],
+            "newContainerIDs" : [
+              {
+                "pinned" : {}
+              },
+              "62DC928C-9AA0-53B1-A2B5-57A6F4D9567D",
+              {
+                "unpinned" : {
+                  "_0" : {
+                    "shared" : {}
+                  }
+                }
+              },
+              "68558174-BDFF-51C1-B2F4-1734DF9F4B64"
+            ]
+          }
+        ],
+        "items" : [
+          "68558174-BDFF-51C1-B2F4-1734DF9F4B64",
+          {
+            "id" : "68558174-BDFF-51C1-B2F4-1734DF9F4B64",
+            "title" : null,
+            "parentID" : null,
+            "childrenIds" : [],
+            "createdAt" : 780130000.931999,
+            "isUnread" : false,
+            "originatingDevice" : "19443153-4FD2-5EA7-A2F8-48FFE01B6384",
+            "data" : {
+              "itemContainer" : {
+                "containerType" : {
+                  "spaceItems" : {
+                    "_0" : "2138C71A-C0C8-51F3-AFCF-E377143183EC"
+                  }
+                }
+              }
+            }
+          },
+          "A10D26A1-FF44-59B6-8C9E-84F4C907142E",
+          {
+            "id" : "A10D26A1-FF44-59B6-8C9E-84F4C907142E",
+            "title" : null,
+            "parentID" : "7220A875-C6DB-5F88-BDFF-0234FD1F0E2C",
+            "childrenIds" : [],
+            "createdAt" : 780057778.191999,
+            "isUnread" : false,
+            "originatingDevice" : "19443153-4FD2-5EA7-A2F8-48FFE01B6384",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Old logo drafts",
+                "savedURL" : "https://files.example.net/northwind/logo-drafts",
+                "timeLastActiveAt" : 780054167.054999,
+                "savedMuteStatus" : "allowAudio"
+              }
+            }
+          },
+          "81A0DEEA-F1D2-52DC-AFA5-766B009442F8",
+          {
+            "id" : "81A0DEEA-F1D2-52DC-AFA5-766B009442F8",
+            "title" : null,
+            "parentID" : "7220A875-C6DB-5F88-BDFF-0234FD1F0E2C",
+            "childrenIds" : [],
+            "createdAt" : 780075833.876999,
+            "isUnread" : false,
+            "originatingDevice" : "19443153-4FD2-5EA7-A2F8-48FFE01B6384",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Old moodboard",
+                "savedURL" : "https://boards.example.com/b/northwind-2025",
+                "timeLastActiveAt" : 780072222.739999,
+                "savedMuteStatus" : "allowAudio"
+              }
+            }
+          },
+          "3E59C217-0D53-5826-BB19-5A80F7F066B3",
+          {
+            "id" : "3E59C217-0D53-5826-BB19-5A80F7F066B3",
+            "title" : null,
+            "parentID" : "D5865CB2-B7D5-531F-8E1C-A84516B492C5",
+            "childrenIds" : [],
+            "createdAt" : 780036111.37,
+            "isUnread" : false,
+            "originatingDevice" : "19443153-4FD2-5EA7-A2F8-48FFE01B6384",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Northwind brief",
+                "savedURL" : "https://docs.example.com/northwind/brief",
+                "timeLastActiveAt" : 780032500.233,
+                "savedMuteStatus" : "allowAudio"
+              }
+            }
+          },
+          "CE662607-C1BD-5B04-88CD-4248735F8EDF",
+          {
+            "id" : "CE662607-C1BD-5B04-88CD-4248735F8EDF",
+            "title" : "Rejected",
+            "parentID" : "7220A875-C6DB-5F88-BDFF-0234FD1F0E2C",
+            "childrenIds" : [
+              "152873EE-CAFE-54E1-BB2E-BAFB8DF53BED"
+            ],
+            "createdAt" : 780061389.328999,
+            "isUnread" : false,
+            "originatingDevice" : "19443153-4FD2-5EA7-A2F8-48FFE01B6384",
+            "data" : {
+              "list" : {}
+            }
+          },
+          "62DC928C-9AA0-53B1-A2B5-57A6F4D9567D",
+          {
+            "id" : "62DC928C-9AA0-53B1-A2B5-57A6F4D9567D",
+            "title" : null,
+            "parentID" : null,
+            "childrenIds" : [
+              "89A068C0-0695-5BDF-B072-AF6344A447C3",
+              "81A2262C-30E9-5264-B20F-9AB5FEC08511",
+              "FE96A82A-4858-57D3-B2A9-1E6EB848FB90",
+              "3E2F119A-EB39-51DA-9B23-F6EE22C45869",
+              "2E8318B6-E6F3-5A33-B9BE-1D6EF4B5134D",
+              "85FCDEC6-1C43-5D27-BC3E-B06EA7DE5D31"
+            ],
+            "createdAt" : 780007222.274,
+            "isUnread" : false,
+            "originatingDevice" : "19443153-4FD2-5EA7-A2F8-48FFE01B6384",
+            "data" : {
+              "itemContainer" : {
+                "containerType" : {
+                  "spaceItems" : {
+                    "_0" : "2138C71A-C0C8-51F3-AFCF-E377143183EC"
+                  }
+                }
+              }
+            }
+          },
+          "3E2F119A-EB39-51DA-9B23-F6EE22C45869",
+          {
+            "id" : "3E2F119A-EB39-51DA-9B23-F6EE22C45869",
+            "title" : null,
+            "parentID" : "62DC928C-9AA0-53B1-A2B5-57A6F4D9567D",
+            "childrenIds" : [
+              "EA90339E-E1F0-5ABB-9AD4-7CEA9DC26BB4"
+            ],
+            "createdAt" : 780097500.698999,
+            "isUnread" : false,
+            "originatingDevice" : "19443153-4FD2-5EA7-A2F8-48FFE01B6384",
+            "data" : {
+              "list" : {}
+            }
+          },
+          "D5865CB2-B7D5-531F-8E1C-A84516B492C5",
+          {
+            "id" : "D5865CB2-B7D5-531F-8E1C-A84516B492C5",
+            "title" : "Northwind",
+            "parentID" : "81A2262C-30E9-5264-B20F-9AB5FEC08511",
+            "childrenIds" : [
+              "3E59C217-0D53-5826-BB19-5A80F7F066B3",
+              "FA449332-A68F-5C5C-B3AC-2AB4B7EDE896",
+              "7C1473BD-8FD4-5F24-90A1-B99FA42B1677"
+            ],
+            "createdAt" : 780028889.096,
+            "isUnread" : false,
+            "originatingDevice" : "19443153-4FD2-5EA7-A2F8-48FFE01B6384",
+            "data" : {
+              "list" : {}
+            }
+          },
+          "85FCDEC6-1C43-5D27-BC3E-B06EA7DE5D31",
+          {
+            "id" : "85FCDEC6-1C43-5D27-BC3E-B06EA7DE5D31",
+            "title" : "Open pull requests",
+            "parentID" : "62DC928C-9AA0-53B1-A2B5-57A6F4D9567D",
+            "childrenIds" : [],
+            "createdAt" : 780126389.794999,
+            "isUnread" : false,
+            "originatingDevice" : "19443153-4FD2-5EA7-A2F8-48FFE01B6384",
+            "data" : {
+              "list" : {
+                "automaticLiveFolderData" : {
+                  "dataSource" : "github"
+                }
+              }
+            }
+          },
+          "397E0B5D-4065-55DF-8220-76BDA739D16A",
+          {
+            "id" : "397E0B5D-4065-55DF-8220-76BDA739D16A",
+            "title" : null,
+            "parentID" : "FA449332-A68F-5C5C-B3AC-2AB4B7EDE896",
+            "childrenIds" : [],
+            "createdAt" : 780083056.150999,
+            "isUnread" : false,
+            "originatingDevice" : "19443153-4FD2-5EA7-A2F8-48FFE01B6384",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Design handoff",
+                "savedURL" : "https://docs.example.com/northwind/handoff",
+                "timeLastActiveAt" : 780079445.013999,
+                "savedMuteStatus" : "allowAudio"
+              }
+            }
+          },
+          "6F0F39FE-C8E4-592F-A7AC-68239B73BC27",
+          {
+            "id" : "6F0F39FE-C8E4-592F-A7AC-68239B73BC27",
+            "title" : null,
+            "parentID" : "17EE11B7-BD77-5E2D-85AF-F8E9F0AC4857",
+            "childrenIds" : [],
+            "createdAt" : 780122778.657999,
+            "isUnread" : false,
+            "originatingDevice" : "19443153-4FD2-5EA7-A2F8-48FFE01B6384",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "HTML standard",
+                "savedURL" : "https://standards.example.org/html",
+                "timeLastActiveAt" : 780119167.520999,
+                "savedMuteStatus" : "allowAudio"
+              }
+            }
+          },
+          "FE96A82A-4858-57D3-B2A9-1E6EB848FB90",
+          {
+            "id" : "FE96A82A-4858-57D3-B2A9-1E6EB848FB90",
+            "title" : "Empty for now",
+            "parentID" : "62DC928C-9AA0-53B1-A2B5-57A6F4D9567D",
+            "childrenIds" : [],
+            "createdAt" : 780093889.561999,
+            "isUnread" : false,
+            "originatingDevice" : "19443153-4FD2-5EA7-A2F8-48FFE01B6384",
+            "data" : {
+              "list" : {}
+            }
+          },
+          "82D1DA30-3ECF-5A9A-A2A7-F587B0DE174C",
+          {
+            "id" : "82D1DA30-3ECF-5A9A-A2A7-F587B0DE174C",
+            "title" : "Standards",
+            "parentID" : "2E8318B6-E6F3-5A33-B9BE-1D6EF4B5134D",
+            "childrenIds" : [
+              "17EE11B7-BD77-5E2D-85AF-F8E9F0AC4857"
+            ],
+            "createdAt" : 780111945.246999,
+            "isUnread" : false,
+            "originatingDevice" : "19443153-4FD2-5EA7-A2F8-48FFE01B6384",
+            "data" : {
+              "list" : {}
+            }
+          },
+          "2E8318B6-E6F3-5A33-B9BE-1D6EF4B5134D",
+          {
+            "id" : "2E8318B6-E6F3-5A33-B9BE-1D6EF4B5134D",
+            "title" : "Reference",
+            "parentID" : "62DC928C-9AA0-53B1-A2B5-57A6F4D9567D",
+            "childrenIds" : [
+              "82D1DA30-3ECF-5A9A-A2A7-F587B0DE174C"
+            ],
+            "createdAt" : 780108334.109999,
+            "isUnread" : false,
+            "originatingDevice" : "19443153-4FD2-5EA7-A2F8-48FFE01B6384",
+            "data" : {
+              "list" : {}
+            }
+          },
+          "C6A669CC-64DC-59F5-84B7-508E9C3F5807",
+          {
+            "id" : "C6A669CC-64DC-59F5-84B7-508E9C3F5807",
+            "title" : null,
+            "parentID" : "FA449332-A68F-5C5C-B3AC-2AB4B7EDE896",
+            "childrenIds" : [],
+            "createdAt" : 780046944.781,
+            "isUnread" : false,
+            "originatingDevice" : "19443153-4FD2-5EA7-A2F8-48FFE01B6384",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Design board",
+                "savedURL" : "https://boards.example.com/b/northwind-design",
+                "timeLastActiveAt" : 780043333.644,
+                "savedMuteStatus" : "allowAudio"
+              }
+            }
+          },
+          "17EE11B7-BD77-5E2D-85AF-F8E9F0AC4857",
+          {
+            "id" : "17EE11B7-BD77-5E2D-85AF-F8E9F0AC4857",
+            "title" : "Web",
+            "parentID" : "82D1DA30-3ECF-5A9A-A2A7-F587B0DE174C",
+            "childrenIds" : [
+              "6F0F39FE-C8E4-592F-A7AC-68239B73BC27"
+            ],
+            "createdAt" : 780115556.383999,
+            "isUnread" : false,
+            "originatingDevice" : "19443153-4FD2-5EA7-A2F8-48FFE01B6384",
+            "data" : {
+              "list" : {}
+            }
+          },
+          "F223A928-3DBB-58C1-A316-81CD9FDC96D6",
+          {
+            "id" : "F223A928-3DBB-58C1-A316-81CD9FDC96D6",
+            "title" : null,
+            "parentID" : null,
+            "childrenIds" : [],
+            "createdAt" : 780003611.137,
+            "isUnread" : false,
+            "originatingDevice" : "19443153-4FD2-5EA7-A2F8-48FFE01B6384",
+            "data" : {
+              "itemContainer" : {
+                "containerType" : {
+                  "topApps" : {
+                    "_0" : {
+                      "default" : true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "EA90339E-E1F0-5ABB-9AD4-7CEA9DC26BB4",
+          {
+            "id" : "EA90339E-E1F0-5ABB-9AD4-7CEA9DC26BB4",
+            "title" : null,
+            "parentID" : "3E2F119A-EB39-51DA-9B23-F6EE22C45869",
+            "childrenIds" : [],
+            "createdAt" : 780104722.972999,
+            "isUnread" : false,
+            "originatingDevice" : "19443153-4FD2-5EA7-A2F8-48FFE01B6384",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Loose note",
+                "savedURL" : "https://notes.example.org/n/loose",
+                "timeLastActiveAt" : 780101111.835999,
+                "savedMuteStatus" : "allowAudio"
+              }
+            }
+          },
+          "89A068C0-0695-5BDF-B072-AF6344A447C3",
+          {
+            "id" : "89A068C0-0695-5BDF-B072-AF6344A447C3",
+            "title" : null,
+            "parentID" : "62DC928C-9AA0-53B1-A2B5-57A6F4D9567D",
+            "childrenIds" : [],
+            "createdAt" : 780014444.548,
+            "isUnread" : false,
+            "originatingDevice" : "19443153-4FD2-5EA7-A2F8-48FFE01B6384",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Project overview",
+                "savedURL" : "https://docs.example.com/projects/overview",
+                "timeLastActiveAt" : 780010833.411,
+                "savedMuteStatus" : "allowAudio"
+              }
+            }
+          },
+          "F70998C1-BF13-5C36-BFD5-8647DCFC0409",
+          {
+            "id" : "F70998C1-BF13-5C36-BFD5-8647DCFC0409",
+            "title" : null,
+            "parentID" : "81A2262C-30E9-5264-B20F-9AB5FEC08511",
+            "childrenIds" : [],
+            "createdAt" : 780025277.959,
+            "isUnread" : false,
+            "originatingDevice" : "19443153-4FD2-5EA7-A2F8-48FFE01B6384",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Client list",
+                "savedURL" : "https://crm.example.com/clients",
+                "timeLastActiveAt" : 780021666.822,
+                "savedMuteStatus" : "allowAudio"
+              }
+            }
+          },
+          "7C1473BD-8FD4-5F24-90A1-B99FA42B1677",
+          {
+            "id" : "7C1473BD-8FD4-5F24-90A1-B99FA42B1677",
+            "title" : null,
+            "parentID" : "D5865CB2-B7D5-531F-8E1C-A84516B492C5",
+            "childrenIds" : [],
+            "createdAt" : 780090278.424999,
+            "isUnread" : false,
+            "originatingDevice" : "19443153-4FD2-5EA7-A2F8-48FFE01B6384",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Northwind invoices",
+                "savedURL" : "https://finance.example.com/clients/northwind",
+                "timeLastActiveAt" : 780086667.287999,
+                "savedMuteStatus" : "allowAudio"
+              }
+            }
+          },
+          "152873EE-CAFE-54E1-BB2E-BAFB8DF53BED",
+          {
+            "id" : "152873EE-CAFE-54E1-BB2E-BAFB8DF53BED",
+            "title" : null,
+            "parentID" : "CE662607-C1BD-5B04-88CD-4248735F8EDF",
+            "childrenIds" : [],
+            "createdAt" : 780068611.602999,
+            "isUnread" : false,
+            "originatingDevice" : "19443153-4FD2-5EA7-A2F8-48FFE01B6384",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Rejected palette",
+                "savedURL" : "https://files.example.net/northwind/palette-v1",
+                "timeLastActiveAt" : 780065000.465999,
+                "savedMuteStatus" : "allowAudio"
+              }
+            }
+          },
+          "81A2262C-30E9-5264-B20F-9AB5FEC08511",
+          {
+            "id" : "81A2262C-30E9-5264-B20F-9AB5FEC08511",
+            "title" : "Clients",
+            "parentID" : "62DC928C-9AA0-53B1-A2B5-57A6F4D9567D",
+            "childrenIds" : [
+              "F70998C1-BF13-5C36-BFD5-8647DCFC0409",
+              "D5865CB2-B7D5-531F-8E1C-A84516B492C5"
+            ],
+            "createdAt" : 780018055.685,
+            "isUnread" : false,
+            "originatingDevice" : "19443153-4FD2-5EA7-A2F8-48FFE01B6384",
+            "data" : {
+              "list" : {}
+            }
+          },
+          "7220A875-C6DB-5F88-BDFF-0234FD1F0E2C",
+          {
+            "id" : "7220A875-C6DB-5F88-BDFF-0234FD1F0E2C",
+            "title" : "Archive 2025",
+            "parentID" : "FA449332-A68F-5C5C-B3AC-2AB4B7EDE896",
+            "childrenIds" : [
+              "A10D26A1-FF44-59B6-8C9E-84F4C907142E",
+              "CE662607-C1BD-5B04-88CD-4248735F8EDF",
+              "81A0DEEA-F1D2-52DC-AFA5-766B009442F8"
+            ],
+            "createdAt" : 780050555.918,
+            "isUnread" : false,
+            "originatingDevice" : "19443153-4FD2-5EA7-A2F8-48FFE01B6384",
+            "data" : {
+              "list" : {}
+            }
+          },
+          "FA449332-A68F-5C5C-B3AC-2AB4B7EDE896",
+          {
+            "id" : "FA449332-A68F-5C5C-B3AC-2AB4B7EDE896",
+            "title" : "Design",
+            "parentID" : "D5865CB2-B7D5-531F-8E1C-A84516B492C5",
+            "childrenIds" : [
+              "C6A669CC-64DC-59F5-84B7-508E9C3F5807",
+              "7220A875-C6DB-5F88-BDFF-0234FD1F0E2C",
+              "397E0B5D-4065-55DF-8220-76BDA739D16A"
+            ],
+            "createdAt" : 780039722.507,
+            "isUnread" : false,
+            "originatingDevice" : "19443153-4FD2-5EA7-A2F8-48FFE01B6384",
+            "data" : {
+              "list" : {}
+            }
+          }
+        ],
+        "topAppsContainerIDs" : [
+          {
+            "default" : true
+          },
+          "F223A928-3DBB-58C1-A316-81CD9FDC96D6"
+        ]
+      }
+    ]
+  },
+  "sidebarSyncState" : {},
+  "firebaseSyncState" : {}
+}

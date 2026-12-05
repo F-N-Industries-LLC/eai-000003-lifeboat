@@ -1,0 +1,890 @@
+{
+  "version" : 1,
+  "sidebar" : {
+    "containers" : [
+      {
+        "global" : {}
+      },
+      {
+        "spaces" : [
+          "02851009-8A9B-5F39-AE52-29B38D05BFA0",
+          {
+            "id" : "02851009-8A9B-5F39-AE52-29B38D05BFA0",
+            "title" : "Studio",
+            "profile" : {
+              "default" : true
+            },
+            "customInfo" : {
+              "iconType" : {
+                "emoji" : 127912,
+                "emoji_v2" : "🎨"
+              },
+              "windowTheme" : {
+                "background" : {
+                  "single" : {
+                    "_0" : {
+                      "contentOverBackgroundAppearance" : "light",
+                      "isVibrant" : true,
+                      "style" : {
+                        "color" : {
+                          "_0" : {
+                            "blendedSingleColor" : {
+                              "_0" : {
+                                "color" : {
+                                  "red" : 0.1,
+                                  "green" : 0.1,
+                                  "blue" : 0.1,
+                                  "alpha" : 1,
+                                  "colorSpace" : "extendedSRGB"
+                                },
+                                "modifiers" : {
+                                  "intensityFactor" : 0.7,
+                                  "noiseFactor" : 0.25,
+                                  "overlay" : "grain"
+                                },
+                                "translucencyStyle" : "light"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "primaryColorPalette" : {
+                  "midTone" : {
+                    "red" : 0.8,
+                    "green" : 0.4,
+                    "blue" : 0.2,
+                    "alpha" : 1,
+                    "colorSpace" : "extendedSRGB"
+                  },
+                  "shaded" : {
+                    "red" : 0.4,
+                    "green" : 0.2,
+                    "blue" : 0.1,
+                    "alpha" : 1,
+                    "colorSpace" : "extendedSRGB"
+                  },
+                  "shadedDark" : {
+                    "red" : 0.2,
+                    "green" : 0.1,
+                    "blue" : 0.05,
+                    "alpha" : 1,
+                    "colorSpace" : "extendedSRGB"
+                  },
+                  "tintedLight" : {
+                    "red" : 0.95,
+                    "green" : 0.95,
+                    "blue" : 0.95,
+                    "alpha" : 1,
+                    "colorSpace" : "extendedSRGB"
+                  }
+                }
+              }
+            },
+            "containerIDs" : [
+              "pinned",
+              "7A937810-012A-5F7E-B0E5-194E2F4FB4AA",
+              "unpinned",
+              "FC7C13BE-5A64-5DA7-AFCE-B989882CEE77"
+            ],
+            "newContainerIDs" : [
+              {
+                "pinned" : {}
+              },
+              "7A937810-012A-5F7E-B0E5-194E2F4FB4AA",
+              {
+                "unpinned" : {
+                  "_0" : {
+                    "shared" : {}
+                  }
+                }
+              },
+              "FC7C13BE-5A64-5DA7-AFCE-B989882CEE77"
+            ]
+          },
+          "3C90AB8C-9342-555A-8B0A-B5DB17780D0B",
+          {
+            "id" : "3C90AB8C-9342-555A-8B0A-B5DB17780D0B",
+            "title" : "Lab",
+            "profile" : {
+              "custom" : {
+                "_0" : {
+                  "directoryBasename" : "Profile 1",
+                  "machineID" : "5BA6084F-8A3A-53C9-A969-2FB0300DECC2"
+                }
+              }
+            },
+            "customInfo" : {
+              "iconType" : {
+                "icon" : "flash"
+              },
+              "windowTheme" : {
+                "background" : {
+                  "single" : {
+                    "_0" : {
+                      "contentOverBackgroundAppearance" : "dark",
+                      "isVibrant" : true,
+                      "style" : {
+                        "color" : {
+                          "_0" : {
+                            "blendedSingleColor" : {
+                              "_0" : {
+                                "color" : {
+                                  "red" : 0.2,
+                                  "green" : 0.4,
+                                  "blue" : 0.8,
+                                  "alpha" : 1,
+                                  "colorSpace" : "extendedSRGB"
+                                },
+                                "modifiers" : {
+                                  "intensityFactor" : 0.7,
+                                  "noiseFactor" : 0.25,
+                                  "overlay" : "grain"
+                                },
+                                "translucencyStyle" : "dark"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "containerIDs" : [
+              "pinned",
+              "E0BE42F0-6068-5B06-A4D5-4477FE0FBC05",
+              "unpinned",
+              "90F1CF25-D1AB-5922-B02E-822A87433352"
+            ],
+            "newContainerIDs" : [
+              {
+                "pinned" : {}
+              },
+              "E0BE42F0-6068-5B06-A4D5-4477FE0FBC05",
+              {
+                "unpinned" : {
+                  "_0" : {
+                    "shared" : {}
+                  }
+                }
+              },
+              "90F1CF25-D1AB-5922-B02E-822A87433352"
+            ]
+          },
+          "7B18025B-B1A1-5170-97FA-92157B271618",
+          {
+            "id" : "7B18025B-B1A1-5170-97FA-92157B271618",
+            "title" : "Garden",
+            "profile" : {
+              "default" : {}
+            },
+            "customInfo" : {
+              "iconType" : {
+                "emoji" : 127793
+              },
+              "windowTheme" : {
+                "background" : {
+                  "single" : {
+                    "_0" : {
+                      "contentOverBackgroundAppearance" : "light",
+                      "isVibrant" : true,
+                      "style" : {
+                        "color" : {
+                          "_0" : {
+                            "blendedGradient" : {
+                              "_0" : {
+                                "baseColors" : [
+                                  {
+                                    "red" : 0.4,
+                                    "green" : 0.8,
+                                    "blue" : 0.2,
+                                    "alpha" : 1,
+                                    "colorSpace" : "extendedSRGB"
+                                  },
+                                  {
+                                    "red" : 0.2,
+                                    "green" : 0.2,
+                                    "blue" : 0.8,
+                                    "alpha" : 1,
+                                    "colorSpace" : "extendedSRGB"
+                                  }
+                                ],
+                                "overlayColors" : [
+                                  {
+                                    "red" : 1,
+                                    "green" : 1,
+                                    "blue" : 1,
+                                    "alpha" : 0.2,
+                                    "colorSpace" : "extendedSRGB"
+                                  }
+                                ],
+                                "modifiers" : {
+                                  "intensityFactor" : 0.6,
+                                  "noiseFactor" : 0,
+                                  "overlay" : "grain"
+                                },
+                                "translucencyStyle" : "light",
+                                "wheel" : {
+                                  "analogous" : {}
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "containerIDs" : [
+              "pinned",
+              "4B04451B-167F-5676-96D1-1E252B06ACFF",
+              "unpinned",
+              "65B625AB-0B3C-5981-872F-C403262B1255"
+            ],
+            "newContainerIDs" : [
+              {
+                "pinned" : {}
+              },
+              "4B04451B-167F-5676-96D1-1E252B06ACFF",
+              {
+                "unpinned" : {
+                  "_0" : {
+                    "shared" : {}
+                  }
+                }
+              },
+              "65B625AB-0B3C-5981-872F-C403262B1255"
+            ]
+          },
+          "568BAB3B-E139-5EEC-90AC-DF3F217A613F",
+          {
+            "id" : "568BAB3B-E139-5EEC-90AC-DF3F217A613F",
+            "title" : "Neon",
+            "profile" : {
+              "default" : true
+            },
+            "customInfo" : {
+              "windowTheme" : {
+                "primaryColorPalette" : {
+                  "midTone" : {
+                    "red" : 1.0931,
+                    "green" : -0.0412,
+                    "blue" : 0.502,
+                    "alpha" : 1,
+                    "colorSpace" : "extendedSRGB"
+                  },
+                  "shaded" : {
+                    "red" : 0.54655,
+                    "green" : -0.0206,
+                    "blue" : 0.251,
+                    "alpha" : 1,
+                    "colorSpace" : "extendedSRGB"
+                  },
+                  "shadedDark" : {
+                    "red" : 0.273275,
+                    "green" : -0.0103,
+                    "blue" : 0.1255,
+                    "alpha" : 1,
+                    "colorSpace" : "extendedSRGB"
+                  },
+                  "tintedLight" : {
+                    "red" : 0.95,
+                    "green" : 0.95,
+                    "blue" : 0.95,
+                    "alpha" : 1,
+                    "colorSpace" : "extendedSRGB"
+                  }
+                }
+              }
+            },
+            "containerIDs" : [
+              "pinned",
+              "344AFF36-B9C3-5082-A188-7BB32E5C05D2",
+              "unpinned",
+              "AA0673BC-E359-52C6-ACE7-23076F58D086"
+            ],
+            "newContainerIDs" : [
+              {
+                "pinned" : {}
+              },
+              "344AFF36-B9C3-5082-A188-7BB32E5C05D2",
+              {
+                "unpinned" : {
+                  "_0" : {
+                    "shared" : {}
+                  }
+                }
+              },
+              "AA0673BC-E359-52C6-ACE7-23076F58D086"
+            ]
+          },
+          "50E60760-1D21-5200-B6E2-5E7720902F2B",
+          {
+            "id" : "50E60760-1D21-5200-B6E2-5E7720902F2B",
+            "containerIDs" : [
+              "pinned",
+              "CE2D9E02-9140-5182-ABA1-45FB3138BBED",
+              "unpinned",
+              "A260863F-FB0B-598C-9D62-6B9CAD6F25E0"
+            ],
+            "newContainerIDs" : [
+              {
+                "pinned" : {}
+              },
+              "CE2D9E02-9140-5182-ABA1-45FB3138BBED",
+              {
+                "unpinned" : {
+                  "_0" : {
+                    "shared" : {}
+                  }
+                }
+              },
+              "A260863F-FB0B-598C-9D62-6B9CAD6F25E0"
+            ]
+          },
+          "9853C115-F47C-52D4-96DB-C9ECAE81EFB1",
+          {
+            "id" : "9853C115-F47C-52D4-96DB-C9ECAE81EFB1",
+            "title" : " studio ",
+            "profile" : {
+              "default" : true
+            },
+            "customInfo" : {
+              "iconType" : {
+                "icon" : "planet"
+              }
+            },
+            "containerIDs" : [
+              "pinned",
+              "78E9C98C-3A1E-5043-9DDA-65380B525335",
+              "unpinned",
+              "41F1AFC3-C7C7-5AC7-BFE3-01ECDC8DAEC4"
+            ],
+            "newContainerIDs" : [
+              {
+                "pinned" : {}
+              },
+              "78E9C98C-3A1E-5043-9DDA-65380B525335",
+              {
+                "unpinned" : {
+                  "_0" : {
+                    "shared" : {}
+                  }
+                }
+              },
+              "41F1AFC3-C7C7-5AC7-BFE3-01ECDC8DAEC4"
+            ]
+          },
+          "F39759CC-8ED8-5150-8C76-5F3836911290",
+          {
+            "id" : "F39759CC-8ED8-5150-8C76-5F3836911290",
+            "title" : "Rounding",
+            "profile" : {
+              "default" : true
+            },
+            "customInfo" : {
+              "iconType" : {
+                "emoji_v2" : "🧮"
+              },
+              "windowTheme" : {
+                "primaryColorPalette" : {
+                  "midTone" : {
+                    "red" : 0.501,
+                    "green" : 0.999,
+                    "blue" : 0.0019,
+                    "alpha" : 0.5,
+                    "colorSpace" : "extendedSRGB"
+                  },
+                  "shaded" : {
+                    "red" : 0.2505,
+                    "green" : 0.4995,
+                    "blue" : 0.00095,
+                    "alpha" : 1,
+                    "colorSpace" : "extendedSRGB"
+                  },
+                  "shadedDark" : {
+                    "red" : 0.12525,
+                    "green" : 0.24975,
+                    "blue" : 0.000475,
+                    "alpha" : 1,
+                    "colorSpace" : "extendedSRGB"
+                  },
+                  "tintedLight" : {
+                    "red" : 0.95,
+                    "green" : 0.95,
+                    "blue" : 0.95,
+                    "alpha" : 1,
+                    "colorSpace" : "extendedSRGB"
+                  }
+                }
+              }
+            },
+            "containerIDs" : [
+              "pinned",
+              "396FC41B-5CCC-5BAA-882C-D933D8697893",
+              "unpinned",
+              "D37CEA5A-736C-5FA1-BE08-1C74892DA46A"
+            ],
+            "newContainerIDs" : [
+              {
+                "pinned" : {}
+              },
+              "396FC41B-5CCC-5BAA-882C-D933D8697893",
+              {
+                "unpinned" : {
+                  "_0" : {
+                    "shared" : {}
+                  }
+                }
+              },
+              "D37CEA5A-736C-5FA1-BE08-1C74892DA46A"
+            ]
+          }
+        ],
+        "items" : [
+          "2702D278-5080-5F3A-A085-A99273F6DBF3",
+          {
+            "id" : "2702D278-5080-5F3A-A085-A99273F6DBF3",
+            "title" : null,
+            "parentID" : "396FC41B-5CCC-5BAA-882C-D933D8697893",
+            "childrenIds" : [],
+            "createdAt" : 780101111.835999,
+            "isUnread" : false,
+            "originatingDevice" : "0492E19D-A918-56AC-B9F2-D195A6AF1AFE",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Colour maths",
+                "savedURL" : "https://maths.example.org/colour",
+                "timeLastActiveAt" : 780097500.698999,
+                "savedMuteStatus" : "allowAudio"
+              }
+            }
+          },
+          "CE2D9E02-9140-5182-ABA1-45FB3138BBED",
+          {
+            "id" : "CE2D9E02-9140-5182-ABA1-45FB3138BBED",
+            "title" : null,
+            "parentID" : null,
+            "childrenIds" : [],
+            "createdAt" : 780065000.465999,
+            "isUnread" : false,
+            "originatingDevice" : "0492E19D-A918-56AC-B9F2-D195A6AF1AFE",
+            "data" : {
+              "itemContainer" : {
+                "containerType" : {
+                  "spaceItems" : {
+                    "_0" : "50E60760-1D21-5200-B6E2-5E7720902F2B"
+                  }
+                }
+              }
+            }
+          },
+          "AA0673BC-E359-52C6-ACE7-23076F58D086",
+          {
+            "id" : "AA0673BC-E359-52C6-ACE7-23076F58D086",
+            "title" : null,
+            "parentID" : null,
+            "childrenIds" : [],
+            "createdAt" : 780061389.328999,
+            "isUnread" : false,
+            "originatingDevice" : "0492E19D-A918-56AC-B9F2-D195A6AF1AFE",
+            "data" : {
+              "itemContainer" : {
+                "containerType" : {
+                  "spaceItems" : {
+                    "_0" : "568BAB3B-E139-5EEC-90AC-DF3F217A613F"
+                  }
+                }
+              }
+            }
+          },
+          "D37CEA5A-736C-5FA1-BE08-1C74892DA46A",
+          {
+            "id" : "D37CEA5A-736C-5FA1-BE08-1C74892DA46A",
+            "title" : null,
+            "parentID" : null,
+            "childrenIds" : [],
+            "createdAt" : 780104722.972999,
+            "isUnread" : false,
+            "originatingDevice" : "0492E19D-A918-56AC-B9F2-D195A6AF1AFE",
+            "data" : {
+              "itemContainer" : {
+                "containerType" : {
+                  "spaceItems" : {
+                    "_0" : "F39759CC-8ED8-5150-8C76-5F3836911290"
+                  }
+                }
+              }
+            }
+          },
+          "90F1CF25-D1AB-5922-B02E-822A87433352",
+          {
+            "id" : "90F1CF25-D1AB-5922-B02E-822A87433352",
+            "title" : null,
+            "parentID" : null,
+            "childrenIds" : [],
+            "createdAt" : 780032500.233,
+            "isUnread" : false,
+            "originatingDevice" : "0492E19D-A918-56AC-B9F2-D195A6AF1AFE",
+            "data" : {
+              "itemContainer" : {
+                "containerType" : {
+                  "spaceItems" : {
+                    "_0" : "3C90AB8C-9342-555A-8B0A-B5DB17780D0B"
+                  }
+                }
+              }
+            }
+          },
+          "12835C4D-EC01-58DE-9A31-7FE64531D18B",
+          {
+            "id" : "12835C4D-EC01-58DE-9A31-7FE64531D18B",
+            "title" : null,
+            "parentID" : "78E9C98C-3A1E-5043-9DDA-65380B525335",
+            "childrenIds" : [],
+            "createdAt" : 780086667.287999,
+            "isUnread" : false,
+            "originatingDevice" : "0492E19D-A918-56AC-B9F2-D195A6AF1AFE",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Second canvas",
+                "savedURL" : "https://canvas.example.com/second",
+                "timeLastActiveAt" : 780083056.150999,
+                "savedMuteStatus" : "allowAudio"
+              }
+            }
+          },
+          "FC7C13BE-5A64-5DA7-AFCE-B989882CEE77",
+          {
+            "id" : "FC7C13BE-5A64-5DA7-AFCE-B989882CEE77",
+            "title" : null,
+            "parentID" : null,
+            "childrenIds" : [],
+            "createdAt" : 780018055.685,
+            "isUnread" : false,
+            "originatingDevice" : "0492E19D-A918-56AC-B9F2-D195A6AF1AFE",
+            "data" : {
+              "itemContainer" : {
+                "containerType" : {
+                  "spaceItems" : {
+                    "_0" : "02851009-8A9B-5F39-AE52-29B38D05BFA0"
+                  }
+                }
+              }
+            }
+          },
+          "396FC41B-5CCC-5BAA-882C-D933D8697893",
+          {
+            "id" : "396FC41B-5CCC-5BAA-882C-D933D8697893",
+            "title" : null,
+            "parentID" : null,
+            "childrenIds" : [
+              "2702D278-5080-5F3A-A085-A99273F6DBF3"
+            ],
+            "createdAt" : 780093889.561999,
+            "isUnread" : false,
+            "originatingDevice" : "0492E19D-A918-56AC-B9F2-D195A6AF1AFE",
+            "data" : {
+              "itemContainer" : {
+                "containerType" : {
+                  "spaceItems" : {
+                    "_0" : "F39759CC-8ED8-5150-8C76-5F3836911290"
+                  }
+                }
+              }
+            }
+          },
+          "78E9C98C-3A1E-5043-9DDA-65380B525335",
+          {
+            "id" : "78E9C98C-3A1E-5043-9DDA-65380B525335",
+            "title" : null,
+            "parentID" : null,
+            "childrenIds" : [
+              "12835C4D-EC01-58DE-9A31-7FE64531D18B"
+            ],
+            "createdAt" : 780079445.013999,
+            "isUnread" : false,
+            "originatingDevice" : "0492E19D-A918-56AC-B9F2-D195A6AF1AFE",
+            "data" : {
+              "itemContainer" : {
+                "containerType" : {
+                  "spaceItems" : {
+                    "_0" : "9853C115-F47C-52D4-96DB-C9ECAE81EFB1"
+                  }
+                }
+              }
+            }
+          },
+          "A260863F-FB0B-598C-9D62-6B9CAD6F25E0",
+          {
+            "id" : "A260863F-FB0B-598C-9D62-6B9CAD6F25E0",
+            "title" : null,
+            "parentID" : null,
+            "childrenIds" : [
+              "3B7CBA53-0853-5BA6-B260-5180A8B968AC"
+            ],
+            "createdAt" : 780068611.602999,
+            "isUnread" : false,
+            "originatingDevice" : "0492E19D-A918-56AC-B9F2-D195A6AF1AFE",
+            "data" : {
+              "itemContainer" : {
+                "containerType" : {
+                  "spaceItems" : {
+                    "_0" : "50E60760-1D21-5200-B6E2-5E7720902F2B"
+                  }
+                }
+              }
+            }
+          },
+          "CB3155BD-4C4A-54AE-AA4F-7BA1F49B654B",
+          {
+            "id" : "CB3155BD-4C4A-54AE-AA4F-7BA1F49B654B",
+            "title" : null,
+            "parentID" : "E0BE42F0-6068-5B06-A4D5-4477FE0FBC05",
+            "childrenIds" : [],
+            "createdAt" : 780028889.096,
+            "isUnread" : false,
+            "originatingDevice" : "0492E19D-A918-56AC-B9F2-D195A6AF1AFE",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Experiments",
+                "savedURL" : "https://lab.example.org/experiments",
+                "timeLastActiveAt" : 780025277.959,
+                "savedMuteStatus" : "allowAudio"
+              }
+            }
+          },
+          "4C30AC1B-9594-56B1-BE71-E73E4FB5DFD5",
+          {
+            "id" : "4C30AC1B-9594-56B1-BE71-E73E4FB5DFD5",
+            "title" : null,
+            "parentID" : "344AFF36-B9C3-5082-A188-7BB32E5C05D2",
+            "childrenIds" : [],
+            "createdAt" : 780057778.191999,
+            "isUnread" : false,
+            "originatingDevice" : "0492E19D-A918-56AC-B9F2-D195A6AF1AFE",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Sign maker",
+                "savedURL" : "https://signs.example.com/maker",
+                "timeLastActiveAt" : 780054167.054999,
+                "savedMuteStatus" : "allowAudio"
+              }
+            }
+          },
+          "4B04451B-167F-5676-96D1-1E252B06ACFF",
+          {
+            "id" : "4B04451B-167F-5676-96D1-1E252B06ACFF",
+            "title" : null,
+            "parentID" : null,
+            "childrenIds" : [
+              "FDDC53DB-9F8A-56EE-8761-C5C40EA73F2E"
+            ],
+            "createdAt" : 780036111.37,
+            "isUnread" : false,
+            "originatingDevice" : "0492E19D-A918-56AC-B9F2-D195A6AF1AFE",
+            "data" : {
+              "itemContainer" : {
+                "containerType" : {
+                  "spaceItems" : {
+                    "_0" : "7B18025B-B1A1-5170-97FA-92157B271618"
+                  }
+                }
+              }
+            }
+          },
+          "65B625AB-0B3C-5981-872F-C403262B1255",
+          {
+            "id" : "65B625AB-0B3C-5981-872F-C403262B1255",
+            "title" : null,
+            "parentID" : null,
+            "childrenIds" : [],
+            "createdAt" : 780046944.781,
+            "isUnread" : false,
+            "originatingDevice" : "0492E19D-A918-56AC-B9F2-D195A6AF1AFE",
+            "data" : {
+              "itemContainer" : {
+                "containerType" : {
+                  "spaceItems" : {
+                    "_0" : "7B18025B-B1A1-5170-97FA-92157B271618"
+                  }
+                }
+              }
+            }
+          },
+          "344AFF36-B9C3-5082-A188-7BB32E5C05D2",
+          {
+            "id" : "344AFF36-B9C3-5082-A188-7BB32E5C05D2",
+            "title" : null,
+            "parentID" : null,
+            "childrenIds" : [
+              "4C30AC1B-9594-56B1-BE71-E73E4FB5DFD5"
+            ],
+            "createdAt" : 780050555.918,
+            "isUnread" : false,
+            "originatingDevice" : "0492E19D-A918-56AC-B9F2-D195A6AF1AFE",
+            "data" : {
+              "itemContainer" : {
+                "containerType" : {
+                  "spaceItems" : {
+                    "_0" : "568BAB3B-E139-5EEC-90AC-DF3F217A613F"
+                  }
+                }
+              }
+            }
+          },
+          "E0BE42F0-6068-5B06-A4D5-4477FE0FBC05",
+          {
+            "id" : "E0BE42F0-6068-5B06-A4D5-4477FE0FBC05",
+            "title" : null,
+            "parentID" : null,
+            "childrenIds" : [
+              "CB3155BD-4C4A-54AE-AA4F-7BA1F49B654B"
+            ],
+            "createdAt" : 780021666.822,
+            "isUnread" : false,
+            "originatingDevice" : "0492E19D-A918-56AC-B9F2-D195A6AF1AFE",
+            "data" : {
+              "itemContainer" : {
+                "containerType" : {
+                  "spaceItems" : {
+                    "_0" : "3C90AB8C-9342-555A-8B0A-B5DB17780D0B"
+                  }
+                }
+              }
+            }
+          },
+          "FF6CF222-EAC4-5660-B078-9D0C93146F1A",
+          {
+            "id" : "FF6CF222-EAC4-5660-B078-9D0C93146F1A",
+            "title" : null,
+            "parentID" : null,
+            "childrenIds" : [],
+            "createdAt" : 780003611.137,
+            "isUnread" : false,
+            "originatingDevice" : "0492E19D-A918-56AC-B9F2-D195A6AF1AFE",
+            "data" : {
+              "itemContainer" : {
+                "containerType" : {
+                  "topApps" : {
+                    "_0" : {
+                      "default" : true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "7A937810-012A-5F7E-B0E5-194E2F4FB4AA",
+          {
+            "id" : "7A937810-012A-5F7E-B0E5-194E2F4FB4AA",
+            "title" : null,
+            "parentID" : null,
+            "childrenIds" : [
+              "8A641FB9-808F-52D7-B2B1-A777841117AF"
+            ],
+            "createdAt" : 780007222.274,
+            "isUnread" : false,
+            "originatingDevice" : "0492E19D-A918-56AC-B9F2-D195A6AF1AFE",
+            "data" : {
+              "itemContainer" : {
+                "containerType" : {
+                  "spaceItems" : {
+                    "_0" : "02851009-8A9B-5F39-AE52-29B38D05BFA0"
+                  }
+                }
+              }
+            }
+          },
+          "FDDC53DB-9F8A-56EE-8761-C5C40EA73F2E",
+          {
+            "id" : "FDDC53DB-9F8A-56EE-8761-C5C40EA73F2E",
+            "title" : null,
+            "parentID" : "4B04451B-167F-5676-96D1-1E252B06ACFF",
+            "childrenIds" : [],
+            "createdAt" : 780043333.644,
+            "isUnread" : false,
+            "originatingDevice" : "0492E19D-A918-56AC-B9F2-D195A6AF1AFE",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Seed catalogue",
+                "savedURL" : "https://seeds.example.net/catalogue",
+                "timeLastActiveAt" : 780039722.507,
+                "savedMuteStatus" : "allowAudio"
+              }
+            }
+          },
+          "3B7CBA53-0853-5BA6-B260-5180A8B968AC",
+          {
+            "id" : "3B7CBA53-0853-5BA6-B260-5180A8B968AC",
+            "title" : null,
+            "parentID" : "A260863F-FB0B-598C-9D62-6B9CAD6F25E0",
+            "childrenIds" : [],
+            "createdAt" : 780075833.876999,
+            "isUnread" : false,
+            "originatingDevice" : "0492E19D-A918-56AC-B9F2-D195A6AF1AFE",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Blank search",
+                "savedURL" : "https://search.example.com/",
+                "timeLastActiveAt" : 780072222.739999,
+                "savedMuteStatus" : "allowAudio"
+              }
+            }
+          },
+          "8A641FB9-808F-52D7-B2B1-A777841117AF",
+          {
+            "id" : "8A641FB9-808F-52D7-B2B1-A777841117AF",
+            "title" : null,
+            "parentID" : "7A937810-012A-5F7E-B0E5-194E2F4FB4AA",
+            "childrenIds" : [],
+            "createdAt" : 780014444.548,
+            "isUnread" : false,
+            "originatingDevice" : "0492E19D-A918-56AC-B9F2-D195A6AF1AFE",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Canvas",
+                "savedURL" : "https://canvas.example.com/",
+                "timeLastActiveAt" : 780010833.411,
+                "savedMuteStatus" : "allowAudio"
+              }
+            }
+          },
+          "41F1AFC3-C7C7-5AC7-BFE3-01ECDC8DAEC4",
+          {
+            "id" : "41F1AFC3-C7C7-5AC7-BFE3-01ECDC8DAEC4",
+            "title" : null,
+            "parentID" : null,
+            "childrenIds" : [],
+            "createdAt" : 780090278.424999,
+            "isUnread" : false,
+            "originatingDevice" : "0492E19D-A918-56AC-B9F2-D195A6AF1AFE",
+            "data" : {
+              "itemContainer" : {
+                "containerType" : {
+                  "spaceItems" : {
+                    "_0" : "9853C115-F47C-52D4-96DB-C9ECAE81EFB1"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "topAppsContainerIDs" : [
+          {
+            "default" : true
+          },
+          "FF6CF222-EAC4-5660-B078-9D0C93146F1A"
+        ]
+      }
+    ]
+  },
+  "sidebarSyncState" : {},
+  "firebaseSyncState" : {}
+}

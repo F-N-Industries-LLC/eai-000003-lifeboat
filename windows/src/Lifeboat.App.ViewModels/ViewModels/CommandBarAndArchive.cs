@@ -1,0 +1,333 @@
+using System.Collections.ObjectModel;
+using Lifeboat.Core.Commands;
+using Lifeboat.Core.Model;
+using Lifeboat.Core.Session;
+
+namespace Lifeboat.App.ViewModels;
+
+/// <summary>One row of the command bar.</summary>
+public sealed class CommandBarRowViewModel(CommandBarResult result, bool firstInSection)
+{
+    public CommandBarResult Result { get; } = result;
+    public string Title => Result.Title;
+    public string Subtitle => Result.Subtitle;
+    public bool HasSubtitle => Result.Subtitle.Length > 0;
+    /// <summary>True for the first row of its section: the view draws the section's heading above it.</summary>
+    public bool IsFirstInSection { get; } = firstInSection;
+
+    public string SectionTitle => Result.Section switch
+    {
+        CommandBarSection.OpenTabs => "Open tabs",
+        CommandBarSection.Pinned => "Favorites and pinned",
+        CommandBarSection.Archive => "Archive",
+        CommandBarSection.Actions => "Actions",
+        _ => "Open",
+    };
+
+    public string Glyph => Result.Kind switch
+    {
+        CommandBarResultKind.Tab => "▭",
+        CommandBarResultKind.Item => "★",
+        CommandBarResultKind.ArchiveEntry => "↺",
+        CommandBarResultKind.Action => "⌘",
+        CommandBarResultKind.OpenAddress => "↗",
+        _ => "⌕",
+    };
+
+    public string ShortcutText => Result.Action?.Shortcut?.DisplayText ?? "";
+    public bool HasShortcut => Result.Action?.Shortcut is not null;
+    public string? SpaceName => Result.SpaceName;
+    public bool HasSpace => !string.IsNullOrEmpty(Result.SpaceName);
+
+    public string AutomationName
+    {
+        get
+        {
+            var kind = Result.Kind switch
+            {
+                CommandBarResultKind.Tab => "open tab",
+                CommandBarResultKind.Item => "pinned",
+                CommandBarResultKind.ArchiveEntry => "archived page",
+                CommandBarResultKind.Action => "action",
+                CommandBarResultKind.OpenAddress => "open address",
+                _ => "search the web",
+            };
+            var parts = new List<string> { Result.Title, kind };
+            if (HasSpace) parts.Add($"in {Result.SpaceName}");
+            if (HasShortcut) parts.Add(ShortcutText);
+            return string.Join(", ", parts);
+        }
+    }
+}
+
+public enum CommandBarMode
+{
+    /// <summary>Find a tab, a pinned item or an archived page, or run an action (F7).</summary>
+    Everything,
+    /// <summary>The empty mini window with a search field (F5 requirement 5): what is typed opens in a mini window.</summary>
+    MiniWindow,
+}
+
+/// <summary>
+/// The command bar (F7): a centred search panel. Typing queries the engine; Up and Down move the
+/// selection; Return carries out the selected row, Alt+Return opens an address in a mini window, and
+/// Escape closes the panel having done nothing.
+/// </summary>
+public sealed class CommandBarViewModel : ScreenViewModel
+{
+    private readonly AppServices _services;
+    private string _query = "";
+    private CommandBarRowViewModel? _selected;
+    private CommandBarMode _mode;
+
+    public CommandBarViewModel(AppServices services)
+    {
+        _services = services;
+        ExecuteCommand = new AsyncCommand(p => ExecuteAsync(p as CommandBarRowViewModel ?? Selected, alternate: false), null, services.Report);
+        ExecuteAlternateCommand = new AsyncCommand(p => ExecuteAsync(p as CommandBarRowViewModel ?? Selected, alternate: true), null, services.Report);
+        SelectNextCommand = new RelayCommand(() => MoveSelection(+1));
+        SelectPreviousCommand = new RelayCommand(() => MoveSelection(-1));
+        CloseCommand = new RelayCommand(RequestClose);
+    }
+
+    public override string Title => _mode == CommandBarMode.MiniWindow ? "New mini window" : "Lifeboat command bar";
+    public CommandBarMode Mode => _mode;
+    public ObservableCollection<CommandBarRowViewModel> Results { get; } = [];
+    public bool HasResults => Results.Count > 0;
+
+    public string Query
+    {
+        get => _query;
+        set
+        {
+            if (Set(ref _query, value ?? "")) Requery();
+        }
+    }
+
+    public CommandBarRowViewModel? Selected { get => _selected; set => Set(ref _selected, value); }
+
+    public string Placeholder => _mode == CommandBarMode.MiniWindow
+        ? "Type an address or a search to open in a mini window"
+        : "Search tabs, pinned items and the archive, or run an action";
+
+    public string Hint => _mode == CommandBarMode.MiniWindow
+        ? "Enter opens a mini window · Esc closes"
+        : _services.Session.Document.Settings.MiniWindowEnabled && _services.Session.IsModuleEnabled(Modules.MiniWindow)
+            ? "Enter opens · Alt+Enter opens an address in a mini window · Esc closes"
+            : "Enter opens · Esc closes";
+
+    public string EmptyText => _query.Trim().Length == 0 ? "Nothing is open yet." : "Nothing matches.";
+
+    public AsyncCommand ExecuteCommand { get; }
+    public AsyncCommand ExecuteAlternateCommand { get; }
+    public RelayCommand SelectNextCommand { get; }
+    public RelayCommand SelectPreviousCommand { get; }
+    public RelayCommand CloseCommand { get; }
+
+    /// <summary>Start afresh: called each time the panel is shown.</summary>
+    public void Open(CommandBarMode mode = CommandBarMode.Everything)
+    {
+        _mode = mode;
+        _query = "";
+        Raise(nameof(Query));
+        Raise(nameof(Mode));
+        Raise(nameof(Title));
+        Raise(nameof(Placeholder));
+        Raise(nameof(Hint));
+        Requery();
+    }
+
+    private void Requery()
+    {
+        IReadOnlyList<CommandBarResult> results = _mode == CommandBarMode.MiniWindow
+            ? _services.CommandBar.Query(_query).Where(r => r.Kind is CommandBarResultKind.OpenAddress or CommandBarResultKind.SearchWeb).ToArray()
+            : _services.CommandBar.Query(_query);
+        Results.Clear();
+        CommandBarSection? section = null;
+        foreach (var result in results)
+        {
+            Results.Add(new CommandBarRowViewModel(result, result.Section != section));
+            section = result.Section;
+        }
+        Selected = Results.FirstOrDefault();
+        Raise(nameof(HasResults));
+        Raise(nameof(EmptyText));
+    }
+
+    /// <summary>Move the selection by rows, wrapping at both ends.</summary>
+    public void MoveSelection(int by)
+    {
+        if (Results.Count == 0) return;
+        var index = Selected is null ? -1 : Results.IndexOf(Selected);
+        index = ((index + by) % Results.Count + Results.Count) % Results.Count;
+        Selected = Results[index];
+    }
+
+    /// <summary>Carry out a row and close the panel. The panel closes first, so that the browser it brings forward is not behind it.</summary>
+    public async Task ExecuteAsync(CommandBarRowViewModel? row, bool alternate)
+    {
+        if (row is null) return;
+        RequestClose();
+        var inMiniWindow = alternate || _mode == CommandBarMode.MiniWindow;
+        if (!await _services.CommandBar.ExecuteAsync(row.Result, inMiniWindow).ConfigureAwait(true))
+            _services.Notices.Show(row.Result.Kind == CommandBarResultKind.Action ? "There was nothing for that action to act on." : "That is no longer there.");
+    }
+}
+
+/// <summary>An archive entry as a row (F8 requirement 6: title, address, Space, browser, time closed).</summary>
+public sealed class ArchiveRowViewModel(ArchiveEntry entry, string browserName, TimeZoneInfo zone)
+{
+    public ArchiveEntry Entry { get; } = entry;
+    public string Id => Entry.Id;
+    public string Title => Entry.Title;
+    public string Url => Entry.Url;
+    public string SpaceName => Entry.SpaceName ?? (Entry.Reason == ArchiveReason.MiniWindow ? "Mini window" : "No Space");
+    public string BrowserName { get; } = browserName;
+    public string ClosedText => TimeZoneInfo.ConvertTime(Entry.ClosedAt, zone).ToString("d MMM yyyy, HH:mm", System.Globalization.CultureInfo.CurrentCulture);
+
+    public string ReasonText => Entry.Reason switch
+    {
+        ArchiveReason.Auto => "Archived automatically",
+        ArchiveReason.Manual => "Closed by hand",
+        ArchiveReason.Clear => "Cleared",
+        ArchiveReason.SpaceDeleted => "Its Space was deleted",
+        _ => "Mini window",
+    };
+
+    public string Detail => $"{SpaceName} · {BrowserName} · {ClosedText} · {ReasonText}";
+    public string AutomationName => $"{Title}, {SpaceName}, {BrowserName}, closed {ClosedText}, {ReasonText}";
+}
+
+/// <summary>
+/// The archive (F8): every closed tab, newest first, searchable and filtered by Space. Restoring an
+/// entry reopens it in its Space, subject to the routing rules; clearing asks first.
+/// </summary>
+public sealed class ArchiveViewModel : ScreenViewModel, IDisposable
+{
+    public const int PageSize = 200;
+
+    private readonly AppServices _services;
+    private readonly LifeboatSession _session;
+    private readonly RefreshGate _gate;
+    private string _query = "";
+    private Choice _space;
+    private int _shown = PageSize;
+    private int _total;
+
+    public ArchiveViewModel(AppServices services)
+    {
+        _services = services;
+        _session = services.Session;
+        _space = AllSpaces;
+        _gate = new RefreshGate(services.Ui, Refresh);
+        RestoreCommand = new AsyncCommand(p => p is ArchiveRowViewModel row ? RestoreAsync(row) : Task.CompletedTask, null, services.Report);
+        CopyAddressCommand = new RelayCommand(p => { if (p is ArchiveRowViewModel row) services.Clipboard.SetText(row.Url); });
+        ShowMoreCommand = new RelayCommand(() =>
+        {
+            _shown += PageSize;
+            Refresh();
+        }, () => HasMore);
+        ClearCommand = new RelayCommand(AskToClear, () => _session.Archive.Count() > 0);
+        CloseCommand = new RelayCommand(RequestClose);
+        _session.Archive.Changed += _gate.Request;
+        _session.Changed += _gate.Request;
+        Refresh();
+    }
+
+    public static Choice AllSpaces { get; } = new("", "All Spaces");
+    public override string Title => "Archive";
+    public ObservableCollection<ArchiveRowViewModel> Entries { get; } = [];
+    public ObservableCollection<Choice> SpaceChoices { get; } = [];
+
+    public string Query
+    {
+        get => _query;
+        set
+        {
+            if (!Set(ref _query, value ?? "")) return;
+            _shown = PageSize;
+            Refresh();
+        }
+    }
+
+    public Choice SpaceFilter
+    {
+        get => _space;
+        set
+        {
+            if (value is null || !Set(ref _space, value)) return;
+            _shown = PageSize;
+            Refresh();
+        }
+    }
+
+    public bool HasEntries => Entries.Count > 0;
+    public bool HasMore => Entries.Count < _total;
+    public string CountText => _total == 0 ? EmptyText : Entries.Count < _total ? $"Showing {Entries.Count} of {_total}" : _total == 1 ? "1 page" : $"{_total} pages";
+    public string EmptyText => _query.Trim().Length > 0 || _space.Id.Length > 0 ? "Nothing in the archive matches." : "The archive is empty. Tabs that are closed appear here.";
+
+    public string RetentionText => _session.Document.Settings.ArchiveRetentionDays is { } days
+        ? $"Archived pages are kept for {days:0.#} days. You can change this in settings."
+        : "Archived pages are kept until you clear them.";
+
+    public AsyncCommand RestoreCommand { get; }
+    public RelayCommand CopyAddressCommand { get; }
+    public RelayCommand ShowMoreCommand { get; }
+    public RelayCommand ClearCommand { get; }
+    public RelayCommand CloseCommand { get; }
+
+    public void Refresh()
+    {
+        var document = _session.Document;
+        var choices = new List<Choice> { AllSpaces };
+        choices.AddRange(document.SpacesInOrder().Select(s => new Choice(s.Id, s.Name)));
+        if (!choices.Select(c => c.Id).SequenceEqual(SpaceChoices.Select(c => c.Id)) || !choices.Select(c => c.Label).SequenceEqual(SpaceChoices.Select(c => c.Label)))
+        {
+            var keep = _space.Id;
+            SpaceChoices.Clear();
+            foreach (var choice in choices) SpaceChoices.Add(choice);
+            _space = SpaceChoices.FirstOrDefault(c => c.Id == keep) ?? AllSpaces;
+            Raise(nameof(SpaceFilter));
+        }
+
+        var spaceId = _space.Id.Length == 0 ? null : _space.Id;
+        var query = _query.Trim().Length == 0 ? null : _query;
+        var entries = _session.Archive.Search(query, spaceId, _shown);
+        _total = query is null ? _session.Archive.Count(spaceId) : entries.Count < _shown ? entries.Count : Math.Max(entries.Count + 1, _session.Archive.Search(query, spaceId, int.MaxValue).Count);
+        var zone = _session.Clock.LocalTimeZone;
+        Entries.Clear();
+        foreach (var entry in entries)
+            Entries.Add(new ArchiveRowViewModel(entry, entry.Browser is { } browser ? _session.Driver(browser)?.Descriptor.DisplayName ?? _session.Guide.DisplayName(browser) : "Unknown browser", zone));
+        Raise(nameof(HasEntries));
+        Raise(nameof(HasMore));
+        Raise(nameof(CountText));
+        Raise(nameof(EmptyText));
+        Raise(nameof(RetentionText));
+        ShowMoreCommand.RaiseCanExecuteChanged();
+        ClearCommand.RaiseCanExecuteChanged();
+    }
+
+    /// <summary>Reopen an entry in its Space, subject to the routing rules (F8 requirement 8). The entry leaves the archive.</summary>
+    public async Task RestoreAsync(ArchiveRowViewModel row)
+    {
+        var outcome = await _session.RestoreFromArchiveAsync(row.Id).ConfigureAwait(true);
+        if (outcome.Note is { } note) _services.Notices.Show(note);
+    }
+
+    /// <summary>Clearing the archive asks for confirmation (F8 requirement 9), and can be undone.</summary>
+    private void AskToClear()
+    {
+        var count = _session.Archive.Count();
+        _services.Windows.Show(new ConfirmViewModel("Clear the archive",
+            count == 1 ? "Remove the 1 page in the archive? You can undo this straight afterwards." : $"Remove all {count} pages in the archive? You can undo this straight afterwards.",
+            "Clear the archive", () => _session.ClearArchive()));
+    }
+
+    public override void OnClosed() => Dispose();
+
+    public void Dispose()
+    {
+        _session.Archive.Changed -= _gate.Request;
+        _session.Changed -= _gate.Request;
+    }
+}

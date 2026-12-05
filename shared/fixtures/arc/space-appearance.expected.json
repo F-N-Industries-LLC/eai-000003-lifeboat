@@ -1,0 +1,105 @@
+{
+  "description": "Seven Spaces covering every way a Space's colour and icon are stored: emoji_v2, the older emoji code point, a built-in icon name, and no icon; colour from primaryColorPalette.midTone, from a single background colour, from a gradient, clamped from extended sRGB, rounded, and absent (fallback palette by position). Also a Space with no title and two Spaces with the same name.",
+  "boostsFolder": null,
+  "counts": {
+    "spaces": 7,
+    "folders": 0,
+    "pinnedTabs": 6,
+    "favorites": 0
+  },
+  "skipped": {
+    "unpinnedTabs": 1,
+    "easels": 0,
+    "boosts": 0,
+    "splitViews": 0,
+    "duplicates": 0,
+    "other": 0
+  },
+  "spaces": [
+    {
+      "name": "Studio",
+      "color": "#CC6633",
+      "icon": "🎨"
+    },
+    {
+      "name": "Lab",
+      "color": "#3366CC",
+      "icon": "symbol:flash"
+    },
+    {
+      "name": "Garden",
+      "color": "#66CC33",
+      "icon": "🌱"
+    },
+    {
+      "name": "Neon",
+      "color": "#FF0080",
+      "icon": null
+    },
+    {
+      "name": "Space 5",
+      "color": "#8B5CF6",
+      "icon": null
+    },
+    {
+      "name": "studio 2",
+      "color": "#EC4899",
+      "icon": "symbol:planet"
+    },
+    {
+      "name": "Rounding",
+      "color": "#80FF00",
+      "icon": "🧮"
+    }
+  ],
+  "items": [
+    {
+      "space": "Studio",
+      "kind": "pin",
+      "title": "Canvas",
+      "customTitle": null,
+      "url": "https://canvas.example.com/",
+      "folderPath": []
+    },
+    {
+      "space": "Lab",
+      "kind": "pin",
+      "title": "Experiments",
+      "customTitle": null,
+      "url": "https://lab.example.org/experiments",
+      "folderPath": []
+    },
+    {
+      "space": "Garden",
+      "kind": "pin",
+      "title": "Seed catalogue",
+      "customTitle": null,
+      "url": "https://seeds.example.net/catalogue",
+      "folderPath": []
+    },
+    {
+      "space": "Neon",
+      "kind": "pin",
+      "title": "Sign maker",
+      "customTitle": null,
+      "url": "https://signs.example.com/maker",
+      "folderPath": []
+    },
+    {
+      "space": "studio 2",
+      "kind": "pin",
+      "title": "Second canvas",
+      "customTitle": null,
+      "url": "https://canvas.example.com/second",
+      "folderPath": []
+    },
+    {
+      "space": "Rounding",
+      "kind": "pin",
+      "title": "Colour maths",
+      "customTitle": null,
+      "url": "https://maths.example.org/colour",
+      "folderPath": []
+    }
+  ]
+}

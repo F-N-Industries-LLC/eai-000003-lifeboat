@@ -1,0 +1,148 @@
+{
+  "description": "What a reader must do with each backup file in this folder. 'schemaValid' says whether the file validates against shared/schema/backup.schema.json (null when it is not JSON at all). 'result' is 'ok' (the file can be previewed and imported) or 'refused' (nothing on the device changes). 'reason' is null, or one of notJson, wrongFormat, newerVersion, wrongShape, danglingReference, tested in that order. 'counts' is the number of records of each kind in the file. 'javascriptTurnedOff' lists the sites of Boosts that the file stores with javascriptEnabled true: after an import with Replace each of them has javascriptEnabled false.",
+  "newerVersionMessage": "This file was made by a newer version of Lifeboat. Update Lifeboat and try again.",
+  "files": [
+    {
+      "file": "valid-v1.lifeboat.json",
+      "schemaValid": true,
+      "result": "ok",
+      "reason": null,
+      "counts": {
+        "spaces": 4,
+        "favorites": 3,
+        "pins": 13,
+        "folders": 4,
+        "splitPairs": 1,
+        "rules": 7,
+        "boosts": 2,
+        "archive": 0,
+        "tombstones": 1
+      },
+      "javascriptTurnedOff": [
+        "video.example.net"
+      ]
+    },
+    {
+      "file": "valid-v1-with-archive.lifeboat.json",
+      "schemaValid": true,
+      "result": "ok",
+      "reason": null,
+      "counts": {
+        "spaces": 2,
+        "favorites": 1,
+        "pins": 2,
+        "folders": 1,
+        "splitPairs": 0,
+        "rules": 1,
+        "boosts": 0,
+        "archive": 6,
+        "tombstones": 0
+      },
+      "javascriptTurnedOff": []
+    },
+    {
+      "file": "valid-v1-unknown-properties.lifeboat.json",
+      "schemaValid": true,
+      "result": "ok",
+      "reason": null,
+      "counts": {
+        "spaces": 1,
+        "favorites": 1,
+        "pins": 1,
+        "folders": 0,
+        "splitPairs": 0,
+        "rules": 1,
+        "boosts": 1,
+        "archive": 0,
+        "tombstones": 1
+      },
+      "javascriptTurnedOff": []
+    },
+    {
+      "file": "merge-device.lifeboat.json",
+      "schemaValid": true,
+      "result": "ok",
+      "reason": null,
+      "counts": {
+        "spaces": 3,
+        "favorites": 2,
+        "pins": 9,
+        "folders": 3,
+        "splitPairs": 1,
+        "rules": 3,
+        "boosts": 2,
+        "archive": 0,
+        "tombstones": 0
+      },
+      "javascriptTurnedOff": []
+    },
+    {
+      "file": "merge-incoming.lifeboat.json",
+      "schemaValid": true,
+      "result": "ok",
+      "reason": null,
+      "counts": {
+        "spaces": 3,
+        "favorites": 2,
+        "pins": 12,
+        "folders": 4,
+        "splitPairs": 1,
+        "rules": 5,
+        "boosts": 3,
+        "archive": 0,
+        "tombstones": 4
+      },
+      "javascriptTurnedOff": [
+        "forum.example.org"
+      ]
+    },
+    {
+      "file": "newer-version.lifeboat.json",
+      "schemaValid": true,
+      "result": "refused",
+      "reason": "newerVersion",
+      "counts": null,
+      "javascriptTurnedOff": null
+    },
+    {
+      "file": "newer-version-other-shape.lifeboat.json",
+      "schemaValid": false,
+      "result": "refused",
+      "reason": "newerVersion",
+      "counts": null,
+      "javascriptTurnedOff": null
+    },
+    {
+      "file": "damaged-truncated.lifeboat.json",
+      "schemaValid": null,
+      "result": "refused",
+      "reason": "notJson",
+      "counts": null,
+      "javascriptTurnedOff": null
+    },
+    {
+      "file": "damaged-wrong-format.lifeboat.json",
+      "schemaValid": false,
+      "result": "refused",
+      "reason": "wrongFormat",
+      "counts": null,
+      "javascriptTurnedOff": null
+    },
+    {
+      "file": "damaged-wrong-shape.lifeboat.json",
+      "schemaValid": false,
+      "result": "refused",
+      "reason": "wrongShape",
+      "counts": null,
+      "javascriptTurnedOff": null
+    },
+    {
+      "file": "damaged-dangling-space.lifeboat.json",
+      "schemaValid": true,
+      "result": "refused",
+      "reason": "danglingReference",
+      "counts": null,
+      "javascriptTurnedOff": null
+    }
+  ]
+}

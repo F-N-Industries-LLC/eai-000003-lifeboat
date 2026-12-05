@@ -1,0 +1,268 @@
+{
+  "version" : 1,
+  "sidebar" : {
+    "containers" : [
+      {
+        "global" : {}
+      },
+      {
+        "spaces" : [
+          "85B61781-EFF2-5636-9A82-DC58273F5A30",
+          {
+            "id" : "85B61781-EFF2-5636-9A82-DC58273F5A30",
+            "title" : "Ops",
+            "profile" : {
+              "default" : true
+            },
+            "customInfo" : {
+              "iconType" : {
+                "icon" : "terminal"
+              }
+            },
+            "containerIDs" : [
+              "pinned",
+              "C2B4486C-E852-523F-A80C-98C6EFAA6DE8",
+              "unpinned",
+              "9B04045C-E523-530D-B33A-5BC5D6CE7036"
+            ],
+            "newContainerIDs" : [
+              {
+                "pinned" : {}
+              },
+              "C2B4486C-E852-523F-A80C-98C6EFAA6DE8",
+              {
+                "unpinned" : {
+                  "_0" : {
+                    "shared" : {}
+                  }
+                }
+              },
+              "9B04045C-E523-530D-B33A-5BC5D6CE7036"
+            ]
+          }
+        ],
+        "items" : [
+          "D96BFC0E-BE5D-50E0-8EDA-064B6F95C26C",
+          {
+            "id" : "D96BFC0E-BE5D-50E0-8EDA-064B6F95C26C",
+            "title" : null,
+            "parentID" : null,
+            "childrenIds" : [],
+            "createdAt" : 780003611.137,
+            "isUnread" : false,
+            "originatingDevice" : "8025F9DD-ECE3-5EFC-AE37-54F8B5D0ACD0",
+            "data" : {
+              "itemContainer" : {
+                "containerType" : {
+                  "topApps" : {
+                    "_0" : {
+                      "default" : true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "C2B4486C-E852-523F-A80C-98C6EFAA6DE8",
+          {
+            "id" : "C2B4486C-E852-523F-A80C-98C6EFAA6DE8",
+            "title" : null,
+            "parentID" : null,
+            "childrenIds" : [
+              "370835FD-55F6-5F43-ACFF-430B0A44C7DF",
+              "FFF30434-B2F7-596B-9233-13419FD83896",
+              "795547E7-BAA7-5381-9509-5A3EAC05F1D8",
+              "879E6638-D94D-50DA-B285-5C4D26E5008C",
+              "370835FD-55F6-5F43-ACFF-430B0A44C7DF"
+            ],
+            "createdAt" : 780007222.274,
+            "isUnread" : false,
+            "originatingDevice" : "8025F9DD-ECE3-5EFC-AE37-54F8B5D0ACD0",
+            "data" : {
+              "itemContainer" : {
+                "containerType" : {
+                  "spaceItems" : {
+                    "_0" : "85B61781-EFF2-5636-9A82-DC58273F5A30"
+                  }
+                }
+              }
+            }
+          },
+          "9B04045C-E523-530D-B33A-5BC5D6CE7036",
+          {
+            "id" : "9B04045C-E523-530D-B33A-5BC5D6CE7036",
+            "title" : null,
+            "parentID" : null,
+            "childrenIds" : [],
+            "createdAt" : 780010833.411,
+            "isUnread" : false,
+            "originatingDevice" : "8025F9DD-ECE3-5EFC-AE37-54F8B5D0ACD0",
+            "data" : {
+              "itemContainer" : {
+                "containerType" : {
+                  "spaceItems" : {
+                    "_0" : "85B61781-EFF2-5636-9A82-DC58273F5A30"
+                  }
+                }
+              }
+            }
+          },
+          "295E3FB6-B7E9-5BCE-ABB9-365643575ABC",
+          {
+            "id" : "295E3FB6-B7E9-5BCE-ABB9-365643575ABC",
+            "title" : null,
+            "parentID" : "C2B4486C-E852-523F-A80C-98C6EFAA6DE8",
+            "childrenIds" : [],
+            "createdAt" : 780014444.548,
+            "isUnread" : false,
+            "originatingDevice" : "8025F9DD-ECE3-5EFC-AE37-54F8B5D0ACD0",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Zone map",
+                "savedURL" : "https://ops.example.com/zones"
+              }
+            }
+          },
+          "370835FD-55F6-5F43-ACFF-430B0A44C7DF",
+          {
+            "id" : "370835FD-55F6-5F43-ACFF-430B0A44C7DF",
+            "title" : null,
+            "parentID" : "C2B4486C-E852-523F-A80C-98C6EFAA6DE8",
+            "childrenIds" : [],
+            "createdAt" : 780018055.685,
+            "isUnread" : false,
+            "originatingDevice" : "8025F9DD-ECE3-5EFC-AE37-54F8B5D0ACD0",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Alerts",
+                "savedURL" : "https://ops.example.com/alerts"
+              }
+            }
+          },
+          "879E6638-D94D-50DA-B285-5C4D26E5008C",
+          {
+            "id" : "879E6638-D94D-50DA-B285-5C4D26E5008C",
+            "title" : "Runbooks",
+            "parentID" : "C2B4486C-E852-523F-A80C-98C6EFAA6DE8",
+            "childrenIds" : [
+              "45B50400-93E3-5272-9EF2-0763B43E98B1",
+              "DD7944A7-FCC1-5D3C-9C1B-1BD89CAB64E8",
+              "295E3FB6-B7E9-5BCE-ABB9-365643575ABC",
+              "A0D3677D-1357-523E-81C0-15534B51F6B0"
+            ],
+            "createdAt" : 780021666.822,
+            "isUnread" : false,
+            "originatingDevice" : "8025F9DD-ECE3-5EFC-AE37-54F8B5D0ACD0",
+            "data" : {
+              "list" : {}
+            }
+          },
+          "7B811193-98A7-5758-A3B1-F35E67EF2CA4",
+          {
+            "id" : "7B811193-98A7-5758-A3B1-F35E67EF2CA4",
+            "title" : null,
+            "parentID" : "C2B4486C-E852-523F-A80C-98C6EFAA6DE8",
+            "childrenIds" : [],
+            "createdAt" : 780025277.959,
+            "isUnread" : false,
+            "originatingDevice" : "8025F9DD-ECE3-5EFC-AE37-54F8B5D0ACD0",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Deploys",
+                "savedURL" : "https://ops.example.com/deploys"
+              }
+            }
+          },
+          "45B50400-93E3-5272-9EF2-0763B43E98B1",
+          {
+            "id" : "45B50400-93E3-5272-9EF2-0763B43E98B1",
+            "title" : null,
+            "parentID" : "879E6638-D94D-50DA-B285-5C4D26E5008C",
+            "childrenIds" : [],
+            "createdAt" : 780028889.096,
+            "isUnread" : false,
+            "originatingDevice" : "8025F9DD-ECE3-5EFC-AE37-54F8B5D0ACD0",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Restart guide",
+                "savedURL" : "https://wiki.example.com/ops/restart"
+              }
+            }
+          },
+          "795547E7-BAA7-5381-9509-5A3EAC05F1D8",
+          {
+            "id" : "795547E7-BAA7-5381-9509-5A3EAC05F1D8",
+            "title" : null,
+            "parentID" : "C2B4486C-E852-523F-A80C-98C6EFAA6DE8",
+            "childrenIds" : [],
+            "createdAt" : 780032500.233,
+            "isUnread" : false,
+            "originatingDevice" : "8025F9DD-ECE3-5EFC-AE37-54F8B5D0ACD0",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Billing",
+                "savedURL" : "https://ops.example.com/billing"
+              }
+            }
+          },
+          "65E9FAB4-EB15-53C2-AC1A-E10DE09604F0",
+          {
+            "id" : "65E9FAB4-EB15-53C2-AC1A-E10DE09604F0",
+            "title" : null,
+            "parentID" : "C2B4486C-E852-523F-A80C-98C6EFAA6DE8",
+            "childrenIds" : [],
+            "createdAt" : 780036111.37,
+            "isUnread" : false,
+            "originatingDevice" : "8025F9DD-ECE3-5EFC-AE37-54F8B5D0ACD0",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Capacity",
+                "savedURL" : "https://ops.example.com/capacity"
+              }
+            }
+          },
+          "2C2FE6AD-2325-5C49-819A-21F06692D19B",
+          {
+            "id" : "2C2FE6AD-2325-5C49-819A-21F06692D19B",
+            "title" : null,
+            "parentID" : "879E6638-D94D-50DA-B285-5C4D26E5008C",
+            "childrenIds" : [],
+            "createdAt" : 780039722.507,
+            "isUnread" : false,
+            "originatingDevice" : "8025F9DD-ECE3-5EFC-AE37-54F8B5D0ACD0",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Failover guide",
+                "savedURL" : "https://wiki.example.com/ops/failover"
+              }
+            }
+          },
+          "A0D3677D-1357-523E-81C0-15534B51F6B0",
+          {
+            "id" : "A0D3677D-1357-523E-81C0-15534B51F6B0",
+            "title" : null,
+            "parentID" : null,
+            "childrenIds" : [],
+            "createdAt" : 780043333.644,
+            "isUnread" : false,
+            "originatingDevice" : "8025F9DD-ECE3-5EFC-AE37-54F8B5D0ACD0",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "On-call rota",
+                "savedURL" : "https://wiki.example.com/ops/rota"
+              }
+            }
+          }
+        ],
+        "topAppsContainerIDs" : [
+          {
+            "default" : true
+          },
+          "D96BFC0E-BE5D-50E0-8EDA-064B6F95C26C"
+        ]
+      }
+    ]
+  },
+  "sidebarSyncState" : {},
+  "firebaseSyncState" : {}
+}

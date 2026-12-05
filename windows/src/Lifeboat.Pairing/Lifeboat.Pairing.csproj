@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Lifeboat.Pairing</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Lifeboat.Drivers/Lifeboat.Drivers.csproj" />
+    <ProjectReference Include="../Lifeboat.Core/Lifeboat.Core.csproj" />
+    <InternalsVisibleTo Include="Lifeboat.Core.Tests" />
+  </ItemGroup>
+</Project>

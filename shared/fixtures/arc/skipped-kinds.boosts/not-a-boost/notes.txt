@@ -1,0 +1,1 @@
+This folder has neither boost.config.json nor manifest.json, so it is not counted as a Boost.

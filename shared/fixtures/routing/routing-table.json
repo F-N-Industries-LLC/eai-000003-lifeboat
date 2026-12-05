@@ -1,0 +1,53 @@
+{
+  "description": "Routing contract (build document F6). Every product's test suite loads this file, builds the rule set, routes each case and compares with 'expect'. Semantics are in shared/schema/README.md. Rules are listed out of order on purpose: sort by 'order' first.",
+  "spaces": [
+    { "id": "11111111-1111-4111-8111-111111111111", "name": "Work", "homeBrowser": "chrome", "profile": "Profile 1" },
+    { "id": "22222222-2222-4222-8222-222222222222", "name": "Home", "homeBrowser": "safari", "profile": null }
+  ],
+  "fallback": { "kind": "miniWindow" },
+  "rules": [
+    { "id": "aaaaaaaa-0000-4000-8000-000000000003", "order": 3, "enabled": true,  "matchType": "hostIs",       "matchValue": "github.com",          "sourceApp": null, "destinationKind": "space",   "destinationValue": "22222222-2222-4222-8222-222222222222" },
+    { "id": "aaaaaaaa-0000-4000-8000-000000000001", "order": 1, "enabled": true,  "matchType": "hostIs",       "matchValue": "zoom.us",             "sourceApp": null, "destinationKind": "space",   "destinationValue": "11111111-1111-4111-8111-111111111111" },
+    { "id": "aaaaaaaa-0000-4000-8000-000000000002", "order": 2, "enabled": true,  "matchType": "contains",     "matchValue": "github.com/acme",     "sourceApp": null, "destinationKind": "space",   "destinationValue": "11111111-1111-4111-8111-111111111111" },
+    { "id": "aaaaaaaa-0000-4000-8000-000000000004", "order": 4, "enabled": true,  "matchType": "contains",     "matchValue": "",                    "sourceApp": "com.tinyspeck.slackmacgap", "destinationKind": "profile", "destinationValue": "chrome:Profile 1" },
+    { "id": "aaaaaaaa-0000-4000-8000-000000000005", "order": 5, "enabled": true,  "matchType": "hostEndsWith", "matchValue": "atlassian.net",       "sourceApp": null, "destinationKind": "browser", "destinationValue": "chrome" },
+    { "id": "aaaaaaaa-0000-4000-8000-000000000006", "order": 6, "enabled": true,  "matchType": "startsWith",   "matchValue": "https://docs.google.com/spreadsheets", "sourceApp": null, "destinationKind": "space", "destinationValue": "11111111-1111-4111-8111-111111111111" },
+    { "id": "aaaaaaaa-0000-4000-8000-000000000007", "order": 7, "enabled": true,  "matchType": "regex",        "matchValue": "^https://([a-z0-9-]+\\.)?example\\.(com|org)/tickets/\\d+", "sourceApp": null, "destinationKind": "miniWindow", "destinationValue": null },
+    { "id": "aaaaaaaa-0000-4000-8000-000000000008", "order": 8, "enabled": false, "matchType": "hostIs",       "matchValue": "news.ycombinator.com", "sourceApp": null, "destinationKind": "space",  "destinationValue": "22222222-2222-4222-8222-222222222222" },
+    { "id": "aaaaaaaa-0000-4000-8000-000000000009", "order": 9, "enabled": true,  "matchType": "regex",        "matchValue": "([unclosed",          "sourceApp": null, "destinationKind": "space",   "destinationValue": "22222222-2222-4222-8222-222222222222" },
+    { "id": "aaaaaaaa-0000-4000-8000-00000000000a", "order": 10, "enabled": true, "matchType": "hostIs",       "matchValue": "deleted-space.example", "sourceApp": null, "destinationKind": "space", "destinationValue": "99999999-9999-4999-8999-999999999999" },
+    { "id": "aaaaaaaa-0000-4000-8000-00000000000b", "order": 11, "enabled": true, "matchType": "hostIs",       "matchValue": "figma.com",           "sourceApp": "Mail", "destinationKind": "browser", "destinationValue": "safari" },
+    { "id": "aaaaaaaa-0000-4000-8000-00000000000c", "order": 12, "enabled": true, "matchType": "startsWith",   "matchValue": "linear.app/acme",     "sourceApp": null, "destinationKind": "space",   "destinationValue": "11111111-1111-4111-8111-111111111111" }
+  ],
+  "cases": [
+    { "name": "host is, exact",                         "url": "https://zoom.us/j/123456",                         "sourceApp": "com.apple.iCal",              "expect": { "ruleId": "aaaaaaaa-0000-4000-8000-000000000001", "kind": "space", "value": "11111111-1111-4111-8111-111111111111" } },
+    { "name": "host is ignores a leading www.",         "url": "https://www.zoom.us/j/1",                          "sourceApp": null,                          "expect": { "ruleId": "aaaaaaaa-0000-4000-8000-000000000001", "kind": "space", "value": "11111111-1111-4111-8111-111111111111" } },
+    { "name": "host is does not match a subdomain",     "url": "https://acme.zoom.us/j/1",                         "sourceApp": null,                          "expect": { "ruleId": null, "kind": "miniWindow", "value": null } },
+    { "name": "host is, case-insensitive",              "url": "https://ZOOM.US/j/1",                              "sourceApp": null,                          "expect": { "ruleId": "aaaaaaaa-0000-4000-8000-000000000001", "kind": "space", "value": "11111111-1111-4111-8111-111111111111" } },
+    { "name": "first match wins (rule 2 above rule 3)", "url": "https://github.com/acme/app",                      "sourceApp": null,                          "expect": { "ruleId": "aaaaaaaa-0000-4000-8000-000000000002", "kind": "space", "value": "11111111-1111-4111-8111-111111111111" } },
+    { "name": "later rule when earlier does not match", "url": "https://github.com/torvalds/linux",                "sourceApp": null,                          "expect": { "ruleId": "aaaaaaaa-0000-4000-8000-000000000003", "kind": "space", "value": "22222222-2222-4222-8222-222222222222" } },
+    { "name": "contains is case-insensitive",           "url": "https://GitHub.com/ACME/app",                      "sourceApp": null,                          "expect": { "ruleId": "aaaaaaaa-0000-4000-8000-000000000002", "kind": "space", "value": "11111111-1111-4111-8111-111111111111" } },
+    { "name": "source app by bundle id, any address",   "url": "https://some-random-site.example/page",            "sourceApp": "com.tinyspeck.slackmacgap",   "expect": { "ruleId": "aaaaaaaa-0000-4000-8000-000000000004", "kind": "profile", "value": "chrome:Profile 1" } },
+    { "name": "source app compared case-insensitively", "url": "https://some-random-site.example/page",            "sourceApp": "COM.TINYSPECK.SLACKMACGAP",   "expect": { "ruleId": "aaaaaaaa-0000-4000-8000-000000000004", "kind": "profile", "value": "chrome:Profile 1" } },
+    { "name": "earlier URL rule beats the Slack rule",  "url": "https://zoom.us/j/9",                              "sourceApp": "com.tinyspeck.slackmacgap",   "expect": { "ruleId": "aaaaaaaa-0000-4000-8000-000000000001", "kind": "space", "value": "11111111-1111-4111-8111-111111111111" } },
+    { "name": "source-app rule skipped with no source", "url": "https://some-random-site.example/page",            "sourceApp": null,                          "expect": { "ruleId": null, "kind": "miniWindow", "value": null } },
+    { "name": "host ends with, subdomain",              "url": "https://acme.atlassian.net/browse/X-1",            "sourceApp": null,                          "expect": { "ruleId": "aaaaaaaa-0000-4000-8000-000000000005", "kind": "browser", "value": "chrome" } },
+    { "name": "host ends with, the domain itself",      "url": "https://atlassian.net/",                           "sourceApp": null,                          "expect": { "ruleId": "aaaaaaaa-0000-4000-8000-000000000005", "kind": "browser", "value": "chrome" } },
+    { "name": "host ends with respects label boundary", "url": "https://notatlassian.net/",                        "sourceApp": null,                          "expect": { "ruleId": null, "kind": "miniWindow", "value": null } },
+    { "name": "starts with, full address",              "url": "https://docs.google.com/spreadsheets/d/abc/edit",  "sourceApp": null,                          "expect": { "ruleId": "aaaaaaaa-0000-4000-8000-000000000006", "kind": "space", "value": "11111111-1111-4111-8111-111111111111" } },
+    { "name": "starts with does not match elsewhere",   "url": "https://docs.google.com/document/d/abc/edit",      "sourceApp": null,                          "expect": { "ruleId": null, "kind": "miniWindow", "value": null } },
+    { "name": "starts with, value without a scheme",    "url": "https://linear.app/acme/issue/ENG-42",             "sourceApp": null,                          "expect": { "ruleId": "aaaaaaaa-0000-4000-8000-00000000000c", "kind": "space", "value": "11111111-1111-4111-8111-111111111111" } },
+    { "name": "starts with, no scheme, ignores www.",   "url": "http://www.linear.app/acme",                       "sourceApp": null,                          "expect": { "ruleId": "aaaaaaaa-0000-4000-8000-00000000000c", "kind": "space", "value": "11111111-1111-4111-8111-111111111111" } },
+    { "name": "regular expression",                     "url": "https://support.example.org/tickets/8841?x=1",     "sourceApp": null,                          "expect": { "ruleId": "aaaaaaaa-0000-4000-8000-000000000007", "kind": "miniWindow", "value": null } },
+    { "name": "regular expression, no match",           "url": "https://support.example.org/tickets/new",          "sourceApp": null,                          "expect": { "ruleId": null, "kind": "miniWindow", "value": null } },
+    { "name": "disabled rule is skipped",               "url": "https://news.ycombinator.com/item?id=1",           "sourceApp": null,                          "expect": { "ruleId": null, "kind": "miniWindow", "value": null } },
+    { "name": "invalid regular expression never matches","url": "https://([unclosed.example/",                     "sourceApp": null,                          "expect": { "ruleId": null, "kind": "miniWindow", "value": null } },
+    { "name": "rule whose Space is gone is skipped",    "url": "https://deleted-space.example/",                   "sourceApp": null,                          "expect": { "ruleId": null, "kind": "miniWindow", "value": null } },
+    { "name": "source app by display name plus host",   "url": "https://www.figma.com/file/abc",                   "sourceApp": "Mail",                        "expect": { "ruleId": "aaaaaaaa-0000-4000-8000-00000000000b", "kind": "browser", "value": "safari" } },
+    { "name": "source app and host must both match",    "url": "https://www.figma.com/file/abc",                   "sourceApp": "com.apple.Notes",             "expect": { "ruleId": null, "kind": "miniWindow", "value": null } },
+    { "name": "no rule matches: fallback",              "url": "https://en.wikipedia.org/wiki/Lifeboat",           "sourceApp": null,                          "expect": { "ruleId": null, "kind": "miniWindow", "value": null } }
+  ],
+  "fallbackCases": [
+    { "name": "fallback set to the active Space", "fallback": { "kind": "activeSpace" }, "url": "https://en.wikipedia.org/wiki/Lifeboat", "sourceApp": null, "expect": { "ruleId": null, "kind": "activeSpace", "value": null } }
+  ]
+}

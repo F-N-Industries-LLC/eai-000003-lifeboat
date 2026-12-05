@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "Wide video",
+  "version": "0.0.1",
+  "description": "",
+  "content_scripts": [
+    {
+      "matches": [
+        "*://*.video.example.net/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_end"
+    }
+  ],
+  "permissions": []
+}

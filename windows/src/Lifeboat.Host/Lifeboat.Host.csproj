@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Lifeboat.Host</RootNamespace>
+    <AssemblyName>lifeboat-host</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Lifeboat.Pairing/Lifeboat.Pairing.csproj" />
+  </ItemGroup>
+</Project>

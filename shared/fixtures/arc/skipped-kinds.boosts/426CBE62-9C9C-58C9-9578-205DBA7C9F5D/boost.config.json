@@ -1,0 +1,21 @@
+{
+  "id": "426CBE62-9C9C-58C9-9578-205DBA7C9F5D",
+  "name": "Wide video",
+  "scope": "video.example.net",
+  "pinned": false,
+  "extensionEnabled": true,
+  "installedInProfiles": [
+    {
+      "default": {}
+    }
+  ],
+  "components": {
+    "contentScript": {
+      "path": "content.js",
+      "enabled": true,
+      "settings": {
+        "run_at": "After page loads"
+      }
+    }
+  }
+}

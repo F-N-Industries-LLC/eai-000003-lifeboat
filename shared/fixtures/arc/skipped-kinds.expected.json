@@ -1,0 +1,82 @@
+{
+  "description": "Everything Lifeboat does not import, to be skipped and counted: 6 unpinned tabs, 4 Easels (in the favorites, pinned and unpinned sections), 3 split views (their tabs are not imported or counted separately), 2 Boosts (folders in skipped-kinds.boosts/, because Arc does not keep Boosts in the sidebar file) and 7 other things: a note, an arc:// page, a tab with no address, a file:// address, the welcome card, a live folder and an unknown kind of item. A folder found among the favorites gives up its tab.",
+  "boostsFolder": "skipped-kinds.boosts",
+  "counts": {
+    "spaces": 2,
+    "folders": 1,
+    "pinnedTabs": 3,
+    "favorites": 2
+  },
+  "skipped": {
+    "unpinnedTabs": 6,
+    "easels": 4,
+    "boosts": 2,
+    "splitViews": 3,
+    "duplicates": 0,
+    "other": 7
+  },
+  "spaces": [
+    {
+      "name": "Workshop",
+      "color": "#3B82F6",
+      "icon": "symbol:construction"
+    },
+    {
+      "name": "Second",
+      "color": "#EF4444",
+      "icon": null
+    }
+  ],
+  "items": [
+    {
+      "space": null,
+      "kind": "favorite",
+      "title": "Example Mail",
+      "customTitle": null,
+      "url": "https://mail.example.com/",
+      "folderPath": []
+    },
+    {
+      "space": null,
+      "kind": "favorite",
+      "title": "Calendar",
+      "customTitle": null,
+      "url": "https://calendar.example.com/",
+      "folderPath": []
+    },
+    {
+      "space": "Workshop",
+      "kind": "pin",
+      "title": "Kept pin",
+      "customTitle": null,
+      "url": "https://example.com/kept",
+      "folderPath": []
+    },
+    {
+      "space": "Workshop",
+      "kind": "folder",
+      "title": "Mixed",
+      "customTitle": null,
+      "url": null,
+      "folderPath": []
+    },
+    {
+      "space": "Workshop",
+      "kind": "pin",
+      "title": "Kept in folder",
+      "customTitle": null,
+      "url": "https://example.org/kept-in-folder",
+      "folderPath": [
+        "Mixed"
+      ]
+    },
+    {
+      "space": "Second",
+      "kind": "pin",
+      "title": "Other pin",
+      "customTitle": null,
+      "url": "https://example.com/other",
+      "folderPath": []
+    }
+  ]
+}

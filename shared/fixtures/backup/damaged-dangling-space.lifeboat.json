@@ -1,0 +1,77 @@
+{
+  "format": "lifeboat-backup",
+  "version": 1,
+  "exportedAt": "2026-12-01T11:15:00Z",
+  "app": {
+    "product": "mac",
+    "version": "1.0.0"
+  },
+  "spaces": [
+    {
+      "id": "ffffffff-0001-4000-8000-000000000001",
+      "name": "Work",
+      "color": "#3366CC",
+      "icon": "symbol:briefcase",
+      "homeBrowser": "chrome",
+      "profile": null,
+      "profileName": null,
+      "archivePeriod": "12h",
+      "order": 1,
+      "updatedAt": "2026-11-25T12:00:00Z"
+    }
+  ],
+  "items": [
+    {
+      "id": "ffffffff-0002-4000-8000-000000000001",
+      "spaceId": null,
+      "parentId": null,
+      "kind": "favorite",
+      "title": "Example Chat",
+      "customTitle": null,
+      "url": "https://chat.example.com/",
+      "order": 1,
+      "updatedAt": "2026-11-25T12:00:00Z"
+    },
+    {
+      "id": "ffffffff-0002-4000-8000-000000000002",
+      "spaceId": "ffffffff-0001-4000-8000-000000000001",
+      "parentId": null,
+      "kind": "pin",
+      "title": "Issue tracker",
+      "customTitle": null,
+      "url": "https://tracker.example.com/board",
+      "order": 1,
+      "updatedAt": "2026-11-25T12:00:00Z"
+    },
+    {
+      "id": "ffffffff-0002-4000-8000-000000000003",
+      "spaceId": "ffffffff-0001-4000-8000-000000000009",
+      "parentId": null,
+      "kind": "pin",
+      "title": "Lost pin",
+      "customTitle": null,
+      "url": "https://example.com/lost",
+      "order": 1,
+      "updatedAt": "2026-11-25T12:00:00Z"
+    }
+  ],
+  "rules": [
+    {
+      "id": "ffffffff-0003-4000-8000-000000000001",
+      "matchType": "hostIs",
+      "matchValue": "meet.example.com",
+      "sourceApp": null,
+      "destinationKind": "space",
+      "destinationValue": "ffffffff-0001-4000-8000-000000000001",
+      "enabled": true,
+      "order": 1,
+      "updatedAt": "2026-11-25T12:00:00Z"
+    }
+  ],
+  "routingFallback": {
+    "kind": "miniWindow"
+  },
+  "settings": {
+    "appearance": "light"
+  }
+}

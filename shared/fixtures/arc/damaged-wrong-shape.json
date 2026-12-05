@@ -1,0 +1,30 @@
+{
+  "version" : 1,
+  "items" : [
+    "6300D3A4-7D9D-5DCB-B4B6-EAFD12F7E1E6",
+    {
+      "archivedAt" : 795000000.25,
+      "reason" : "auto",
+      "source" : {
+        "space" : {
+          "_0" : "thebrowser.company.defaultPersonalSpaceID"
+        }
+      },
+      "sidebarItem" : {
+        "id" : "6300D3A4-7D9D-5DCB-B4B6-EAFD12F7E1E6",
+        "title" : null,
+        "parentID" : null,
+        "childrenIds" : [],
+        "createdAt" : 794000000.5,
+        "isUnread" : false,
+        "originatingDevice" : "D442E272-9406-5D92-BD4F-5088CAB79A2B",
+        "data" : {
+          "tab" : {
+            "savedTitle" : "Old article",
+            "savedURL" : "https://news.example.org/2026/10/old-article"
+          }
+        }
+      }
+    }
+  ]
+}

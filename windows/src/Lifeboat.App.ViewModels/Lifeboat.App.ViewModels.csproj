@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Lifeboat.App</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Lifeboat.Drivers/Lifeboat.Drivers.csproj" />
+    <ProjectReference Include="../Lifeboat.Core/Lifeboat.Core.csproj" />
+    <ProjectReference Include="../Lifeboat.Launch/Lifeboat.Launch.csproj" />
+    <ProjectReference Include="../Lifeboat.Pairing/Lifeboat.Pairing.csproj" />
+    <!-- The extension ids the native messaging host may be started by: the shared contract, built in. -->
+    <EmbeddedResource Include="../../../shared/schema/extension-id.json" Link="Platform/extension-id.json" LogicalName="Lifeboat.App.extension-id.json" />
+    <InternalsVisibleTo Include="Lifeboat.App.Tests" />
+  </ItemGroup>
+</Project>

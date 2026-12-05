@@ -1,0 +1,182 @@
+{
+  "format": "lifeboat-backup",
+  "version": 1,
+  "exportedAt": "2026-12-01T10:30:00Z",
+  "app": {
+    "product": "mac",
+    "version": "1.0.0"
+  },
+  "spaces": [
+    {
+      "id": "aaaaaaaa-0001-4000-8000-000000000001",
+      "name": "Work",
+      "color": "#3366CC",
+      "icon": "symbol:briefcase",
+      "homeBrowser": "chrome",
+      "profile": "Profile 1",
+      "profileName": "Company",
+      "archivePeriod": "12h",
+      "order": 1,
+      "updatedAt": "2026-11-28T09:15:00Z"
+    },
+    {
+      "id": "aaaaaaaa-0001-4000-8000-000000000002",
+      "name": "Home",
+      "color": "#CC6633",
+      "icon": "🏡",
+      "homeBrowser": "safari",
+      "profile": null,
+      "profileName": null,
+      "archivePeriod": "24h",
+      "order": 2,
+      "updatedAt": "2026-11-20T18:40:00Z"
+    },
+    {
+      "id": "aaaaaaaa-0001-4000-8000-000000000003",
+      "name": "Research",
+      "color": "#339966",
+      "icon": null,
+      "homeBrowser": "chrome",
+      "profile": null,
+      "profileName": null,
+      "archivePeriod": "7d",
+      "order": 3,
+      "updatedAt": "2026-11-12T08:00:00Z"
+    },
+    {
+      "id": "aaaaaaaa-0001-4000-8000-000000000004",
+      "name": "Travel",
+      "color": "#8B5CF6",
+      "icon": "✈️",
+      "homeBrowser": "safari",
+      "profile": null,
+      "profileName": null,
+      "archivePeriod": "never",
+      "order": 4,
+      "updatedAt": "2026-10-30T21:05:00Z"
+    }
+  ],
+  "items": [
+    {
+      "id": "aaaaaaaa-0002-4000-8000-000000000001",
+      "spaceId": null,
+      "parentId": null,
+      "kind": "favorite",
+      "title": "Inbox – Example Mail",
+      "customTitle": null,
+      "url": "https://mail.example.com/inbox",
+      "order": 1,
+      "updatedAt": "2026-11-25T12:00:00Z"
+    },
+    {
+      "id": "aaaaaaaa-0002-4000-8000-000000000002",
+      "spaceId": null,
+      "parentId": null,
+      "kind": "favorite",
+      "title": "Team Calendar",
+      "customTitle": "Calendar",
+      "url": "https://calendar.example.com/week",
+      "order": 2,
+      "updatedAt": "2026-11-25T12:00:00Z"
+    },
+    {
+      "id": "aaaaaaaa-0002-4000-8000-000000000003",
+      "spaceId": null,
+      "parentId": null,
+      "kind": "favorite",
+      "title": "Example Chat",
+      "customTitle": null,
+      "url": "https://chat.example.com/",
+      "order": 3,
+      "updatedAt": "2026-11-25T12:00:00Z",
+      "icon": "💬"
+    },
+    {
+      "id": "aaaaaaaa-0002-4000-8000-000000000010",
+      "spaceId": "aaaaaaaa-0001-4000-8000-000000000001",
+      "parentId": null,
+      "kind": "pin",
+      "title": "Issue tracker",
+      "customTitle": null,
+      "url": "https://tracker.example.com/board",
+      "order": 1,
+      "updatedAt": "2026-11-25T12:00:00Z"
+    },
+    {
+      "id": "aaaaaaaa-0002-4000-8000-000000000011",
+      "spaceId": "aaaaaaaa-0001-4000-8000-000000000001",
+      "parentId": null,
+      "kind": "pin",
+      "title": "Team handbook – Example Docs",
+      "customTitle": "Handbook",
+      "url": "https://docs.example.com/handbook",
+      "order": 2,
+      "updatedAt": "2026-11-25T12:00:00Z",
+      "peekDisabled": true
+    },
+    {
+      "id": "aaaaaaaa-0002-4000-8000-000000000012",
+      "spaceId": "aaaaaaaa-0001-4000-8000-000000000001",
+      "parentId": null,
+      "kind": "folder",
+      "title": "Planning",
+      "customTitle": null,
+      "url": null,
+      "order": 3,
+      "collapsed": false,
+      "updatedAt": "2026-11-25T12:00:00Z"
+    },
+    {
+      "id": "aaaaaaaa-0002-4000-8000-000000000013",
+      "spaceId": "aaaaaaaa-0001-4000-8000-000000000001",
+      "parentId": "aaaaaaaa-0002-4000-8000-000000000012",
+      "kind": "pin",
+      "title": "Roadmap 2026",
+      "customTitle": null,
+      "url": "https://docs.example.com/planning/roadmap",
+      "order": 1,
+      "updatedAt": "2026-11-25T12:00:00Z"
+    },
+    {
+      "id": "aaaaaaaa-0002-4000-8000-000000000014",
+      "spaceId": "aaaaaaaa-0001-4000-8000-000000000001",
+      "parentId": "aaaaaaaa-0002-4000-8000-000000000012",
+      "kind": "folder",
+      "title": "Q3",
+      "customTitle": null,
+      "url": null,
+      "order": 2,
+      "collapsed": false,
+      "updatedAt": "2026-11-25T12:00:00Z"
+    },
+    {
+      "id": "aaaaaaaa-0002-4000-8000-000000000015",
+      "spaceId": "aaaaaaaa-0001-4000-8000-000000000001",
+      "parentId": "aaaaaaaa-0002-4000-8000-000000000014",
+      "kind": "pin",
+      "title": "Q3 goals",
+      "customTitle": null,
+      "url": "https://docs.example.com/planning/q3/goals",
+      "order": 1,
+      "updatedAt": "2026-11-25T12:00:00Z"
+    },
+    {
+      "id": "aaaaaaaa-0002-4000-8000-000000000016",
+      "spaceId": "aaaaaaaa-0001-4000-8000-000000000001",
+      "parentId": "aaaaaaaa-0002-4000-8000-000000000014",
+      "kind": "folder",
+      "title": "Budget",
+      "customTitle": null,
+      "url": null,
+      "order": 2,
+      "collapsed": true,
+      "updatedAt": "2026-11-25T12:00:00Z"
+    },
+    {
+      "id": "aaaaaaaa-0002-4000-8000-000000000017",
+      "spaceId": "aaaaaaaa-0001-4000-8000-000000000001",
+      "parentId": "aaaaaaaa-0002-4000-8000-000000000016",
+      "kind": "pin",
+      "title": "Q3 budget",
+      "customTitle": null,
+      "url": "https://sheets.exam

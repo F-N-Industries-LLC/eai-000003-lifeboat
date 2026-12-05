@@ -1,0 +1,90 @@
+{
+  "description": "A file from an Arc with sync on. sidebarSyncState comes first in the file and holds an older copy of everything, each record wrapped in {\"value\": ..., \"encodedCKRecordFields\": ...}: a Space since deleted, Work under its old name 'Job', a pin since removed and a pin before it was renamed. Only 'sidebar' is read, so none of that appears.",
+  "boostsFolder": null,
+  "counts": {
+    "spaces": 2,
+    "folders": 1,
+    "pinnedTabs": 5,
+    "favorites": 1
+  },
+  "skipped": {
+    "unpinnedTabs": 1,
+    "easels": 0,
+    "boosts": 0,
+    "splitViews": 0,
+    "duplicates": 0,
+    "other": 0
+  },
+  "spaces": [
+    {
+      "name": "Work",
+      "color": "#3366CC",
+      "icon": "symbol:briefcase"
+    },
+    {
+      "name": "Home",
+      "color": "#EF4444",
+      "icon": "🏡"
+    }
+  ],
+  "items": [
+    {
+      "space": null,
+      "kind": "favorite",
+      "title": "Example Mail",
+      "customTitle": null,
+      "url": "https://mail.example.com/",
+      "folderPath": []
+    },
+    {
+      "space": "Work",
+      "kind": "pin",
+      "title": "Issue tracker",
+      "customTitle": null,
+      "url": "https://tracker.example.com/board",
+      "folderPath": []
+    },
+    {
+      "space": "Work",
+      "kind": "pin",
+      "title": "Roadmap",
+      "customTitle": "Plan",
+      "url": "https://docs.example.com/planning/roadmap",
+      "folderPath": []
+    },
+    {
+      "space": "Work",
+      "kind": "folder",
+      "title": "Docs",
+      "customTitle": null,
+      "url": null,
+      "folderPath": []
+    },
+    {
+      "space": "Work",
+      "kind": "pin",
+      "title": "API reference",
+      "customTitle": null,
+      "url": "https://developer.example.org/api/v2",
+      "folderPath": [
+        "Docs"
+      ]
+    },
+    {
+      "space": "Home",
+      "kind": "pin",
+      "title": "Example News",
+      "customTitle": null,
+      "url": "https://news.example.org/",
+      "folderPath": []
+    },
+    {
+      "space": "Home",
+      "kind": "pin",
+      "title": "Photos",
+      "customTitle": null,
+      "url": "https://photos.example.com/albums",
+      "folderPath": []
+    }
+  ]
+}

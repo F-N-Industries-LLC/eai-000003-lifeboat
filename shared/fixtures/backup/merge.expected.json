@@ -1,0 +1,407 @@
+{
+  "description": "The result of importing merge-incoming.lifeboat.json with Merge into a device that holds merge-device.lifeboat.json. Records are listed by content and in their final order. 'deviceId' is the id the record must keep, or null for a record added from the file (its id is not checked). README.md in this folder explains every line.",
+  "spaces": [
+    {
+      "deviceId": "dddddddd-0001-4000-8000-000000000001",
+      "name": "Work HQ",
+      "color": "#224499",
+      "icon": "symbol:briefcase",
+      "homeBrowser": "chrome",
+      "profile": "Profile 1",
+      "profileName": "Company",
+      "archivePeriod": "24h"
+    },
+    {
+      "deviceId": "dddddddd-0001-4000-8000-000000000002",
+      "name": "Home",
+      "color": "#CC6633",
+      "icon": "🏡",
+      "homeBrowser": "safari",
+      "profile": null,
+      "profileName": null,
+      "archivePeriod": "24h"
+    },
+    {
+      "deviceId": "dddddddd-0001-4000-8000-000000000003",
+      "name": "Reading List",
+      "color": "#339966",
+      "icon": null,
+      "homeBrowser": "chrome",
+      "profile": null,
+      "profileName": null,
+      "archivePeriod": "7d"
+    },
+    {
+      "deviceId": null,
+      "name": "Travel",
+      "color": "#8B5CF6",
+      "icon": "✈️",
+      "homeBrowser": "safari",
+      "profile": null,
+      "profileName": null,
+      "archivePeriod": "never"
+    }
+  ],
+  "items": [
+    {
+      "deviceId": "dddddddd-0002-4000-8000-000000000001",
+      "space": null,
+      "kind": "favorite",
+      "title": "Example Mail",
+      "customTitle": null,
+      "url": "https://mail.example.com/",
+      "secondUrl": null,
+      "folderPath": []
+    },
+    {
+      "deviceId": "dddddddd-0002-4000-8000-000000000002",
+      "space": null,
+      "kind": "favorite",
+      "title": "Team Calendar",
+      "customTitle": null,
+      "url": "https://calendar.example.com/week",
+      "secondUrl": null,
+      "folderPath": []
+    },
+    {
+      "deviceId": null,
+      "space": null,
+      "kind": "favorite",
+      "title": "Music",
+      "customTitle": null,
+      "url": "https://music.example.net/player",
+      "secondUrl": null,
+      "folderPath": []
+    },
+    {
+      "deviceId": "dddddddd-0002-4000-8000-000000000010",
+      "space": "Work HQ",
+      "kind": "pin",
+      "title": "Issue tracker",
+      "customTitle": "Board",
+      "url": "https://tracker.example.com/board",
+      "secondUrl": null,
+      "folderPath": []
+    },
+    {
+      "deviceId": "dddddddd-0002-4000-8000-000000000011",
+      "space": "Work HQ",
+      "kind": "pin",
+      "title": "Team handbook",
+      "customTitle": null,
+      "url": "https://docs.example.com/handbook",
+      "secondUrl": null,
+      "folderPath": []
+    },
+    {
+      "deviceId": "dddddddd-0002-4000-8000-000000000012",
+      "space": "Work HQ",
+      "kind": "folder",
+      "title": "Reading",
+      "customTitle": null,
+      "url": null,
+      "secondUrl": null,
+      "folderPath": []
+    },
+    {
+      "deviceId": "dddddddd-0002-4000-8000-000000000013",
+      "space": "Work HQ",
+      "kind": "pin",
+      "title": "Style guide",
+      "customTitle": null,
+      "url": "https://docs.example.com/style",
+      "secondUrl": null,
+      "folderPath": [
+        "Reading"
+      ]
+    },
+    {
+      "deviceId": "dddddddd-0002-4000-8000-000000000014",
+      "space": "Work HQ",
+      "kind": "folder",
+      "title": "papers",
+      "customTitle": null,
+      "url": null,
+      "secondUrl": null,
+      "folderPath": [
+        "Reading"
+      ]
+    },
+    {
+      "deviceId": "dddddddd-0002-4000-8000-000000000015",
+      "space": "Work HQ",
+      "kind": "pin",
+      "title": "Paper A",
+      "customTitle": null,
+      "url": "https://papers.example.org/a",
+      "secondUrl": null,
+      "folderPath": [
+        "Reading",
+        "papers"
+      ]
+    },
+    {
+      "deviceId": null,
+      "space": "Work HQ",
+      "kind": "pin",
+      "title": "Paper B",
+      "customTitle": null,
+      "url": "https://papers.example.org/b",
+      "secondUrl": null,
+      "folderPath": [
+        "Reading",
+        "papers"
+      ]
+    },
+    {
+      "deviceId": null,
+      "space": "Work HQ",
+      "kind": "pin",
+      "title": "Paper A (plain http)",
+      "customTitle": null,
+      "url": "http://papers.example.org/a",
+      "secondUrl": null,
+      "folderPath": [
+        "Reading",
+        "papers"
+      ]
+    },
+    {
+      "deviceId": "dddddddd-0002-4000-8000-000000000017",
+      "space": "Work HQ",
+      "kind": "pin",
+      "title": "Build status",
+      "customTitle": null,
+      "url": "https://ci.example.com/status",
+      "secondUrl": null,
+      "folderPath": []
+    },
+    {
+      "deviceId": "dddddddd-0002-4000-8000-000000000018",
+      "space": "Work HQ",
+      "kind": "splitPair",
+      "title": "Spec",
+      "customTitle": null,
+      "url": "https://docs.example.com/spec",
+      "secondUrl": "https://tracker.example.com/board?view=list",
+      "folderPath": []
+    },
+    {
+      "deviceId": null,
+      "space": "Work HQ",
+      "kind": "pin",
+      "title": "Roadmap",
+      "customTitle": null,
+      "url": "https://tracker.example.com/roadmap",
+      "secondUrl": null,
+      "folderPath": []
+    },
+    {
+      "deviceId": null,
+      "space": "Work HQ",
+      "kind": "pin",
+      "title": "Board (list view)",
+      "customTitle": null,
+      "url": "https://tracker.example.com/board?view=list",
+      "secondUrl": null,
+      "folderPath": []
+    },
+    {
+      "deviceId": "dddddddd-0002-4000-8000-000000000020",
+      "space": "Home",
+      "kind": "pin",
+      "title": "Recipes",
+      "customTitle": null,
+      "url": "https://recipes.example.net/",
+      "secondUrl": null,
+      "folderPath": []
+    },
+    {
+      "deviceId": "dddddddd-0002-4000-8000-000000000021",
+      "space": "Home",
+      "kind": "folder",
+      "title": "Reading",
+      "customTitle": null,
+      "url": null,
+      "secondUrl": null,
+      "folderPath": []
+    },
+    {
+      "deviceId": "dddddddd-0002-4000-8000-000000000022",
+      "space": "Home",
+      "kind": "pin",
+      "title": "Novel",
+      "customTitle": null,
+      "url": "https://books.example.net/novel",
+      "secondUrl": null,
+      "folderPath": [
+        "Reading"
+      ]
+    },
+    {
+      "deviceId": null,
+      "space": "Home",
+      "kind": "pin",
+      "title": "Poetry",
+      "customTitle": null,
+      "url": "https://books.example.net/poetry",
+      "secondUrl": null,
+      "folderPath": [
+        "Reading"
+      ]
+    },
+    {
+      "deviceId": null,
+      "space": "Home",
+      "kind": "pin",
+      "title": "Issue tracker",
+      "customTitle": null,
+      "url": "https://tracker.example.com/board",
+      "secondUrl": null,
+      "folderPath": []
+    },
+    {
+      "deviceId": "dddddddd-0002-4000-8000-000000000030",
+      "space": "Reading List",
+      "kind": "pin",
+      "title": "Long read",
+      "customTitle": null,
+      "url": "https://longreads.example.org/1",
+      "secondUrl": null,
+      "folderPath": []
+    },
+    {
+      "deviceId": null,
+      "space": "Travel",
+      "kind": "folder",
+      "title": "Reading",
+      "customTitle": null,
+      "url": null,
+      "secondUrl": null,
+      "folderPath": []
+    },
+    {
+      "deviceId": null,
+      "space": "Travel",
+      "kind": "pin",
+      "title": "Lisbon guide",
+      "customTitle": null,
+      "url": "https://travel.example.org/guides/lisbon",
+      "secondUrl": null,
+      "folderPath": [
+        "Reading"
+      ]
+    },
+    {
+      "deviceId": null,
+      "space": "Travel",
+      "kind": "pin",
+      "title": "Bookings",
+      "customTitle": null,
+      "url": "https://stays.example.net/bookings",
+      "secondUrl": null,
+      "folderPath": []
+    }
+  ],
+  "rules": [
+    {
+      "deviceId": "dddddddd-0003-4000-8000-000000000001",
+      "matchType": "hostIs",
+      "matchValue": "tracker.example.com",
+      "sourceApp": null,
+      "destinationKind": "space",
+      "destinationSpace": "Work HQ",
+      "destinationValue": null,
+      "enabled": true
+    },
+    {
+      "deviceId": "dddddddd-0003-4000-8000-000000000002",
+      "matchType": "contains",
+      "matchValue": "recipes",
+      "sourceApp": null,
+      "destinationKind": "space",
+      "destinationSpace": "Home",
+      "destinationValue": null,
+      "enabled": false
+    },
+    {
+      "deviceId": null,
+      "matchType": "startsWith",
+      "matchValue": "https://stays.example.net/bookings",
+      "sourceApp": null,
+      "destinationKind": "space",
+      "destinationSpace": "Travel",
+      "destinationValue": null,
+      "enabled": true
+    },
+    {
+      "deviceId": null,
+      "matchType": "contains",
+      "matchValue": "",
+      "sourceApp": "com.tinyspeck.slackmacgap",
+      "destinationKind": "profile",
+      "destinationSpace": null,
+      "destinationValue": "chrome:Profile 1",
+      "enabled": true
+    },
+    {
+      "deviceId": null,
+      "matchType": "hostIs",
+      "matchValue": "tracker.example.com",
+      "sourceApp": "Mail",
+      "destinationKind": "space",
+      "destinationSpace": "Work HQ",
+      "destinationValue": null,
+      "enabled": true
+    }
+  ],
+  "boosts": [
+    {
+      "deviceId": "dddddddd-0004-4000-8000-000000000001",
+      "site": "news.example.org",
+      "enabled": false,
+      "tint": "#00CCFF",
+      "css": "article { max-width: 36rem; }",
+      "javascriptEnabled": false
+    },
+    {
+      "deviceId": "dddddddd-0004-4000-8000-000000000002",
+      "site": "video.example.net",
+      "enabled": true,
+      "tint": null,
+      "css": "",
+      "javascriptEnabled": false
+    },
+    {
+      "deviceId": null,
+      "site": "forum.example.org",
+      "enabled": true,
+      "tint": null,
+      "css": "",
+      "javascriptEnabled": false
+    }
+  ],
+  "routingFallback": {
+    "kind": "miniWindow"
+  },
+  "settings": {
+    "appearance": "dark",
+    "sidebarMode": "dockedLeft",
+    "connectedBrowsers": [
+      "chrome",
+      "safari"
+    ],
+    "modules": {
+      "boosts": false
+    },
+    "compactSidebar": true,
+    "miniWindowIdleHours": 12,
+    "shortcuts": {
+      "commandBar.open": "Ctrl+Cmd+K"
+    }
+  },
+  "deletedDeviceIds": [
+    "dddddddd-0002-4000-8000-000000000016",
+    "dddddddd-0003-4000-8000-000000000003"
+  ]
+}

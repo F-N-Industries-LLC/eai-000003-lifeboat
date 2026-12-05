@@ -1,0 +1,184 @@
+{
+  "description": "16 favorites across two Arc profiles (10 on the default profile, 6 on 'Profile 1'). One repeats an earlier favorite once addresses are normalised, leaving 15. Lifeboat shows at most 12, so the first 12 stay favorites and the other 3 become pinned tabs at the end of the first Space, 'Home'. One of those 3 is already pinned in Home and is dropped, so 2 pins are added. A pinned tab with the same address as a favorite (Work > Example Mail) is not a duplicate.",
+  "boostsFolder": null,
+  "counts": {
+    "spaces": 2,
+    "folders": 0,
+    "pinnedTabs": 7,
+    "favorites": 12
+  },
+  "skipped": {
+    "unpinnedTabs": 0,
+    "easels": 0,
+    "boosts": 0,
+    "splitViews": 0,
+    "duplicates": 2,
+    "other": 0
+  },
+  "spaces": [
+    {
+      "name": "Home",
+      "color": "#3B82F6",
+      "icon": "🏠"
+    },
+    {
+      "name": "Work",
+      "color": "#EF4444",
+      "icon": "symbol:briefcase"
+    }
+  ],
+  "items": [
+    {
+      "space": null,
+      "kind": "favorite",
+      "title": "Example Mail",
+      "customTitle": null,
+      "url": "https://mail.example.com/",
+      "folderPath": []
+    },
+    {
+      "space": null,
+      "kind": "favorite",
+      "title": "Calendar",
+      "customTitle": null,
+      "url": "https://calendar.example.com/",
+      "folderPath": []
+    },
+    {
+      "space": null,
+      "kind": "favorite",
+      "title": "Example Chat",
+      "customTitle": null,
+      "url": "https://example.com/chat",
+      "folderPath": []
+    },
+    {
+      "space": null,
+      "kind": "favorite",
+      "title": "Drive",
+      "customTitle": null,
+      "url": "https://drive.example.com/my-files",
+      "folderPath": []
+    },
+    {
+      "space": null,
+      "kind": "favorite",
+      "title": "Maps",
+      "customTitle": null,
+      "url": "https://maps.example.org/",
+      "folderPath": []
+    },
+    {
+      "space": null,
+      "kind": "favorite",
+      "title": "Music",
+      "customTitle": null,
+      "url": "https://music.example.net/player",
+      "folderPath": []
+    },
+    {
+      "space": null,
+      "kind": "favorite",
+      "title": "Video",
+      "customTitle": null,
+      "url": "https://video.example.net/",
+      "folderPath": []
+    },
+    {
+      "space": null,
+      "kind": "favorite",
+      "title": "Translate",
+      "customTitle": null,
+      "url": "https://translate.example.org/?sl=pt&tl=en",
+      "folderPath": []
+    },
+    {
+      "space": null,
+      "kind": "favorite",
+      "title": "Notes",
+      "customTitle": null,
+      "url": "https://notes.example.org/",
+      "folderPath": []
+    },
+    {
+      "space": null,
+      "kind": "favorite",
+      "title": "Tasks",
+      "customTitle": null,
+      "url": "https://tasks.example.com/today",
+      "folderPath": []
+    },
+    {
+      "space": null,
+      "kind": "favorite",
+      "title": "Work Mail",
+      "customTitle": null,
+      "url": "https://mail.example.com/?account=work",
+      "folderPath": []
+    },
+    {
+      "space": null,
+      "kind": "favorite",
+      "title": "Issue tracker",
+      "customTitle": null,
+      "url": "https://tracker.example.com/board",
+      "folderPath": []
+    },
+    {
+      "space": "Home",
+      "kind": "pin",
+      "title": "Example News",
+      "customTitle": null,
+      "url": "https://news.example.org/",
+      "folderPath": []
+    },
+    {
+      "space": "Home",
+      "kind": "pin",
+      "title": "Meal plan",
+      "customTitle": null,
+      "url": "https://recipes.example.net/week",
+      "folderPath": []
+    },
+    {
+      "space": "Home",
+      "kind": "pin",
+      "title": "Photos",
+      "customTitle": null,
+      "url": "https://photos.example.com/albums",
+      "folderPath": []
+    },
+    {
+      "space": "Home",
+      "kind": "pin",
+      "title": "Wiki",
+      "customTitle": null,
+      "url": "https://wiki.example.com/home",
+      "folderPath": []
+    },
+    {
+      "space": "Home",
+      "kind": "pin",
+      "title": "Time tracking",
+      "customTitle": null,
+      "url": "https://time.example.com/week",
+      "folderPath": []
+    },
+    {
+      "space": "Work",
+      "kind": "pin",
+      "title": "Example Mail",
+      "customTitle": null,
+      "url": "https://mail.example.com/",
+      "folderPath": []
+    },
+    {
+      "space": "Work",
+      "kind": "pin",
+      "title": "Sprint board",
+      "customTitle": null,
+      "url": "https://tracker.example.com/sprints/current",
+      "folderPath": []
+    }
+  ]
+}

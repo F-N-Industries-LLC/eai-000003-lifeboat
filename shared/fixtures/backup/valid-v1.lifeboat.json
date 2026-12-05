@@ -1,0 +1,465 @@
+{
+  "format": "lifeboat-backup",
+  "version": 1,
+  "exportedAt": "2026-12-01T10:30:00Z",
+  "app": {
+    "product": "mac",
+    "version": "1.0.0"
+  },
+  "spaces": [
+    {
+      "id": "aaaaaaaa-0001-4000-8000-000000000001",
+      "name": "Work",
+      "color": "#3366CC",
+      "icon": "symbol:briefcase",
+      "homeBrowser": "chrome",
+      "profile": "Profile 1",
+      "profileName": "Company",
+      "archivePeriod": "12h",
+      "order": 1,
+      "updatedAt": "2026-11-28T09:15:00Z"
+    },
+    {
+      "id": "aaaaaaaa-0001-4000-8000-000000000002",
+      "name": "Home",
+      "color": "#CC6633",
+      "icon": "🏡",
+      "homeBrowser": "safari",
+      "profile": null,
+      "profileName": null,
+      "archivePeriod": "24h",
+      "order": 2,
+      "updatedAt": "2026-11-20T18:40:00Z"
+    },
+    {
+      "id": "aaaaaaaa-0001-4000-8000-000000000003",
+      "name": "Research",
+      "color": "#339966",
+      "icon": null,
+      "homeBrowser": "chrome",
+      "profile": null,
+      "profileName": null,
+      "archivePeriod": "7d",
+      "order": 3,
+      "updatedAt": "2026-11-12T08:00:00Z"
+    },
+    {
+      "id": "aaaaaaaa-0001-4000-8000-000000000004",
+      "name": "Travel",
+      "color": "#8B5CF6",
+      "icon": "✈️",
+      "homeBrowser": "safari",
+      "profile": null,
+      "profileName": null,
+      "archivePeriod": "never",
+      "order": 4,
+      "updatedAt": "2026-10-30T21:05:00Z"
+    }
+  ],
+  "items": [
+    {
+      "id": "aaaaaaaa-0002-4000-8000-000000000001",
+      "spaceId": null,
+      "parentId": null,
+      "kind": "favorite",
+      "title": "Inbox – Example Mail",
+      "customTitle": null,
+      "url": "https://mail.example.com/inbox",
+      "order": 1,
+      "updatedAt": "2026-11-25T12:00:00Z"
+    },
+    {
+      "id": "aaaaaaaa-0002-4000-8000-000000000002",
+      "spaceId": null,
+      "parentId": null,
+      "kind": "favorite",
+      "title": "Team Calendar",
+      "customTitle": "Calendar",
+      "url": "https://calendar.example.com/week",
+      "order": 2,
+      "updatedAt": "2026-11-25T12:00:00Z"
+    },
+    {
+      "id": "aaaaaaaa-0002-4000-8000-000000000003",
+      "spaceId": null,
+      "parentId": null,
+      "kind": "favorite",
+      "title": "Example Chat",
+      "customTitle": null,
+      "url": "https://chat.example.com/",
+      "order": 3,
+      "updatedAt": "2026-11-25T12:00:00Z",
+      "icon": "💬"
+    },
+    {
+      "id": "aaaaaaaa-0002-4000-8000-000000000010",
+      "spaceId": "aaaaaaaa-0001-4000-8000-000000000001",
+      "parentId": null,
+      "kind": "pin",
+      "title": "Issue tracker",
+      "customTitle": null,
+      "url": "https://tracker.example.com/board",
+      "order": 1,
+      "updatedAt": "2026-11-25T12:00:00Z"
+    },
+    {
+      "id": "aaaaaaaa-0002-4000-8000-000000000011",
+      "spaceId": "aaaaaaaa-0001-4000-8000-000000000001",
+      "parentId": null,
+      "kind": "pin",
+      "title": "Team handbook – Example Docs",
+      "customTitle": "Handbook",
+      "url": "https://docs.example.com/handbook",
+      "order": 2,
+      "updatedAt": "2026-11-25T12:00:00Z",
+      "peekDisabled": true
+    },
+    {
+      "id": "aaaaaaaa-0002-4000-8000-000000000012",
+      "spaceId": "aaaaaaaa-0001-4000-8000-000000000001",
+      "parentId": null,
+      "kind": "folder",
+      "title": "Planning",
+      "customTitle": null,
+      "url": null,
+      "order": 3,
+      "collapsed": false,
+      "updatedAt": "2026-11-25T12:00:00Z"
+    },
+    {
+      "id": "aaaaaaaa-0002-4000-8000-000000000013",
+      "spaceId": "aaaaaaaa-0001-4000-8000-000000000001",
+      "parentId": "aaaaaaaa-0002-4000-8000-000000000012",
+      "kind": "pin",
+      "title": "Roadmap 2026",
+      "customTitle": null,
+      "url": "https://docs.example.com/planning/roadmap",
+      "order": 1,
+      "updatedAt": "2026-11-25T12:00:00Z"
+    },
+    {
+      "id": "aaaaaaaa-0002-4000-8000-000000000014",
+      "spaceId": "aaaaaaaa-0001-4000-8000-000000000001",
+      "parentId": "aaaaaaaa-0002-4000-8000-000000000012",
+      "kind": "folder",
+      "title": "Q3",
+      "customTitle": null,
+      "url": null,
+      "order": 2,
+      "collapsed": false,
+      "updatedAt": "2026-11-25T12:00:00Z"
+    },
+    {
+      "id": "aaaaaaaa-0002-4000-8000-000000000015",
+      "spaceId": "aaaaaaaa-0001-4000-8000-000000000001",
+      "parentId": "aaaaaaaa-0002-4000-8000-000000000014",
+      "kind": "pin",
+      "title": "Q3 goals",
+      "customTitle": null,
+      "url": "https://docs.example.com/planning/q3/goals",
+      "order": 1,
+      "updatedAt": "2026-11-25T12:00:00Z"
+    },
+    {
+      "id": "aaaaaaaa-0002-4000-8000-000000000016",
+      "spaceId": "aaaaaaaa-0001-4000-8000-000000000001",
+      "parentId": "aaaaaaaa-0002-4000-8000-000000000014",
+      "kind": "folder",
+      "title": "Budget",
+      "customTitle": null,
+      "url": null,
+      "order": 2,
+      "collapsed": true,
+      "updatedAt": "2026-11-25T12:00:00Z"
+    },
+    {
+      "id": "aaaaaaaa-0002-4000-8000-000000000017",
+      "spaceId": "aaaaaaaa-0001-4000-8000-000000000001",
+      "parentId": "aaaaaaaa-0002-4000-8000-000000000016",
+      "kind": "pin",
+      "title": "Q3 budget",
+      "customTitle": null,
+      "url": "https://sheets.example.com/d/q3-budget",
+      "order": 1,
+      "updatedAt": "2026-11-25T12:00:00Z"
+    },
+    {
+      "id": "aaaaaaaa-0002-4000-8000-000000000019",
+      "spaceId": "aaaaaaaa-0001-4000-8000-000000000001",
+      "parentId": null,
+      "kind": "pin",
+      "title": "CI dashboard",
+      "customTitle": null,
+      "url": "https://ci.example.com/pipelines",
+      "order": 5,
+      "updatedAt": "2026-11-25T12:00:00Z",
+      "icon": "symbol:hammer"
+    },
+    {
+      "id": "aaaaaaaa-0002-4000-8000-000000000018",
+      "spaceId": "aaaaaaaa-0001-4000-8000-000000000001",
+      "parentId": null,
+      "kind": "splitPair",
+      "title": "Spec",
+      "customTitle": null,
+      "url": "https://docs.example.com/spec",
+      "order": 4,
+      "secondUrl": "https://tracker.example.com/board?view=list",
+      "secondTitle": "Board – list view",
+      "updatedAt": "2026-11-25T12:00:00Z"
+    },
+    {
+      "id": "aaaaaaaa-0002-4000-8000-000000000020",
+      "spaceId": "aaaaaaaa-0001-4000-8000-000000000002",
+      "parentId": null,
+      "kind": "pin",
+      "title": "Example News",
+      "customTitle": null,
+      "url": "https://news.example.org/",
+      "order": 1,
+      "updatedAt": "2026-11-25T12:00:00Z"
+    },
+    {
+      "id": "aaaaaaaa-0002-4000-8000-000000000021",
+      "spaceId": "aaaaaaaa-0001-4000-8000-000000000002",
+      "parentId": null,
+      "kind": "folder",
+      "title": "Recipes",
+      "customTitle": null,
+      "url": null,
+      "order": 2,
+      "collapsed": true,
+      "updatedAt": "2026-11-25T12:00:00Z"
+    },
+    {
+      "id": "aaaaaaaa-0002-4000-8000-000000000022",
+      "spaceId": "aaaaaaaa-0001-4000-8000-000000000002",
+      "parentId": "aaaaaaaa-0002-4000-8000-000000000021",
+      "kind": "pin",
+      "title": "Weeknight dinners",
+      "customTitle": null,
+      "url": "https://recipes.example.net/collections/weeknight",
+      "order": 1,
+      "updatedAt": "2026-11-25T12:00:00Z"
+    },
+    {
+      "id": "aaaaaaaa-0002-4000-8000-000000000023",
+      "spaceId": "aaaaaaaa-0001-4000-8000-000000000002",
+      "parentId": "aaaaaaaa-0002-4000-8000-000000000021",
+      "kind": "pin",
+      "title": "Meal planner",
+      "customTitle": null,
+      "url": "https://recipes.example.net/planner?week=current",
+      "order": 2,
+      "updatedAt": "2026-11-25T12:00:00Z"
+    },
+    {
+      "id": "aaaaaaaa-0002-4000-8000-000000000030",
+      "spaceId": "aaaaaaaa-0001-4000-8000-000000000003",
+      "parentId": null,
+      "kind": "pin",
+      "title": "Paper search",
+      "customTitle": null,
+      "url": "https://papers.example.org/search",
+      "order": 1,
+      "updatedAt": "2026-11-25T12:00:00Z"
+    },
+    {
+      "id": "aaaaaaaa-0002-4000-8000-000000000031",
+      "spaceId": "aaaaaaaa-0001-4000-8000-000000000003",
+      "parentId": null,
+      "kind": "pin",
+      "title": "Reading notes",
+      "customTitle": null,
+      "url": "https://notes.example.org/n/reading",
+      "order": 2,
+      "updatedAt": "2026-11-25T12:00:00Z"
+    },
+    {
+      "id": "aaaaaaaa-0002-4000-8000-000000000032",
+      "spaceId": "aaaaaaaa-0001-4000-8000-000000000003",
+      "parentId": null,
+      "kind": "pin",
+      "title": "Dataset catalogue",
+      "customTitle": null,
+      "url": "https://data.example.org/catalogue",
+      "order": 1.5,
+      "updatedAt": "2026-11-25T12:00:00Z"
+    },
+    {
+      "id": "aaaaaaaa-0002-4000-8000-000000000040",
+      "spaceId": "aaaaaaaa-0001-4000-8000-000000000004",
+      "parentId": null,
+      "kind": "pin",
+      "title": "Bookings",
+      "customTitle": null,
+      "url": "https://stays.example.net/bookings",
+      "order": 1,
+      "updatedAt": "2026-11-25T12:00:00Z"
+    }
+  ],
+  "rules": [
+    {
+      "id": "aaaaaaaa-0003-4000-8000-000000000004",
+      "matchType": "hostEndsWith",
+      "matchValue": "example.net",
+      "sourceApp": null,
+      "destinationKind": "browser",
+      "destinationValue": "safari",
+      "enabled": true,
+      "order": 4,
+      "updatedAt": "2026-11-25T12:00:00Z"
+    },
+    {
+      "id": "aaaaaaaa-0003-4000-8000-000000000001",
+      "matchType": "hostIs",
+      "matchValue": "meet.example.com",
+      "sourceApp": null,
+      "destinationKind": "space",
+      "destinationValue": "aaaaaaaa-0001-4000-8000-000000000001",
+      "enabled": true,
+      "order": 1,
+      "updatedAt": "2026-11-25T12:00:00Z"
+    },
+    {
+      "id": "aaaaaaaa-0003-4000-8000-000000000002",
+      "matchType": "contains",
+      "matchValue": "tracker.example.com/board",
+      "sourceApp": null,
+      "destinationKind": "space",
+      "destinationValue": "aaaaaaaa-0001-4000-8000-000000000001",
+      "enabled": true,
+      "order": 2,
+      "updatedAt": "2026-11-25T12:00:00Z"
+    },
+    {
+      "id": "aaaaaaaa-0003-4000-8000-000000000003",
+      "matchType": "startsWith",
+      "matchValue": "https://docs.example.com/planning",
+      "sourceApp": null,
+      "destinationKind": "profile",
+      "destinationValue": "chrome:Profile 1",
+      "enabled": true,
+      "order": 3,
+      "updatedAt": "2026-11-25T12:00:00Z"
+    },
+    {
+      "id": "aaaaaaaa-0003-4000-8000-000000000005",
+      "matchType": "regex",
+      "matchValue": "^https://([a-z0-9-]+\\.)?example\\.org/tickets/\\d+",
+      "sourceApp": null,
+      "destinationKind": "miniWindow",
+      "destinationValue": null,
+      "enabled": true,
+      "order": 5,
+      "updatedAt": "2026-11-25T12:00:00Z"
+    },
+    {
+      "id": "aaaaaaaa-0003-4000-8000-000000000006",
+      "matchType": "contains",
+      "matchValue": "",
+      "sourceApp": "com.tinyspeck.slackmacgap",
+      "destinationKind": "browser",
+      "destinationValue": "chrome",
+      "enabled": true,
+      "order": 6,
+      "updatedAt": "2026-11-25T12:00:00Z"
+    },
+    {
+      "id": "aaaaaaaa-0003-4000-8000-000000000007",
+      "matchType": "hostIs",
+      "matchValue": "news.example.org",
+      "sourceApp": "Mail",
+      "destinationKind": "space",
+      "destinationValue": "aaaaaaaa-0001-4000-8000-000000000002",
+      "enabled": false,
+      "order": 7,
+      "updatedAt": "2026-11-25T12:00:00Z"
+    }
+  ],
+  "routingFallback": {
+    "kind": "miniWindow"
+  },
+  "boosts": [
+    {
+      "id": "aaaaaaaa-0004-4000-8000-000000000001",
+      "site": "news.example.org",
+      "enabled": true,
+      "tint": "#FFCC00",
+      "colorScheme": "dark",
+      "font": "Georgia",
+      "textSize": 110,
+      "hiddenElements": [
+        ".ad-banner",
+        "#newsletter-popup"
+      ],
+      "css": "article { max-width: 42rem; }\n",
+      "javascript": "",
+      "javascriptEnabled": false,
+      "updatedAt": "2026-11-25T12:00:00Z"
+    },
+    {
+      "id": "aaaaaaaa-0004-4000-8000-000000000002",
+      "site": "video.example.net",
+      "enabled": true,
+      "tint": null,
+      "colorScheme": null,
+      "font": null,
+      "textSize": null,
+      "hiddenElements": [],
+      "css": "",
+      "javascript": "document.documentElement.classList.add('wide');\n",
+      "javascriptEnabled": true,
+      "updatedAt": "2026-11-25T12:00:00Z"
+    }
+  ],
+  "settings": {
+    "appearance": "dark",
+    "sidebarMode": "dockedLeft",
+    "compactSidebar": false,
+    "connectedBrowsers": [
+      "chrome",
+      "safari"
+    ],
+    "miniWindowEnabled": true,
+    "miniWindowBrowser": null,
+    "miniWindowIdleHours": 6,
+    "archiveRetentionDays": 30,
+    "commandBarReplacesNewTab": true,
+    "spacePerWindow": false,
+    "checkForUpdates": true,
+    "searchEngine": "https://search.example.com/find?q=%s",
+    "shortcuts": {
+      "commandBar.open": "Ctrl+Cmd+K",
+      "sidebar.toggle": "Ctrl+Cmd+S",
+      "space.switch1": "Ctrl+1",
+      "space.switch2": "Ctrl+2",
+      "tab.copyUrl": "Shift+Cmd+C",
+      "tab.copyMarkdownLink": "Alt+Shift+Cmd+C",
+      "tab.switchToPrevious": "Ctrl+Alt+P",
+      "miniWindow.new": ""
+    },
+    "modules": {
+      "spaces": true,
+      "sidebar": true,
+      "miniWindow": true,
+      "routing": true,
+      "commandBar": true,
+      "quickKeys": true,
+      "autoArchive": true,
+      "arcImport": true,
+      "backup": true,
+      "peek": true,
+      "splitView": true,
+      "boosts": true,
+      "media": false,
+      "pairing": true
+    }
+  },
+  "tombstones": [
+    {
+      "id": "aaaaaaaa-0002-4000-8000-000000000099",
+      "deletedAt": "2026-11-20T08:00:00Z"
+    }
+  ]
+}

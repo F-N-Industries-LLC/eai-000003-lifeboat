@@ -1,0 +1,84 @@
+/**
+ * Showing the sidebar and steering it to a view. The sidebar is the browser's
+ * side panel where there is one; elsewhere it is the same page opened in a
+ * tab (constitution 5).
+ */
+import { emit } from '../bus/bus';
+import type { PanelView } from '../bus/protocol';
+import { capabilities } from '../platform/capabilities';
+import { KEYS } from '../storage/keys';
+import { readSession, writeSession } from '../storage/store';
+import { currentNormalWindow } from './browser';
+
+export interface PanelIntent {
+  view: PanelView;
+  /** Something for the view to start doing, for example `newSpace` or `newFolder`. */
+  action?: string;
+  at: number;
+}
+
+export interface Handoff {
+  panel?: PanelIntent;
+  /** Text waiting to be copied by the small copy window. */
+  copy?: { text: string; label: string };
+  /**
+   * The tab the command-bar overlay was just opened in. The command bar's page
+   * refuses to work inside a frame unless it finds its own tab here, so a web
+   * page cannot embed it on its own.
+   */
+  overlay?: { tabId: number; at: number };
+}
+
+export async function readHandoff(): Promise<Handoff> {
+  return (await readSession<Handoff>(KEYS.handoff)) ?? {};
+}
+
+export async function writeHandoff(patch: Partial<Handoff>): Promise<void> {
+  await writeSession(KEYS.handoff, { ...(await readHandoff()), ...patch });
+}
+
+/**
+ * Opens the side panel in a window. The browser only allows this in direct
+ * response to a user action, so callers handling a shortcut or a menu click
+ * call it before doing anything asynchronous.
+ */
+export function openSidePanelNow(windowId: number | undefined): void {
+  if (windowId === undefined || !capabilities().sidePanel) return;
+  try {
+    void chrome.sidePanel.open({ windowId }).catch(() => undefined);
+  } catch {
+    // Not in response to a user action: the view is still handed over below.
+  }
+}
+
+/** Shows a view of the sidebar, opening the sidebar if it can. */
+export async function showPanel(view: PanelView, action?: string, windowId?: number): Promise<void> {
+  await writeHandoff({ panel: { view, ...(action ? { action } : {}), at: Date.now() } });
+  emit('panel.navigate', { view, ...(action ? { action } : {}), ...(windowId !== undefined ? { windowId } : {}) });
+  if (capabilities().sidePanel) {
+    openSidePanelNow(windowId ?? (await currentNormalWindow())?.id);
+    return;
+  }
+  // No side panel in this browser: the sidebar is a page.
+  const url = chrome.runtime.getURL('sidepanel.html');
+  const [existing] = await chrome.tabs.query({ url: `${url}*` }).catch(() => []);
+  if (existing?.id !== undefined) {
+    await chrome.tabs.update(existing.id, { active: true });
+    await chrome.windows.update(existing.windowId, { focused: true }).catch(() => undefined);
+  } else {
+    await chrome.tabs.create({ url: `${url}?surface=tab` });
+  }
+}
+
+/** Commands that end in the sidebar; their shortcut handler opens the panel first, while it still may. */
+export const PANEL_COMMANDS: Record<string, { view: PanelView; action?: string }> = {
+  'archive.open': { view: 'archive' },
+  'settings.open': { view: 'settings' },
+  'arcImport.open': { view: 'arcImport' },
+  'backup.export': { view: 'backup', action: 'export' },
+  'backup.import': { view: 'backup', action: 'import' },
+  'space.new': { view: 'sidebar', action: 'newSpace' },
+  'folder.new': { view: 'sidebar', action: 'newFolder' },
+  'boosts.open': { view: 'boosts' },
+  'pairing.open': { view: 'settings', action: 'pairing' },
+};

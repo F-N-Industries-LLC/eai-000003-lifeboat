@@ -1,0 +1,37 @@
+{
+  "format": "lifeboat-backup",
+  "version": 99,
+  "exportedAt": "2031-03-01T12:00:00Z",
+  "app": {
+    "product": "mac",
+    "version": "9.0.0"
+  },
+  "workspaces": {
+    "byId": {
+      "w1": {
+        "label": "Work",
+        "tint": "oklch(0.6 0.15 250)"
+      }
+    },
+    "order": [
+      "w1"
+    ]
+  },
+  "spaces": {
+    "moved": "see workspaces"
+  },
+  "items": {
+    "w1": [
+      {
+        "type": "pin",
+        "href": "https://tracker.example.com/board"
+      }
+    ]
+  },
+  "rules": "see routing",
+  "routing": {
+    "table": []
+  },
+  "routingFallback": "miniWindow",
+  "settings": []
+}

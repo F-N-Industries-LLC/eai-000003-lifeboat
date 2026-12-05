@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Lifeboat.Core</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Lifeboat.Drivers/Lifeboat.Drivers.csproj" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.0" />
+    <EmbeddedResource Include="../../../shared/schema/backup.schema.json" Link="Backup/backup.schema.json" LogicalName="Lifeboat.Core.backup.schema.json" />
+    <InternalsVisibleTo Include="Lifeboat.Core.Tests" />
+  </ItemGroup>
+</Project>

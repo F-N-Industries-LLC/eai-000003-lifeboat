@@ -1,0 +1,117 @@
+{
+  "description": "Title overrides. An item's own 'title' is the name the user typed; data.tab.savedTitle is the page title. Covers: renamed, never renamed, a rename equal to the page title (not a rename), surrounding spaces, a missing page title (the address is used), blank values, a renamed tab inside a folder whose own name needs trimming, a renamed favorite, and non-ASCII text.",
+  "boostsFolder": null,
+  "counts": {
+    "spaces": 1,
+    "folders": 1,
+    "pinnedTabs": 9,
+    "favorites": 1
+  },
+  "skipped": {
+    "unpinnedTabs": 0,
+    "easels": 0,
+    "boosts": 0,
+    "splitViews": 0,
+    "duplicates": 0,
+    "other": 0
+  },
+  "spaces": [
+    {
+      "name": "Desk",
+      "color": "#3B82F6",
+      "icon": "🗂️"
+    }
+  ],
+  "items": [
+    {
+      "space": null,
+      "kind": "favorite",
+      "title": "general – Example Chat",
+      "customTitle": "Chat",
+      "url": "https://chat.example.com/channels/general",
+      "folderPath": []
+    },
+    {
+      "space": "Desk",
+      "kind": "pin",
+      "title": "Inbox (3) – Example Mail",
+      "customTitle": "Mail",
+      "url": "https://mail.example.com/inbox",
+      "folderPath": []
+    },
+    {
+      "space": "Desk",
+      "kind": "pin",
+      "title": "Team Calendar",
+      "customTitle": null,
+      "url": "https://calendar.example.com/week",
+      "folderPath": []
+    },
+    {
+      "space": "Desk",
+      "kind": "pin",
+      "title": "Wiki",
+      "customTitle": null,
+      "url": "https://wiki.example.com/home",
+      "folderPath": []
+    },
+    {
+      "space": "Desk",
+      "kind": "pin",
+      "title": "Dashboard",
+      "customTitle": "Metrics",
+      "url": "https://metrics.example.com/dashboard",
+      "folderPath": []
+    },
+    {
+      "space": "Desk",
+      "kind": "pin",
+      "title": "https://sheets.example.com/d/budget-2026",
+      "customTitle": "Budget",
+      "url": "https://sheets.example.com/d/budget-2026",
+      "folderPath": []
+    },
+    {
+      "space": "Desk",
+      "kind": "pin",
+      "title": "https://files.example.net/shared/",
+      "customTitle": null,
+      "url": "https://files.example.net/shared/",
+      "folderPath": []
+    },
+    {
+      "space": "Desk",
+      "kind": "pin",
+      "title": "Notes",
+      "customTitle": null,
+      "url": "https://notes.example.org/",
+      "folderPath": []
+    },
+    {
+      "space": "Desk",
+      "kind": "folder",
+      "title": "Finance",
+      "customTitle": null,
+      "url": null,
+      "folderPath": []
+    },
+    {
+      "space": "Desk",
+      "kind": "pin",
+      "title": "Invoice #1042 – Example Billing",
+      "customTitle": "Latest invoice",
+      "url": "https://billing.example.com/invoices/1042",
+      "folderPath": [
+        "Finance"
+      ]
+    },
+    {
+      "space": "Desk",
+      "kind": "pin",
+      "title": "Fahrpläne – Beispielbahn 🚆",
+      "customTitle": "Züge",
+      "url": "https://rail.example.net/fahrplan?von=Köln",
+      "folderPath": []
+    }
+  ]
+}

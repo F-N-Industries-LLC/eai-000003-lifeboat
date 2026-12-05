@@ -1,0 +1,6 @@
+{
+  "description": "A well-formed sidebar with no Spaces in it. There is nothing to import, so the import is refused and the part named is the Spaces.",
+  "error": {
+    "part": "spaces"
+  }
+}

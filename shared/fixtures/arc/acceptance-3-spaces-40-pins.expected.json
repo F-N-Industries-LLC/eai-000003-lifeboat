@@ -1,0 +1,478 @@
+{
+  "description": "Acceptance scenario 1 of F2: exactly 3 Spaces and 40 pinned tabs, in 8 folders nested up to 3 deep, with 5 unpinned tabs to skip. The items array is in shuffled order, so only childrenIds gives the right order. The preview must read \"3 Spaces, 40 pinned tabs\".",
+  "boostsFolder": null,
+  "counts": {
+    "spaces": 3,
+    "folders": 8,
+    "pinnedTabs": 40,
+    "favorites": 0
+  },
+  "skipped": {
+    "unpinnedTabs": 5,
+    "easels": 0,
+    "boosts": 0,
+    "splitViews": 0,
+    "duplicates": 0,
+    "other": 0
+  },
+  "spaces": [
+    {
+      "name": "Work",
+      "color": "#3366CC",
+      "icon": "symbol:briefcase"
+    },
+    {
+      "name": "Personal",
+      "color": "#339966",
+      "icon": "🏡"
+    },
+    {
+      "name": "Side Projects",
+      "color": "#F59E0B",
+      "icon": "🚀"
+    }
+  ],
+  "items": [
+    {
+      "space": "Work",
+      "kind": "pin",
+      "title": "Inbox – Example Mail",
+      "customTitle": null,
+      "url": "https://mail.example.com/inbox",
+      "folderPath": []
+    },
+    {
+      "space": "Work",
+      "kind": "pin",
+      "title": "Team Calendar",
+      "customTitle": null,
+      "url": "https://calendar.example.com/team/week",
+      "folderPath": []
+    },
+    {
+      "space": "Work",
+      "kind": "folder",
+      "title": "Planning",
+      "customTitle": null,
+      "url": null,
+      "folderPath": []
+    },
+    {
+      "space": "Work",
+      "kind": "pin",
+      "title": "Roadmap 2026",
+      "customTitle": null,
+      "url": "https://docs.example.com/planning/roadmap",
+      "folderPath": [
+        "Planning"
+      ]
+    },
+    {
+      "space": "Work",
+      "kind": "pin",
+      "title": "Team OKRs",
+      "customTitle": null,
+      "url": "https://docs.example.com/planning/okrs",
+      "folderPath": [
+        "Planning"
+      ]
+    },
+    {
+      "space": "Work",
+      "kind": "folder",
+      "title": "Q3",
+      "customTitle": null,
+      "url": null,
+      "folderPath": [
+        "Planning"
+      ]
+    },
+    {
+      "space": "Work",
+      "kind": "pin",
+      "title": "Q3 goals",
+      "customTitle": null,
+      "url": "https://docs.example.com/planning/q3/goals",
+      "folderPath": [
+        "Planning",
+        "Q3"
+      ]
+    },
+    {
+      "space": "Work",
+      "kind": "folder",
+      "title": "Budget",
+      "customTitle": null,
+      "url": null,
+      "folderPath": [
+        "Planning",
+        "Q3"
+      ]
+    },
+    {
+      "space": "Work",
+      "kind": "pin",
+      "title": "Q3 budget",
+      "customTitle": null,
+      "url": "https://sheets.example.com/d/q3-budget",
+      "folderPath": [
+        "Planning",
+        "Q3",
+        "Budget"
+      ]
+    },
+    {
+      "space": "Work",
+      "kind": "pin",
+      "title": "Vendor quotes",
+      "customTitle": null,
+      "url": "https://sheets.example.com/d/vendor-quotes?tab=2",
+      "folderPath": [
+        "Planning",
+        "Q3",
+        "Budget"
+      ]
+    },
+    {
+      "space": "Work",
+      "kind": "pin",
+      "title": "Q3 retro notes",
+      "customTitle": null,
+      "url": "https://docs.example.com/planning/q3/retro",
+      "folderPath": [
+        "Planning",
+        "Q3"
+      ]
+    },
+    {
+      "space": "Work",
+      "kind": "pin",
+      "title": "Hiring plan",
+      "customTitle": null,
+      "url": "https://docs.example.com/planning/hiring",
+      "folderPath": [
+        "Planning"
+      ]
+    },
+    {
+      "space": "Work",
+      "kind": "pin",
+      "title": "Issue tracker",
+      "customTitle": null,
+      "url": "https://tracker.example.com/projects/harbour/board",
+      "folderPath": []
+    },
+    {
+      "space": "Work",
+      "kind": "pin",
+      "title": "Code review queue",
+      "customTitle": null,
+      "url": "https://code.example.com/reviews?assigned=me",
+      "folderPath": []
+    },
+    {
+      "space": "Work",
+      "kind": "folder",
+      "title": "Docs",
+      "customTitle": null,
+      "url": null,
+      "folderPath": []
+    },
+    {
+      "space": "Work",
+      "kind": "pin",
+      "title": "API reference",
+      "customTitle": null,
+      "url": "https://developer.example.org/api/v2",
+      "folderPath": [
+        "Docs"
+      ]
+    },
+    {
+      "space": "Work",
+      "kind": "pin",
+      "title": "Design system",
+      "customTitle": null,
+      "url": "https://design.example.org/system",
+      "folderPath": [
+        "Docs"
+      ]
+    },
+    {
+      "space": "Work",
+      "kind": "pin",
+      "title": "Runbook",
+      "customTitle": null,
+      "url": "https://wiki.example.com/ops/runbook#paging",
+      "folderPath": [
+        "Docs"
+      ]
+    },
+    {
+      "space": "Work",
+      "kind": "pin",
+      "title": "CI dashboard",
+      "customTitle": null,
+      "url": "https://ci.example.com/pipelines",
+      "folderPath": []
+    },
+    {
+      "space": "Work",
+      "kind": "pin",
+      "title": "Team chat",
+      "customTitle": null,
+      "url": "https://chat.example.com/channels/general",
+      "folderPath": []
+    },
+    {
+      "space": "Work",
+      "kind": "pin",
+      "title": "Video meetings",
+      "customTitle": null,
+      "url": "https://meet.example.com/",
+      "folderPath": []
+    },
+    {
+      "space": "Work",
+      "kind": "pin",
+      "title": "Expenses",
+      "customTitle": null,
+      "url": "https://finance.example.com/expenses/new",
+      "folderPath": []
+    },
+    {
+      "space": "Personal",
+      "kind": "pin",
+      "title": "Example News",
+      "customTitle": null,
+      "url": "https://news.example.org/",
+      "folderPath": []
+    },
+    {
+      "space": "Personal",
+      "kind": "folder",
+      "title": "Recipes",
+      "customTitle": null,
+      "url": null,
+      "folderPath": []
+    },
+    {
+      "space": "Personal",
+      "kind": "pin",
+      "title": "Weeknight dinners",
+      "customTitle": null,
+      "url": "https://recipes.example.net/collections/weeknight",
+      "folderPath": [
+        "Recipes"
+      ]
+    },
+    {
+      "space": "Personal",
+      "kind": "pin",
+      "title": "Sourdough starter guide",
+      "customTitle": null,
+      "url": "https://recipes.example.net/bread/sourdough-starter",
+      "folderPath": [
+        "Recipes"
+      ]
+    },
+    {
+      "space": "Personal",
+      "kind": "pin",
+      "title": "Meal planner",
+      "customTitle": null,
+      "url": "https://recipes.example.net/planner?week=current",
+      "folderPath": [
+        "Recipes"
+      ]
+    },
+    {
+      "space": "Personal",
+      "kind": "pin",
+      "title": "Shopping list",
+      "customTitle": null,
+      "url": "https://lists.example.com/shopping",
+      "folderPath": [
+        "Recipes"
+      ]
+    },
+    {
+      "space": "Personal",
+      "kind": "pin",
+      "title": "Online banking",
+      "customTitle": null,
+      "url": "https://bank.example.com/accounts",
+      "folderPath": []
+    },
+    {
+      "space": "Personal",
+      "kind": "pin",
+      "title": "Photos",
+      "customTitle": null,
+      "url": "https://photos.example.com/albums",
+      "folderPath": []
+    },
+    {
+      "space": "Personal",
+      "kind": "folder",
+      "title": "Travel",
+      "customTitle": null,
+      "url": null,
+      "folderPath": []
+    },
+    {
+      "space": "Personal",
+      "kind": "pin",
+      "title": "Flight search",
+      "customTitle": null,
+      "url": "https://flights.example.net/search",
+      "folderPath": [
+        "Travel"
+      ]
+    },
+    {
+      "space": "Personal",
+      "kind": "folder",
+      "title": "Lisbon",
+      "customTitle": null,
+      "url": null,
+      "folderPath": [
+        "Travel"
+      ]
+    },
+    {
+      "space": "Personal",
+      "kind": "pin",
+      "title": "Lisbon city guide",
+      "customTitle": null,
+      "url": "https://travel.example.org/guides/lisbon",
+      "folderPath": [
+        "Travel",
+        "Lisbon"
+      ]
+    },
+    {
+      "space": "Personal",
+      "kind": "pin",
+      "title": "Apartment booking",
+      "customTitle": null,
+      "url": "https://stays.example.net/bookings/48213",
+      "folderPath": [
+        "Travel",
+        "Lisbon"
+      ]
+    },
+    {
+      "space": "Personal",
+      "kind": "pin",
+      "title": "Packing checklist",
+      "customTitle": null,
+      "url": "https://lists.example.com/packing",
+      "folderPath": [
+        "Travel"
+      ]
+    },
+    {
+      "space": "Personal",
+      "kind": "pin",
+      "title": "Weather",
+      "customTitle": null,
+      "url": "https://weather.example.net/today?city=lisbon",
+      "folderPath": []
+    },
+    {
+      "space": "Personal",
+      "kind": "pin",
+      "title": "Music",
+      "customTitle": null,
+      "url": "https://music.example.net/player",
+      "folderPath": []
+    },
+    {
+      "space": "Personal",
+      "kind": "pin",
+      "title": "Library holds",
+      "customTitle": null,
+      "url": "https://library.example.org/account/holds",
+      "folderPath": []
+    },
+    {
+      "space": "Side Projects",
+      "kind": "pin",
+      "title": "Weekend project repo",
+      "customTitle": null,
+      "url": "https://code.example.com/sam/weekend-project",
+      "folderPath": []
+    },
+    {
+      "space": "Side Projects",
+      "kind": "pin",
+      "title": "Hosting console",
+      "customTitle": null,
+      "url": "https://console.example.net/projects",
+      "folderPath": []
+    },
+    {
+      "space": "Side Projects",
+      "kind": "folder",
+      "title": "Ideas",
+      "customTitle": null,
+      "url": null,
+      "folderPath": []
+    },
+    {
+      "space": "Side Projects",
+      "kind": "pin",
+      "title": "Idea board",
+      "customTitle": null,
+      "url": "https://boards.example.com/b/ideas",
+      "folderPath": [
+        "Ideas"
+      ]
+    },
+    {
+      "space": "Side Projects",
+      "kind": "pin",
+      "title": "Name generator",
+      "customTitle": null,
+      "url": "https://tools.example.org/names",
+      "folderPath": [
+        "Ideas"
+      ]
+    },
+    {
+      "space": "Side Projects",
+      "kind": "pin",
+      "title": "Domain search",
+      "customTitle": null,
+      "url": "https://domains.example.net/search?q=",
+      "folderPath": [
+        "Ideas"
+      ]
+    },
+    {
+      "space": "Side Projects",
+      "kind": "pin",
+      "title": "Analytics",
+      "customTitle": null,
+      "url": "https://analytics.example.com/sites/weekend",
+      "folderPath": []
+    },
+    {
+      "space": "Side Projects",
+      "kind": "pin",
+      "title": "Font library",
+      "customTitle": null,
+      "url": "https://fonts.example.org/browse",
+      "folderPath": []
+    },
+    {
+      "space": "Side Projects",
+      "kind": "pin",
+      "title": "Colour palettes",
+      "customTitle": null,
+      "url": "https://design.example.org/palettes",
+      "folderPath": []
+    }
+  ]
+}

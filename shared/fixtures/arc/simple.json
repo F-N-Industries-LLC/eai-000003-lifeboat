@@ -1,0 +1,331 @@
+{
+  "version" : 1,
+  "sidebar" : {
+    "containers" : [
+      {
+        "global" : {}
+      },
+      {
+        "spaces" : [
+          "thebrowser.company.defaultPersonalSpaceID",
+          {
+            "id" : "thebrowser.company.defaultPersonalSpaceID",
+            "title" : "Personal",
+            "profile" : {
+              "default" : true
+            },
+            "customInfo" : {
+              "iconType" : {
+                "emoji" : 127969,
+                "emoji_v2" : "🏡"
+              },
+              "windowTheme" : {
+                "background" : {
+                  "single" : {
+                    "_0" : {
+                      "contentOverBackgroundAppearance" : "light",
+                      "isVibrant" : true,
+                      "style" : {
+                        "color" : {
+                          "_0" : {
+                            "blendedSingleColor" : {
+                              "_0" : {
+                                "color" : {
+                                  "red" : 0.2,
+                                  "green" : 0.6,
+                                  "blue" : 0.4,
+                                  "alpha" : 1,
+                                  "colorSpace" : "extendedSRGB"
+                                },
+                                "modifiers" : {
+                                  "intensityFactor" : 0.7,
+                                  "noiseFactor" : 0.25,
+                                  "overlay" : "grain"
+                                },
+                                "translucencyStyle" : "light"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "primaryColorPalette" : {
+                  "midTone" : {
+                    "red" : 0.2,
+                    "green" : 0.6,
+                    "blue" : 0.4,
+                    "alpha" : 1,
+                    "colorSpace" : "extendedSRGB"
+                  },
+                  "shaded" : {
+                    "red" : 0.1,
+                    "green" : 0.3,
+                    "blue" : 0.2,
+                    "alpha" : 1,
+                    "colorSpace" : "extendedSRGB"
+                  },
+                  "shadedDark" : {
+                    "red" : 0.05,
+                    "green" : 0.15,
+                    "blue" : 0.1,
+                    "alpha" : 1,
+                    "colorSpace" : "extendedSRGB"
+                  },
+                  "tintedLight" : {
+                    "red" : 0.95,
+                    "green" : 0.95,
+                    "blue" : 0.95,
+                    "alpha" : 1,
+                    "colorSpace" : "extendedSRGB"
+                  }
+                }
+              }
+            },
+            "containerIDs" : [
+              "pinned",
+              "thebrowser.company.defaultPersonalSpacePinnedContainerID",
+              "unpinned",
+              "thebrowser.company.defaultPersonalSpaceUnpinnedContainerID"
+            ],
+            "newContainerIDs" : [
+              {
+                "pinned" : {}
+              },
+              "thebrowser.company.defaultPersonalSpacePinnedContainerID",
+              {
+                "unpinned" : {
+                  "_0" : {
+                    "shared" : {}
+                  }
+                }
+              },
+              "thebrowser.company.defaultPersonalSpaceUnpinnedContainerID"
+            ]
+          }
+        ],
+        "items" : [
+          "34E692B9-F20D-57CD-8451-1DCC4015D85E",
+          {
+            "id" : "34E692B9-F20D-57CD-8451-1DCC4015D85E",
+            "title" : null,
+            "parentID" : null,
+            "childrenIds" : [
+              "B4B0105B-8693-5426-AEA6-878AF8DF3848",
+              "7E0DFB76-F6F7-53F4-ADE2-152CCE02BC30"
+            ],
+            "createdAt" : 780003611.137,
+            "isUnread" : false,
+            "originatingDevice" : "726B2477-AFD6-5683-B68A-B6BF35283E2B",
+            "data" : {
+              "itemContainer" : {
+                "containerType" : {
+                  "topApps" : {
+                    "_0" : {
+                      "default" : true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "B4B0105B-8693-5426-AEA6-878AF8DF3848",
+          {
+            "id" : "B4B0105B-8693-5426-AEA6-878AF8DF3848",
+            "title" : null,
+            "parentID" : "34E692B9-F20D-57CD-8451-1DCC4015D85E",
+            "childrenIds" : [],
+            "createdAt" : 780010833.411,
+            "isUnread" : false,
+            "originatingDevice" : "726B2477-AFD6-5683-B68A-B6BF35283E2B",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Example Chat",
+                "savedURL" : "https://chat.example.com/",
+                "timeLastActiveAt" : 780007222.274,
+                "savedMuteStatus" : "allowAudio"
+              }
+            }
+          },
+          "7E0DFB76-F6F7-53F4-ADE2-152CCE02BC30",
+          {
+            "id" : "7E0DFB76-F6F7-53F4-ADE2-152CCE02BC30",
+            "title" : null,
+            "parentID" : "34E692B9-F20D-57CD-8451-1DCC4015D85E",
+            "childrenIds" : [],
+            "createdAt" : 780018055.685,
+            "isUnread" : false,
+            "originatingDevice" : "726B2477-AFD6-5683-B68A-B6BF35283E2B",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Music",
+                "savedURL" : "https://music.example.net/player",
+                "timeLastActiveAt" : 780014444.548,
+                "savedMuteStatus" : "allowAudio"
+              }
+            }
+          },
+          "thebrowser.company.defaultPersonalSpacePinnedContainerID",
+          {
+            "id" : "thebrowser.company.defaultPersonalSpacePinnedContainerID",
+            "title" : null,
+            "parentID" : null,
+            "childrenIds" : [
+              "741ADE56-8BFE-5E15-AA4D-98864C663834",
+              "2F954399-20CE-513C-9E9E-DD95453A35E2",
+              "8B27AA80-F79D-5D18-A97C-BB462BC57C43",
+              "7A538125-160E-5A41-8118-7D331DD3EFBE"
+            ],
+            "createdAt" : 780021666.822,
+            "isUnread" : false,
+            "originatingDevice" : "726B2477-AFD6-5683-B68A-B6BF35283E2B",
+            "data" : {
+              "itemContainer" : {
+                "containerType" : {
+                  "spaceItems" : {
+                    "_0" : "thebrowser.company.defaultPersonalSpaceID"
+                  }
+                }
+              }
+            }
+          },
+          "741ADE56-8BFE-5E15-AA4D-98864C663834",
+          {
+            "id" : "741ADE56-8BFE-5E15-AA4D-98864C663834",
+            "title" : null,
+            "parentID" : "thebrowser.company.defaultPersonalSpacePinnedContainerID",
+            "childrenIds" : [],
+            "createdAt" : 780028889.096,
+            "isUnread" : false,
+            "originatingDevice" : "726B2477-AFD6-5683-B68A-B6BF35283E2B",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Inbox – Example Mail",
+                "savedURL" : "https://mail.example.com/inbox",
+                "timeLastActiveAt" : 780025277.959,
+                "savedMuteStatus" : "allowAudio"
+              }
+            }
+          },
+          "2F954399-20CE-513C-9E9E-DD95453A35E2",
+          {
+            "id" : "2F954399-20CE-513C-9E9E-DD95453A35E2",
+            "title" : null,
+            "parentID" : "thebrowser.company.defaultPersonalSpacePinnedContainerID",
+            "childrenIds" : [],
+            "createdAt" : 780036111.37,
+            "isUnread" : false,
+            "originatingDevice" : "726B2477-AFD6-5683-B68A-B6BF35283E2B",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Team Calendar",
+                "savedURL" : "https://calendar.example.com/week",
+                "timeLastActiveAt" : 780032500.233,
+                "savedMuteStatus" : "allowAudio"
+              }
+            }
+          },
+          "8B27AA80-F79D-5D18-A97C-BB462BC57C43",
+          {
+            "id" : "8B27AA80-F79D-5D18-A97C-BB462BC57C43",
+            "title" : "Reading",
+            "parentID" : "thebrowser.company.defaultPersonalSpacePinnedContainerID",
+            "childrenIds" : [
+              "7F6A4901-20DC-559B-A72D-FC39E343992A"
+            ],
+            "createdAt" : 780039722.507,
+            "isUnread" : false,
+            "originatingDevice" : "726B2477-AFD6-5683-B68A-B6BF35283E2B",
+            "data" : {
+              "list" : {}
+            }
+          },
+          "7F6A4901-20DC-559B-A72D-FC39E343992A",
+          {
+            "id" : "7F6A4901-20DC-559B-A72D-FC39E343992A",
+            "title" : null,
+            "parentID" : "8B27AA80-F79D-5D18-A97C-BB462BC57C43",
+            "childrenIds" : [],
+            "createdAt" : 780046944.781,
+            "isUnread" : false,
+            "originatingDevice" : "726B2477-AFD6-5683-B68A-B6BF35283E2B",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Getting started – Example Docs",
+                "savedURL" : "https://docs.example.org/start",
+                "timeLastActiveAt" : 780043333.644,
+                "savedMuteStatus" : "allowAudio"
+              }
+            }
+          },
+          "7A538125-160E-5A41-8118-7D331DD3EFBE",
+          {
+            "id" : "7A538125-160E-5A41-8118-7D331DD3EFBE",
+            "title" : null,
+            "parentID" : "thebrowser.company.defaultPersonalSpacePinnedContainerID",
+            "childrenIds" : [],
+            "createdAt" : 780054167.054999,
+            "isUnread" : false,
+            "originatingDevice" : "726B2477-AFD6-5683-B68A-B6BF35283E2B",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Weather",
+                "savedURL" : "https://weather.example.net/today?city=lisbon",
+                "timeLastActiveAt" : 780050555.918,
+                "savedMuteStatus" : "allowAudio"
+              }
+            }
+          },
+          "thebrowser.company.defaultPersonalSpaceUnpinnedContainerID",
+          {
+            "id" : "thebrowser.company.defaultPersonalSpaceUnpinnedContainerID",
+            "title" : null,
+            "parentID" : null,
+            "childrenIds" : [
+              "38D9684A-C318-5A06-A9D0-714F780CB573"
+            ],
+            "createdAt" : 780057778.191999,
+            "isUnread" : false,
+            "originatingDevice" : "726B2477-AFD6-5683-B68A-B6BF35283E2B",
+            "data" : {
+              "itemContainer" : {
+                "containerType" : {
+                  "spaceItems" : {
+                    "_0" : "thebrowser.company.defaultPersonalSpaceID"
+                  }
+                }
+              }
+            }
+          },
+          "38D9684A-C318-5A06-A9D0-714F780CB573",
+          {
+            "id" : "38D9684A-C318-5A06-A9D0-714F780CB573",
+            "title" : null,
+            "parentID" : "thebrowser.company.defaultPersonalSpaceUnpinnedContainerID",
+            "childrenIds" : [],
+            "createdAt" : 780065000.465999,
+            "isUnread" : false,
+            "originatingDevice" : "726B2477-AFD6-5683-B68A-B6BF35283E2B",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "lifeboats – Example Search",
+                "savedURL" : "https://search.example.com/?q=lifeboats",
+                "timeLastActiveAt" : 780061389.328999,
+                "savedMuteStatus" : "allowAudio"
+              }
+            }
+          }
+        ],
+        "topAppsContainerIDs" : [
+          {
+            "default" : true
+          },
+          "34E692B9-F20D-57CD-8451-1DCC4015D85E"
+        ]
+      }
+    ]
+  },
+  "sidebarSyncState" : {},
+  "firebaseSyncState" : {}
+}

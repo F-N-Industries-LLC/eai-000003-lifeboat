@@ -1,0 +1,172 @@
+/**
+ * Boosts (E4): one restyle per site. See ../boosts.ts for how a Boost reaches
+ * the page, ../../content/boost.ts for the page script and
+ * ../../content/zap.ts for Zap.
+ */
+import { emit } from '../../bus/bus';
+import type { BoostImport, BoostPatch } from '../../core/boosts';
+import { boostFileName, boostSite, deleteBoost, exportBoostFile, findBoost, hideElement, importBoost, readBoostFile, saveBoost, showElement } from '../../core/boosts';
+import { LifeboatError } from '../../core/errors';
+import type { Boost, Id } from '../../core/model';
+import { isModuleOn } from '../../core/model';
+import { canScript } from '../../platform/permissions';
+import { loadDocument, updateDocument } from '../../storage/store';
+import type { UserScriptStatus } from '../boosts';
+import { loadBoostsDevice, rememberInvert, setBoostsPaused, syncBoosts, userScriptStatus } from '../boosts';
+import { tabUrl } from '../browser';
+import type { FeatureModule } from '../feature';
+import { quietly } from '../guard';
+import { showPanel } from '../panel';
+
+export interface BoostsStatus {
+  paused: boolean;
+  userScripts: UserScriptStatus;
+}
+
+declare module '../../bus/protocol' {
+  interface PanelViews {
+    boosts: true;
+  }
+  interface Requests {
+    'boosts.save': { req: { site: string; patch: BoostPatch }; res: Boost };
+    'boosts.delete': { req: { id: Id }; res: void };
+    'boosts.status': { req: Record<string, never>; res: BoostsStatus };
+    'boosts.setPaused': { req: { paused: boolean }; res: void };
+    'boosts.export': { req: { id: Id }; res: { name: string; text: string } };
+    'boosts.import': { req: { text: string }; res: BoostImport };
+    /** Starts Zap in a tab: the next click on the page hides what was clicked. */
+    'boosts.startZap': { req: { tabId: number }; res: void };
+    /** From the page: this element was zapped. */
+    'boosts.zap': { req: { selector: string }; res: void };
+    /** From the page, or the editor: show a zapped element again. */
+    'boosts.unzap': { req: { selector: string; site?: string }; res: void };
+    /** From the page: whether it has to be inverted to show in the wanted colour scheme. */
+    'boosts.measured': { req: { invert: boolean }; res: void };
+    /** Access to sites or the user-scripts switch changed: bring the browser in step. */
+    'boosts.sync': { req: Record<string, never>; res: void };
+  }
+}
+
+function siteOfSender(sender: chrome.runtime.MessageSender, given?: string): string {
+  const site = boostSite(given ?? sender.tab?.url ?? sender.url ?? null);
+  if (!site) throw new LifeboatError('noSite', 'This page has no site a Boost can belong to.');
+  return site;
+}
+
+async function startZap(tabId: number): Promise<void> {
+  const tab = await chrome.tabs.get(tabId).catch(() => null);
+  if (!tab || !(await canScript(tabUrl(tab)))) throw new LifeboatError('noAccess', 'Lifeboat needs access to this site before it can hide things on it.');
+  // The Boost's own page script too: a tab that was open before the Boost existed does not have it yet.
+  await chrome.scripting.executeScript({ target: { tabId }, files: ['content/boost.js', 'content/zap.js'] });
+}
+
+async function setEnabled(id: Id, enabled: boolean): Promise<void> {
+  await updateDocument((doc, now) => {
+    const boost = doc.boosts.find((b) => b.id === id);
+    if (!boost) throw new LifeboatError('noBoost', 'That Boost no longer exists.');
+    saveBoost(doc, boost.site, { enabled }, now);
+  });
+}
+
+export const boostsFeature: FeatureModule = {
+  id: 'boosts',
+
+  register() {
+    if (chrome.permissions?.onAdded) {
+      chrome.permissions.onAdded.addListener(() => void quietly('boosts access', syncBoosts));
+      chrome.permissions.onRemoved.addListener(() => void quietly('boosts access', syncBoosts));
+    }
+  },
+
+  handlers: {
+    'boosts.save': async ({ site, patch }) => {
+      const clean = boostSite(site);
+      if (!clean) throw new LifeboatError('noSite', 'A Boost belongs to one site, such as example.com.');
+      const boost = await updateDocument((doc, now) => saveBoost(doc, clean, patch, now));
+      await syncBoosts(); // The page must not wait for the change notice to reach the worker.
+      return boost;
+    },
+    'boosts.delete': async ({ id }) => {
+      await updateDocument((doc, now) => {
+        deleteBoost(doc, id, now);
+      });
+      await syncBoosts();
+    },
+    'boosts.status': async () => ({ paused: (await loadBoostsDevice()).paused, userScripts: await userScriptStatus() }),
+    'boosts.setPaused': ({ paused }) => setBoostsPaused(paused),
+    'boosts.export': async ({ id }) => {
+      const doc = await loadDocument();
+      const boost = doc.boosts.find((b) => b.id === id);
+      if (!boost) throw new LifeboatError('noBoost', 'That Boost no longer exists.');
+      return { name: boostFileName(boost), text: exportBoostFile(boost, Date.now()) };
+    },
+    'boosts.import': async ({ text }) => {
+      const outcome = readBoostFile(text);
+      if (!outcome.ok) throw new LifeboatError('boostFile', outcome.message);
+      const result = await updateDocument((doc, now) => importBoost(doc, outcome.boost, now));
+      await syncBoosts();
+      return result;
+    },
+    'boosts.startZap': ({ tabId }) => startZap(tabId),
+    'boosts.zap': async ({ selector }, sender) => {
+      const site = siteOfSender(sender);
+      const doc = await loadDocument();
+      if (!isModuleOn(doc.settings, 'boosts')) throw new LifeboatError('moduleOff', 'Boosts are switched off.');
+      await updateDocument((draft, now) => {
+        if (!hideElement(draft, site, selector, now)) throw new LifeboatError('badSelector', 'That element could not be described.');
+      });
+      await syncBoosts();
+    },
+    'boosts.unzap': async ({ selector, site }, sender) => {
+      const target = siteOfSender(sender, site);
+      await updateDocument((doc, now) => {
+        showElement(doc, target, selector, now);
+      });
+      await syncBoosts();
+    },
+    'boosts.measured': async ({ invert }, sender) => {
+      const site = boostSite(sender.tab?.url ?? null);
+      if (site) await rememberInvert(site, invert === true);
+    },
+    'boosts.sync': () => syncBoosts(),
+  },
+
+  commands: {
+    'boosts.open': ({ windowId }) => showPanel('boosts', undefined, windowId),
+    'boosts.zap': async ({ tab, windowId }) => {
+      const url = tab ? tabUrl(tab) : '';
+      const doc = await loadDocument();
+      // Zap needs the site's access, which only a click in the sidebar can ask for.
+      if (tab?.id !== undefined && findBoost(doc, boostSite(url)) && (await canScript(url))) await startZap(tab.id);
+      else await showPanel('boosts', 'zap', windowId);
+    },
+    'boosts.allOff': async () => {
+      await setBoostsPaused(true);
+      emit('panel.notice', { text: 'All Boosts are switched off. “Switch Boosts back on” brings them back.', tone: 'info' });
+    },
+    'boosts.restore': async () => {
+      await setBoostsPaused(false);
+      emit('panel.notice', { text: 'Boosts are back on.', tone: 'info' });
+    },
+  },
+
+  remote: {
+    'boosts.setEnabled': async (args) => {
+      if (typeof args.id !== 'string' || typeof args.enabled !== 'boolean') throw new LifeboatError('badArguments', '"id" and "enabled" are required.');
+      await setEnabled(args.id, args.enabled);
+      await syncBoosts();
+      return {};
+    },
+    'boosts.setAllEnabled': async (args) => {
+      if (typeof args.enabled !== 'boolean') throw new LifeboatError('badArguments', '"enabled" is required.');
+      await setBoostsPaused(!args.enabled);
+      return {};
+    },
+  },
+
+  onStart: () => syncBoosts(),
+  onSwitch: () => syncBoosts(),
+  onDocumentChanged: async (doc, previous) => {
+    if (!previous || JSON.stringify(doc.boosts) !== JSON.stringify(previous.boosts)) await syncBoosts();
+  },
+};
