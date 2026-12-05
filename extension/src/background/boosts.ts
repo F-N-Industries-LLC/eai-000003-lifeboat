@@ -2,12 +2,15 @@
  * Boosts in the browser (E4). The document holds the Boosts; this file keeps
  * three things in step with it, all of them derived and safe to rebuild:
  *
- *   - `lifeboat.boost:<site>` in storage: each active Boost compiled to CSS,
- *     which the page script reads at document start, before the page paints;
+ *   - each active Boost compiled to CSS, which the page script asks the
+ *     worker for at document start (`boosts.compiled`), before the page
+ *     paints, and which is pushed to the open tabs of a site when it changes
+ *     (`boost.updated`). No content script reads storage (X9.9);
  *   - one registered content script (content/boost.js) that runs at document
  *     start on exactly the sites that have an active Boost and that Lifeboat
  *     has been given access to;
- *   - one registered user script per Boost whose JavaScript is switched on,
+ *   - one registered user script per Boost whose JavaScript is switched on
+ *     and whose code the user approved on this device (src/storage/trusted-db.ts),
  *     where the browser's own user-scripts switch allows it.
  *
  * `syncBoosts` is idempotent and is run whenever the document, the pause
@@ -15,11 +18,14 @@
  */
 import { compileBoost, wantedScheme } from '../core/boost-css';
 import { boostHasEffect } from '../core/boosts';
-import type { Boost, LifeboatDocument } from '../core/model';
+import type { Boost, Id, LifeboatDocument } from '../core/model';
 import { isModuleOn } from '../core/model';
 import { capabilities } from '../platform/capabilities';
 import { siteOrigins } from '../platform/permissions';
-import { BOOST_KEY_PREFIX, boostKey, KEYS } from '../storage/keys';
+import { emitToTab } from '../bus/bus';
+import { siteOf } from '../core/url';
+import { boostKey, KEYS } from '../storage/keys';
+import { boostApprovals, isApproved } from '../storage/trusted-db';
 import { loadDocument, readKey, updateKey, withLock } from '../storage/store';
 import { coveredBy, grantedOrigins, injectIntoOpenTabs, registeredMatches, syncPageScript } from './page-scripts';
 
@@ -29,11 +35,11 @@ export interface BoostsDevice {
   paused: boolean;
   /** Per site: the page was measured and has to be inverted to show in the wanted colour scheme. */
   invert: Record<string, boolean>;
-  /** The sites that have a compiled entry in storage, so stale ones can be removed. */
+  /** The sites that had an active Boost at the last sync, so their open tabs hear when it goes. */
   compiled: string[];
 }
 
-/** What the page script reads. */
+/** What the page script is given. */
 export interface CompiledBoost {
   css: string;
   scheme: 'light' | 'dark' | null;
@@ -101,13 +107,26 @@ export async function userScriptStatus(): Promise<UserScriptStatus> {
   }
 }
 
+/** The Boosts whose JavaScript is switched on in the document but whose current code the user has not approved on this device. */
+export async function awaitingApproval(boosts: readonly Boost[]): Promise<Id[]> {
+  const approvals = await boostApprovals();
+  const waiting: Id[] = [];
+  for (const boost of boosts) {
+    if (boost.javascriptEnabled && boost.javascript?.trim() && !(await isApproved(approvals, boost.id, boost.javascript))) waiting.push(boost.id);
+  }
+  return waiting;
+}
+
 async function syncUserScripts(boosts: readonly Boost[], origins: readonly string[]): Promise<void> {
   if ((await userScriptStatus()) !== 'ready') return; // Nothing of ours can be registered, and nothing is.
   const api = userScriptsApi() as UserScriptsApi;
+  const approvals = await boostApprovals();
   const wanted = new Map<string, { id: string; matches: string[]; js: { code: string }[]; runAt: string; world: string }>();
   for (const boost of boosts) {
     const code = boost.javascript?.trim();
     if (!boost.javascriptEnabled || !code) continue;
+    // Only code the user approved here, in Lifeboat's own page: not code that came by sync, import or a write to storage.
+    if (!(await isApproved(approvals, boost.id, boost.javascript as string))) continue;
     const matches = siteOrigins(boost.site).filter((pattern) => coveredBy(origins, pattern.replace('*://', 'https://').replace('/*', '/')));
     if (matches.length === 0) continue;
     wanted.set(`${USER_SCRIPT_PREFIX}${boost.id}`, { id: `${USER_SCRIPT_PREFIX}${boost.id}`, matches, js: [{ code: boost.javascript as string }], runAt: 'document_idle', world: 'USER_SCRIPT' });
@@ -129,32 +148,43 @@ async function syncUserScripts(boosts: readonly Boost[], origins: readonly strin
 
 // ───────────────────────────── keeping the browser in step ─────────────────────────────
 
+function compiledFor(boost: Boost, device: Pick<BoostsDevice, 'invert'>): CompiledBoost {
+  const scheme = wantedScheme(boost);
+  const invert = scheme !== null && device.invert[boost.site] === true;
+  return { css: compileBoost(boost, { invert }), scheme, invert };
+}
+
+/** The compiled Boost for a site as it applies right now, or null. What the page script is given. */
+export async function compiledBoostFor(site: string | null): Promise<CompiledBoost | null> {
+  if (!site) return null;
+  const [doc, device] = await Promise.all([loadDocument(), loadBoostsDevice()]);
+  const boost = activeBoosts(doc, device).find((candidate) => candidate.site === site);
+  return boost ? compiledFor(boost, device) : null;
+}
+
+/**
+ * Tells the open tabs of every site whose Boost may have changed what applies
+ * now, so an edit, a Zap or "switch all Boosts off" shows without a reload.
+ * The page script ignores a message that changes nothing.
+ */
 async function syncCompiled(boosts: readonly Boost[], device: BoostsDevice): Promise<void> {
   const wanted = new Map<string, CompiledBoost>();
-  for (const boost of boosts) {
-    const scheme = wantedScheme(boost);
-    const invert = scheme !== null && device.invert[boost.site] === true;
-    wanted.set(boost.site, { css: compileBoost(boost, { invert }), scheme, invert });
-  }
-  const keys = [...new Set([...device.compiled, ...wanted.keys()])].map(boostKey);
-  const stored = keys.length > 0 ? await chrome.storage.local.get(keys) : {};
-  const write: Record<string, CompiledBoost> = {};
-  const remove: string[] = [];
-  for (const key of keys) {
-    const next = wanted.get(key.slice(BOOST_KEY_PREFIX.length));
-    if (!next) {
-      if (stored[key] !== undefined) remove.push(key);
-    } else if (JSON.stringify(stored[key]) !== JSON.stringify(next)) {
-      write[key] = next;
-    }
-  }
-  if (Object.keys(write).length > 0) await chrome.storage.local.set(write);
-  if (remove.length > 0) await chrome.storage.local.remove(remove);
+  for (const boost of boosts) wanted.set(boost.site, compiledFor(boost, device));
+  const touched = new Set([...device.compiled, ...wanted.keys()]);
+  // Earlier versions left compiled Boosts in storage.local for the page to read; that copy goes.
+  if (touched.size > 0) await chrome.storage.local.remove([...touched].map(boostKey));
   const sites = [...wanted.keys()].sort();
   if (JSON.stringify(sites) !== JSON.stringify(device.compiled)) {
     await updateKey<BoostsDevice, void>(KEYS.boosts, emptyBoostsDevice, (state) => {
       state.compiled = sites;
     });
+  }
+  if (touched.size === 0) return;
+  const tabs = await chrome.tabs.query({}).catch(() => [] as chrome.tabs.Tab[]);
+  for (const tab of tabs) {
+    const site = siteOf(tab.url ?? tab.pendingUrl ?? null);
+    if (tab.id === undefined || !site || !touched.has(site)) continue;
+    emitToTab(tab.id, 'boost.updated', { site, compiled: wanted.get(site) ?? null });
   }
 }
 
@@ -193,4 +223,11 @@ export async function rememberInvert(site: string, invert: boolean): Promise<voi
     return true;
   });
   if (changed) await syncBoosts();
+}
+
+declare module '../bus/protocol' {
+  interface Events {
+    /** To the page script of one tab: its site's Boost as it applies now (null: none). */
+    'boost.updated': { site: string; compiled: CompiledBoost | null };
+  }
 }

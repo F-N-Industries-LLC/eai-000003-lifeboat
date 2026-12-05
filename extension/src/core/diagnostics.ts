@@ -33,6 +33,8 @@ export const LOG_EVENTS = {
   'pairing.connected': 'The Lifeboat app connected',
   'pairing.disconnected': 'The Lifeboat app disconnected',
   'log.cleared': 'The log was cleared',
+  'storage.restricted': 'The browser keeps Lifeboat’s stored data out of reach of web pages’ scripts',
+  'storage.unrestricted': 'The browser would not keep Lifeboat’s stored data from web pages’ scripts; the pairing token and approved JavaScript are kept apart anyway',
 } as const;
 
 export type LogEvent = keyof typeof LOG_EVENTS;

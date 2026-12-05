@@ -109,7 +109,27 @@ function menuSignature(doc: LifeboatDocument): string {
 
 // ───────────────────────────── start-up ─────────────────────────────
 
+/**
+ * Asks the browser to keep storage.local away from content scripts, where it
+ * offers that (X9.9). Chromium has long accepted this only for
+ * storage.session and Safari may not have it at all, so nothing depends on it:
+ * no content script reads storage, and the pairing token and the approval of
+ * Boost JavaScript live in src/storage/trusted-db.ts, which a content script
+ * cannot reach either way. Returns whether the browser agreed.
+ */
+export async function restrictStorageAccess(): Promise<boolean> {
+  const area = chrome.storage?.local as (chrome.storage.StorageArea & { setAccessLevel?: (options: { accessLevel: string }) => Promise<void> }) | undefined;
+  if (typeof area?.setAccessLevel !== 'function') return false;
+  try {
+    await area.setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 async function start(features: readonly FeatureModule[], reason: 'install' | 'update' | 'startup'): Promise<void> {
+  await record((await restrictStorageAccess()) ? 'storage.restricted' : 'storage.unrestricted');
   const doc = await prepareDocument();
   if (reason === 'startup') await markNewSession();
   await syncLive();
@@ -141,6 +161,8 @@ export async function tick(features: readonly FeatureModule[], now = Date.now())
  */
 export function installRuntime(features: readonly FeatureModule[]): void {
   installed = features;
+  // Every time the worker wakes, in case the browser does not keep the setting across restarts.
+  void restrictStorageAccess();
   // A refused request is noted by its type only, written as one word (settings.set → settingsSet).
   onRefused((type) => void record('message.refused', { code: type.replace(/[^A-Za-z0-9]+([A-Za-z0-9])/g, (_, next: string) => next.toUpperCase()) }, 'error'));
   for (const feature of features) {

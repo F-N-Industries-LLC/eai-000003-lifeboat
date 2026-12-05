@@ -1,0 +1,460 @@
+{
+  "description": "Paired sync (Merge, matching by id, settings by time) where one side deleted a Space and the other later changed something in it. Nothing changed after a deletion is deleted by it (shared/schema/README.md, Import: Merge; pairing-protocol.md). A child changed after the Space's tombstone brings the Space back, stamped with the child's updatedAt, and the Space's tombstone goes; children older than the tombstone go with it and are tombstoned. 'device' is this copy, 'incoming' the other side's. 'expect' lists the ids that must exist afterwards ('spaces', 'items', exactly) and ids that must be in the tombstone list ('tombstones', at least these; a Space id listed in 'spaces' must not be tombstoned).",
+  "cases": [
+    {
+      "name": "tombstone in the file; a pin in the Space changed after the deletion brings the Space back",
+      "device": {
+        "format": "lifeboat-backup",
+        "version": 1,
+        "exportedAt": "2026-12-01T01:00:00Z",
+        "app": {
+          "product": "mac",
+          "version": "1.0.0"
+        },
+        "spaces": [
+          {
+            "id": "eeeeeeee-0001-4000-8000-000000000001",
+            "name": "Work",
+            "color": "#3366CC",
+            "icon": null,
+            "homeBrowser": "chrome",
+            "profile": null,
+            "profileName": null,
+            "archivePeriod": "12h",
+            "order": 1,
+            "updatedAt": "2026-12-01T00:16:40Z"
+          }
+        ],
+        "items": [
+          {
+            "id": "eeeeeeee-0002-4000-8000-000000000001",
+            "spaceId": "eeeeeeee-0001-4000-8000-000000000001",
+            "parentId": null,
+            "kind": "pin",
+            "title": "Roadmap",
+            "customTitle": null,
+            "url": "https://roadmap.example.com/",
+            "order": 1,
+            "updatedAt": "2026-12-01T00:50:00Z"
+          }
+        ],
+        "rules": [],
+        "routingFallback": {
+          "kind": "miniWindow"
+        },
+        "boosts": [],
+        "settings": {
+          "connectedBrowsers": [
+            "chrome"
+          ]
+        },
+        "tombstones": []
+      },
+      "incoming": {
+        "format": "lifeboat-backup",
+        "version": 1,
+        "exportedAt": "2026-12-01T01:00:00Z",
+        "app": {
+          "product": "mac",
+          "version": "1.0.0"
+        },
+        "spaces": [],
+        "items": [],
+        "rules": [],
+        "routingFallback": {
+          "kind": "miniWindow"
+        },
+        "boosts": [],
+        "settings": {
+          "connectedBrowsers": [
+            "chrome"
+          ]
+        },
+        "tombstones": [
+          {
+            "id": "eeeeeeee-0001-4000-8000-000000000001",
+            "deletedAt": "2026-12-01T00:33:20Z"
+          }
+        ]
+      },
+      "expect": {
+        "spaces": [
+          "eeeeeeee-0001-4000-8000-000000000001"
+        ],
+        "items": [
+          "eeeeeeee-0002-4000-8000-000000000001"
+        ],
+        "tombstones": [],
+        "spaceUpdatedAt": "2026-12-01T00:50:00Z"
+      }
+    },
+    {
+      "name": "tombstone on the device; the incoming pin changed after the deletion brings the Space back",
+      "device": {
+        "format": "lifeboat-backup",
+        "version": 1,
+        "exportedAt": "2026-12-01T01:00:00Z",
+        "app": {
+          "product": "mac",
+          "version": "1.0.0"
+        },
+        "spaces": [],
+        "items": [],
+        "rules": [],
+        "routingFallback": {
+          "kind": "miniWindow"
+        },
+        "boosts": [],
+        "settings": {
+          "connectedBrowsers": [
+            "chrome"
+          ]
+        },
+        "tombstones": [
+          {
+            "id": "eeeeeeee-0001-4000-8000-000000000001",
+            "deletedAt": "2026-12-01T00:33:20Z"
+          }
+        ]
+      },
+      "incoming": {
+        "format": "lifeboat-backup",
+        "version": 1,
+        "exportedAt": "2026-12-01T01:00:00Z",
+        "app": {
+          "product": "mac",
+          "version": "1.0.0"
+        },
+        "spaces": [
+          {
+            "id": "eeeeeeee-0001-4000-8000-000000000001",
+            "name": "Work",
+            "color": "#3366CC",
+            "icon": null,
+            "homeBrowser": "chrome",
+            "profile": null,
+            "profileName": null,
+            "archivePeriod": "12h",
+            "order": 1,
+            "updatedAt": "2026-12-01T00:16:40Z"
+          }
+        ],
+        "items": [
+          {
+            "id": "eeeeeeee-0002-4000-8000-000000000001",
+            "spaceId": "eeeeeeee-0001-4000-8000-000000000001",
+            "parentId": null,
+            "kind": "pin",
+            "title": "Roadmap",
+            "customTitle": null,
+            "url": "https://roadmap.example.com/",
+            "order": 1,
+            "updatedAt": "2026-12-01T00:50:00Z"
+          }
+        ],
+        "rules": [],
+        "routingFallback": {
+          "kind": "miniWindow"
+        },
+        "boosts": [],
+        "settings": {
+          "connectedBrowsers": [
+            "chrome"
+          ]
+        },
+        "tombstones": []
+      },
+      "expect": {
+        "spaces": [
+          "eeeeeeee-0001-4000-8000-000000000001"
+        ],
+        "items": [
+          "eeeeeeee-0002-4000-8000-000000000001"
+        ],
+        "tombstones": [],
+        "spaceUpdatedAt": "2026-12-01T00:50:00Z"
+      }
+    },
+    {
+      "name": "control: tombstone in the file, the pin is older than the deletion and goes with its Space",
+      "device": {
+        "format": "lifeboat-backup",
+        "version": 1,
+        "exportedAt": "2026-12-01T01:00:00Z",
+        "app": {
+          "product": "mac",
+          "version": "1.0.0"
+        },
+        "spaces": [
+          {
+            "id": "eeeeeeee-0001-4000-8000-000000000001",
+            "name": "Work",
+            "color": "#3366CC",
+            "icon": null,
+            "homeBrowser": "chrome",
+            "profile": null,
+            "profileName": null,
+            "archivePeriod": "12h",
+            "order": 1,
+            "updatedAt": "2026-12-01T00:16:40Z"
+          }
+        ],
+        "items": [
+          {
+            "id": "eeeeeeee-0002-4000-8000-000000000002",
+            "spaceId": "eeeeeeee-0001-4000-8000-000000000001",
+            "parentId": null,
+            "kind": "pin",
+            "title": "Old board",
+            "customTitle": null,
+            "url": "https://board.example.com/",
+            "order": 1,
+            "updatedAt": "2026-12-01T00:25:00Z"
+          }
+        ],
+        "rules": [],
+        "routingFallback": {
+          "kind": "miniWindow"
+        },
+        "boosts": [],
+        "settings": {
+          "connectedBrowsers": [
+            "chrome"
+          ]
+        },
+        "tombstones": []
+      },
+      "incoming": {
+        "format": "lifeboat-backup",
+        "version": 1,
+        "exportedAt": "2026-12-01T01:00:00Z",
+        "app": {
+          "product": "mac",
+          "version": "1.0.0"
+        },
+        "spaces": [],
+        "items": [],
+        "rules": [],
+        "routingFallback": {
+          "kind": "miniWindow"
+        },
+        "boosts": [],
+        "settings": {
+          "connectedBrowsers": [
+            "chrome"
+          ]
+        },
+        "tombstones": [
+          {
+            "id": "eeeeeeee-0001-4000-8000-000000000001",
+            "deletedAt": "2026-12-01T00:33:20Z"
+          }
+        ]
+      },
+      "expect": {
+        "spaces": [],
+        "items": [],
+        "tombstones": [
+          "eeeeeeee-0001-4000-8000-000000000001",
+          "eeeeeeee-0002-4000-8000-000000000002"
+        ]
+      }
+    },
+    {
+      "name": "control: tombstone on the device, the incoming pin is older than the deletion and stays out",
+      "device": {
+        "format": "lifeboat-backup",
+        "version": 1,
+        "exportedAt": "2026-12-01T01:00:00Z",
+        "app": {
+          "product": "mac",
+          "version": "1.0.0"
+        },
+        "spaces": [],
+        "items": [],
+        "rules": [],
+        "routingFallback": {
+          "kind": "miniWindow"
+        },
+        "boosts": [],
+        "settings": {
+          "connectedBrowsers": [
+            "chrome"
+          ]
+        },
+        "tombstones": [
+          {
+            "id": "eeeeeeee-0001-4000-8000-000000000001",
+            "deletedAt": "2026-12-01T00:33:20Z"
+          }
+        ]
+      },
+      "incoming": {
+        "format": "lifeboat-backup",
+        "version": 1,
+        "exportedAt": "2026-12-01T01:00:00Z",
+        "app": {
+          "product": "mac",
+          "version": "1.0.0"
+        },
+        "spaces": [
+          {
+            "id": "eeeeeeee-0001-4000-8000-000000000001",
+            "name": "Work",
+            "color": "#3366CC",
+            "icon": null,
+            "homeBrowser": "chrome",
+            "profile": null,
+            "profileName": null,
+            "archivePeriod": "12h",
+            "order": 1,
+            "updatedAt": "2026-12-01T00:16:40Z"
+          }
+        ],
+        "items": [
+          {
+            "id": "eeeeeeee-0002-4000-8000-000000000002",
+            "spaceId": "eeeeeeee-0001-4000-8000-000000000001",
+            "parentId": null,
+            "kind": "pin",
+            "title": "Old board",
+            "customTitle": null,
+            "url": "https://board.example.com/",
+            "order": 1,
+            "updatedAt": "2026-12-01T00:25:00Z"
+          }
+        ],
+        "rules": [],
+        "routingFallback": {
+          "kind": "miniWindow"
+        },
+        "boosts": [],
+        "settings": {
+          "connectedBrowsers": [
+            "chrome"
+          ]
+        },
+        "tombstones": []
+      },
+      "expect": {
+        "spaces": [],
+        "items": [],
+        "tombstones": [
+          "eeeeeeee-0001-4000-8000-000000000001"
+        ]
+      }
+    },
+    {
+      "name": "tombstone in the file; an older folder holding a newer pin stays, an older loose pin goes",
+      "device": {
+        "format": "lifeboat-backup",
+        "version": 1,
+        "exportedAt": "2026-12-01T01:00:00Z",
+        "app": {
+          "product": "mac",
+          "version": "1.0.0"
+        },
+        "spaces": [
+          {
+            "id": "eeeeeeee-0001-4000-8000-000000000001",
+            "name": "Work",
+            "color": "#3366CC",
+            "icon": null,
+            "homeBrowser": "chrome",
+            "profile": null,
+            "profileName": null,
+            "archivePeriod": "12h",
+            "order": 1,
+            "updatedAt": "2026-12-01T00:16:40Z"
+          }
+        ],
+        "items": [
+          {
+            "id": "eeeeeeee-0002-4000-8000-000000000003",
+            "spaceId": "eeeeeeee-0001-4000-8000-000000000001",
+            "parentId": null,
+            "kind": "folder",
+            "title": "Projects",
+            "customTitle": null,
+            "url": null,
+            "order": 2,
+            "updatedAt": "2026-12-01T00:16:40Z"
+          },
+          {
+            "id": "eeeeeeee-0002-4000-8000-000000000001",
+            "spaceId": "eeeeeeee-0001-4000-8000-000000000001",
+            "parentId": "eeeeeeee-0002-4000-8000-000000000003",
+            "kind": "pin",
+            "title": "Roadmap",
+            "customTitle": null,
+            "url": "https://roadmap.example.com/",
+            "order": 1,
+            "updatedAt": "2026-12-01T00:50:00Z"
+          },
+          {
+            "id": "eeeeeeee-0002-4000-8000-000000000002",
+            "spaceId": "eeeeeeee-0001-4000-8000-000000000001",
+            "parentId": null,
+            "kind": "pin",
+            "title": "Old board",
+            "customTitle": null,
+            "url": "https://board.example.com/",
+            "order": 1,
+            "updatedAt": "2026-12-01T00:25:00Z"
+          }
+        ],
+        "rules": [],
+        "routingFallback": {
+          "kind": "miniWindow"
+        },
+        "boosts": [],
+        "settings": {
+          "connectedBrowsers": [
+            "chrome"
+          ]
+        },
+        "tombstones": []
+      },
+      "incoming": {
+        "format": "lifeboat-backup",
+        "version": 1,
+        "exportedAt": "2026-12-01T01:00:00Z",
+        "app": {
+          "product": "mac",
+          "version": "1.0.0"
+        },
+        "spaces": [],
+        "items": [],
+        "rules": [],
+        "routingFallback": {
+          "kind": "miniWindow"
+        },
+        "boosts": [],
+        "settings": {
+          "connectedBrowsers": [
+            "chrome"
+          ]
+        },
+        "tombstones": [
+          {
+            "id": "eeeeeeee-0001-4000-8000-000000000001",
+            "deletedAt": "2026-12-01T00:33:20Z"
+          }
+        ]
+      },
+      "expect": {
+        "spaces": [
+          "eeeeeeee-0001-4000-8000-000000000001"
+        ],
+        "items": [
+          "eeeeeeee-0002-4000-8000-000000000003",
+          "eeeeeeee-0002-4000-8000-000000000001"
+        ],
+        "tombstones": [
+          "eeeeeeee-0002-4000-8000-000000000002"
+        ],
+        "spaceUpdatedAt": "2026-12-01T00:50:00Z"
+      }
+    }
+  ]
+}

@@ -165,7 +165,11 @@ export function prepareDocument(): Promise<LifeboatDocument> {
 
 /** Things that belong to this device and never travel in a backup file. */
 export interface DeviceState {
-  /** The pairing token from the app, once paired (E6). */
+  /**
+   * Where earlier versions kept the pairing token. It now lives in
+   * src/storage/trusted-db.ts, out of content scripts' reach; a token found
+   * here is moved there and removed (pairingToken() in src/background/pairing.ts).
+   */
   pairingToken?: string | null;
   /** Hints the user has dismissed, by id. */
   dismissed?: string[];

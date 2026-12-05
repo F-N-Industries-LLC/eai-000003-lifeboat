@@ -143,7 +143,9 @@ describe('the handshake', () => {
 
     await app.send('pair.confirmed', { token: app.token });
     expect(await state(worker)).toMatchObject({ status: 'paired' });
-    expect((await worker.fake.local.get(KEYS.device))[KEYS.device]).toMatchObject({ pairingToken: app.token });
+    // Kept where no content script can read it: not in storage.local (X9.9).
+    expect(await (await import('../../src/storage/trusted-db')).loadPairingToken()).toBe(app.token);
+    expect(JSON.stringify(worker.fake.local.data)).not.toContain(app.token);
     expect(app.sent.map((message) => message.type)).toEqual(['hello', 'tabs.snapshot', 'media.state', 'data.changed']);
     const file = (app.last('data.changed')?.payload as { document: BackupFile }).document;
     expect(file).toMatchObject({ format: 'lifeboat-backup', app: { product: 'extension' } });
@@ -184,7 +186,7 @@ describe('the handshake', () => {
     expect(await worker.ask('pairing.setEnabled', { on: false })).toMatchObject({ enabled: false, status: 'off', connected: false });
     expect(app.port?.open).toBe(false);
     expect(worker.fake.alarms.has('lifeboat.pairing')).toBe(false);
-    expect((await worker.fake.local.get(KEYS.device))[KEYS.device]).toMatchObject({ pairingToken: null });
+    expect(await (await import('../../src/storage/trusted-db')).loadPairingToken()).toBeNull();
     const before = app.sent.length;
     worker.fake.userOpensTab([...worker.fake.windows.keys()][0] as number, 'https://later.example.com/');
     await worker.settle();

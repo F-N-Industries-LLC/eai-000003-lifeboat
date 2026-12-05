@@ -2,17 +2,19 @@
  * Applies a site's Boost to the page (E4). Registered by the service worker
  * to run at document start on the sites that have an active Boost, so the
  * styles are in place before the page first paints: the page is kept from
- * painting for the few milliseconds it takes to read the compiled Boost from
- * storage, and never longer than the safety limit below.
+ * painting for the few milliseconds it takes to ask the worker for the
+ * compiled Boost, and never longer than the safety limit below.
  *
- * It keeps listening to storage, so an edit in the sidebar, a Zap, or "switch
- * all Boosts off" shows at once without a reload.
+ * It reads no storage: a content script is the least trusted code Lifeboat
+ * has (X9.9), so it gets only its own site's Boost, from the worker, which
+ * takes the site from what the browser says about the sender. The worker
+ * pushes every later change (`boost.updated`), so an edit in the sidebar, a
+ * Zap, or "switch all Boosts off" shows at once without a reload.
  */
-import { request } from '../bus/bus';
+import { on, request } from '../bus/bus';
 import type { CompiledBoost } from '../background/boosts';
 import { INVERT_CLASS, luminanceOf, needsInvert } from '../core/boost-css';
 import { siteOf } from '../core/url';
-import { boostKey } from '../storage/keys';
 
 const SLOT = '__lifeboatBoost';
 const scope = globalThis as unknown as Record<string, boolean | undefined>;
@@ -20,7 +22,6 @@ const scope = globalThis as unknown as Record<string, boolean | undefined>;
 const HOLD_LIMIT_MS = 400;
 
 function start(site: string, root: HTMLElement): void {
-  const key = boostKey(site);
   let style: HTMLStyleElement | null = null;
   let current: CompiledBoost | null = null;
   let measuring: ReturnType<typeof setTimeout> | undefined;
@@ -70,9 +71,21 @@ function start(site: string, root: HTMLElement): void {
     measuring = setTimeout(measure, 150);
   }
 
-  chrome.storage.local.get(key).then(
-    (stored) => {
-      apply(stored[key] as CompiledBoost | undefined);
+  // A change pushed by the worker. One that arrives before the first answer wins over it.
+  let answered = false;
+  on('boost.updated', (update) => {
+    if (update.site !== site) return;
+    answered = true;
+    apply(update.compiled);
+    clearTimeout(limit);
+    release();
+    measureSoon();
+  });
+
+  request('boosts.compiled', {}).then(
+    (compiled) => {
+      if (!answered) apply(compiled);
+      answered = true;
       clearTimeout(limit);
       release();
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', measureSoon, { once: true });
@@ -84,13 +97,6 @@ function start(site: string, root: HTMLElement): void {
       release();
     },
   );
-
-  chrome.storage.onChanged.addListener((changes, area) => {
-    const change = area === 'local' ? changes[key] : undefined;
-    if (!change) return;
-    apply(change.newValue as CompiledBoost | undefined);
-    measureSoon();
-  });
 
   // A page that rebuilds its own <html> contents must not lose the Boost.
   new MutationObserver(() => {

@@ -12,8 +12,10 @@ import type { Boost, Id } from '../../core/model';
 import { isModuleOn } from '../../core/model';
 import { canScript } from '../../platform/permissions';
 import { loadDocument, updateDocument } from '../../storage/store';
-import type { UserScriptStatus } from '../boosts';
-import { loadBoostsDevice, rememberInvert, setBoostsPaused, syncBoosts, userScriptStatus } from '../boosts';
+import { approveBoostScript, revokeBoostScript } from '../../storage/trusted-db';
+import { siteOf } from '../../core/url';
+import type { CompiledBoost, UserScriptStatus } from '../boosts';
+import { awaitingApproval, compiledBoostFor, loadBoostsDevice, rememberInvert, setBoostsPaused, syncBoosts, userScriptStatus } from '../boosts';
 import { tabUrl } from '../browser';
 import type { FeatureModule } from '../feature';
 import { quietly } from '../guard';
@@ -23,6 +25,12 @@ import { pushUndo } from '../undo';
 export interface BoostsStatus {
   paused: boolean;
   userScripts: UserScriptStatus;
+  /**
+   * Boosts whose JavaScript is switched on in the data but whose code the user
+   * has not approved on this device (it came by sync, import or another
+   * device): it does not run here until approved in the editor.
+   */
+  awaitingApproval: Id[];
 }
 
 declare module '../../bus/protocol' {
@@ -48,6 +56,8 @@ declare module '../../bus/protocol' {
     'boosts.measured': { req: { invert: boolean }; res: void };
     /** Access to sites or the user-scripts switch changed: bring the browser in step. */
     'boosts.sync': { req: Record<string, never>; res: void };
+    /** From the page script at document start: its own site's compiled Boost (the site it names is not asked; the sender's is used). */
+    'boosts.compiled': { req: Record<string, never>; res: CompiledBoost | null };
   }
 }
 
@@ -81,6 +91,21 @@ async function restoreZaps(site: string | null): Promise<UndoInfo | null> {
   return pushUndo({ label: `Showing ${count} hidden ${count === 1 ? 'element' : 'elements'} on ${before.site} again`, boosts: [before] });
 }
 
+/**
+ * The user switched a Boost's JavaScript on, or wrote its code, in Lifeboat's
+ * own page: that exact code may run on this device. Switching it off forgets
+ * the approval. Code that changes any other way (sync, import, a write to
+ * storage) no longer matches and stays off until approved again.
+ */
+async function recordApproval(boost: Boost, patch: BoostPatch): Promise<void> {
+  if (patch.javascriptEnabled === false) {
+    await revokeBoostScript(boost.id);
+    return;
+  }
+  const userSaid = patch.javascriptEnabled === true || typeof patch.javascript === 'string';
+  if (userSaid && boost.javascriptEnabled && boost.javascript?.trim()) await approveBoostScript(boost.id, boost.javascript);
+}
+
 async function setEnabled(id: Id, enabled: boolean): Promise<void> {
   await updateDocument((doc, now) => {
     const boost = doc.boosts.find((b) => b.id === id);
@@ -100,10 +125,12 @@ export const boostsFeature: FeatureModule = {
   },
 
   handlers: {
+    // Privileged: only Lifeboat's own pages reach it (bus.ts), so a JavaScript switch turned on here is the user's.
     'boosts.save': async ({ site, patch }) => {
       const clean = boostSite(site);
       if (!clean) throw new LifeboatError('noSite', 'A Boost belongs to one site, such as example.com.');
       const boost = await updateDocument((doc, now) => saveBoost(doc, clean, patch, now));
+      await recordApproval(boost, patch);
       await syncBoosts(); // The page must not wait for the change notice to reach the worker.
       return boost;
     },
@@ -114,7 +141,7 @@ export const boostsFeature: FeatureModule = {
       return removed ? pushUndo({ label: `Deleted the Boost for ${removed.site}`, boosts: [removed] }) : null;
     },
     'boosts.restoreZaps': ({ site }) => restoreZaps(boostSite(site)),
-    'boosts.status': async () => ({ paused: (await loadBoostsDevice()).paused, userScripts: await userScriptStatus() }),
+    'boosts.status': async () => ({ paused: (await loadBoostsDevice()).paused, userScripts: await userScriptStatus(), awaitingApproval: await awaitingApproval((await loadDocument()).boosts) }),
     'boosts.setPaused': ({ paused }) => setBoostsPaused(paused),
     'boosts.export': async ({ id }) => {
       const doc = await loadDocument();
@@ -151,6 +178,8 @@ export const boostsFeature: FeatureModule = {
       });
       await syncBoosts();
     },
+    // The page script's own site only, taken from what the browser says about the sender.
+    'boosts.compiled': (_payload, sender) => compiledBoostFor(siteOf(sender.url ?? sender.tab?.url ?? null)),
     'boosts.measured': async ({ invert }, sender) => {
       const site = boostSite(sender.tab?.url ?? null);
       if (site) await rememberInvert(site, invert === true);

@@ -68,11 +68,14 @@ public struct TransactionOptions: Sendable {
     public static let notUndoable = TransactionOptions(undoable: false)
     /// Something Lifeboat observed, such as a page title: neither stamped nor undoable.
     public static let observed = TransactionOptions(undoable: false, stampsUpdatedAt: false)
-    /// Putting back what an earlier change did. The tombstones go back exactly as the patch says.
-    /// The records that come back are stamped, because an undo is itself the newest edit to them,
-    /// unless the change being undone kept its records' own times (see `UndoEntry.restoresTimes`).
+    /// Putting back what an earlier change did. The records that come back are stamped, because an
+    /// undo is itself the newest edit to them. The tombstones go back exactly as the patch says,
+    /// except after a change that kept other times than now (an import, see
+    /// `UndoEntry.restoresTimes`): its tombstones and its records' old times would lose to what a
+    /// paired copy already holds, so its undo goes out as a new change of its own, stamped now,
+    /// with a tombstone now for every record it removes.
     static func undoing(_ entry: UndoEntry) -> TransactionOptions {
-        TransactionOptions(undoable: false, stampsUpdatedAt: !entry.restoresTimes, recordsTombstones: false)
+        TransactionOptions(undoable: false, stampsUpdatedAt: true, recordsTombstones: entry.restoresTimes)
     }
 }
 

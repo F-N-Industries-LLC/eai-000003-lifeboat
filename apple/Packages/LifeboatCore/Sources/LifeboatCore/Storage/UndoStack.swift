@@ -11,9 +11,10 @@ public struct UndoEntry: Identifiable, Sendable {
     public var expiresAt: Date?
     /// Sets the document back.
     public var inverse: DocumentPatch
-    /// True for a change that kept the times its records came with (an import). Undoing it puts the
-    /// records back with the times they had, so making the same import again gives the same result.
-    /// Undoing any other change is itself the newest edit to its records, and stamps them.
+    /// True for a change that kept the times its records came with (an import). Its undo cannot
+    /// simply put the old times back: a paired copy already holds the import's tombstones and
+    /// records, which would beat them. So undoing it is a new change, stamped now, that tombstones
+    /// what it removes (see `TransactionOptions.undoing`). Undoing any other change stamps too.
     public var restoresTimes: Bool
     /// Runs after the document is back: side effects outside the document.
     public var afterUndo: (@MainActor @Sendable () async -> Void)?

@@ -457,8 +457,10 @@ public final class SidebarPanelController: NSObject, NSWindowDelegate {
     /// is at afterwards, nil when it was left alone.
     private func attachIfWanted(_ browser: WindowFrame) -> WindowFrame? {
         let mode = model.settings.sidebarMode
-        guard mode != .floating, model.settings.sidebarAttach, let following, let number = following.windowNumber,
-              let traits = following.traits(ofWindow: number), traits.isStandard, !traits.isFullScreen,
+        guard mode != .floating, model.settings.sidebarAttach, let following, let number = following.windowNumber else { return nil }
+        // Already where it was put: nothing to ask the browser (this runs on every model change).
+        if let record = attachments[number], Self.isNear(browser, record.applied, tolerance: 1) { return nil }
+        guard let traits = following.traits(ofWindow: number), traits.isStandard, !traits.isFullScreen,
               let display = screens.display(for: screens.appKitRect(from: browser)) else { return nil }
         let visible = display.visibleFrame
         // x is the same number in AppKit's coordinates and the drivers'.

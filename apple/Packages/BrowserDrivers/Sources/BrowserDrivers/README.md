@@ -86,6 +86,11 @@ event stream, the remembered consent and what is known about windows.
 
 For the docked sidebar, `AXWindowFollower` reports the frame of a browser window as it moves
 (`FakeWindowFollower` in tests). It reports frames and owns no panel.
+`startFollowing` delivers events on the main actor with no task hop, samples the window frame by
+frame while it is dragged or resized (Accessibility's own notifications are coalesced during a
+drag), and its handle can move and resize the browser's standard windows so the sidebar can make
+room for itself. Idle, it costs nothing: no display link runs until the window moves or the left
+button goes down on its title bar or an edge.
 
 ## What is where
 
@@ -100,6 +105,7 @@ For the docked sidebar, `AXWindowFollower` reports the frame of a browser window
 | `BrowserWorkspace.swift` | Everything asked of macOS apart from Apple Events, behind a protocol |
 | `DriverCore.swift`, `PollingEventHub.swift`, `Locked.swift` | Shared by both drivers (internal) |
 | `WindowFollower.swift`, `AXWindowFollower.swift` | The Accessibility window follower and its fake |
+| `LiveWindowTracking.swift` | Sampling a moving window at the display's refresh rate (window server first, Accessibility as fallback), stopping once it is still |
 
 ## What the real browsers showed (Chrome 158, Safari 27.0.1, macOS 27)
 

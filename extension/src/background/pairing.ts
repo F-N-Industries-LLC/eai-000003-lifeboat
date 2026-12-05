@@ -31,6 +31,7 @@ import type { NativeTransport } from '../platform/capabilities';
 import { capabilities, nativeTransport } from '../platform/capabilities';
 import { KEYS } from '../storage/keys';
 import { loadDevice, loadDocument, normalizeDocument, readKey, replaceDocument, updateDevice, updateKey, withLock } from '../storage/store';
+import { loadPairingToken, savePairingToken } from '../storage/trusted-db';
 import { archiveAndClose } from './archive';
 import { isBoosted, loadBoostsDevice } from './boosts';
 import { splitIdOf, tabUrl } from './browser';
@@ -158,14 +159,31 @@ export async function poll(): Promise<void> {
   await exchange({ type: 'poll' });
 }
 
+/**
+ * The pairing token, from the store content scripts cannot reach
+ * (src/storage/trusted-db.ts). A token an earlier version left in
+ * storage.local is moved there first.
+ */
+export async function pairingToken(): Promise<string | null> {
+  const device = await loadDevice();
+  if ('pairingToken' in device) {
+    const legacy = typeof device.pairingToken === 'string' && device.pairingToken ? device.pairingToken : null;
+    if (legacy) await savePairingToken(legacy);
+    await updateDevice((state) => {
+      delete state.pairingToken;
+    });
+  }
+  return loadPairingToken();
+}
+
 async function hello(): Promise<void> {
-  const [device, caps] = [await loadDevice(), capabilities()];
+  const [token, caps] = [await pairingToken(), capabilities()];
   post(
     envelope('hello', {
       extensionVersion: chrome.runtime.getManifest().version,
       browser: browserId(),
       capabilities: { sidePanel: caps.sidePanel, tabGroups: caps.tabGroups, splitView: caps.splitView, userScripts: caps.userScripts, tabsMove: caps.tabsMove },
-      token: typeof device.pairingToken === 'string' ? device.pairingToken : null,
+      token,
       // An extension is not told which profile it runs in.
       profileHint: null,
     }),
@@ -282,8 +300,9 @@ export async function setPairingEnabled(on: boolean): Promise<void> {
     Object.assign(state, emptyPairing());
   });
   // Unpairing forgets the token: pairing again asks the app's user again.
+  await savePairingToken(null);
   await updateDevice((device) => {
-    device.pairingToken = null;
+    delete device.pairingToken;
   });
 }
 
@@ -537,9 +556,7 @@ export async function receive(raw: unknown): Promise<void> {
     case 'pair.confirmed': {
       if (typeof payload.token !== 'string' || !payload.token) return;
       const token = payload.token;
-      await updateDevice((device) => {
-        device.pairingToken = token;
-      });
+      await savePairingToken(token);
       await updatePairing((state) => {
         state.status = 'paired';
         state.lastConnectedAt = Date.now();

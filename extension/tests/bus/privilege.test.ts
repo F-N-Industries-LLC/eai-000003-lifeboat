@@ -13,6 +13,8 @@ import { boot } from '../helpers/worker';
 
 /** The whole allow-list. Adding to it is a security decision: change this list on purpose, never by accident. */
 const CONTENT_SCRIPT_MAY_ASK = [
+  // Read-only, and only for the sender's own site (the Boost page script at document start).
+  'boosts.compiled',
   'boosts.measured',
   'boosts.unzap',
   'boosts.zap',

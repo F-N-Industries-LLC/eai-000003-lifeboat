@@ -96,6 +96,9 @@ public struct ImportPlan: Equatable, Sendable {
     /// The file's archive entries, to be added to the device's archive (ids already there are skipped).
     public var archiveEntries: [ArchiveEntry]
     public var preview: ImportPreview
+    /// Spaces a deletion would have removed but that come back, because something in them was
+    /// changed after the deletion (a pin added on the other side while the two were apart).
+    public var revivedSpaceIDs: [SpaceID] = []
 }
 
 public struct MergeOptions: Sendable, Equatable {
@@ -124,6 +127,7 @@ public enum BackupImporter {
         var javascriptOff: [String] = []
         var deletedIDs: [String] = []
         var tombstonedSpaces: [SpaceID] = []
+        var revivedSpaces: [SpaceID] = []
         var result: LifeboatDocument
         switch mode {
         case .replace:
@@ -131,7 +135,7 @@ public enum BackupImporter {
                              deletedIDs: &deletedIDs)
         case .merge:
             result = merge(device: device, file: file, options: options, javascriptOff: &javascriptOff,
-                           deletedIDs: &deletedIDs, tombstonedSpaces: &tombstonedSpaces)
+                           deletedIDs: &deletedIDs, tombstonedSpaces: &tombstonedSpaces, revivedSpaces: &revivedSpaces)
         }
         result.archive = nil
         result.version = LifeboatDocument.currentVersion
@@ -143,7 +147,7 @@ public enum BackupImporter {
             added: patch.addedCount, changed: patch.changedCount, deleted: patch.deletedCount,
             javascriptTurnedOff: javascriptOff, spacesDeleted: tombstonedSpaces.compactMap { spaceNames[$0] })
         return ImportPlan(mode: mode, result: result, deletedIDs: deletedIDs, tombstonedSpaceIDs: tombstonedSpaces,
-                          archiveEntries: file.archive ?? [], preview: preview)
+                          archiveEntries: file.archive ?? [], preview: preview, revivedSpaceIDs: revivedSpaces)
     }
 
     // MARK: Replace
@@ -172,9 +176,23 @@ public enum BackupImporter {
         (incoming ?? .distantPast) > (existing ?? .distantPast)
     }
 
+    /// The items of one Space that outlive its deletion at `deletedAt`: those changed after it, and
+    /// the folders that hold them. Nothing is deleted that was changed after it was deleted.
+    private static func survivors(of items: [Item], deletedAt: Date) -> Set<ItemID> {
+        let byID = Dictionary(items.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        var keep: Set<ItemID> = []
+        for item in items where (item.updatedAt ?? .distantPast) > deletedAt {
+            var current: Item? = item
+            while let node = current, keep.insert(node.id).inserted {
+                current = node.parentId.flatMap { byID[$0] }
+            }
+        }
+        return keep
+    }
+
     private static func merge(device: LifeboatDocument, file: LifeboatDocument, options: MergeOptions,
                               javascriptOff: inout [String], deletedIDs: inout [String],
-                              tombstonedSpaces: inout [SpaceID]) -> LifeboatDocument {
+                              tombstonedSpaces: inout [SpaceID], revivedSpaces: inout [SpaceID]) -> LifeboatDocument {
         var result = device
         let deviceTombstones = Dictionary(device.tombstones.map { ($0.id, $0.deletedAt) }, uniquingKeysWith: max)
         /// A record deleted on this device after the file's copy was last changed is not brought back.
@@ -225,6 +243,26 @@ public enum BackupImporter {
             }
         }
 
+        // A Space deleted on this device comes back when the file holds something in it that was
+        // changed after the deletion; only that, and the folders holding it, come back with it.
+        var revivalKeep: [SpaceID: Set<ItemID>] = [:]
+        for space in file.sortedSpaces where spaceMap[space.id] == nil {
+            guard let deletedAt = deviceTombstones[space.id] else { continue }
+            let children = file.items.filter { $0.spaceId == space.id && $0.kind != .favorite }
+            let keep = survivors(of: children, deletedAt: deletedAt)
+            guard let newest = children.filter({ keep.contains($0.id) }).compactMap(\.updatedAt).max() else { continue }
+            var revived = space
+            revived.id = freshID(space.id)
+            revived.order = nextSpaceOrder
+            nextSpaceOrder += 1
+            // Stamped with the child's time, so the Space wins over the deletion on the other side too.
+            revived.updatedAt = max(newest, space.updatedAt ?? .distantPast)
+            result.spaces.append(revived)
+            spaceMap[space.id] = revived.id
+            revivalKeep[space.id] = keep
+            revivedSpaces.append(revived.id)
+        }
+
         // Items: parents before children, siblings in the file's order.
         var addressIndex: [String: [Int]] = [:]
         var folderIndex: [String: [Int]] = [:]
@@ -265,6 +303,11 @@ public enum BackupImporter {
             queue.append(contentsOf: childrenByParent[incoming.id] ?? [])
 
             let isFavorite = incoming.kind == .favorite
+            if !isFavorite, let space = incoming.spaceId, let keep = revivalKeep[space], !keep.contains(incoming.id) {
+                // In a Space that was deleted here and came back, but itself older than the deletion.
+                replacementParent[incoming.id] = .some(nil)
+                continue
+            }
             var mappedSpace: SpaceID?
             if !isFavorite {
                 guard let space = incoming.spaceId.flatMap({ spaceMap[$0] }) else {
@@ -404,17 +447,29 @@ public enum BackupImporter {
         // record's last change.
         let deviceIDs = Set(device.spaces.map(\.id)).union(device.items.map(\.id)).union(device.rules.map(\.id))
             .union(device.boosts.map(\.id))
+        var childTombstones: [Tombstone] = []
         for tombstone in file.tombstones where deviceIDs.contains(tombstone.id) {
             let id = tombstone.id
             func isOlder(_ updatedAt: Date?) -> Bool { (updatedAt ?? .distantPast) < tombstone.deletedAt }
             if let index = result.spaces.firstIndex(where: { $0.id == id }) {
                 guard isOlder(result.spaces[index].updatedAt) else { continue }
-                result.spaces.remove(at: index)
-                deletedIDs.append(id)
-                tombstonedSpaces.append(id)
-                // A Space's pinned items and folders go with it.
-                deletedIDs.append(contentsOf: result.items.filter { $0.spaceId == id && deviceIDs.contains($0.id) }.map(\.id))
-                result.items.removeAll { $0.spaceId == id }
+                // A Space's pinned items and folders go with it, except what was changed after the
+                // deletion: that, and the folders holding it, stay, and keep their Space too.
+                let children = result.items.filter { $0.spaceId == id }
+                let keep = survivors(of: children, deletedAt: tombstone.deletedAt)
+                let gone = children.filter { !keep.contains($0.id) }
+                let goneIDs = Set(gone.map(\.id))
+                result.items.removeAll { goneIDs.contains($0.id) }
+                deletedIDs.append(contentsOf: gone.map(\.id).filter(deviceIDs.contains))
+                childTombstones += gone.map { Tombstone(id: $0.id, deletedAt: tombstone.deletedAt) }
+                if let newest = children.filter({ keep.contains($0.id) }).compactMap(\.updatedAt).max() {
+                    result.spaces[index].updatedAt = newest
+                    revivedSpaces.append(id)
+                } else {
+                    result.spaces.remove(at: index)
+                    deletedIDs.append(id)
+                    tombstonedSpaces.append(id)
+                }
             } else if let index = result.items.firstIndex(where: { $0.id == id }) {
                 guard isOlder(result.items[index].updatedAt) else { continue }
                 let removed = result.items.remove(at: index)
@@ -455,7 +510,7 @@ public enum BackupImporter {
 
         let present = Set(result.spaces.map(\.id)).union(result.items.map(\.id)).union(result.rules.map(\.id))
             .union(result.boosts.map(\.id))
-        result.tombstones = combinedTombstones(device.tombstones, file.tombstones, present: present)
+        result.tombstones = combinedTombstones(device.tombstones, file.tombstones + childTombstones, present: present)
         return result
     }
 

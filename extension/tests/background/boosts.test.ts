@@ -2,11 +2,12 @@
  * Boosts (E4) in the service worker: what reaches the browser when a Boost is
  * made, changed, paused, imported or deleted.
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { BoostsDevice, CompiledBoost } from '../../src/background/boosts';
 import { exportBoostFile } from '../../src/core/boosts';
 import type { Boost } from '../../src/core/model';
 import { boostKey, KEYS } from '../../src/storage/keys';
+import { siteOf } from '../../src/core/url';
 import { fromTab } from '../helpers/messages';
 import { boot } from '../helpers/worker';
 
@@ -19,7 +20,12 @@ async function setUp(options: Parameters<typeof boot>[0] = {}) {
   return { worker, windowId, news, other };
 }
 
-const compiled = async (worker: Worker, site: string): Promise<CompiledBoost | undefined> => (await worker.fake.local.get(boostKey(site)))[boostKey(site)] as CompiledBoost | undefined;
+/** What the page script of a tab of that site is given when it asks the worker (or, with no such tab open, what it would be given). */
+const compiled = async (worker: Worker, site: string): Promise<CompiledBoost | undefined> => {
+  const tab = [...worker.fake.tabs.values()].find((candidate) => siteOf(candidate.url) === site);
+  const answer = tab ? await fromTab(worker.fake, tab.id, 'boosts.compiled', {}) : await (await import('../../src/background/boosts')).compiledBoostFor(site);
+  return answer ?? undefined;
+};
 const device = async (worker: Worker): Promise<BoostsDevice> => (await worker.fake.local.get(KEYS.boosts))[KEYS.boosts] as BoostsDevice;
 /** What the sidebar does in the click that creates a site's first Boost. */
 const allow = (worker: Worker, site: string): void => worker.fake.userGrants('scripting', `*://${site}/*`, `*://www.${site}/*`);
@@ -339,5 +345,122 @@ describe('the app’s Boost commands', () => {
     await runRemoteCommand('boosts.setAllEnabled', { enabled: true });
     expect((await compiled(worker, 'news.example.com'))?.css).toContain('#112233');
     await expect(runRemoteCommand('boosts.setEnabled', { id: 'nope', enabled: true })).rejects.toThrow('That Boost no longer exists.');
+  });
+});
+
+describe('what a page’s script cannot do (X9.9)', () => {
+  async function ready() {
+    const made = await setUp();
+    allow(made.worker, 'news.example.com');
+    made.worker.fake.userGrants('userScripts');
+    made.worker.fake.userScriptsAllowed = true;
+    await made.worker.settle();
+    return made;
+  }
+  /** What a taken-over page could do in Chromium if storage.local were open to it: rewrite the document directly. */
+  async function writeStorageDirectly(worker: Worker, mutate: (boost: Boost) => void): Promise<void> {
+    const doc = await worker.doc();
+    mutate(doc.boosts[0]!);
+    await worker.fake.local.set({ [KEYS.doc]: doc });
+    await worker.settle();
+  }
+
+  it('JavaScript switched on by a write to storage, not by the user in Lifeboat’s page, registers nothing', async () => {
+    const { worker } = await ready();
+    const boost = await worker.ask('boosts.save', { site: 'news.example.com', patch: { css: 'h1 { color: teal }' } });
+    await writeStorageDirectly(worker, (b) => {
+      b.javascript = 'steal()';
+      b.javascriptEnabled = true;
+    });
+    expect((await worker.doc()).boosts[0]).toMatchObject({ javascript: 'steal()', javascriptEnabled: true });
+    expect(worker.fake.userScripts.size).toBe(0);
+    expect((await worker.ask('boosts.status', {})).awaitingApproval).toEqual([boost.id]);
+  });
+
+  it('approving in Lifeboat’s page registers it; code changed afterwards stops until the user approves it again', async () => {
+    const { worker } = await ready();
+    const boost = await worker.ask('boosts.save', { site: 'news.example.com', patch: { javascript: 'first()', javascriptEnabled: true } });
+    expect([...worker.fake.userScripts.values()]).toMatchObject([{ js: [{ code: 'first()' }] }]);
+    expect((await worker.ask('boosts.status', {})).awaitingApproval).toEqual([]);
+
+    await writeStorageDirectly(worker, (b) => {
+      b.javascript = 'second()';
+    });
+    expect(worker.fake.userScripts.size).toBe(0);
+    expect((await worker.ask('boosts.status', {})).awaitingApproval).toEqual([boost.id]);
+
+    await worker.ask('boosts.save', { site: 'news.example.com', patch: { javascriptEnabled: true } });
+    expect([...worker.fake.userScripts.values()]).toMatchObject([{ js: [{ code: 'second()' }] }]);
+
+    // Switching it off forgets the approval: switching it on by a write to storage then does nothing.
+    await worker.ask('boosts.save', { site: 'news.example.com', patch: { javascriptEnabled: false } });
+    await writeStorageDirectly(worker, (b) => {
+      b.javascriptEnabled = true;
+    });
+    expect(worker.fake.userScripts.size).toBe(0);
+  });
+
+  it('JavaScript that arrives switched on from the paired app or a backup stays off here until approved', async () => {
+    const { worker } = await ready();
+    const exported = JSON.parse((await worker.ask('backup.export', { includeArchive: false })).text);
+    exported.boosts = [{ id: 'aaaaaaaa-0000-4000-8000-0000000000b1', site: 'news.example.com', enabled: true, colorScheme: null, tint: null, font: null, textSize: 100, hiddenElements: [], css: '', javascript: 'fromElsewhere()', javascriptEnabled: true, updatedAt: '2099-01-01T00:00:00Z' }];
+    await worker.edit((doc) => {
+      doc.boosts = exported.boosts;
+    });
+    expect(worker.fake.userScripts.size).toBe(0);
+    expect((await worker.ask('boosts.status', {})).awaitingApproval).toEqual(['aaaaaaaa-0000-4000-8000-0000000000b1']);
+  });
+
+  it('the approval is kept where content scripts cannot reach it: not in storage.local', async () => {
+    const { worker } = await ready();
+    await worker.ask('boosts.save', { site: 'news.example.com', patch: { javascript: 'first()', javascriptEnabled: true } });
+    const { codeHash } = await import('../../src/storage/trusted-db');
+    expect(JSON.stringify(worker.fake.local.data)).not.toContain(await codeHash('first()'));
+    expect(JSON.stringify(worker.fake.session.data)).not.toContain(await codeHash('first()'));
+  });
+
+  it('the page script gets its own site’s Boost from the worker, never another site’s, and later changes are pushed to it', async () => {
+    const { worker, news, other } = await ready();
+    await worker.ask('boosts.save', { site: 'news.example.com', patch: { tint: '#112233' } });
+    expect((await fromTab(worker.fake, news, 'boosts.compiled', {}))?.css).toContain('#112233');
+    // The other site's tab gets nothing, whatever it asks.
+    expect(await fromTab(worker.fake, other, 'boosts.compiled', { site: 'news.example.com' } as never)).toBeNull();
+
+    worker.fake.messages.length = 0;
+    await worker.ask('boosts.save', { site: 'news.example.com', patch: { tint: '#445566' } });
+    const pushed = worker.fake.messages.filter((m) => (m.message as { type?: string } | undefined)?.type === 'boost.updated');
+    expect([...new Set(pushed.map((m) => m.tabId))]).toEqual([news]);
+    expect((pushed.at(-1)!.message as { payload: { compiled: CompiledBoost } }).payload.compiled.css).toContain('#445566');
+
+    worker.fake.messages.length = 0;
+    await worker.ask('boosts.setPaused', { paused: true });
+    const off = worker.fake.messages.filter((m) => (m.message as { type?: string } | undefined)?.type === 'boost.updated');
+    expect([...new Set(off.map((m) => m.tabId))]).toEqual([news]);
+    expect(off.at(-1)).toMatchObject({ tabId: news, message: { payload: { site: 'news.example.com', compiled: null } } });
+  });
+
+  it('no compiled Boost is left in storage.local, and what an earlier version left there is removed', async () => {
+    const { worker } = await ready();
+    await worker.fake.local.set({ [boostKey('news.example.com')]: { css: 'old', scheme: null, invert: false } });
+    await worker.ask('boosts.save', { site: 'news.example.com', patch: { tint: '#112233' } });
+    expect(Object.keys(worker.fake.local.data).filter((key) => key.startsWith('lifeboat.boost:'))).toEqual([]);
+  });
+});
+
+describe('asking the browser to keep storage from content scripts', () => {
+  it('asks for trusted contexts only where the browser offers it, and never depends on it', async () => {
+    await boot();
+    const { restrictStorageAccess } = await import('../../src/background/runtime');
+    const local = (globalThis as unknown as { chrome: { storage: { local: Record<string, unknown> } } }).chrome.storage.local;
+    expect(await restrictStorageAccess()).toBe(false); // The fake, like Safari, has no setAccessLevel.
+    const accepted = vi.fn(async () => undefined);
+    local.setAccessLevel = accepted;
+    expect(await restrictStorageAccess()).toBe(true);
+    expect(accepted).toHaveBeenCalledWith({ accessLevel: 'TRUSTED_CONTEXTS' });
+    local.setAccessLevel = vi.fn(async () => {
+      throw new Error('Only session storage supports access levels.');
+    });
+    expect(await restrictStorageAccess()).toBe(false);
+    delete local.setAccessLevel;
   });
 });
