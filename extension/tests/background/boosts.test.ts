@@ -388,9 +388,12 @@ describe('what a page’s script cannot do (X9.9)', () => {
     });
     expect(worker.fake.userScripts.size).toBe(0);
     expect((await worker.ask('boosts.status', {})).awaitingApproval).toEqual([boost.id]);
+    // Editing code that waits for approval does not approve it.
+    await worker.ask('boosts.save', { site: 'news.example.com', patch: { javascript: 'second(); third()' } });
+    expect(worker.fake.userScripts.size).toBe(0);
 
     await worker.ask('boosts.save', { site: 'news.example.com', patch: { javascriptEnabled: true } });
-    expect([...worker.fake.userScripts.values()]).toMatchObject([{ js: [{ code: 'second()' }] }]);
+    expect([...worker.fake.userScripts.values()]).toMatchObject([{ js: [{ code: 'second(); third()' }] }]);
 
     // Switching it off forgets the approval: switching it on by a write to storage then does nothing.
     await worker.ask('boosts.save', { site: 'news.example.com', patch: { javascriptEnabled: false } });
@@ -428,13 +431,14 @@ describe('what a page’s script cannot do (X9.9)', () => {
 
     worker.fake.messages.length = 0;
     await worker.ask('boosts.save', { site: 'news.example.com', patch: { tint: '#445566' } });
-    const pushed = worker.fake.messages.filter((m) => (m.message as { type?: string } | undefined)?.type === 'boost.updated');
+    type Sent = { tabId: number; message?: { type?: string; payload?: unknown } };
+    const pushed = (worker.fake.messages as Sent[]).filter((m) => (m.message as { type?: string } | undefined)?.type === 'boost.updated');
     expect([...new Set(pushed.map((m) => m.tabId))]).toEqual([news]);
     expect((pushed.at(-1)!.message as { payload: { compiled: CompiledBoost } }).payload.compiled.css).toContain('#445566');
 
     worker.fake.messages.length = 0;
     await worker.ask('boosts.setPaused', { paused: true });
-    const off = worker.fake.messages.filter((m) => (m.message as { type?: string } | undefined)?.type === 'boost.updated');
+    const off = (worker.fake.messages as Sent[]).filter((m) => (m.message as { type?: string } | undefined)?.type === 'boost.updated');
     expect([...new Set(off.map((m) => m.tabId))]).toEqual([news]);
     expect(off.at(-1)).toMatchObject({ tabId: news, message: { payload: { site: 'news.example.com', compiled: null } } });
   });

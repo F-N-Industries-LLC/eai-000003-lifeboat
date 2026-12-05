@@ -35,6 +35,8 @@ struct SidebarEntryView: View {
             TabRowView(row: row, entry: entry, state: state, inset: inset)
         case .openHint:
             ZoneHint(text: "No open tabs in this Space.")
+        case .tabGroup(let group):
+            TabGroupHeaderView(group: group, state: state, inset: inset)
         }
     }
 }

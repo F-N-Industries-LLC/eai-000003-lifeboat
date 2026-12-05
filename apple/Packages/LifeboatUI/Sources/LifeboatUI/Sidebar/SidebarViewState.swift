@@ -104,7 +104,15 @@ public final class SidebarViewState {
         NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now)
     }
 
-    @ObservationIgnored private var cachedLayout: (tree: SidebarTree, width: CGFloat, metrics: SidebarMetrics, layout: SidebarLayout)?
+    /// Tab groups the user folded or unfolded in the sidebar, by `TabGroup.id`. A group not in
+    /// here is shown as its browser has it.
+    public var tabGroupFolding: [String: Bool] = [:]
+    /// Asks the user for the address to show in a Peek, offering `suggestion` (a web address on
+    /// the clipboard). Nil when the user cancels. Tests replace it.
+    @ObservationIgnored public var askForPeekAddress: @MainActor (_ suggestion: String?) -> String? = { PeekPrompt.ask(suggestion: $0) }
+
+    @ObservationIgnored private var cachedLayout: (tree: SidebarTree, groups: [SidebarTabGroupRow], width: CGFloat,
+                                                   metrics: SidebarMetrics, layout: SidebarLayout)?
     @ObservationIgnored private var swipe = SpaceSwipeRecognizer()
     @ObservationIgnored private var wheel = SpaceWheelRecognizer()
     @ObservationIgnored private var wasPastHalfway = false
@@ -127,11 +135,12 @@ public final class SidebarViewState {
     /// The list laid out for the current tree and width. Computed once per change.
     public var layout: SidebarLayout {
         let tree = model.sidebar
-        if let cached = cachedLayout, cached.width == width, cached.metrics == metrics, cached.tree == tree {
+        let groups = tabGroupRows
+        if let cached = cachedLayout, cached.width == width, cached.metrics == metrics, cached.tree == tree, cached.groups == groups {
             return cached.layout
         }
-        let layout = SidebarLayout.build(tree: tree, width: width, metrics: metrics)
-        cachedLayout = (tree, width, metrics, layout)
+        let layout = SidebarLayout.build(tree: tree, width: width, metrics: metrics, groups: groups)
+        cachedLayout = (tree, groups, width, metrics, layout)
         return layout
     }
 
@@ -156,6 +165,8 @@ public final class SidebarViewState {
         case .tab(let source):
             guard let row = tree.open.first(where: { $0.source == source }) else { return }
             await model.run { try await self.model.activateOpenRow(row) }
+        case .tabGroup(let group):
+            toggleTabGroup(group)
         default:
             break
         }

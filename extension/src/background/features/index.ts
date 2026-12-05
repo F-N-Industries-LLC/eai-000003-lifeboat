@@ -14,6 +14,7 @@ import { arcImportFeature, backupFeature, otherImportsFeature } from './import-e
 import { mediaFeature } from './media';
 import { miniWindowFeature } from './mini-window';
 import { multiSelectFeature } from './multi-select';
+import { openElsewhereFeature } from './open-elsewhere';
 import { pairingFeature } from './pairing';
 import { peekFeature } from './peek';
 import { recentTabsFeature } from './recent-tabs';
@@ -45,4 +46,5 @@ export const FEATURES: readonly FeatureModule[] = [
   browserSourcesFeature,
   guideFeature,
   diagnosticsFeature,
+  openElsewhereFeature,
 ];

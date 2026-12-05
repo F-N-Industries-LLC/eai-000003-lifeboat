@@ -60,6 +60,9 @@ public final class SidebarPanelController: NSObject, NSWindowDelegate {
     private var hosting: PanelHostingView<SidebarView>?
     private var isApplyingFrame = false
     private var lastBrowserFrame: WindowFrame?
+    /// True while the focus is on a mini window of the docked browser: the follower then reports
+    /// that window, and the sidebar stays beside the Space's window instead of going after it.
+    private var followsMiniWindow = false
     private var increasedContrast: Bool?
     /// Browser windows this sidebar moved to make room, by the follower's window number. Memory only.
     private var attachments: [Int: Attachment] = [:]
@@ -344,10 +347,21 @@ public final class SidebarPanelController: NSObject, NSWindowDelegate {
         following = nil
         followedBrowser = nil
         lastBrowserFrame = nil
+        followsMiniWindow = false
     }
 
     /// One report from the window follower, on the main thread as it happens.
     func handle(_ event: WindowFollowEvent) {
+        if followsMiniWindow {
+            switch event {
+            case .moved, .resized, .attached, .restored, .settled, .minimized, .closed:
+                // What the mini window does is not the Space's window's business: the sidebar
+                // stays where it is until the focus goes back to an ordinary window.
+                return
+            case .focusedWindowChanged, .stopped:
+                break
+            }
+        }
         switch event {
         case .moved(let frame), .resized(let frame):
             // Frame by frame while the window moves: only the sidebar moves.
@@ -357,6 +371,13 @@ public final class SidebarPanelController: NSObject, NSWindowDelegate {
             place(beside: frame, settled: true)
             traceSettled()
         case .focusedWindowChanged(let frame, _):
+            // A mini window Lifeboat opened in the same browser takes the focus when it opens: the
+            // sidebar stays docked beside the Space's window and keeps its place.
+            if let frame, isMiniWindow(frame) {
+                followsMiniWindow = true
+                return
+            }
+            followsMiniWindow = false
             // Another window of the browser, perhaps on another display: the sidebar goes there.
             if let frame { place(beside: frame, settled: true) } else { hideWhileDocked() }
         case .minimized, .closed:
@@ -373,6 +394,19 @@ public final class SidebarPanelController: NSObject, NSWindowDelegate {
                 hideWhileDocked()
             }
         }
+    }
+
+    /// True for a frame that is one of Lifeboat's mini windows: one the drivers report, the frame
+    /// the next one opens at, or the mini window's own size, within a few points.
+    func isMiniWindow(_ frame: WindowFrame) -> Bool {
+        func near(_ a: Double, _ b: Double) -> Bool { abs(a - b) <= 4 }
+        func same(_ other: WindowFrame) -> Bool {
+            near(frame.x, other.x) && near(frame.y, other.y) && near(frame.width, other.width) && near(frame.height, other.height)
+        }
+        if model.miniWindows.contains(where: { $0.frame.map(same) ?? false }) { return true }
+        if same(model.nextMiniWindowFrame) { return true }
+        let size = LifeboatModel.defaultMiniWindowFrame
+        return near(frame.width, size.width) && near(frame.height, size.height)
     }
 
     private func hideWhileDocked() {

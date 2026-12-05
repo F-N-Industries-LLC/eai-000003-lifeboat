@@ -1,0 +1,7 @@
+{ "width": 1920, "height": 1080,
+  "background": { "colors": ["#1A1530", "#2D2452", "#43356E"], "angle": 35, "glow": "#8B6FE0" },
+  "headline": "One keystroke to any tab, pin or archived page",
+  "subhead": "Searches every Space and every connected browser, and forgives a typo",
+  "layers": [
+    { "image": "../captures/mac/command-bar-search-dark.png", "x": 0.5, "y": 0.6, "height": 0.7, "cornerRadius": 22, "shadow": true }
+  ] }

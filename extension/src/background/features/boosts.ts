@@ -12,7 +12,7 @@ import type { Boost, Id } from '../../core/model';
 import { isModuleOn } from '../../core/model';
 import { canScript } from '../../platform/permissions';
 import { loadDocument, updateDocument } from '../../storage/store';
-import { approveBoostScript, revokeBoostScript } from '../../storage/trusted-db';
+import { approveBoostScript, boostApprovals, isApproved, revokeBoostScript } from '../../storage/trusted-db';
 import { siteOf } from '../../core/url';
 import type { CompiledBoost, UserScriptStatus } from '../boosts';
 import { awaitingApproval, compiledBoostFor, loadBoostsDevice, rememberInvert, setBoostsPaused, syncBoosts, userScriptStatus } from '../boosts';
@@ -92,18 +92,20 @@ async function restoreZaps(site: string | null): Promise<UndoInfo | null> {
 }
 
 /**
- * The user switched a Boost's JavaScript on, or wrote its code, in Lifeboat's
- * own page: that exact code may run on this device. Switching it off forgets
+ * The user switched a Boost's JavaScript on, or edited code that already runs
+ * here, in Lifeboat's own page: that exact code may run on this device. Switching it off forgets
  * the approval. Code that changes any other way (sync, import, a write to
  * storage) no longer matches and stays off until approved again.
  */
-async function recordApproval(boost: Boost, patch: BoostPatch): Promise<void> {
+async function recordApproval(boost: Boost, patch: BoostPatch, wasApproved: boolean): Promise<void> {
   if (patch.javascriptEnabled === false) {
     await revokeBoostScript(boost.id);
     return;
   }
-  const userSaid = patch.javascriptEnabled === true || typeof patch.javascript === 'string';
-  if (userSaid && boost.javascriptEnabled && boost.javascript?.trim()) await approveBoostScript(boost.id, boost.javascript);
+  if (!boost.javascriptEnabled || !boost.javascript?.trim()) return;
+  // Switching it on approves the code on show. Editing code that already runs here keeps it running;
+  // editing code that is waiting for approval does not approve it.
+  if (patch.javascriptEnabled === true || (typeof patch.javascript === 'string' && wasApproved)) await approveBoostScript(boost.id, boost.javascript);
 }
 
 async function setEnabled(id: Id, enabled: boolean): Promise<void> {
@@ -129,8 +131,10 @@ export const boostsFeature: FeatureModule = {
     'boosts.save': async ({ site, patch }) => {
       const clean = boostSite(site);
       if (!clean) throw new LifeboatError('noSite', 'A Boost belongs to one site, such as example.com.');
+      const before = findBoost(await loadDocument(), clean);
+      const wasApproved = before?.javascript ? await isApproved(await boostApprovals(), before.id, before.javascript) : false;
       const boost = await updateDocument((doc, now) => saveBoost(doc, clean, patch, now));
-      await recordApproval(boost, patch);
+      await recordApproval(boost, patch, wasApproved);
       await syncBoosts(); // The page must not wait for the change notice to reach the worker.
       return boost;
     },

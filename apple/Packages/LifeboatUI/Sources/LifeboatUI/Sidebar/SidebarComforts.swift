@@ -476,6 +476,8 @@ struct TabMenu: View {
         OpenWithMenu(model: state.model, subject: .tab(ref)) { target in
             Task { await state.open(.tab(ref), with: target) }
         }
+        // What a paired extension adds (E6 requirement 4): Peek, Split View, the site's Boosts.
+        TabExtensionMenuItems(ref: ref, state: state)
         Divider()
         Button("Pin") { Task { await state.pin(ref) } }
         let folders = FolderDestinations.folders(in: state.tree.pinned)

@@ -294,6 +294,10 @@ private struct ArchiveRow: View {
         .onTapGesture(count: 2) { restore() }
         .contextMenu {
             Button("Restore") { restore() }
+            // Build document X3: an archive entry opens in any other connected browser from its menu.
+            OpenWithMenu(model: model, subject: ArchiveRowActions.subject(entry)) { target in
+                Task { await ArchiveRowActions.open(entry, with: target, model: model) }
+            }
             Button("Remove from Archive", role: .destructive) {
                 Task { await model.run { try await model.removeArchiveEntry(entry.id) } }
             }
@@ -303,6 +307,13 @@ private struct ArchiveRow: View {
         .accessibilityAddTraits(.isButton)
         .accessibilityHint("Restores the page to its Space")
         .accessibilityAction { restore() }
+        .accessibilityActions {
+            ForEach(ArchiveRowActions.choices(entry, model: model)) { choice in
+                Button(choice.accessibilityLabel) {
+                    Task { await ArchiveRowActions.open(entry, with: choice.target, model: model) }
+                }
+            }
+        }
         .accessibilityAction(named: "Remove from archive") {
             Task { await model.run { try await model.removeArchiveEntry(entry.id) } }
         }
@@ -353,5 +364,23 @@ enum ArchiveText {
         if text.hasPrefix("www.") { text.removeFirst(4) }
         if text.hasSuffix("/") { text.removeLast() }
         return text
+    }
+}
+
+/// What an archive row's menu offers besides Restore: opening the entry's page in another
+/// connected browser, a profile or a mini window (build document X3). The entry stays in the
+/// archive, as it does when opened from the command bar's Open With.
+@MainActor
+enum ArchiveRowActions {
+    static func subject(_ entry: ArchiveEntry) -> OpenWithSubject { .archiveEntry(entry.id) }
+
+    /// The places offered, empty when the feature is off.
+    static func choices(_ entry: ArchiveEntry, model: LifeboatModel) -> [OpenWithChoice] {
+        guard model.isEnabled(.openInBrowser) else { return [] }
+        return model.openWithChoices(for: subject(entry))
+    }
+
+    static func open(_ entry: ArchiveEntry, with target: OpenWithTarget, model: LifeboatModel) async {
+        await model.run { _ = try await model.open(subject(entry), with: target) }
     }
 }

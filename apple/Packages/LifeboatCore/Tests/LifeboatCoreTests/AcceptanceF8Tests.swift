@@ -447,7 +447,7 @@ struct AcceptanceF8Tests {
         #expect(await harness.entries().isEmpty)
     }
 
-    @Test("Requirement 8: a page whose Space is gone, or that had none, is restored where the fallback says")
+    @Test("Requirement 8: a page whose Space is gone, or that had none, is restored in the active Space unless a rule sends it elsewhere")
     func restoreWithoutASpace() async throws {
         let (harness, work, _) = try await work()
         let model = harness.model
@@ -458,16 +458,20 @@ struct AcceptanceF8Tests {
                                    browser: .chrome, closedAt: now, reason: .miniWindow)
         try await harness.archiveStore.add([orphan, article])
 
+        // shared/schema/README.md, routing rule 8: the fallback (here the mini window) is not used for a restore.
+        #expect(model.routingFallback == .miniWindow)
         let first = try await model.restoreArchiveEntry(article.id)
         await harness.settle()
-        #expect(first.place == .miniWindow)
-        #expect(model.miniWindows.map(\.url) == [article.url])
+        #expect(first.place == .space(work.id))
+        #expect(model.miniWindows.isEmpty)
+        #expect(model.session.openTabs(in: work.id).contains { $0.url == article.url })
 
-        try model.setRoutingFallback(.activeSpace)
+        // A rule that matches still decides.
+        _ = try model.addRule(RuleDraft(matchType: .hostIs, matchValue: "gone.example.com", destination: .miniWindow))
         let second = try await model.restoreArchiveEntry(orphan.id)
         await harness.settle()
-        #expect(second.place == .space(work.id))
-        #expect(model.session.openTabs(in: work.id).contains { $0.url == orphan.url })
+        #expect(second.place == .miniWindow)
+        #expect(model.miniWindows.map(\.url) == [orphan.url])
     }
 
     @Test("Requirement 9: clearing the archive asks for confirmation")

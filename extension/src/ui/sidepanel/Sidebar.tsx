@@ -38,6 +38,7 @@ import type { DragSource, DropPosition, DropTarget, FavoriteCell, ItemRow, Panel
 import { compactLines, dropAction, folderChoices, folderPreview, keyboardMove, keyboardMoveMany, neighbourKey, NO_SELECTION, selectableTabs, selectedInOrder, selectionAfter, tabTitle } from './model';
 import type { PanelContext } from './slots';
 import { contributionsFor, menuContributions } from './slots';
+import { elsewhereEntry, useElsewhereOffered } from '../shared/open-elsewhere';
 import { useVirtual, useWidth } from './virtual';
 
 const DRAG_TYPE = 'application/x-lifeboat-drag';
@@ -74,6 +75,8 @@ interface DropMark {
 export function Sidebar({ context, action, onActionDone, rowHeight, compact = false }: Props) {
   const { doc, live, model, windowId, caps, run } = context;
   const space = model.space;
+  // "Open in another browser" for favorites (X3); tabs and pins get it through the menu contributions.
+  const elsewhere = useElsewhereOffered(doc);
   const rows = model.rows;
   const treeRef = useRef<HTMLDivElement>(null);
   // Icons only: lines of icons, as many to a line as the panel is wide.
@@ -830,6 +833,7 @@ export function Sidebar({ context, action, onActionDone, rowHeight, compact = fa
               ...(cell.away ? [{ label: 'Back to the saved address', run: () => run(() => request('item.returnToPinned', { id: cell.item.id })) }] : []),
               { label: 'Rename', hint: 'R', run: () => setRenaming(`f:${cell.item.id}`) },
               ...(space ? [{ label: `Move to Pinned in ${space.name}`, run: () => run(() => request('item.move', { id: cell.item.id, target: { kind: 'pin', spaceId: space.id, parentId: null } })) }] : []),
+              ...(elsewhere ? elsewhereEntry(doc, cell.tab?.url ?? cell.item.url, windowId, (work) => run(work)) : []),
               { label: 'Remove from Favorites', hint: 'Del', separated: true, run: () => run(async () => context.offerUndo(await request('item.delete', { id: cell.item.id }))) },
             ],
           })

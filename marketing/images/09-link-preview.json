@@ -1,0 +1,8 @@
+{ "width": 1200, "height": 630,
+  "background": { "colors": ["#0E1A33", "#1D3461", "#2B4C7E"], "angle": 35, "glow": "#4F7BD9" },
+  "headline": "Lifeboat: Arc's workflow on the browser you already use",
+  "subhead": "Free and open source. Mac app, browser extension, Windows app.",
+  "layers": [
+    { "image": "../captures/mac/sidebar-work-light.png", "x": 0.265, "y": 0.62, "height": 0.74, "cornerRadius": 12, "shadow": true },
+    { "image": "../captures/mac/command-bar-search-light.png", "x": 0.585, "y": 0.62, "height": 0.62, "cornerRadius": 12, "shadow": true }
+  ] }

@@ -124,3 +124,88 @@ struct ReviewImportUndoTests {
         #expect(plan.deletedIDs.isEmpty)
     }
 }
+
+@MainActor
+@Suite("Review fixes: writing the data file")
+struct ReviewAtomicWriteTests {
+    func space(_ name: String) -> Space {
+        Space(name: name, color: "#3366CC", homeBrowser: .chrome, archivePeriod: .hours12, order: 1)
+    }
+
+    @Test("A write keeps the old file in place until the new one replaces it, and keeps the old one as the previous copy")
+    func writeNeverLeavesNoFile() throws {
+        let directory = temporaryDirectory()
+        let url = directory.appendingPathComponent("file.json")
+        let previous = directory.appendingPathComponent("file.previous.json")
+        try FileWriter.atomicWrite(Data("one".utf8), to: url, previous: previous)
+        #expect(try String(contentsOf: url, encoding: .utf8) == "one")
+        #expect(!FileManager.default.fileExists(atPath: previous.path))
+        try FileWriter.atomicWrite(Data("two".utf8), to: url, previous: previous)
+        try FileWriter.atomicWrite(Data("three".utf8), to: url, previous: previous)
+        #expect(try String(contentsOf: url, encoding: .utf8) == "three")
+        #expect(try String(contentsOf: previous, encoding: .utf8) == "two")
+        #expect(!FileManager.default.fileExists(atPath: url.appendingPathExtension("new").path))
+        // The previous copy is its own file: writing the main file again does not change it.
+        try FileWriter.atomicWrite(Data("four".utf8), to: url, previous: previous)
+        #expect(try String(contentsOf: previous, encoding: .utf8) == "three")
+        let attributes = try FileManager.default.attributesOfItem(atPath: previous.path)
+        #expect((attributes[.posixPermissions] as? Int) == 0o600)
+    }
+
+    @Test("Lifeboat stopped after the new file was written but before it was moved into place: the newest change is kept")
+    func crashBetweenTheRenames() throws {
+        let clock = TestClock()
+        let directory = temporaryDirectory()
+        let store = try DocumentStore(directory: directory, clock: { clock.now })
+        try store.transact("Add A") { $0.spaces.append(self.space("A")) }
+        try store.transact("Add B") { $0.spaces.append(self.space("B")) }
+        let main = directory.appendingPathComponent(DocumentStore.documentFileName)
+        let staging = main.appendingPathExtension("new")
+        // The state an interrupted write leaves: the complete new file beside a previous copy, and no main file.
+        try FileManager.default.moveItem(at: main, to: staging)
+
+        let reopened = try DocumentStore(directory: directory, clock: { clock.now })
+        #expect(reopened.document.spaces.map(\.name).sorted() == ["A", "B"])
+        #expect(reopened.recovery == .none)
+        #expect(FileManager.default.fileExists(atPath: main.path))
+        #expect(!FileManager.default.fileExists(atPath: staging.path))
+    }
+
+    @Test("A half-written new file is not trusted: the previous copy is used")
+    func tornStagingIsIgnored() throws {
+        let clock = TestClock()
+        let directory = temporaryDirectory()
+        let store = try DocumentStore(directory: directory, clock: { clock.now })
+        try store.transact("Add A") { $0.spaces.append(self.space("A")) }
+        try store.transact("Add B") { $0.spaces.append(self.space("B")) }
+        let main = directory.appendingPathComponent(DocumentStore.documentFileName)
+        try FileManager.default.removeItem(at: main)
+        try Data("{\"format\":\"lifeboat-backup\",\"vers".utf8).write(to: main.appendingPathExtension("new"))
+        let reopened = try DocumentStore(directory: directory, clock: { clock.now })
+        #expect(reopened.document.spaces.map(\.name) == ["A"])
+        #expect(reopened.recovery == .restoredPreviousCopy(damagedCopy: nil))
+    }
+}
+
+@MainActor
+@Suite("Review fixes: settings stamps on import")
+struct ReviewImportStampTests {
+    @Test("Import with Replace takes settings.settingsUpdatedAt from the file as it is (shared/schema/README.md, Import: Replace)")
+    func replaceKeepsTheFilesStamps() async throws {
+        let harness = try Harness()
+        let model = harness.model
+        _ = try model.createSpace(name: "Work", homeBrowser: .chrome)
+        var file = model.document
+        file.settings.raw["appearance"] = "dark"
+        let stamps: JSONObject = ["appearance": "2026-01-02T03:04:05Z", "sidebarMode": "2025-12-31T00:00:00Z"]
+        file.settings.raw["settingsUpdatedAt"] = .object(stamps)
+        harness.clock.advance(3600)
+        guard case .preview = model.beginBackupImport(data: file.serialized(), mode: .replace) else {
+            Issue.record("The file was refused")
+            return
+        }
+        _ = await model.confirmBackupImport()
+        #expect(model.document.settings.raw["appearance"] == "dark")
+        #expect(model.document.settings.raw["settingsUpdatedAt"] == .object(stamps))
+    }
+}

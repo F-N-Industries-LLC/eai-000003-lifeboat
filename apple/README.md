@@ -46,7 +46,7 @@ of the app inside it, and starts that app in demo mode to draw one scene.
 ## Test
 
 ```sh
-apple/scripts/test.sh             # swift test in every package, idle CPU measured alone, then the built app's own tests
+apple/scripts/test.sh             # swift test in every package; idle CPU and the 50 ms keystroke budget (LIFEBOAT_MEASURE_KEYSTROKE=1) measured alone; then the built app's own tests
 apple/scripts/test.sh --packages
 apple/scripts/test.sh --app
 ```
@@ -160,6 +160,7 @@ the `@Test` titles.
 | **E6.1** Paired: a tab opened in Chrome is in the app's sidebar within 200 ms | SettingsTests suite "Pairing question" (the one confirmation, over a real socket) | AcceptanceE6Tests "Given both are installed and paired, when the user opens a tab in Chrome…" |
 | **E6.2** App quit: the extension's side panel still works with the same data | — (extension side) | AcceptanceE6Tests "Given the pair, when the app is quit…" (what the app leaves for the extension) |
 | **E6.3** Extension removed: the app returns to polling and loses no data | — | AcceptanceE6Tests "Given the extension is removed…" |
+| **E6 req. 4** Paired: the sidebar gains the browser's tab groups, Peek, Split View and Boost switches (playing tabs: media strip and audio badge) | ReviewUIFixesTests suite "E6 requirement 4…" (groups drawn and folded, Peek and Split reach a pretend extension over the real socket, a Boost switch toggles and is saved, Settings lists every Boost) | AcceptanceE6Tests "Requirement 4…" |
 
 Section X has no acceptance scenarios of its own; each item's interface is tested in
 `AdditionsXUITests` (UI) and its logic in `AdditionsX1Tests` … `AdditionsX9MoreTests` (core):

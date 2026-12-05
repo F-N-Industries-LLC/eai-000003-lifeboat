@@ -297,6 +297,16 @@ describe('Lifeboat in Chrome for Testing', () => {
     await internal.close();
   });
 
+  it('a copy of the command bar not opened by the worker shows nothing, whatever its address says (X9.9)', async () => {
+    // As a web page could open it: top-level, naming a tab and a window, and with a guessed ticket.
+    for (const query of ['surface=window&tab=1&window=1', 'surface=window&ticket=00000000-0000-4000-8000-000000000000&tab=1']) {
+      const copy = await harness.open(`commandbar.html?${query}`);
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      expect(await copy.evaluate(() => document.querySelector('[role="combobox"]') === null && (document.getElementById('app')?.childElementCount ?? 0) === 0)).toBe(true);
+      await copy.close();
+    }
+  });
+
   it('the mini window opens as a popup window and "Open in Space" turns its page into a tab of the Space', async () => {
     const worker = await harness.worker();
     const glance = harness.site('/a-quick-glance');

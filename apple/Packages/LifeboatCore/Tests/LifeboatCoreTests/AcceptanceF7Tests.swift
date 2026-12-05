@@ -477,7 +477,7 @@ struct AcceptanceF7Tests {
                 await Task.yield()
             }
         }
-        #expect(worst < .milliseconds(50), "The slowest keystroke (\"\(slowest)\") took \(worst)")
+        #expect(worst < KeystrokeBudget.limit, "The slowest keystroke (\"\(slowest)\") took \(worst)")
         model.setCommandBarQuery("release notes 4827")
         #expect(model.commandBar.results.contains { $0.section == .archive && $0.title == "Release Notes 4827 for team 17" })
     }

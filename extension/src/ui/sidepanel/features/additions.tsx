@@ -19,6 +19,7 @@ import type { GuideState, GuideStep } from '../../../core/guide';
 import { browserId, browserName } from '../../../platform/browser-id';
 import { KEYS } from '../../../storage/keys';
 import { CloseIcon } from '../../shared/icons';
+import { elsewhereSubmenu, OPEN_ELSEWHERE_LABEL } from '../../shared/open-elsewhere';
 import { Section } from '../SettingsView';
 import type { PanelContext } from '../slots';
 import { OtherImportsView } from '../OtherImportsView';
@@ -231,7 +232,6 @@ function PairingWatch() {
   return null;
 }
 
-export const OPEN_ELSEWHERE_REASON = 'The Lifeboat app does this, and version 1 of the link between the two has no message for asking it to. Use the app’s own sidebar or command bar.';
 
 export function registerAdditions(): void {
   registerModuleInfo({
@@ -256,8 +256,8 @@ export function registerAdditions(): void {
   registerModuleInfo({
     id: 'openInBrowser',
     title: 'Open in another browser',
-    description: 'While paired with the Lifeboat app, a tab’s menu offers to open it in another browser.',
-    limit: () => `An extension cannot start another browser. ${OPEN_ELSEWHERE_REASON} The entry is shown, switched off, with this reason, and only while the app is connected.`,
+    description: 'While paired with the Lifeboat app, the menu of a tab, a pinned tab, a favorite or an archived page, and Alt+Return in the command bar, offer to open it in another browser or profile.',
+    limit: () => 'An extension cannot start another browser, so the Lifeboat app does it: the browser asks once before handing the page to the app, and you can let it always allow that. Offered only while the app is connected.',
   });
   registerModuleInfo({
     id: 'guide',
@@ -278,15 +278,19 @@ export function registerAdditions(): void {
   contribute({ id: 'recent.settings', module: 'recentTabs', requires: ['windows'], slot: 'settings.sections', render: ({ context }) => <RecentSettings context={context} /> });
   contribute({ id: 'diagnostics.settings', module: 'diagnostics', slot: 'settings.sections', render: ({ context }) => <DiagnosticsSettings context={context} /> });
 
-  // "Open in another browser" (X3): only while the app is connected, and honest about what it cannot do yet.
+  // "Open in another browser" (X3): only while the app is connected; the app opens it there.
   contribute({ id: 'openInBrowser.watch', module: 'openInBrowser', slot: 'sidebar.top', render: () => <PairingWatch /> });
   contributeMenu({
     id: 'openInBrowser.menu',
     module: 'openInBrowser',
-    entry: (row) => {
+    entry: (row, context) => {
       if (!pairedNow) return null;
       if (row.type === 'item' && row.item.kind === 'folder') return null;
-      return { label: 'Open in another browser', disabled: true, note: OPEN_ELSEWHERE_REASON, run: () => undefined };
+      // An open tab where it is now; a closed favorite or pin at its saved address.
+      const url = row.type === 'tab' ? row.tab.url : (row.tab?.url ?? row.item.url);
+      const submenu = elsewhereSubmenu(context.doc, url, context.windowId, (work) => context.run(work));
+      if (submenu.length === 0) return null;
+      return { label: OPEN_ELSEWHERE_LABEL, submenu, run: () => undefined };
     },
   });
 }

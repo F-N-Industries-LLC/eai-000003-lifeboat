@@ -41,6 +41,8 @@ public final class RecentTabPickerController {
     private var poll: Task<Void, Never>?
     private var reveal: Task<Void, Never>?
     private var hosting: PanelHostingView<AnyView>?
+    /// The display the list opened on. It stays there while the highlight moves.
+    private var screen: NSRect?
 
     public static let width: CGFloat = 480
     static let rowHeight: CGFloat = 46
@@ -129,6 +131,7 @@ public final class RecentTabPickerController {
 
     private func show() {
         guard let picker = model.recentTabPicker else { return }
+        if !panel.isVisible { screen = screens.underPointer() }
         place(rows: picker.rows.count)
         guard !panel.isVisible else { return }
         panel.takesKeyboard = takesKeyboard
@@ -137,7 +140,8 @@ public final class RecentTabPickerController {
 
     private func place(rows: Int) {
         let height = Self.height(rows: rows)
-        let screen = screens.underPointer()
+        let screen = self.screen ?? screens.underPointer()
+        self.screen = screen
         let frame = NSRect(x: (screen.midX - Self.width / 2).rounded(), y: (screen.midY - height / 2 + screen.height * 0.08).rounded(),
                            width: Self.width, height: height)
         if panel.frame != frame { panel.setFrame(frame, display: true) }
@@ -153,6 +157,7 @@ public final class RecentTabPickerController {
         reveal?.cancel()
         reveal = nil
         mode = nil
+        screen = nil
         if panel.isVisible { panel.orderOut(nil) }
     }
 }
@@ -292,6 +297,8 @@ public final class OpenWithChooserController {
     private let model: LifeboatModel
     private let screens: ScreenGeometry
     private var loop: ObservationLoop?
+    /// The display the chooser opened on, kept while it stays open.
+    private var screen: NSRect?
 
     public init(model: LifeboatModel, screens: ScreenGeometry = .system) {
         self.model = model
@@ -317,11 +324,13 @@ public final class OpenWithChooserController {
 
     func sync() {
         guard let menu = model.openWithMenu, !menu.isFromCommandBar else {
+            screen = nil
             if panel.isVisible { panel.orderOut(nil) }
             return
         }
         let height = PickerMetrics.height(rows: menu.choices.count)
-        let screen = screens.underPointer()
+        let screen = (panel.isVisible ? self.screen : nil) ?? screens.underPointer()
+        self.screen = screen
         let frame = NSRect(x: (screen.midX - PickerMetrics.width / 2).rounded(),
                            y: (screen.midY - height / 2 + screen.height * 0.06).rounded(), width: PickerMetrics.width, height: height)
         if panel.frame != frame { panel.setFrame(frame, display: true) }

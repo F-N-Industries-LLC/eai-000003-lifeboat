@@ -203,6 +203,14 @@ public final class DocumentStore {
                 if (try? fileManager.moveItem(at: main, to: aside)) != nil { damagedCopy = aside.lastPathComponent }
             }
         }
+        // A write that stopped after the new file was complete and flushed, but before it was moved
+        // into place (an earlier version moved the main file away first), left the newest change
+        // in the staging file. It is used only if it reads as a whole, valid document.
+        let staging = main.appendingPathExtension("new")
+        if !mainExists, let data = try? Data(contentsOf: staging), let document = try? codec.decode(data) {
+            let movedIntoPlace = rename(staging.path, main.path) == 0
+            return Loaded(document: document, recovery: .none, needsWrite: !movedIntoPlace)
+        }
         if let data = try? Data(contentsOf: previous), let document = try? codec.decode(data) {
             return Loaded(document: document, recovery: .restoredPreviousCopy(damagedCopy: damagedCopy), needsWrite: true)
         }
@@ -224,7 +232,7 @@ public final class DocumentStore {
     }
 
     private static func loadDevice(directory: URL) -> DeviceState {
-        for name in [deviceFileName, previousDeviceFileName] {
+        for name in [deviceFileName, deviceFileName + ".new", previousDeviceFileName] {
             if let data = try? Data(contentsOf: directory.appendingPathComponent(name)),
                let state = try? JSONDecoder().decode(DeviceState.self, from: data) {
                 return state
@@ -404,9 +412,11 @@ actor FileWriter {
         }
     }
 
-    /// Writes `data` so that `url` always holds either the old or the new content, never a torn mix:
-    /// the bytes go to a sibling file and are flushed to disk, the current file becomes the
-    /// previous copy, and the new file is renamed into place.
+    /// Writes `data` so that `url` always holds either the old or the new content, never a torn mix
+    /// and never nothing: the bytes go to a sibling file and are flushed to disk; the current file
+    /// is kept as the previous copy by a second link to it (a copy where a link cannot be made),
+    /// so `url` itself is never moved away; then the new file is renamed over `url`, which
+    /// replaces it in one step.
     static func atomicWrite(_ data: Data, to url: URL, previous: URL?) throws {
         let fileManager = FileManager.default
         let staging = url.appendingPathExtension("new")
@@ -424,8 +434,15 @@ actor FileWriter {
             throw error
         }
         if let previous, fileManager.fileExists(atPath: url.path) {
-            guard rename(url.path, previous.path) == 0 else {
-                throw WriteError(description: "could not keep the previous copy (errno \(errno))")
+            guard unlink(previous.path) == 0 || errno == ENOENT else {
+                throw WriteError(description: "could not replace the previous copy (errno \(errno))")
+            }
+            if link(url.path, previous.path) != 0 {
+                do {
+                    try fileManager.copyItem(at: url, to: previous)
+                } catch {
+                    throw WriteError(description: "could not keep the previous copy (\(error))")
+                }
             }
         }
         guard rename(staging.path, url.path) == 0 else {

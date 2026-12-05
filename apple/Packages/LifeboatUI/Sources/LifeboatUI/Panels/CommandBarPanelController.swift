@@ -15,8 +15,10 @@ public final class CommandBarPanelController: NSObject, NSWindowDelegate {
     private let screens: ScreenGeometry
     private var loop: ObservationLoop?
     private var hosting: PanelHostingView<CommandBarView>?
-    /// The top edge the panel keeps while its list grows and shrinks.
-    private var anchorTop: CGFloat?
+    /// The display the panel opened on and the top edge it keeps there while its list grows and
+    /// shrinks. Taken once when it opens: the panel never moves to another display while the user
+    /// types, wherever the pointer goes.
+    private var anchor: (screen: NSRect, top: CGFloat)?
     private var isClosing = false
 
     public init(model: LifeboatModel, screens: ScreenGeometry = .system) {
@@ -61,7 +63,7 @@ public final class CommandBarPanelController: NSObject, NSWindowDelegate {
     public func sync() {
         let state = model.commandBar
         guard state.isOpen else {
-            anchorTop = nil
+            anchor = nil
             if panel.isVisible {
                 isClosing = true
                 panel.orderOut(nil)
@@ -70,9 +72,12 @@ public final class CommandBarPanelController: NSObject, NSWindowDelegate {
             return
         }
         let height = CommandBarMetrics.height(for: model)
-        let screen = screens.underPointer()
-        let top = anchorTop ?? (screen.maxY - (screen.height * 0.2).rounded())
-        anchorTop = top
+        let placement = anchor ?? {
+            let screen = screens.underPointer()
+            return (screen, screen.maxY - (screen.height * 0.2).rounded())
+        }()
+        anchor = placement
+        let (screen, top) = placement
         let frame = NSRect(x: (screen.midX - CommandBarMetrics.width / 2).rounded(), y: top - height,
                            width: CommandBarMetrics.width, height: height)
         if panel.frame != frame { panel.setFrame(frame, display: true) }

@@ -1,0 +1,7 @@
+{ "width": 1920, "height": 1080,
+  "background": { "colors": ["#0D2A2B", "#16454A", "#1F6B6B"], "angle": 35, "glow": "#3FB8A8" },
+  "headline": "Bring your Arc Spaces over before December 22",
+  "subhead": "Lifeboat finds Arc's sidebar file, shows what it will import, and opens no tab until you click",
+  "layers": [
+    { "image": "../captures/mac/import-arc-preview-light.png", "x": 0.5, "y": 0.6, "height": 0.72, "cornerRadius": 18, "shadow": true }
+  ] }

@@ -6,7 +6,7 @@
  * drawer, selecting several tabs, Clear's question, the guide, the new
  * settings and the log, and "Open in another browser".
  */
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { LiveState } from '../../src/background/state';
 import { KEYS } from '../../src/storage/keys';
 import { compactLines, dropAction, folderPreview, keyboardMoveMany, NO_SELECTION, selectedInOrder, selectionAfter, textSizeOf, buildPanel } from '../../src/ui/sidepanel/model';
@@ -606,33 +606,94 @@ describe('settings for the additions', () => {
 });
 
 describe('“Open in another browser” (X3)', () => {
-  it('is offered only while the app is connected, and then switched off with the reason', async () => {
-    const { worker, page } = await setUp(['a', 'b']);
-    const open = async (): Promise<Element[]> => {
+  const menuItems = (): HTMLElement[] => [...document.querySelectorAll<HTMLElement>('[role="menu"] [role="menuitem"]')];
+
+  it('is offered only while the app is connected; then it lists each other browser and profile and hands the page to the app', async () => {
+    const { worker, page, ids } = await setUp(['a', 'b']);
+    const update = vi.spyOn(worker.fake.chrome.tabs, 'update');
+    const open = async (): Promise<HTMLElement[]> => {
       rowOf(page.root, 'b.example.com').focus();
       press(document.activeElement, 'm');
       await page.settle();
-      return [...document.querySelectorAll('[role="menu"] [role="menuitem"]')];
+      return menuItems();
     };
     expect((await open()).some((el) => el.textContent?.includes('another browser'))).toBe(false);
     press(document.activeElement, 'Escape');
     await page.settle();
 
+    await worker.edit((doc) => {
+      doc.settings.connectedBrowsers = ['chrome', 'brave', 'edge'];
+      doc.spaces[0]!.homeBrowser = 'brave';
+      doc.spaces[0]!.profile = 'Profile 2';
+      doc.spaces[0]!.profileName = 'Work';
+    });
     await worker.fake.chrome.storage.local.set({ [KEYS.pairing]: { enabled: true, status: 'paired' } });
     await page.settle();
     const entry = (await open()).find((el) => el.textContent?.includes('Open in another browser')) as HTMLElement;
-    expect(entry.getAttribute('aria-disabled')).toBe('true');
-    expect(entry.querySelector('.menu-note')?.textContent).toContain('has no message for asking it to');
-    // Pressing it does nothing and opens nothing.
-    const before = worker.fake.tabs.size;
+    expect(entry.getAttribute('aria-disabled')).toBeNull();
+    expect(entry.getAttribute('aria-haspopup')).toBe('menu');
     click(entry);
     await page.settle();
-    expect(worker.fake.tabs.size).toBe(before);
+    // One entry per browser and per profile; this browser only through its profiles.
+    expect(menuItems().map((el) => el.querySelector('span')?.textContent)).toEqual(['Back', 'Brave', 'Brave, profile Work', 'Microsoft Edge']);
+    expect(document.querySelector('[role="menu"]')?.getAttribute('aria-label')).toBe('Open in another browser');
+    // Back, and in again from the keyboard.
+    press(document.activeElement, 'ArrowLeft');
+    await page.settle();
+    expect(menuItems().some((el) => el.textContent?.includes('Open in another browser'))).toBe(true);
     press(document.activeElement, 'Escape');
     await page.settle();
+
+    await open();
+    click(menuItems().find((el) => el.textContent?.includes('Open in another browser')));
+    await page.settle();
+    click(menuItems().find((el) => el.textContent === 'Brave, profile Work'));
+    await page.settle();
+    const sent = update.mock.calls.at(-1)!;
+    expect(sent[1]).toEqual({ url: `lifeboat://open?url=${encodeURIComponent('https://b.example.com/')}&browser=brave&profile=Profile%202` });
+    expect(worker.fake.tabs.has(ids['b'] as number)).toBe(true);
 
     await worker.ask('settings.setModule', { id: 'openInBrowser', on: false });
     await page.settle();
     expect((await open()).some((el) => el.textContent?.includes('another browser'))).toBe(false);
+  });
+
+  it('is offered for pinned tabs, favorites and archived pages too, never for a folder', async () => {
+    const { worker, page, spaceId } = await setUp(['a']);
+    await worker.fake.chrome.storage.local.set({ [KEYS.pairing]: { enabled: true, status: 'paired' } });
+    await worker.ask('item.create', { kind: 'pin', spaceId, title: 'Notes', url: 'https://notes.example.com/' });
+    await worker.ask('item.create', { kind: 'folder', spaceId, title: 'Stuff', url: null } as never);
+    await worker.ask('item.create', { kind: 'favorite', spaceId: null, title: 'Mail', url: 'https://mail.example.com/' });
+    await page.settle();
+    const menuOf = async (row: HTMLElement): Promise<string[]> => {
+      row.focus();
+      press(document.activeElement, 'm');
+      await page.settle();
+      const labels = menuItems().map((el) => el.textContent ?? '');
+      press(document.activeElement, 'Escape');
+      await page.settle();
+      return labels;
+    };
+    expect((await menuOf(rowOf(page.root, 'Notes'))).some((label) => label.includes('Open in another browser'))).toBe(true);
+    expect((await menuOf(rowOf(page.root, 'Stuff'))).some((label) => label.includes('Open in another browser'))).toBe(false);
+
+    const favorite = page.root.querySelector<HTMLElement>('[aria-label^="Mail"]') ?? byText(page.root, '*', 'Mail');
+    favorite?.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 10, clientY: 10 }));
+    await page.settle();
+    expect(menuItems().some((el) => el.textContent?.includes('Open in another browser'))).toBe(true);
+    press(document.activeElement, 'Escape');
+    await page.settle();
+
+    const { addArchiveEntries } = await import('../../src/storage/archive-db');
+    await addArchiveEntries([{ id: 'aaaaaaaa-0000-4000-8000-0000000000e1', title: 'Old page', url: 'https://old.example.com/', spaceId: null, spaceName: null, browser: 'chrome', closedAt: '2026-11-30T09:00:00Z', reason: 'manual' }]);
+    click(byLabel(page.root, 'More'));
+    await page.settle();
+    click(menuItems().find((el) => el.textContent?.includes('Archive')));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    await page.settle();
+    click(byLabel(page.root, 'Open in another browser: Old page'));
+    await page.settle();
+    expect(menuItems().length).toBeGreaterThan(1);
+    expect(document.querySelector('[role="menu"]')?.getAttribute('aria-label')).toBe('Open in another browser: Old page');
   });
 });

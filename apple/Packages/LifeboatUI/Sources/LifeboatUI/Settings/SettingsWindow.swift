@@ -89,6 +89,7 @@ public final class SettingsContext {
         self.hotKeys = hotKeys
         shortcuts = ShortcutsPaneState(model: model)
         rules = RuleEditorState(model: model)
+        shortcuts.onRecordingChanged = { [weak hotKeys] recording in hotKeys?.isSuspended = recording }
     }
 
     /// Runs a change and shows its error in the pane instead of an alert.
@@ -318,12 +319,17 @@ public final class SettingsWindowController {
                                  screens: screens) {
             SettingsView(context: context)
         }
-        made.onUserClose = { [weak self] in self?.window = nil }
+        made.onUserClose = { [weak self] in
+            // A recorder still listening stops, so the hot keys come back.
+            self?.context.shortcuts.stopRecording()
+            self?.window = nil
+        }
         window = made
         made.show(activates: activates)
     }
 
     public func close() {
+        context.shortcuts.stopRecording()
         window?.close()
         window = nil
     }

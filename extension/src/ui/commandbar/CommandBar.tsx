@@ -1,7 +1,9 @@
 /**
  * The command bar (F7): one field over a list of results. Up and Down choose,
  * Return goes, Alt+Return opens the result's page in a mini window, Escape
- * clears the field and then closes the bar.
+ * clears the field and then closes the bar. While paired with the Lifeboat
+ * app, Alt+Return shows Open With instead (X3): the mini window, each other
+ * browser and each known profile; Escape goes back to the results.
  */
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { request } from '../../bus/bus';
@@ -18,6 +20,15 @@ import type { Result } from './results';
 import { searchBookmarks, searchHistory, sourceOn } from '../../platform/browser-sources';
 import type { BrowserHit } from './results';
 import { buildResults, defaultSelection, groupResults, TYPED_LIMITS } from './results';
+import type { ElsewhereChoice } from '../../core/open-elsewhere';
+import { elsewhereOptions, openElsewhere, useElsewhereOffered } from '../shared/open-elsewhere';
+
+/** One line of Open With: the mini window, or a browser (and profile) through the app. */
+interface WithChoice {
+  key: string;
+  label: string;
+  choice: ElsewhereChoice | null;
+}
 
 export interface Origin {
   tabId: number | null;
@@ -83,6 +94,11 @@ export function CommandBar({ initial, origin, surface }: BarProps) {
   const selected = chosen ?? defaultSelection(results, query);
   const current = results[Math.min(selected, results.length - 1)];
   const canMini = caps.windows && isModuleOn(doc.settings, 'miniWindow') && settingValue(doc.settings, 'miniWindowEnabled');
+  // Open With (X3): shown in place of the results after Alt+Return while the Lifeboat app is connected.
+  const elsewhere = useElsewhereOffered(doc);
+  const [openWith, setOpenWith] = useState<{ result: Result; url: string; choices: WithChoice[] } | null>(null);
+  const [withIndex, setWithIndex] = useState(0);
+  const withCurrent = openWith?.choices[Math.min(withIndex, openWith.choices.length - 1)];
 
   useEffect(() => applyTheme(settingValue(doc.settings, 'appearance')), [doc.settings]);
   useEffect(() => {
@@ -113,7 +129,10 @@ export function CommandBar({ initial, origin, surface }: BarProps) {
     return () => window.removeEventListener('blur', onBlur);
   }, [surface]);
 
-  useEffect(() => setSelected(null), [query]);
+  useEffect(() => {
+    setSelected(null);
+    setOpenWith(null);
+  }, [query]);
   useEffect(() => {
     if (current) listRef.current?.querySelector(`#${CSS.escape(current.key)}`)?.scrollIntoView?.({ block: 'nearest' });
   }, [current?.key]);
@@ -123,10 +142,33 @@ export function CommandBar({ initial, origin, surface }: BarProps) {
     if (surface === 'window') window.close();
   };
 
+  const withChoices = (url: string): WithChoice[] => [
+    ...(canMini ? [{ key: 'with-mini', label: 'Mini window', choice: null }] : []),
+    ...elsewhereOptions(doc, url).map(({ choice, label }) => ({ key: `with-${choice.browser}-${choice.profile ?? ''}`.replace(/[^A-Za-z0-9_-]/g, '_'), label, choice })),
+  ];
+
+  const openWithChoice = async (url: string, choice: WithChoice): Promise<void> => {
+    try {
+      if (choice.choice) await openElsewhere(url, choice.choice, origin.windowId);
+      else await request('tab.new', { url, miniWindow: true, ...(origin.windowId !== null ? { windowId: origin.windowId } : {}) });
+      await close();
+    } catch (problem) {
+      setError(userMessage(problem));
+    }
+  };
+
   const run = async (result: Result, alternate: boolean): Promise<void> => {
     const windowId = origin.windowId !== null ? { windowId: origin.windowId } : {};
     try {
       const action = result.action;
+      if (alternate && elsewhere && result.url) {
+        const choices = withChoices(result.url);
+        if (choices.some((choice) => choice.choice !== null)) {
+          setOpenWith({ result, url: result.url, choices });
+          setWithIndex(0);
+          return;
+        }
+      }
       if (alternate && canMini && result.url) {
         // Alt+Return: a glance at the page in a mini window, leaving your tabs as they are.
         await request('tab.new', { url: result.url, miniWindow: true, ...windowId });
@@ -158,6 +200,17 @@ export function CommandBar({ initial, origin, surface }: BarProps) {
   };
 
   const onKeyDown = (event: KeyboardEvent): void => {
+    if (openWith) {
+      const count = openWith.choices.length;
+      if (event.key === 'ArrowDown' || (event.key === 'n' && event.ctrlKey)) setWithIndex((index) => (index + 1) % count);
+      else if (event.key === 'ArrowUp' || (event.key === 'p' && event.ctrlKey)) setWithIndex((index) => (index - 1 + count) % count);
+      else if (event.key === 'Enter') {
+        if (withCurrent) void openWithChoice(openWith.url, withCurrent);
+      } else if (event.key === 'Escape' || event.key === 'ArrowLeft') setOpenWith(null);
+      else return;
+      event.preventDefault();
+      return;
+    }
     const at = Math.min(selected, results.length - 1);
     if (event.key === 'ArrowDown' || (event.key === 'n' && event.ctrlKey)) move(at + 1);
     else if (event.key === 'ArrowUp' || (event.key === 'p' && event.ctrlKey)) move(at - 1);
@@ -187,7 +240,7 @@ export function CommandBar({ initial, origin, surface }: BarProps) {
             aria-expanded="true"
             aria-controls="results"
             aria-autocomplete="list"
-            aria-activedescendant={current?.key}
+            aria-activedescendant={openWith ? withCurrent?.key : current?.key}
             placeholder="Search tabs, or type a command or an address"
             autocomplete="off"
             spellcheck={false}
@@ -200,8 +253,35 @@ export function CommandBar({ initial, origin, surface }: BarProps) {
           <kbd>esc</kbd>
         </div>
 
-        <div ref={listRef} id="results" class="results" role="listbox" aria-label="Results">
-          {sections.map((section) => (
+        <div ref={listRef} id="results" class="results" role="listbox" aria-label={openWith ? 'Open with' : 'Results'}>
+          {openWith ? (
+            <div role="group" aria-labelledby="group-openWith" class="result-group">
+              <div id="group-openWith" class="group-title" role="presentation">
+                Open “{openWith.result.title}” with
+              </div>
+              {openWith.choices.map((choice, index) => {
+                const isCurrent = choice.key === withCurrent?.key;
+                return (
+                  <div
+                    key={choice.key}
+                    id={choice.key}
+                    role="option"
+                    aria-selected={isCurrent ? 'true' : 'false'}
+                    class={`result${isCurrent ? ' current' : ''}`}
+                    onMouseMove={() => index !== withIndex && setWithIndex(index)}
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => void openWithChoice(openWith.url, choice)}
+                  >
+                    <span class="result-icon" aria-hidden="true">
+                      <GlobeIcon />
+                    </span>
+                    <span class="result-title">{choice.label}</span>
+                  </div>
+                );
+              })}
+            </div>
+          ) : null}
+          {(openWith ? [] : sections).map((section) => (
             <div key={section.group} role="group" aria-labelledby={`group-${section.group}`} class="result-group">
               <div id={`group-${section.group}`} class="group-title" role="presentation">
                 {section.title}
@@ -237,7 +317,7 @@ export function CommandBar({ initial, origin, surface }: BarProps) {
               })}
             </div>
           ))}
-          {results.length === 0 ? <p class="no-results">Nothing here yet. Type to search your tabs, or an address to open it.</p> : null}
+          {!openWith && results.length === 0 ? <p class="no-results">Nothing here yet. Type to search your tabs, or an address to open it.</p> : null}
         </div>
 
         <div class="bar-foot">
@@ -254,7 +334,16 @@ export function CommandBar({ initial, origin, surface }: BarProps) {
               <span>
                 <kbd>↵</kbd> to go
               </span>
-              {canMini && current?.url ? (
+              {openWith ? (
+                <span>
+                  <kbd>esc</kbd> back
+                </span>
+              ) : elsewhere && current?.url ? (
+                <span>
+                  <kbd>alt</kbd>
+                  <kbd>↵</kbd> open with…
+                </span>
+              ) : canMini && current?.url ? (
                 <span>
                   <kbd>alt</kbd>
                   <kbd>↵</kbd> in a mini window

@@ -120,7 +120,7 @@ struct AdditionsX6Tests {
                 }
             }
         }
-        #expect(worst < .milliseconds(50), "The slowest keystroke (\"\(slowest)\") took \(worst)")
+        #expect(worst < KeystrokeBudget.limit, "The slowest keystroke (\"\(slowest)\") took \(worst)")
         let found = CommandBarEngine.search("relaese notse 4827", in: index, settings: settings)
         #expect(found.first { $0.section == .archive }?.title == "Release Notes 4827 for team 17")
     }

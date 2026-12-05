@@ -4,7 +4,7 @@ import type { MediaPlayer, MediaState } from '../../src/core/media';
 import { cleanPageState, mainPlayer, needsPageAccess, playersInOrder } from '../../src/core/media';
 import type { LinkClick } from '../../src/core/peek-rules';
 import { sameSite, shouldPeek } from '../../src/core/peek-rules';
-import { registrableDomain } from '../../src/core/url';
+import { registrableDomain } from '../../src/core/site';
 
 const click = (fields: Partial<LinkClick> = {}): LinkClick => ({ href: 'https://other.example.org/page', page: 'https://mail.example.com/inbox', button: 0, shiftKey: false, ctrlKey: false, metaKey: false, altKey: false, download: false, ...fields });
 const pinned = { enabled: true, pinned: true, inPeek: false };

@@ -87,7 +87,7 @@ public enum SidebarDropResolver {
             return aroundRow(id: row.id, entry: entry, payload: payload, point: point, layout: layout)
         case .folder(let folder):
             return onFolder(folder, entry: entry, payload: payload, point: point, layout: layout)
-        case .divider, .tab, .openHint:
+        case .divider, .tab, .openHint, .tabGroup:
             return openProposal(for: payload, entry: entry, point: point, layout: layout)
         }
     }

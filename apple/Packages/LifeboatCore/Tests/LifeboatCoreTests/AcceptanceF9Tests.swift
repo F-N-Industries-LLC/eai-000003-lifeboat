@@ -337,7 +337,7 @@ struct AcceptanceF9Tests {
         #expect(await harness.entries().isEmpty)
     }
 
-    @Test("An import that was undone can be made again and gives the same result")
+    @Test("Undoing an import puts the records back as the newest change, so a paired copy cannot bring the import back")
     func importUndoImport() async throws {
         let harness = try Harness()
         try await harness.connectBoth()
@@ -347,29 +347,43 @@ struct AcceptanceF9Tests {
         let device = model.store.document
         let file = Fixtures.url("backup/merge-incoming.lifeboat.json")
 
-        guard case .preview(let first) = model.beginBackupImport(from: file, mode: .merge) else { return }
+        guard case .preview = model.beginBackupImport(from: file, mode: .merge) else { return }
         _ = await model.confirmBackupImport()
         let merged = model.store.document
         #expect(model.undoOffer?.title.contains("Import") == true)
 
+        harness.clock.advance(5)
         try await model.undo()
         let undone = model.store.document
+        // The same records as before the import, with the same content...
         #expect(undone.spaces.map(\.id).sorted() == device.spaces.map(\.id).sorted())
         #expect(undone.items.map(\.id).sorted() == device.items.map(\.id).sorted())
         #expect(undone.rules.map(\.id).sorted() == device.rules.map(\.id).sorted())
-        #expect(undone.tombstones == device.tombstones, "undo leaves no trace of records the import had added")
-        #expect(undone.settings == device.settings)
+        func withoutStamps(_ settings: Settings) -> JSONObject { settings.raw.filter { $0.key != "settingsUpdatedAt" } }
+        #expect(withoutStamps(undone.settings) == withoutStamps(device.settings))
+        // ...but the undo is the newest edit: what it put back is stamped now, and what the import
+        // had added carries a tombstone, so neither the import's tombstones nor its records, which
+        // a paired extension may already hold, win over it.
+        let now = harness.clock.now
+        let added = Set(merged.items.map(\.id)).union(merged.spaces.map(\.id)).union(merged.rules.map(\.id))
+            .subtracting(device.items.map(\.id)).subtracting(device.spaces.map(\.id)).subtracting(device.rules.map(\.id))
+        #expect(!added.isEmpty)
+        #expect(added.isSubset(of: Set(undone.tombstones.filter { $0.deletedAt == now }.map(\.id))))
+        let changedBack = undone.items.filter { item in merged.item(item.id) != item }
+        #expect(!changedBack.isEmpty)
+        #expect(changedBack.allSatisfy { $0.updatedAt == now })
+        #expect(BackupImporter.plan(file: merged, mode: .merge, device: undone,
+                                    options: MergeOptions(matchByIDOnly: true, keepJavaScriptEnabled: true, mergesSettingsByTime: true))
+            .result.items.map(\.id).sorted() == undone.items.map(\.id).sorted())
 
-        // The second attempt is offered exactly what the first one was.
-        guard case .preview(let second) = model.beginBackupImport(from: file, mode: .merge) else { return }
-        #expect(second.added == first.added)
-        #expect(second.after == first.after)
+        // Importing the file again with Replace gives what that file gives.
+        guard case .preview = model.beginBackupImport(from: file, mode: .replace) else { return }
         _ = await model.confirmBackupImport()
         let again = model.store.document
-        #expect(again.spaces.map(\.id).sorted() == merged.spaces.map(\.id).sorted())
-        #expect(again.items.map(\.id).sorted() == merged.items.map(\.id).sorted())
-        #expect(again.rules.map(\.id).sorted() == merged.rules.map(\.id).sorted())
-        #expect(again.tombstones == merged.tombstones)
+        let replaced = BackupImporter.plan(file: try BackupCodec.standard.decode(try Data(contentsOf: file)), mode: .replace,
+                                           device: undone).result
+        #expect(again.items.map(\.id).sorted() == replaced.items.map(\.id).sorted())
+        #expect(again.spaces.map(\.id).sorted() == replaced.spaces.map(\.id).sorted())
     }
 
     @Test("Replace keeps open tabs open and gives them a Space to live in")

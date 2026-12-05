@@ -341,6 +341,34 @@ describe('Boosts in the sidebar', () => {
     expect(worker.fake.userScripts.size).toBe(1);
   });
 
+  it('JavaScript switched on elsewhere shows as not running here until the user approves it in the editor (X9.9)', async () => {
+    const { worker, page } = await setUp();
+    worker.fake.userGrants('userScripts');
+    worker.fake.userScriptsAllowed = true;
+    await openView(page, 'Boosts');
+    click(byText(page.root, 'button', 'Boost start.example.com'));
+    await page.settle();
+    // The paired app (or a backup) brings this Boost's JavaScript, switched on.
+    await worker.edit((doc) => {
+      doc.boosts[0]!.javascript = 'fromElsewhere()';
+      doc.boosts[0]!.javascriptEnabled = true;
+    });
+    window.dispatchEvent(new Event('focus'));
+    await page.settle();
+    const section = (): HTMLElement => page.root.querySelector('[data-boost-section="javascript"]') as HTMLElement;
+    const run = (): HTMLElement => byLabel(section(), 'Run this JavaScript') as HTMLElement;
+    expect(section().querySelector('[data-testid="js-awaiting-approval"]')?.textContent).toContain('does not run in this browser until you read it');
+    expect(run().getAttribute('aria-checked')).toBe('false');
+    expect((run() as HTMLButtonElement).disabled).toBe(true);
+    expect(worker.fake.userScripts.size).toBe(0);
+    click(section().querySelector('.check input'));
+    await page.settle();
+    click(run());
+    await page.settle();
+    expect(worker.fake.userScripts.size).toBe(1);
+    expect(section().querySelector('[data-testid="js-awaiting-approval"]')).toBeNull();
+  });
+
   it('an imported Boost arrives with its JavaScript off, and says so (requirement 6)', async () => {
     const { worker, page } = await setUp();
     await openView(page, 'Boosts');

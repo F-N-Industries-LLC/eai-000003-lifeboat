@@ -8,8 +8,13 @@ import SwiftUI
 @MainActor
 @Observable
 public final class ShortcutsPaneState {
-    /// The command whose recorder is listening.
-    public private(set) var recording: String?
+    /// The command whose recorder is listening. Every way recording starts or ends goes through
+    /// here, so Lifeboat's hot keys are let go for exactly as long as a recorder listens.
+    public private(set) var recording: String? {
+        didSet { if (recording != nil) != (oldValue != nil) { onRecordingChanged?(recording != nil) } }
+    }
+    /// Told when a recorder starts or stops listening. Settings use it to suspend the hot keys.
+    @ObservationIgnored var onRecordingChanged: (@MainActor (Bool) -> Void)?
     /// A shortcut that another command uses, waiting for "Replace".
     public private(set) var conflict: Conflict?
     public private(set) var problem: String?
@@ -157,6 +162,8 @@ struct ShortcutsPane: View {
             }
             .listStyle(.inset(alternatesRowBackgrounds: true))
         }
+        // Leaving the pane mid-recording stops the recorder, so the hot keys come back.
+        .onDisappear { state.stopRecording() }
     }
 }
 

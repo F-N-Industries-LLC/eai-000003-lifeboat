@@ -14,6 +14,15 @@ public final class LifeboatAppDelegate: NSObject, NSApplicationDelegate {
     public var onReady: (@MainActor (AppController) -> Void)?
 
     private var isTerminating = false
+    /// Backup files opened from the Finder before the controller existed (the file that started
+    /// the app arrives before launch has finished). They go to the import window once it can open.
+    public private(set) var pendingBackups: [URL] = []
+    /// True from the start of `launch()` until the controller exists: a quit then has to wait.
+    private(set) var isLaunching = false
+    /// Set when the user quit while the app was still starting: launch shuts down instead of going on.
+    private(set) var quitDuringLaunch = false
+    /// Answers a quit that was told to wait. Tests replace it.
+    var answerTermination: @MainActor (Bool) -> Void = { NSApp.reply(toApplicationShouldTerminate: $0) }
 
     public init(options: LaunchOptions = .current) {
         self.options = options
@@ -48,13 +57,27 @@ public final class LifeboatAppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func launch() async {
+        let options = self.options
+        await launch {
+            if options.isDemo { return try await CompositionRoot.demo() }
+            let services = try CompositionRoot.live(directory: options.dataDirectory)
+            await services.model.start()
+            return services
+        }
+    }
+
+    /// Builds and starts the services with `start`, then the controller around them. A quit that
+    /// arrives meanwhile waits: once `start` returns, what it started is shut down and its data
+    /// written, and only then is the quit answered.
+    func launch(starting start: @MainActor () async throws -> AppServices) async {
+        isLaunching = true
+        defer { isLaunching = false }
         do {
-            let services: AppServices
-            if options.isDemo {
-                services = try await CompositionRoot.demo()
-            } else {
-                services = try CompositionRoot.live(directory: options.dataDirectory)
-                await services.model.start()
+            let services = try await start()
+            if quitDuringLaunch {
+                await Self.shutDown(services)
+                answerTermination(true)
+                return
             }
             var controllerOptions = AppController.Options()
             // A data folder of its own leaves everything outside it alone.
@@ -63,10 +86,16 @@ public final class LifeboatAppDelegate: NSObject, NSApplicationDelegate {
             controller.menus.onQuit = { NSApp.terminate(nil) }
             self.controller = controller
             controller.start()
+            openPendingBackups(in: controller)
             // Shortcuts actions act on the user's own data only, never on the demo's.
             if !options.isDemo { LifeboatShortcutsActions.attach(services.model) }
             onReady?(controller)
         } catch {
+            if quitDuringLaunch {
+                // A quit is waiting; it must be answered, or the app would hang.
+                answerTermination(true)
+                return
+            }
             let alert = NSAlert()
             alert.alertStyle = .critical
             alert.messageText = "Lifeboat could not start."
@@ -101,14 +130,40 @@ public final class LifeboatAppDelegate: NSObject, NSApplicationDelegate {
     }
 
     /// Files and addresses macOS hands over without a "get URL" event. A Lifeboat backup file
-    /// opened from the Finder goes to the backup import window, never to a browser.
+    /// opened from the Finder goes to the backup import window, never to a browser: when it
+    /// arrives before the app has finished starting (it is the file that started the app), it
+    /// waits for the window. The demo never takes the user's links: with no "get URL" handler of
+    /// its own, AppKit hands links here, and they are dropped rather than opened in a pretend browser.
     public func application(_ application: NSApplication, open urls: [URL]) {
         for url in urls {
-            if Self.isBackupFile(url), let controller {
-                controller.imports.openBackup(url)
+            if Self.isBackupFile(url) {
+                if let controller {
+                    controller.imports.openBackup(url)
+                } else {
+                    pendingBackups.append(url)
+                }
+            } else if options.isDemo {
+                FileHandle.standardError.write(Data("Lifeboat: the demo does not open links; one was left unopened.\n".utf8))
             } else {
                 links.receive(url)
             }
+        }
+    }
+
+    /// Opens the backup files that arrived before the controller existed.
+    func openPendingBackups(in controller: AppController) {
+        let waiting = pendingBackups
+        pendingBackups.removeAll()
+        for url in waiting { controller.imports.openBackup(url) }
+    }
+
+    /// Stops what `launch()` started when no controller was built around it: the model's data is
+    /// written and its listeners stop; the demo's temporary folder is removed.
+    static func shutDown(_ services: AppServices) async {
+        if let demo = services.demo {
+            await demo.tearDown()
+        } else {
+            await services.model.shutDown()
         }
     }
 
@@ -119,6 +174,13 @@ public final class LifeboatAppDelegate: NSObject, NSApplicationDelegate {
 
     /// Quitting waits for the data to be written.
     public func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        if controller == nil, isLaunching, !isTerminating {
+            // Still starting: launch finishes what it is doing, shuts down and then answers.
+            isTerminating = true
+            quitDuringLaunch = true
+            LifeboatShortcutsActions.attach(nil)
+            return .terminateLater
+        }
         guard let controller, !isTerminating else { return .terminateNow }
         isTerminating = true
         LifeboatShortcutsActions.attach(nil)

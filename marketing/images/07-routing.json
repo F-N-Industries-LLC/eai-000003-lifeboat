@@ -1,0 +1,7 @@
+{ "width": 1920, "height": 1080,
+  "background": { "colors": ["#0D2A2B", "#16454A", "#1F6B6B"], "angle": 35, "glow": "#3FB8A8" },
+  "headline": "Links from other apps land in the right place",
+  "subhead": "Rules by address or by app send each link to a Space, a browser, a Chrome profile or a mini window",
+  "layers": [
+    { "image": "../captures/mac/settings-routing-light.png", "x": 0.5, "y": 0.6, "height": 0.7, "cornerRadius": 18, "shadow": true }
+  ] }

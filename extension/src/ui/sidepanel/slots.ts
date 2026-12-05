@@ -9,6 +9,7 @@
  * A contribution is shown only while its module is switched on and the
  * browser has the capabilities it names.
  */
+import type { MenuItem } from '../shared/menu';
 import type { ComponentChildren } from 'preact';
 import type { PanelView, UndoInfo } from '../../bus/protocol';
 import type { LifeboatDocument, ModuleId } from '../../core/model';
@@ -63,7 +64,7 @@ export interface MenuContribution {
   module: ModuleId;
   requires?: (keyof Capabilities)[];
   /** Returns the entry for this row, or null to leave it out. */
-  entry(row: TabRow | ItemRow, context: PanelContext): { label: string; run(): void | Promise<void>; disabled?: boolean; note?: string } | null;
+  entry(row: TabRow | ItemRow, context: PanelContext): { label: string; run(): void | Promise<void>; disabled?: boolean; note?: string; submenu?: MenuItem[] } | null;
 }
 
 export interface ViewContribution {

@@ -23,7 +23,7 @@ Everything in `shared/` is the contract between the three products: the Mac app 
 
 ### Import: Replace
 
-The file's Spaces, items, rules, fallback, Boosts and settings replace the device's. The device's archive is kept, and the file's archive entries (if any) are added to it, skipping ids already present.
+The file's Spaces, items, rules, fallback, Boosts and settings replace the device's. The device's archive is kept, and the file's archive entries (if any) are added to it, skipping ids already present. `settings.settingsUpdatedAt` is taken from the file as it is (and is absent when the file has none): an import stamps no setting and no record. With Merge, a setting taken from the file keeps the file's stamp.
 
 ### Import: Merge
 
@@ -54,13 +54,14 @@ Input: an address string, an optional source app (identifier and/or display name
    - `contains`: the full address contains the value, case-insensitively.
    - `startsWith`: if the value contains `://`, the full address starts with it, case-insensitively. If not, the address with its scheme, `://` and a leading `www.` removed starts with the value (also with a leading `www.` removed), case-insensitively.
    - `hostIs`: the address's host equals the value, case-insensitively, ignoring a leading `www.` on both.
+   - Hosts (for `hostIs` and `hostEndsWith`) are compared in the URL standard's ASCII serialization: lowercased, labels beyond ASCII converted with IDNA ToASCII (Punycode, so `café.example` is `xn--caf-dma.example`), IPv6 literals in brackets, never a port. The rule's value is put through the same conversion before comparing, whenever it was saved.
    - `hostEndsWith`: after removing a leading `.` from the value, the host equals the value or ends with `.` + value, case-insensitively. `notexample.com` does not end with `example.com`.
-   - `regex`: the pattern, compiled case-insensitively, finds a match anywhere in the full address. A pattern that does not compile never matches and is flagged in settings. Stay within the syntax shared by ECMAScript, NSRegularExpression and .NET.
+   - `regex`: the pattern, compiled case-insensitively, finds a match anywhere in the full address. A pattern that does not compile never matches and is flagged in settings. Stay within the syntax shared by ECMAScript, NSRegularExpression and .NET. `\w`, `\W`, `\d`, `\D`, `\b` and `\B` match only ASCII characters in the extension but Unicode characters on Mac and Windows; for portable rules use explicit ASCII classes such as `[A-Za-z0-9_]` and `[0-9]`. Special case foldings (`ſ`, the Kelvin sign) may also differ.
 6. An address whose host cannot be parsed never matches `hostIs` or `hostEndsWith`.
 7. The first rule that matches wins. With no match the result is the fallback: `miniWindow` (default) or `activeSpace`.
 
-8. The fallback applies only to links that arrive from other apps (and to archive restores). A tab that a page opens inside the browser is routed only when a rule matches it; with no match it stays where it opened.
-9. When a rule is saved, the value of a `hostIs` or `hostEndsWith` rule is normalised: a scheme, a path, a port-less trailing slash, a leading `*.` and a leading `www.` are removed and the rest is lowercased, so `https://www.Example.com/x`, `example.com` and `*.example.com` are all stored as `example.com`. Matching itself is unchanged.
+8. The fallback applies only to links that arrive from other apps. A tab that a page opens inside the browser is routed only when a rule matches it; with no match it stays where it opened. An archive restore is routed by a matching rule; with no match it reopens in the entry's own Space, and if that Space no longer exists, or the entry had none, in the active Space (never by the fallback).
+9. When a rule is saved, the value of a `hostIs` or `hostEndsWith` rule is normalised: a scheme, a path (with any query and fragment), user info (`name:password@`), a port (`:8443`; an IPv6 literal keeps its brackets, `[::1]:8080` becomes `[::1]`), a leading `*.` and a leading `www.` are removed and the rest is lowercased and written in the ASCII form of item 5, so `https://www.Example.com:8443/x`, `example.com` and `*.example.com` are all stored as `example.com`. Matching itself is unchanged. Cases: `shared/fixtures/routing/rule-hosts.json`.
 
 Products that cannot honour a destination degrade in plain sight: the extension offers no `browser` destination and no `sourceApp` match, and applies a `profile` destination only when it is running in that profile; no product offers a Safari profile.
 

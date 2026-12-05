@@ -41,6 +41,13 @@ if [ "$run_packages" = 1 ]; then
   if ! LIFEBOAT_MEASURE_IDLE=1 swift test --package-path Packages/LifeboatUI --filter "PerformanceTests/idleCPU"; then
     failed+=("idle CPU")
   fi
+  # The command bar's 50 ms per keystroke (F7 requirement 6) is a wall-clock budget, so it is
+  # checked with these three tests running alone; beside the others they check a looser bound.
+  echo "==> keystroke budget, measured alone: Packages/LifeboatCore"
+  if ! LIFEBOAT_MEASURE_KEYSTROKE=1 swift test --no-parallel --package-path Packages/LifeboatCore \
+      --filter "keystrokePerformance|keystrokeWith500TabsAnd10000Entries|performanceWithTypos"; then
+    failed+=("keystroke budget")
+  fi
 fi
 
 if [ "$run_app" = 1 ]; then

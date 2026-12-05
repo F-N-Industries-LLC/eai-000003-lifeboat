@@ -1,0 +1,8 @@
+{ "width": 1920, "height": 1080,
+  "background": { "colors": ["#13233A", "#1B3A4B", "#245656"], "angle": 35, "glow": "#4FA3A0" },
+  "headline": "Switch Space and see only that Space's tabs",
+  "subhead": "Work lives in Chrome, Personal in Safari, each with its own colour and icon",
+  "layers": [
+    { "image": "../captures/mac/sidebar-work-light.png", "x": 0.41, "y": 0.6, "height": 0.74, "cornerRadius": 20, "shadow": true },
+    { "image": "../captures/mac/sidebar-personal-light.png", "x": 0.59, "y": 0.6, "height": 0.74, "cornerRadius": 20, "shadow": true }
+  ] }

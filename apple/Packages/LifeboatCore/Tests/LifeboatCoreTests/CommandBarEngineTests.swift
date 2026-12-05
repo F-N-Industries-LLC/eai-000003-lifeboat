@@ -300,7 +300,7 @@ struct CommandBarEngineTests {
             }
         }
         #expect(keystrokes > 100)
-        #expect(worst < .milliseconds(50), "The slowest keystroke (\"\(slowest)\") took \(worst)")
+        #expect(worst < KeystrokeBudget.limit, "The slowest keystroke (\"\(slowest)\") took \(worst)")
 
         // And the answers are right, not just fast.
         let found = CommandBarEngine.search("release notes 4827", in: index, settings: settings)

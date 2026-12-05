@@ -2,7 +2,8 @@
  * When a click on a link becomes a Peek preview (E2 requirements 1, 2 and 6).
  * Pure, so the page script and the tests share one rule.
  */
-import { isWebAddress, registrableDomain } from './url';
+import { registrableDomain } from './site';
+import { isWebAddress } from './url';
 
 export interface LinkClick {
   /** The link's address, resolved. */

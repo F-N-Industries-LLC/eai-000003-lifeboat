@@ -210,6 +210,12 @@ public final class GlobalShortcutController {
     ]
     /// Shortcuts the system refused, by command, for settings to show.
     public private(set) var refused: [String: Shortcut] = [:]
+    /// True while settings record a shortcut. A registered hot key reaches Lifeboat before any
+    /// key event does, so a combination Lifeboat holds could never be recorded (it would run its
+    /// command instead): while this is set, no hot key is registered.
+    public var isSuspended = false {
+        didSet { if isSuspended != oldValue { sync() } }
+    }
 
     private let model: LifeboatModel
     private let registrar: any HotKeyRegistering
@@ -241,6 +247,7 @@ public final class GlobalShortcutController {
     /// The shortcuts that should be registered right now, each with the command it runs.
     public var wanted: [Shortcut: String] {
         var result: [Shortcut: String] = [:]
+        if isSuspended { return result }
         let inScope = isInScope
         for binding in model.shortcuts.bindings {
             guard binding.isActive, let shortcut = binding.shortcut else { continue }

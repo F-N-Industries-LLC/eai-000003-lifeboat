@@ -108,6 +108,9 @@ function JavascriptSection({ boost, status, refresh, save, context }: { boost: B
     );
   }
   const ready = state === 'ready';
+  // Switched on in the data, but this code was never approved in this browser: it does not run here (X9.9).
+  const waiting = boost.javascriptEnabled === true && (status?.awaitingApproval ?? []).includes(boost.id);
+  const runs = boost.javascriptEnabled === true && !waiting;
   return (
     <div class="boost-group" data-boost-section="javascript">
       <h3>JavaScript</h3>
@@ -148,7 +151,12 @@ function JavascriptSection({ boost, status, refresh, save, context }: { boost: B
       <CodeBox value={boost.javascript ?? ''} label="JavaScript for this site" disabled={!ready} placeholder={ready ? '// Runs after each page of this site has loaded.' : 'Off until “Allow User Scripts” is switched on.'} onSave={(javascript) => save({ javascript })} />
       {ready ? (
         <>
-          {boost.javascriptEnabled ? null : (
+          {waiting ? (
+            <p class="limit" data-testid="js-awaiting-approval">
+              This JavaScript was switched on somewhere else (another device, or a file). It does not run in this browser until you read it and switch it on here.
+            </p>
+          ) : null}
+          {runs ? null : (
             <label class="check">
               <input type="checkbox" checked={understood} onChange={(event) => setUnderstood((event.currentTarget as HTMLInputElement).checked)} /> I have read this code and the warning above.
             </label>
@@ -156,11 +164,15 @@ function JavascriptSection({ boost, status, refresh, save, context }: { boost: B
           <div class="boost-line">
             <span>Run this JavaScript</span>
             <Switch
-              checked={boost.javascriptEnabled === true}
-              disabled={!boost.javascriptEnabled && (!understood || !(boost.javascript ?? '').trim())}
+              checked={runs}
+              disabled={!runs && (!understood || !(boost.javascript ?? '').trim())}
               label="Run this JavaScript"
               onChange={(on) => {
-                save({ javascriptEnabled: on });
+                // Then ask again whether it waits for approval: switching it on here is the approval.
+                void context.run(async () => {
+                  await request('boosts.save', { site: boost.site, patch: { javascriptEnabled: on } });
+                  refresh();
+                });
                 if (on) context.notify('This Boost’s JavaScript runs from the next time a page of the site loads.');
               }}
             />

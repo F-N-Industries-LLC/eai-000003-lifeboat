@@ -19,6 +19,10 @@ public struct MiniWindowState: Identifiable, Equatable, Sendable {
     public var lastUsed: Date
     /// When it will be archived and closed if it stays unused. Nil while idle closing is off.
     public var closesAt: Date?
+    /// Where the window is on screen, as its browser last reported it. Nil when the browser has
+    /// not said. It changes when the user moves or resizes the window, so whatever is drawn
+    /// beside the window (the mini window's control bar) follows it.
+    public var frame: WindowFrame? = nil
 
     public var id: WindowRef { window }
 }
@@ -113,7 +117,8 @@ public extension LifeboatModel {
                 ?? (session.capabilities(of: ref.browser)?.chromelessMiniWindow ?? false)
             states.append(MiniWindowState(window: ref, tab: tab?.ref, title: tab?.displayTitle ?? "", url: url,
                                           browser: ref.browser, isChromeless: chromeless, openedAt: opened, lastUsed: used,
-                                          closesAt: idleSeconds.map { used.addingTimeInterval($0) }))
+                                          closesAt: idleSeconds.map { used.addingTimeInterval($0) },
+                                          frame: session.lastSnapshot(of: ref.browser)?.window(ref)?.frame))
         }
         miniWindowUse = miniWindowUse.filter { seen.contains($0.key) }
         states.sort { $0.lastUsed != $1.lastUsed ? $0.lastUsed > $1.lastUsed : $0.window.id > $1.window.id }

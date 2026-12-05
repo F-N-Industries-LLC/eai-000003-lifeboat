@@ -174,6 +174,61 @@ describe('the command bar page', () => {
     expect(worker.fake.activeTab(windowId)?.id).toBe(originTab);
   });
 
+  it('while paired, Alt+Return shows Open With: the mini window, then each other browser and profile (X3)', async () => {
+    const { worker, windowId, originTab } = await setUp();
+    window.close = vi.fn();
+    await worker.edit((doc) => {
+      doc.settings.connectedBrowsers = ['chrome', 'edge'];
+      doc.spaces[0]!.homeBrowser = 'chrome';
+      doc.spaces[0]!.profile = 'Profile 3';
+      doc.spaces[0]!.profileName = 'Side project';
+    });
+    await worker.fake.chrome.storage.local.set({ 'lifeboat.pairing': { enabled: true, status: 'paired' } });
+    const update = vi.spyOn(worker.fake.chrome.tabs, 'update').mockImplementation((async () => undefined) as never);
+    const bar = await openBar(worker, { tabId: originTab, windowId });
+    type(bar.root.querySelector('input'), 'harbour');
+    await bar.settle();
+    expect(bar.root.querySelector('.bar-foot')?.textContent).toContain('open with');
+    press(bar.root.querySelector('input'), 'Enter', { altKey: true });
+    await bar.settle();
+    // Nothing opened yet: the choices are shown in place of the results.
+    expect(Object.values((await worker.live()).windows).some((win) => win.kind === 'mini')).toBe(false);
+    expect(bar.root.querySelector('#results')?.getAttribute('aria-label')).toBe('Open with');
+    expect(options(bar.root).map((el) => el.querySelector('.result-title')?.textContent)).toEqual(['Mini window', 'Google Chrome, profile Side project', 'Microsoft Edge']);
+    expect(selected(bar.root)).toBe('Mini window');
+
+    // Escape goes back to the results, not out of the bar.
+    press(bar.root.querySelector('input'), 'Escape');
+    await bar.settle();
+    expect(bar.root.querySelector('#results')?.getAttribute('aria-label')).toBe('Results');
+    expect((bar.root.querySelector('input') as HTMLInputElement).value).toBe('harbour');
+
+    press(bar.root.querySelector('input'), 'Enter', { altKey: true });
+    await bar.settle();
+    press(bar.root.querySelector('input'), 'ArrowDown');
+    press(bar.root.querySelector('input'), 'ArrowDown');
+    await bar.settle();
+    expect(selected(bar.root)).toBe('Microsoft Edge');
+    press(bar.root.querySelector('input'), 'Enter');
+    await bar.settle();
+    expect(update).toHaveBeenCalledWith(originTab, { url: `lifeboat://open?url=${encodeURIComponent('https://news.example.com/story')}&browser=edge` });
+  });
+
+  it('while paired, choosing Mini window from Open With opens the mini window', async () => {
+    const { worker, windowId, originTab } = await setUp();
+    window.close = vi.fn();
+    await worker.fake.chrome.storage.local.set({ 'lifeboat.pairing': { enabled: true, status: 'paired' } });
+    const bar = await openBar(worker, { tabId: originTab, windowId });
+    type(bar.root.querySelector('input'), 'harbour');
+    await bar.settle();
+    press(bar.root.querySelector('input'), 'Enter', { altKey: true });
+    await bar.settle();
+    press(bar.root.querySelector('input'), 'Enter');
+    await bar.settle();
+    const mini = Object.values((await worker.live()).windows).find((win) => win.kind === 'mini');
+    expect(worker.fake.tabsIn(mini?.id as number)[0]?.url).toBe('https://news.example.com/story');
+  });
+
   it('says so in plain words when an action is refused', async () => {
     const { worker, windowId, originTab } = await setUp();
     window.close = vi.fn();

@@ -78,10 +78,11 @@ public final class MiniWindowBarController {
         showing = nil
     }
 
-    /// Centred just above the mini window, inside its top edge when there is no room above.
+    /// Centred just above the mini window, inside its top edge when there is no room above. The
+    /// window's frame comes from the observed mini window state, so moving or resizing the window
+    /// moves the bar with it.
     func barFrame(for mini: MiniWindowState) -> NSRect {
-        let snapshotFrame = model.session.lastSnapshot(of: mini.browser)?.windows.first { $0.ref == mini.window }?.frame
-        let windowFrame = screens.appKitRect(from: snapshotFrame ?? model.nextMiniWindowFrame)
+        let windowFrame = screens.appKitRect(from: mini.frame ?? model.nextMiniWindowFrame)
         let visible = screens.visibleFrames().first { $0.intersects(windowFrame) } ?? screens.underPointer()
         let width = min(Self.width, max(240, windowFrame.width))
         var origin = NSPoint(x: windowFrame.midX - width / 2, y: windowFrame.maxY + 6)

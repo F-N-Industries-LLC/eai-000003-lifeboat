@@ -1,0 +1,8 @@
+{ "width": 1920, "height": 1080,
+  "background": { "colors": ["#0E1A33", "#1D3461", "#2B4C7E"], "angle": 35, "glow": "#4F7BD9" },
+  "headline": "Your sidebar is back: Spaces, favorites, pinned tabs, folders",
+  "subhead": "A native Mac panel that floats or docks beside Chrome, a Chromium browser or Safari",
+  "layers": [
+    { "image": "../captures/mac/sidebar-work-light.png", "x": 0.42, "y": 0.6, "height": 0.74, "cornerRadius": 20, "shadow": true },
+    { "image": "../captures/mac/sidebar-space-drawer-light.png", "x": 0.58, "y": 0.6, "height": 0.74, "cornerRadius": 20, "shadow": true }
+  ] }

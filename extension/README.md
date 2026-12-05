@@ -7,7 +7,9 @@ One TypeScript source tree, Manifest V3, built for Chromium-family browsers (`di
 Safari (`dist/safari`).
 
 The extension makes no network requests of its own and collects nothing. Everything it stores stays in
-the browser profile: the model in `storage.local`, the archive in IndexedDB.
+the browser profile: the model in `storage.local`, the archive in IndexedDB, and the two things a web
+page must never reach (the pairing token, and which Boost JavaScript you approved on this device) in a
+separate IndexedDB database that content scripts cannot see. No content script reads storage.
 
 ## Requirements
 
@@ -103,6 +105,10 @@ package has no `key`, so the store assigns that build its own id.
 
 At install: `sidePanel`, `tabs`, `tabGroups`, `storage`, `unlimitedStorage`, `alarms`,
 `contextMenus`, and the `commands` manifest key. Nothing gives access to page content.
+
+Third-party code in the bundles (Preact; tldts, which carries the Public Suffix List that Peek uses
+to tell one site from another) is listed with its licences in `static/THIRD-PARTY-NOTICES.txt`, which
+ships in every build.
 
 Optional, asked for at the moment of need with one sentence saying why
 (`src/platform/permissions.ts`): `activeTab` + `scripting` (command bar on top of the page),
@@ -202,7 +208,8 @@ src/
   storage/
     keys.ts                every storage key
     store.ts               storage.local and storage.session, locks, the document
-    archive-db.ts          the archive in IndexedDB
+    archive-db.ts          the archive in IndexedDB (and, for Undo's 10 seconds, what a delete or clear took out)
+    trusted-db.ts          the pairing token and approved Boost JavaScript, out of content scripts' reach
   bus/
     protocol.ts            every request and event, typed
     bus.ts                 request, handle, dispatch, emit, emitToTab, on
@@ -312,7 +319,7 @@ through `src/platform/capabilities.ts`, never by browser name.
 | --- | --- | --- |
 | X1 Arc import reads imperfect files | `src/core/arc-import.ts`, `src/core/import-plan.ts` | The extension is handed one file and cannot see whether Arc is running, so the pick step asks the user to quit Arc and says importing anyway may give a copy a few seconds old. Every Space and item keeps its `arcId`. |
 | X2 Bookmarks file, Search spaces file | `src/core/bookmarks-import.ts`, `src/core/search-spaces-import.ts`, `src/ui/sidepanel/OtherImportsView.tsx` | — |
-| X3 Open in another browser | `src/ui/sidepanel/features/additions.tsx` | Shown only while paired, and disabled with its reason: version 1 of the pairing protocol has no message for the extension to ask the app to open something. |
+| X3 Open in another browser | `src/core/open-elsewhere.ts`, `src/background/features/open-elsewhere.ts`, `src/ui/shared/open-elsewhere.ts` | Only while paired. An extension cannot start another browser and the pairing protocol has no request for it, so the extension hands the app's own `lifeboat://open?url=…&browser=…&profile=…` link (X4) to the operating system; the browser asks once before passing it to the app. The choices are the app's connected browsers (all schema browser ids if it has named none) and the profiles the document knows. Row menus (tabs, pinned tabs, favorites), the archive (globe button, or Shift+F10 on a row) and Alt+Return in the command bar (Open With, with the mini window first). |
 | X5 Sidebar comforts | `Sidebar.tsx`, `Spaces.tsx` | The browser decides the panel's side and width and sets a smallest width; no floating, edge reveal or trackpad tap. Settings says so. |
 | X6 Command bar | `src/core/fuzzy.ts`, `src/ui/commandbar/results.ts` | — |
 | X7 Auto-archive details | `src/core/archive-policy.ts`, `src/background/archive.ts` | — |
@@ -320,7 +327,7 @@ through `src/platform/capabilities.ts`, never by browser name.
 | X9.1 Recent-tab picker | `src/background/recent.ts`, `src/ui/recent/`, `src/content/recent-overlay.ts` | The browser reports a shortcut being pressed, never released, and an extension gets no key events while a web page has the keyboard. So a tap switches at once; a second press while the modifier is held opens the picker (over the page where the overlay access is given, otherwise a small window), whose own page then sees the release. No default key: the four suggested-key slots are taken. |
 | X9.2 Bookmarks and history sources | `src/platform/browser-sources.ts` | Off until switched on; the permission is asked at that moment. Not in Safari (no API). |
 | X9.3 to X9.8 | `src/background/multi.ts`, `src/background/features/handoff.ts`, `src/background/guide.ts`, `src/background/diagnostics.ts` | On a Mac, Control-click is the context menu, so Command-click selects. |
-| X9.9 Who may ask | `src/bus/bus.ts` | Content scripts get an allow-list of 12 harmless requests; every refusal is logged by request type only. |
+| X9.9 Who may ask | `src/bus/bus.ts`, `src/storage/trusted-db.ts`, `src/ui/commandbar/ticket.ts` | Content scripts get an allow-list of 13 harmless requests; every refusal is logged by request type only. No content script reads storage (the Boost page script asks for its own site's Boost), the worker asks the browser to keep `storage.local` to trusted contexts where it agrees, and a Boost's JavaScript runs only when its exact code was approved in Lifeboat's own page on this device. The command bar and recent-tab picker pages work only for the worker's one-time tickets: a frame's ticket is spent by the first frame, and a window carries a one-time nonce instead of its tab and window. |
 
 ## Marketing captures
 

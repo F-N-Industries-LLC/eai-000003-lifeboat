@@ -1,0 +1,7 @@
+{ "width": 1920, "height": 1080,
+  "background": { "colors": ["#1B1F24", "#2A3038", "#3A434E"], "angle": 35, "glow": "#6C8EBF" },
+  "headline": "Tabs tidy themselves away. Nothing is lost.",
+  "subhead": "Idle tabs go to a searchable archive, filtered by Space, and come back with one click",
+  "layers": [
+    { "image": "../captures/mac/archive-light.png", "x": 0.5, "y": 0.6, "height": 0.7, "cornerRadius": 18, "shadow": true }
+  ] }

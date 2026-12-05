@@ -113,6 +113,20 @@ describe('before pairing is turned on', () => {
   });
 });
 
+describe('where the token is kept (X9.9)', () => {
+  it('a token an earlier version left in storage.local moves to the private store and is sent from there', async () => {
+    const worker = await boot({ windows: [['https://start.example.com/']] });
+    await worker.fake.local.set({ [KEYS.device]: { pairingToken: 'legacy-token', dismissed: ['hint'] } });
+    const app = new FakeApp(worker, 'silent');
+    worker.fake.userGrants('nativeMessaging');
+    await worker.ask('pairing.setEnabled', { on: true });
+    expect((app.sent[0]?.payload as { token: string | null }).token).toBe('legacy-token');
+    expect((await worker.fake.local.get(KEYS.device))[KEYS.device]).toEqual({ dismissed: ['hint'] });
+    expect(JSON.stringify(worker.fake.local.data)).not.toContain('legacy-token');
+    expect(await (await import('../../src/storage/trusted-db')).loadPairingToken()).toBe('legacy-token');
+  });
+});
+
 describe('the handshake', () => {
   it('connects to com.lifeboat.host and says hello with what this browser can do', async () => {
     const { worker, app } = await turnOn('silent');

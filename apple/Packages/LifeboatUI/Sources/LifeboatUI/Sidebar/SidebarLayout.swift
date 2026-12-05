@@ -13,6 +13,37 @@ public enum SidebarRowID: Hashable, Sendable {
     case divider
     case tab(SidebarTabRow.Source)
     case openHint
+    /// The heading of a tab group a paired extension reports (E6 requirement 4).
+    case tabGroup(String)
+}
+
+/// A tab group of a paired browser, as the Open zone shows it: a labelled, coloured heading
+/// over its tabs, which can be folded away (E6 requirement 4).
+public struct SidebarTabGroupRow: Identifiable, Equatable, Sendable {
+    /// `TabGroup.id`.
+    public var id: String
+    public var title: String
+    /// The browser's own colour name ("blue", "grey", ...).
+    public var color: String
+    public var isCollapsed: Bool
+    /// The group's tabs, in the browser's order.
+    public var tabs: [TabRef]
+    /// How many of its tabs the Open zone lists.
+    public var count: Int = 0
+
+    public init(id: String, title: String, color: String, isCollapsed: Bool, tabs: [TabRef]) {
+        self.id = id
+        self.title = title
+        self.color = color
+        self.isCollapsed = isCollapsed
+        self.tabs = tabs
+    }
+
+    /// What VoiceOver reads.
+    public var accessibilityLabel: String {
+        let name = title.isEmpty ? "Unnamed tab group" : "Tab group \(title)"
+        return "\(name), \(count == 1 ? "1 tab" : "\(count) tabs"), \(isCollapsed ? "collapsed" : "expanded")"
+    }
 }
 
 /// What one entry of the list is.
@@ -31,6 +62,8 @@ public enum SidebarEntryKind: Equatable, Sendable {
     case tab(SidebarTabRow)
     /// The line shown when a Space has no open tabs.
     case openHint
+    /// A tab group's heading; its tabs follow, one level in.
+    case tabGroup(SidebarTabGroupRow)
 }
 
 /// One entry with its exact place in the list.
@@ -55,7 +88,7 @@ public struct SidebarEntry: Identifiable, Equatable, Sendable {
     /// True for rows the keyboard can move to.
     public var isFocusable: Bool {
         switch kind {
-        case .folder, .item, .tab: return true
+        case .folder, .item, .tab, .tabGroup: return true
         default: return false
         }
     }
@@ -79,8 +112,11 @@ public struct SidebarLayout: Equatable, Sendable {
 
     public static let empty = SidebarLayout.build(tree: .empty, width: 260)
 
-    /// Lays out a tree for a sidebar of the given width.
-    public static func build(tree: SidebarTree, width: CGFloat, metrics: SidebarMetrics = .standard) -> SidebarLayout {
+    /// Lays out a tree for a sidebar of the given width. `groups` are the tab groups of paired
+    /// browsers: an open tab in one is listed under its group's heading, where the group's first
+    /// tab would be, and a folded group shows only its tab that is in front.
+    public static func build(tree: SidebarTree, width: CGFloat, metrics: SidebarMetrics = .standard,
+                             groups: [SidebarTabGroupRow] = []) -> SidebarLayout {
         var entries: [SidebarEntry] = []
         entries.reserveCapacity(tree.open.count + 32)
         var y = metrics.verticalInset
@@ -137,8 +173,28 @@ public struct SidebarLayout: Equatable, Sendable {
         if tree.open.isEmpty {
             add(.openHint, .openHint, height: metrics.hintHeight)
         }
+        var groupOfTab: [TabRef: Int] = [:]
+        for (index, group) in groups.enumerated() {
+            for tab in group.tabs where groupOfTab[tab] == nil { groupOfTab[tab] = index }
+        }
+        var members: [Int: [SidebarTabRow]] = [:]
         for row in tree.open {
-            add(.tab(row.source), .tab(row), height: metrics.rowPitch)
+            if let ref = row.tab, let index = groupOfTab[ref] { members[index, default: []].append(row) }
+        }
+        var placed: Set<Int> = []
+        for row in tree.open {
+            guard let ref = row.tab, let index = groupOfTab[ref] else {
+                add(.tab(row.source), .tab(row), height: metrics.rowPitch)
+                continue
+            }
+            guard placed.insert(index).inserted else { continue }
+            var group = groups[index]
+            let tabs = members[index] ?? []
+            group.count = tabs.count
+            add(.tabGroup(group.id), .tabGroup(group), height: metrics.rowPitch)
+            for member in tabs where !group.isCollapsed || member.isActive {
+                add(.tab(member.source), .tab(member), height: metrics.rowPitch, depth: 1)
+            }
         }
         y += metrics.verticalInset
 

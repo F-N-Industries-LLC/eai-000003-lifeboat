@@ -298,6 +298,21 @@ struct FeaturesPane: View {
                 PaneHeader(title: "Features",
                            text: "Every feature can be switched off. Its data is kept, its shortcuts stop, and the rest of Lifeboat carries on.")
             }
+            if model.isEnabled(.boosts), !model.boosts.isEmpty {
+                // Each Boost on its own (E6 requirement 4). They are made in the extension; a
+                // paired browser applies a change at once.
+                Section("Boosts") {
+                    ForEach(model.boosts) { boost in
+                        Toggle(isOn: Binding(get: { boost.enabled }, set: { on in
+                            Task { await context.attempt { try await model.setBoostEnabled(boost.id, on) } }
+                        })) {
+                            Text(boost.site)
+                        }
+                        .toggleStyle(.switch)
+                        .accessibilityLabel("Boost for \(boost.site)")
+                    }
+                }
+            }
         }
     }
 

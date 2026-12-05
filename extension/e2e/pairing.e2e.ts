@@ -78,6 +78,29 @@ describe('pairing with the Lifeboat app, in Chrome for Testing', () => {
   let windowId: number;
 
   const inWorker = async <T, A extends unknown[]>(work: (...args: A) => T | Promise<T>, ...args: A): Promise<T> => (await harness.worker()).evaluate(work as never, ...(args as unknown as never[])) as Promise<T>;
+  /** The token as the worker keeps it: in its own IndexedDB store, out of content scripts' reach (X9.9). */
+  const storedToken = (): Promise<string | null> =>
+    inWorker(
+      () =>
+        new Promise<string | null>((resolve, reject) => {
+          const open = indexedDB.open('lifeboat-trusted');
+          open.onerror = () => reject(open.error);
+          open.onsuccess = () => {
+            const db = open.result;
+            if (!db.objectStoreNames.contains('values')) {
+              db.close();
+              resolve(null);
+              return;
+            }
+            const read = db.transaction('values', 'readonly').objectStore('values').get('pairingToken');
+            read.onsuccess = () => {
+              db.close();
+              resolve(typeof read.result === 'string' ? read.result : null);
+            };
+            read.onerror = () => reject(read.error);
+          };
+        }),
+    );
   const pairing = (): Promise<PairingShape> => inWorker(async () => (await chrome.storage.local.get('lifeboat.pairing'))['lifeboat.pairing'] as PairingShape);
   const snapshots = (): Received[] => harness.app.of('tabs.snapshot');
   const snapshotOf = (entry: Received | undefined): Snapshot => entry?.message.payload as unknown as Snapshot;
@@ -176,7 +199,9 @@ describe('pairing with the Lifeboat app, in Chrome for Testing', () => {
     // The token the app chose is stored on this device, for the next connection.
     const token = harness.app.token();
     expect(token).toMatch(/^[A-Za-z0-9_-]{43}$/);
-    expect(await inWorker(async () => ((await chrome.storage.local.get('lifeboat.device'))['lifeboat.device'] as { pairingToken?: string }).pairingToken)).toBe(token);
+    expect(await storedToken()).toBe(token);
+    // Not in storage.local, which content scripts could read where the browser does not restrict it.
+    expect(await inWorker(async (secret: string) => JSON.stringify(await chrome.storage.local.get(null)).includes(secret), token ?? '')).toBe(false);
 
     await panel.waitForSelector(`${STATUS}[data-status="paired"]`);
     expect(await statusText()).toBe('Paired with Lifeboat for Mac 1.0.0.');
@@ -690,7 +715,7 @@ describe('pairing with the Lifeboat app, in Chrome for Testing', () => {
       await openSettings();
       await panel.click(SWITCH);
       await waitForStatus('off');
-      expect(await inWorker(async () => ((await chrome.storage.local.get('lifeboat.device'))['lifeboat.device'] as { pairingToken?: string | null }).pairingToken ?? null)).toBeNull();
+      expect(await storedToken()).toBeNull();
       expect(await inWorker(async () => Boolean(await chrome.alarms.get('lifeboat.pairing')))).toBe(false);
 
       harness.app.decline(true);

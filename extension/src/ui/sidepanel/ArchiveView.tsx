@@ -9,7 +9,10 @@ import { allArchiveEntries, filterArchive } from '../../storage/archive-db';
 import { KEYS } from '../../storage/keys';
 import { Dialog } from '../shared/dialog';
 import { plural, timeAgo } from '../shared/files';
-import { ReturnIcon, SearchIcon, TrashIcon } from '../shared/icons';
+import { GlobeIcon, ReturnIcon, SearchIcon, TrashIcon } from '../shared/icons';
+import type { MenuState } from '../shared/menu';
+import { Menu } from '../shared/menu';
+import { elsewhereSubmenu, OPEN_ELSEWHERE_LABEL, useElsewhereOffered } from '../shared/open-elsewhere';
 import { SiteIcon } from '../shared/site-icon';
 import type { PanelContext } from './slots';
 import { useVirtual } from './virtual';
@@ -25,6 +28,13 @@ export function ArchiveView({ context, action, onActionDone }: { context: PanelC
   const [confirming, setConfirming] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
   const [focused, setFocused] = useState(0);
+  // "Open in another browser" (X3), while the Lifeboat app is connected.
+  const elsewhere = useElsewhereOffered(doc);
+  const [menu, setMenu] = useState<MenuState | null>(null);
+  const openElsewhereMenu = (entry: ArchiveEntry, x: number, y: number): void => {
+    const items = elsewhereSubmenu(doc, entry.url, windowId, (work) => run(work));
+    if (items.length > 0) setMenu({ x, y, items, label: `${OPEN_ELSEWHERE_LABEL}: ${entry.title || entry.url}` });
+  };
 
   // "Clear the archive" as a command lands here, on the same confirmation the button opens.
   useEffect(() => {
@@ -133,7 +143,10 @@ export function ArchiveView({ context, action, onActionDone }: { context: PanelC
             else if (event.key === 'Home') focusRow(0);
             else if (event.key === 'End') focusRow(shown.length - 1);
             else if ((event.key === 'Delete' || event.key === 'Backspace') && shown[focused]) void remove(shown[focused] as ArchiveEntry);
-            else return;
+            else if (elsewhere && (event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey)) && shown[focused]) {
+              const rect = (event.target as HTMLElement).getBoundingClientRect?.();
+              openElsewhereMenu(shown[focused] as ArchiveEntry, rect ? rect.left + 32 : 40, rect ? rect.bottom - 4 : 80);
+            } else return;
             event.preventDefault();
           }}
         >
@@ -158,6 +171,22 @@ export function ArchiveView({ context, action, onActionDone }: { context: PanelC
                       <ReturnIcon />
                     </span>
                   </button>
+                  {elsewhere ? (
+                    <button
+                      type="button"
+                      class="icon-btn"
+                      tabIndex={-1}
+                      aria-haspopup="menu"
+                      aria-label={`${OPEN_ELSEWHERE_LABEL}: ${entry.title}`}
+                      title={OPEN_ELSEWHERE_LABEL}
+                      onClick={(event) => {
+                        const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
+                        openElsewhereMenu(entry, rect.left - 160, rect.bottom + 2);
+                      }}
+                    >
+                      <GlobeIcon />
+                    </button>
+                  ) : null}
                   <button type="button" class="icon-btn" tabIndex={-1} aria-label={`Delete ${entry.title} from the archive`} title="Delete from the archive" onClick={() => void remove(entry)}>
                     <TrashIcon />
                   </button>
@@ -176,6 +205,8 @@ export function ArchiveView({ context, action, onActionDone }: { context: PanelC
           Clear archive…
         </button>
       </div>
+
+      {menu ? <Menu menu={menu} onClose={() => setMenu(null)} /> : null}
 
       {confirming ? (
         <Dialog title="Clear the archive?" onClose={() => setConfirming(false)} describedBy="clear-archive-text">
