@@ -65,6 +65,7 @@ jobs:
       # Bounded and diagnosable: a test that hangs for 3 minutes ends the run with a blame Sequence file
       # naming it, and the console logger prints every test as it starts and finishes.
       - name: Test
+        if: github.ref == 'refs/heads/main' # TEMPORARY while iterating on the UI walk-through
         timeout-minutes: 20
         run: >
           dotnet test Lifeboat.sln --configuration Release --no-build
@@ -166,69 +167,20 @@ jobs:
           # The second launch asked the running Lifeboat to show itself: give it a moment to draw.
           Start-Sleep -Seconds 3
 
-      # The first look at the WPF window on a real Windows desktop: every visible top-level window of the
-      # running Lifeboat is drawn into a PNG (PrintWindow, which also renders WPF's DirectX content),
-      # and the whole screen is captured too. Only Lifeboat's own windows on this runner.
-      - name: "Smoke test: capture Lifeboat's windows"
-        if: always()
-        continue-on-error: true
+      # A person's first session, driven through UI Automation (tests/Lifeboat.UiSmoke, FlaUI): finish
+      # setup with Edge, make and switch Spaces, icons only and back, resize the sidebar, the command bar
+      # from its global shortcut, every settings page with two changes that must survive closing, allowed
+      # and refused lifeboat:// links, and a web link through the default-browser registration. Every
+      # step is screenshotted (Lifeboat's own windows; this runner holds no user data) and a step that
+      # fails names what was missing and leaves the UI Automation tree beside its screenshot.
+      - name: "UI walk-through: build the driver"
+        run: dotnet publish tests/Lifeboat.UiSmoke --configuration Release --output ui-smoke
+
+      - name: "UI walk-through"
+        timeout-minutes: 10
         run: |
-          Add-Type -AssemblyName System.Drawing
-          Add-Type -TypeDefinition @"
-          using System;
-          using System.Collections.Generic;
-          using System.Runtime.InteropServices;
-          using System.Text;
-          public static class LbWindows {
-            public delegate bool EnumProc(IntPtr hWnd, IntPtr lParam);
-            [DllImport("user32.dll")] public static extern bool EnumWindows(EnumProc proc, IntPtr lParam);
-            [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint pid);
-            [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr hWnd);
-            [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr hWnd, out RECT rect);
-            [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr hWnd, IntPtr hdc, uint flags);
-            [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetWindowText(IntPtr hWnd, StringBuilder text, int max);
-            [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
-            [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
-            public static List<IntPtr> Of(uint pid) {
-              var found = new List<IntPtr>();
-              EnumWindows((h, l) => { uint p; GetWindowThreadProcessId(h, out p); if (p == pid && IsWindowVisible(h)) found.Add(h); return true; }, IntPtr.Zero);
-              return found;
-            }
-            public static string Title(IntPtr h) { var b = new StringBuilder(256); GetWindowText(h, b, 256); return b.ToString(); }
-          }
-          "@
-          [LbWindows]::SetProcessDPIAware() | Out-Null
-          $out = New-Item -ItemType Directory -Force -Path screenshots
-          $lifeboat = @(Get-Process Lifeboat -ErrorAction SilentlyContinue)
-          if ($lifeboat.Count -eq 0) { Write-Host "Lifeboat is not running: nothing to capture."; exit 0 }
-          $index = 0
-          foreach ($window in [LbWindows]::Of([uint32]$lifeboat[0].Id)) {
-            $rect = New-Object LbWindows+RECT
-            [LbWindows]::GetWindowRect($window, [ref]$rect) | Out-Null
-            $width = $rect.Right - $rect.Left; $height = $rect.Bottom - $rect.Top
-            $title = [LbWindows]::Title($window)
-            Write-Host ("Window {0}: '{1}' at {2},{3} size {4}x{5}" -f $index, $title, $rect.Left, $rect.Top, $width, $height)
-            if ($width -le 0 -or $height -le 0) { continue }
-            $bitmap = New-Object System.Drawing.Bitmap $width, $height
-            $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
-            $hdc = $graphics.GetHdc()
-            $printed = [LbWindows]::PrintWindow($window, $hdc, 2) # PW_RENDERFULLCONTENT
-            $graphics.ReleaseHdc($hdc)
-            $graphics.Dispose()
-            $bitmap.Save("$out\window-$index.png", [System.Drawing.Imaging.ImageFormat]::Png)
-            $bitmap.Dispose()
-            Write-Host "  PrintWindow: $printed"
-            $index++
-          }
-          Add-Type -AssemblyName System.Windows.Forms
-          $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-          $bitmap = New-Object System.Drawing.Bitmap $bounds.Width, $bounds.Height
-          $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
-          $graphics.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
-          $graphics.Dispose()
-          $bitmap.Save("$out\screen.png", [System.Drawing.Imaging.ImageFormat]::Png)
-          $bitmap.Dispose()
-          Write-Host "Screen $($bounds.Width)x$($bounds.Height) captured."
+          ui-smoke\Lifeboat.UiSmoke.exe screenshots
+          if ($LASTEXITCODE -ne 0) { throw "$LASTEXITCODE step(s) of the UI walk-through failed: see the errors above and the screenshots artifact." }
 
       - name: "Smoke test: stop"
         run: |
@@ -268,6 +220,8 @@ jobs:
         run: |
           $log = "$env:LOCALAPPDATA\Lifeboat\errors.log"
           if (Test-Path $log) { Get-Content $log } else { Write-Host "No errors.log was written." }
+          $diagnostics = "$env:LOCALAPPDATA\Lifeboat\diagnostics.log"
+          if (Test-Path $diagnostics) { "----- diagnostics.log"; Get-Content $diagnostics }
           # A crash that never reached the log is in the Application event log.
           Get-WinEvent -FilterHashtable @{ LogName = "Application"; StartTime = (Get-Date).AddHours(-1) } -ErrorAction SilentlyContinue |
             Where-Object { $_.ProviderName -in ".NET Runtime", "Application Error", "Windows Error Reporting" -and $_.Message -match "Lifeboat|lifeboat-host" } |

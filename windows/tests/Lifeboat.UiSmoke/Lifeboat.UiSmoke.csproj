@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    A walk through the installed Lifeboat with UI Automation, as a person would use it: setup, the
+    sidebar, the command bar, settings, lifeboat:// links and an outside link. Run by the Windows
+    workflow after installing; it is not part of Lifeboat.sln and needs a Windows desktop session.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <RootNamespace>Lifeboat.UiSmoke</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- FlaUI's dependencies are older System.* packages; this tool never ships. -->
+    <NuGetAudit>false</NuGetAudit>
+    <!-- WFO0003: the DPI awareness is in the manifest on purpose; this is not a Windows Forms app. -->
+    <NoWarn>$(NoWarn);WFO0003</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Using Remove="System.Windows.Forms" />
+    <PackageReference Include="FlaUI.UIA3" Version="5.0.0" />
+  </ItemGroup>
+</Project>
