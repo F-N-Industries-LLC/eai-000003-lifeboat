@@ -8,11 +8,15 @@ struct SidebarEntryView: View {
     let state: SidebarViewState
     /// Where the entry's content starts from the left.
     let inset: CGFloat
+    /// The layout the list is drawing, for entries that place things inside themselves. Passed in
+    /// rather than read from `state`, whose width is deliberately not observed: read from there, the
+    /// Favorites grid kept the width of the icons-only sidebar after it was expanded again.
+    let layout: SidebarLayout
 
     var body: some View {
         switch entry.kind {
         case .favorites:
-            FavoritesGrid(state: state)
+            FavoritesGrid(state: state, layout: layout)
         case .overflowHeader:
             SectionHeader("More favorites").padding(.horizontal, state.metrics.horizontalInset - LBSpacing.m + LBSpacing.m)
         case .pinnedHeader:
@@ -450,9 +454,9 @@ struct ClearDivider: View {
 /// The Favorites grid: up to twelve tiles shared by every Space.
 struct FavoritesGrid: View {
     let state: SidebarViewState
+    let layout: SidebarLayout
 
     var body: some View {
-        let layout = state.layout
         ZStack(alignment: .topLeading) {
             ForEach(Array(layout.favorites.enumerated()), id: \.element.id) { index, row in
                 if let frame = layout.favoriteFrame(at: index), let grid = layout.favoritesFrame {

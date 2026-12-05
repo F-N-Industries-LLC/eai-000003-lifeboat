@@ -491,7 +491,7 @@ struct SidebarRows: View {
         let range = state.builtRange
         ZStack(alignment: .topLeading) {
             ForEach(layout.entries[range]) { entry in
-                SidebarEntryView(entry: entry, state: state, inset: layout.leadingInset(for: entry))
+                SidebarEntryView(entry: entry, state: state, inset: layout.leadingInset(for: entry), layout: layout)
                     .frame(width: layout.width, height: entry.height, alignment: .topLeading)
                     .offset(y: entry.y)
             }
