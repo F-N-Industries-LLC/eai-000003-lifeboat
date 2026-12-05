@@ -496,11 +496,11 @@ real browser, sends an Apple Event, or makes a network request.
 
 | Suite | Command | Last full run |
 | --- | --- | --- |
-| Mac: every package, idle CPU and keystroke budget measured alone, the built app's tests | `apple/scripts/test.sh` | 971 test runs passed, 0 failed |
+| Mac: every package, idle CPU and keystroke budget measured alone, the built app's tests | `apple/scripts/test.sh` | 977 test runs passed, 0 failed (December 5, 2026) |
 | Extension: lint (TypeScript strict and ESLint) | `cd extension && npm run lint` | clean |
-| Extension: unit tests (fake `chrome.*`, fake IndexedDB, happy-dom) | `cd extension && npm test` | 811 passed, 0 failed, 41 files |
+| Extension: unit tests (fake `chrome.*`, fake IndexedDB, happy-dom) | `cd extension && npm test` | 890 passed, 0 failed, 44 files |
 | Extension: end to end in Chrome for Testing | `cd extension && npm run e2e` | 85 passed, 0 failed |
-| Windows: libraries and view models | `cd windows && dotnet test Lifeboat.sln` | 915 passed, 0 failed (619 core, 296 app) |
+| Windows: libraries and view models | `cd windows && dotnet test Lifeboat.sln` | 1011 passed, 0 failed (714 core, 297 app) |
 | All three together: routing and fuzzy-search parity, backup round trips, real pairing | `shared/integration/run.sh` | green |
 
 Mac commands need full Xcode (the scripts use `/Applications/Xcode.app` when `xcode-select` points
@@ -529,7 +529,7 @@ Windows pairing code.
 Stated plainly, so you know what you are installing.
 
 - **Windows: compiled and logic-tested, not yet run on Windows.** The WPF app, the installer and the
-  GitHub Actions workflow were built on macOS; no Windows machine was available. The 915 tests cover
+  GitHub Actions workflow were built on macOS; no Windows machine was available. The 1011 tests cover
   the libraries and view models against fakes of every Win32 service, and a lint checks every XAML
   binding, but no window has been drawn on Windows yet, and the workflow's smoke test has not run.
   Without the extension paired in a browser, the Windows app cannot see that browser's tabs.
