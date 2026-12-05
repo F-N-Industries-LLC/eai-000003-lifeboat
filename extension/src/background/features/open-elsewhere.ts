@@ -8,7 +8,7 @@
  */
 import { LifeboatError } from '../../core/errors';
 import { isBrowserId, openElsewhereLink } from '../../core/open-elsewhere';
-import { currentNormalWindow } from '../browser';
+import { createTabAt, currentNormalWindow } from '../browser';
 import type { FeatureModule } from '../feature';
 import { loadPairing } from '../pairing';
 
@@ -27,7 +27,8 @@ async function handToTheApp(link: string, windowId?: number): Promise<void> {
     await chrome.tabs.update(tab.id, { url: link });
     return;
   }
-  await chrome.tabs.create({ url: link, active: false, ...(win?.id !== undefined ? { windowId: win.id } : {}) });
+  if (win?.id !== undefined) await createTabAt({ url: link, active: false, windowId: win.id });
+  else await chrome.tabs.create({ url: link, active: false });
 }
 
 export const openElsewhereFeature: FeatureModule = {

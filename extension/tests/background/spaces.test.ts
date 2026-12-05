@@ -166,6 +166,129 @@ describe('tabs and Spaces', () => {
   });
 });
 
+describe('where the browser places new tabs itself and makes no group of one tab (Vivaldi 8.3, Opera 141)', () => {
+  async function vivaldi(urls: string[]) {
+    const worker = await boot({ install: false, windows: [urls] });
+    worker.fake.newTabsBesideActive = true;
+    worker.fake.ignoresCreateIndex = true;
+    worker.fake.noSingleTabGroups = true;
+    worker.fake.regroupMovesToEnd = true;
+    worker.fake.events.installed.fire({ reason: 'install' });
+    await worker.settle();
+    const [win] = [...worker.fake.windows.values()];
+    const personal = spaceIds(await worker.doc())['Personal'] as string;
+    return { worker, personal, windowId: (win as { id: number }).id };
+  }
+  const strip = (worker: Awaited<ReturnType<typeof boot>>, windowId: number): string[] => worker.fake.tabsIn(windowId).map((tab) => new URL(tab.url).hostname.split('.')[0] as string);
+
+  it('a tab Lifeboat opens goes to the end of its Space, not beside the active tab', async () => {
+    const { worker, personal, windowId } = await vivaldi(['https://a.example.com/', 'https://b.example.com/', 'https://c.example.com/']);
+    worker.fake.userActivates(worker.fake.tabsIn(windowId)[0]!.id);
+    await worker.settle();
+    await worker.ask('tab.new', { url: 'https://d.example.com/', spaceId: personal, windowId });
+    expect(strip(worker, windowId)).toEqual(['a', 'b', 'c', 'd']);
+    const added = worker.fake.tabsIn(windowId)[3]!;
+    expect((await worker.live()).groups[added.groupId]).toBe(personal);
+  });
+
+  it('a Space with one tab has no group, says so, and gets its group with its second tab', async () => {
+    const { worker, personal, windowId } = await vivaldi(['https://a.example.com/']);
+    const [only] = worker.fake.tabsIn(windowId);
+    expect(only!.groupId).toBe(-1);
+    expect(worker.fake.groups.size).toBe(0);
+    let live = await worker.live();
+    expect(live.tabs[only!.id]!.spaceId).toBe(personal);
+    expect(live.noSingleTabGroups).toBe(true);
+
+    const second = worker.fake.userOpensTab(windowId, 'https://b.example.com/');
+    await worker.settle();
+    live = await worker.live();
+    const group = worker.fake.tabs.get(second.id)!.groupId;
+    expect(group).not.toBe(-1);
+    expect(live.groups[group]).toBe(personal);
+    expect(worker.fake.tabsInGroup(group).map((tab) => tab.id)).toEqual([only!.id, second.id]);
+  });
+
+  it('a group the browser silently gave a new id and no name is still the Space’s: its next tab joins it, and it gets its name back', async () => {
+    const { worker, personal, windowId } = await vivaldi(['https://a.example.com/', 'https://b.example.com/']);
+    const [first] = worker.fake.tabsIn(windowId);
+    const renamed = worker.fake.rekeyGroupSilently(first!.groupId);
+    await worker.ask('tab.new', { url: 'https://c.example.com/', spaceId: personal, windowId });
+    expect(worker.fake.groupsIn(windowId).map((group) => group.id)).toEqual([renamed]);
+    expect(worker.fake.tabsInGroup(renamed)).toHaveLength(3);
+    expect(worker.fake.groups.get(renamed)!.title).toBe('Personal');
+    expect((await worker.live()).groups[renamed]).toBe(personal);
+  });
+
+  it('a tab moved to a Space with no tab here leaves its old Space’s group, and stays in the new Space', async () => {
+    const { worker, personal, windowId } = await vivaldi(['https://a.example.com/', 'https://b.example.com/', 'https://c.example.com/']);
+    const other = await worker.ask('space.create', { name: 'Other' });
+    const c = worker.fake.tabsIn(windowId)[2]!;
+    await worker.ask('tab.moveToSpace', { tabId: c.id, spaceId: other.id });
+    expect(worker.fake.tabs.get(c.id)!.groupId).toBe(-1);
+    await worker.tick();
+    const live = await worker.live();
+    expect(live.tabs[c.id]!.spaceId).toBe(other.id);
+    expect(worker.fake.tabsIn(windowId).filter((tab) => live.tabs[tab.id]?.spaceId === personal)).toHaveLength(2);
+  });
+
+  it('a tab sent to the Space it is already in stays where it is in the strip', async () => {
+    const { worker, personal, windowId } = await vivaldi(['https://a.example.com/', 'https://b.example.com/', 'https://c.example.com/']);
+    await worker.ask('tab.moveToSpace', { tabId: worker.fake.tabsIn(windowId)[0]!.id, spaceId: personal });
+    expect(strip(worker, windowId)).toEqual(['a', 'b', 'c']);
+  });
+
+  it('a "not pinned" report for a tab that never was pinned moves nothing, and a real unpin puts the tab back in its Space’s group', async () => {
+    const { worker, personal, windowId } = await vivaldi(['https://a.example.com/', 'https://b.example.com/', 'https://c.example.com/']);
+    const b = worker.fake.tabsIn(windowId)[1]!;
+    // b is out of the group for a moment, and the browser reports it again, saying it is not pinned.
+    worker.fake.tabs.get(b.id)!.groupId = -1;
+    worker.fake.events.tabUpdated.fire(b.id, { pinned: false }, await worker.fake.chrome.tabs.get(b.id));
+    await worker.settle();
+    expect(strip(worker, windowId)).toEqual(['a', 'b', 'c']);
+    expect(worker.fake.tabs.get(b.id)!.groupId).toBe(-1);
+
+    const c = worker.fake.tabsIn(windowId)[2]!;
+    await worker.fake.chrome.tabs.update(c.id, { pinned: true });
+    await worker.settle();
+    await worker.fake.chrome.tabs.update(c.id, { pinned: false });
+    await worker.settle();
+    expect((await worker.live()).groups[worker.fake.tabs.get(c.id)!.groupId]).toBe(personal);
+  });
+
+  it('a report that a tab joined a group it has already left again does not move the tab to another Space (Opera 141)', async () => {
+    const { worker, personal, windowId } = await vivaldi(['https://a.example.com/', 'https://b.example.com/']);
+    const work = await worker.ask('space.create', { name: 'Work' });
+    await worker.ask('space.activate', { id: work.id, windowId });
+    const a = worker.fake.tabsIn(windowId).find((tab) => tab.url.includes('a.example'))!;
+    const ghost = { ...(await worker.fake.chrome.tabs.get(a.id)), groupId: 424242 } as chrome.tabs.Tab;
+    worker.fake.events.tabUpdated.fire(a.id, { groupId: 424242 }, ghost);
+    await worker.settle();
+    expect((await worker.live()).tabs[a.id]!.spaceId).toBe(personal);
+  });
+
+  it('the side panel’s own page, which the browser reports as a tab the window does not list, is not one of the Space’s tabs', async () => {
+    const { worker, windowId } = await vivaldi(['https://a.example.com/', 'https://b.example.com/']);
+    const panelTab = { id: 9999, windowId, index: 2, url: 'chrome-extension://lifeboat/sidepanel.html', title: 'Lifeboat', active: false, pinned: false, highlighted: false, incognito: false, groupId: -1 } as unknown as chrome.tabs.Tab;
+    worker.fake.events.tabCreated.fire(panelTab);
+    worker.fake.events.tabUpdated.fire(9999, { title: 'Lifeboat · Personal' }, panelTab);
+    await worker.settle();
+    expect((await worker.live()).tabs[9999]).toBeUndefined();
+  });
+
+  it('"Open in Space" from a mini window puts the page in the Space’s group, made with the Space’s loose tab', async () => {
+    const { worker, personal, windowId } = await vivaldi(['https://a.example.com/']);
+    await worker.ask('miniWindow.open', { url: 'https://article.example.org/read' });
+    const mini = Object.values((await worker.live()).windows).find((w) => w.kind === 'mini')!;
+    const tab = worker.fake.tabsIn(mini.id)[0]!;
+    await worker.ask('miniWindow.openInSpace', { windowId: mini.id, spaceId: personal });
+    const moved = worker.fake.tabs.get(tab.id)!;
+    expect(moved.windowId).toBe(windowId);
+    expect(moved.groupId).not.toBe(-1);
+    expect((await worker.live()).groups[moved.groupId]).toBe(personal);
+  });
+});
+
 describe('editing Spaces', () => {
   it('renaming, recolouring and changing the icon update the Space\'s group', async () => {
     const { worker, work, windowId } = await twoSpaces();

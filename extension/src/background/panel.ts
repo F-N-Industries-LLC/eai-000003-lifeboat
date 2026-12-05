@@ -8,7 +8,7 @@ import type { PanelView } from '../bus/protocol';
 import { capabilities } from '../platform/capabilities';
 import { HANDOFF_LOCK, KEYS } from '../storage/keys';
 import { readSession, withLock, writeSession } from '../storage/store';
-import { currentNormalWindow } from './browser';
+import { createTabAt, currentNormalWindow } from './browser';
 
 export interface PanelIntent {
   view: PanelView;
@@ -88,7 +88,9 @@ export async function showPanel(view: PanelView, action?: string, windowId?: num
     await chrome.tabs.update(existing.id, { active: true });
     await chrome.windows.update(existing.windowId, { focused: true }).catch(() => undefined);
   } else {
-    await chrome.tabs.create({ url: `${url}?surface=tab` });
+    const win = await currentNormalWindow(windowId);
+    if (win?.id !== undefined) await createTabAt({ windowId: win.id, url: `${url}?surface=tab` });
+    else await chrome.tabs.create({ url: `${url}?surface=tab` });
   }
 }
 

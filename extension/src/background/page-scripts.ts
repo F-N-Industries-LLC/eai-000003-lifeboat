@@ -100,6 +100,27 @@ export function coveredBy(origins: readonly string[], url: string | null | undef
  * given, so the feature works there without a reload. The scripts guard
  * against running twice.
  */
+/**
+ * How long a call into one tab may take before Lifeboat stops waiting for it. A tab the browser
+ * has frozen in the background (Edge 158 puts tabs to sleep, `tab.frozen`) answers nothing until
+ * it is shown again: the call is left to finish then, and nothing else waits for it.
+ */
+export const TAB_CALL_MS = 2000;
+
+/** True when the promise settled in time; false when it is still pending. Rejects as the promise does. */
+export async function settlesWithin(promise: Promise<unknown>, ms = TAB_CALL_MS): Promise<boolean> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<false>((resolve) => {
+    timer = setTimeout(() => resolve(false), ms);
+  });
+  promise.catch(() => undefined);
+  try {
+    return await Promise.race([promise.then(() => true as const), late]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export async function injectIntoOpenTabs(script: PageScript, tabIds?: readonly number[]): Promise<number[]> {
   if (typeof chrome.scripting?.executeScript !== 'function' || script.matches.length === 0) return [];
   const tabs = await chrome.tabs.query({}).catch(() => [] as chrome.tabs.Tab[]);
@@ -108,12 +129,14 @@ export async function injectIntoOpenTabs(script: PageScript, tabIds?: readonly n
     if (tab.id === undefined || tab.incognito || !coveredBy(script.matches, tab.url)) continue;
     if (tabIds && !tabIds.includes(tab.id)) continue;
     try {
-      await chrome.scripting.executeScript({
-        target: { tabId: tab.id, allFrames: script.allFrames ?? false },
-        files: script.js,
-        ...(script.world ? { world: script.world } : {}),
-      });
-      done.push(tab.id);
+      const injected = await settlesWithin(
+        chrome.scripting.executeScript({
+          target: { tabId: tab.id, allFrames: script.allFrames ?? false },
+          files: script.js,
+          ...(script.world ? { world: script.world } : {}),
+        }),
+      );
+      if (injected) done.push(tab.id);
     } catch {
       // A page the browser protects, or a tab that closed meanwhile.
     }
@@ -124,7 +147,11 @@ export async function injectIntoOpenTabs(script: PageScript, tabIds?: readonly n
 /** Sends a message to a tab's top frame and waits for its answer; undefined when nothing there is listening. */
 export async function askTab<T = unknown>(tabId: number, type: string, payload: unknown): Promise<T | undefined> {
   try {
-    return (await chrome.tabs.sendMessage(tabId, { lifeboat: 1, kind: 'event', type, payload }, { frameId: 0 })) as T | undefined;
+    let answer: T | undefined;
+    const sent = chrome.tabs.sendMessage(tabId, { lifeboat: 1, kind: 'event', type, payload }, { frameId: 0 }).then((value) => {
+      answer = value as T | undefined;
+    });
+    return (await settlesWithin(sent)) ? answer : undefined;
   } catch {
     return undefined;
   }

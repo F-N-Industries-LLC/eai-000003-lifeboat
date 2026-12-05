@@ -112,6 +112,23 @@ describe('the command bar page', () => {
     expect(close).toHaveBeenCalled();
   });
 
+  it('Escape still closes when the browser took the focus out of the field after the first one (Vivaldi 8.3)', async () => {
+    const { worker, windowId, originTab } = await setUp();
+    const bar = await openBar(worker, { tabId: originTab, windowId });
+    const close = vi.fn();
+    window.close = close;
+    const input = bar.root.querySelector('input') as HTMLInputElement;
+    type(input, 'harbour');
+    await bar.settle();
+    press(input, 'Escape');
+    input.blur();
+    await bar.settle();
+    expect(input.value).toBe('');
+    press(document.body, 'Escape');
+    await bar.settle();
+    expect(close).toHaveBeenCalled();
+  });
+
   it('opens a closed pinned item, restores from the archive, runs a command, and opens an address', async () => {
     const { worker, windowId, spaceId, originTab } = await setUp();
     window.close = vi.fn();

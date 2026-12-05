@@ -326,7 +326,12 @@ describe('Lifeboat in Chrome for Testing', () => {
           const popups = await chrome.windows.getAll({ populate: true, windowTypes: ['popup'] });
           const normal = await chrome.windows.getAll({ populate: true, windowTypes: ['normal'] });
           const inPopup = popups.some((win) => win.tabs?.some((tab) => (tab.pendingUrl || tab.url || '') === address));
-          const inSpace = normal.some((win) => win.tabs?.some((tab) => (tab.pendingUrl || tab.url || '') === address && tab.groupId !== -1));
+          const tab = normal.flatMap((win) => win.tabs ?? []).find((candidate) => (candidate.pendingUrl || candidate.url || '') === address);
+          const live = (await chrome.storage.local.get('lifeboat.live'))['lifeboat.live'] as { tabs: Record<string, { spaceId: string | null }>; noSingleTabGroups?: boolean };
+          const recorded = tab?.id !== undefined && typeof live.tabs[String(tab.id)]?.spaceId === 'string';
+          // In the Space's tab group; or, where the browser was seen not to keep such groups (Vivaldi 8.3,
+          // which settings say beside Spaces), in the Space by Lifeboat's own record.
+          const inSpace = Boolean(tab) && recorded && ((tab?.groupId ?? -1) !== -1 || live.noSingleTabGroups === true);
           return !inPopup && inSpace;
         }, glance),
       'the page to move into the Space',

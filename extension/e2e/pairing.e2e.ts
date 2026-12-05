@@ -11,7 +11,7 @@ import { readFileSync } from 'node:fs';
 import type { Page } from 'puppeteer';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Harness, Received } from './harness';
-import { ask, DIST, launch, nativeHostsInProfile, storedDocument, waitFor } from './harness';
+import { ask, DIST, launch, nativeHostsInProfile, storedDocument, waitFor, WorkerNotStopped } from './harness';
 
 interface SnapshotTab {
   id: number;
@@ -90,7 +90,13 @@ describe.skipIf(!hostsReachable)('pairing with the Lifeboat app, in Chrome for T
       () =>
         new Promise<string | null>((resolve, reject) => {
           const open = indexedDB.open('lifeboat-trusted');
-          open.onerror = () => reject(open.error);
+          let created = false;
+          // Never create the database here: the extension's own (newer) opening would wait on it.
+          open.onupgradeneeded = () => {
+            created = true;
+            open.transaction?.abort();
+          };
+          open.onerror = () => (created ? resolve(null) : reject(open.error));
           open.onsuccess = () => {
             const db = open.result;
             if (!db.objectStoreNames.contains('values')) {
@@ -766,11 +772,17 @@ describe.skipIf(!hostsReachable)('pairing with the Lifeboat app, in Chrome for T
     });
 
     // Last, because the automation library cannot reach the worker again once it has been restarted.
-    it('a service worker the browser stopped connects again by itself when it next wakes, with the stored token', async () => {
+    it('a service worker the browser stopped connects again by itself when it next wakes, with the stored token', async (context) => {
       const startsBefore = harness.app.starts();
       const hellos = harness.app.of('hello').length;
       const token = harness.app.token();
-      await harness.stopWorker();
+      try {
+        await harness.stopWorker();
+      } catch (error) {
+        if (!(error instanceof WorkerNotStopped)) throw error;
+        console.warn(`[e2e] skipped: ${error.message}`);
+        context.skip(error.message);
+      }
       // Its memory is gone, and the line to the app with it. Any event wakes it; a new tab is as good as another.
       const page = await harness.browser.newPage();
       await page.goto(harness.site('/wakes-the-worker'));

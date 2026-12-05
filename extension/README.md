@@ -328,9 +328,7 @@ Puppeteer's `enableExtensions`): Brave 158, Edge 158, Vivaldi 8.3 and Opera 141 
 headless or not, without `--load-extension` (they accept that too, with
 `--disable-features=DisableLoadExtensionCommandLineSwitch`). Two more switches:
 
-- `LIFEBOAT_E2E_HEADFUL=1` runs with real windows, to tell a headless quirk from a real difference
-  (headless Edge 158 and Brave 158 failed the Boosts and media-controls scenarios in some runs;
-  with windows they all passed).
+- `LIFEBOAT_E2E_HEADFUL=1` runs with real windows, to tell a headless quirk from a real difference.
 - `LIFEBOAT_E2E_PANEL=gesture` opens the side panel with `chrome.sidePanel.open()` from a real click
   in a page of the extension. Vivaldi 8.3 needs it: its browser process exits when the DevTools
   protocol presses an extension's toolbar button (`Extensions.triggerAction`), whatever the button
@@ -341,6 +339,61 @@ Scenarios follow what the browser has, as the capability module finds it: withou
 `e2e/pairing.e2e.ts` is skipped where the browser does not look for native messaging hosts in
 `<user-data-dir>/NativeMessagingHosts` (Brave 158 and Opera 141), because the fake app may be
 registered nowhere else.
+
+### Per-browser notes
+
+What each browser does differently, what the extension does about it, and what it says. Nothing
+here tests the browser's name: each behaviour is found at run time or handled the same way for every
+browser.
+
+- **Where a new tab goes.** Chrome adds a tab the extension opens at the end of the window. Vivaldi
+  8.3 opens every tab beside the active one, whatever `index` is asked for. Every tab the extension
+  opens or reopens (a new tab in a Space, a pinned item, Undo) goes through `createTabAt` in
+  `src/background/browser.ts`, which asks for the index and moves the tab there when the browser
+  put it elsewhere. Tabs the user opens stay where the browser puts them.
+- **Tab groups of one tab** (Vivaldi 8.3, Opera 141). `tabs.group` for a single tab answers with a
+  group id and makes no group. Every new group is checked after it is made; when it was not made, the
+  tab keeps its Space in Lifeboat's own record, leaves another Space's group if it was in one, and
+  the Space's group forms with its second tab (the Space's loose tabs join a new group). Settings
+  says so under Spaces once the browser has been seen to do it. Tab groups stay on. Opera 141 also
+  puts the tab in a group for a moment and takes it out again; a report that a tab joined a group
+  is acted on only if the tab is still in it, so the tab is not moved to the Space on show.
+- **Tab groups rearranged by the browser** (Vivaldi 8.3, which turns groups into its own tab
+  stacks). A group can get a new id and lose its name, with no tab-group event; it can also be
+  dissolved. A group Lifeboat has no record of, whose tabs all belong to one Space, is taken as that
+  Space's group and given its name back. Only a tab Lifeboat knew as pinned is regrouped when a
+  change report says it is not pinned, so a report for any other tab moves nothing. And `tabs.group` on a tab already in that group moves it to the group's end in Vivaldi (Chrome
+  leaves it), so only tabs not yet in the group are grouped. A tab can still show outside its
+  Space's group for a moment in Vivaldi; the sidebar, Space switching and Clear go by Lifeboat's own
+  record. This is the browser's behaviour, not something the extension can stop.
+- **The side panel as a tab** (Vivaldi 8.3). The page in Vivaldi's side panel is reported as a tab
+  of the window (it has an id and an index) that `tabs.query` does not list. The extension does not
+  count it among the user's tabs.
+- **Escape in the command bar** (Vivaldi 8.3). Escape takes the focus out of the search field, so the
+  second Escape would land outside the bar. The bar handles keys that land anywhere on its page, and
+  puts the focus back in the field after clearing it.
+- **User scripts** (Vivaldi 8.3). Vivaldi keeps Chromium's per-extension "Allow User Scripts"
+  switch (the harness turns it on the way the extensions page does, `developerPrivate`; whether
+  Vivaldi's own extensions page shows it was not checked here) but, unlike Chrome, lets `userScripts.getScripts()` succeed
+  while it is off and refuses only a registration ("No changes to loaded scripts would result from
+  this operation."). The extension checks by registering and removing a script for an address that
+  cannot exist, so the editor waits for the switch and says so, as in Chrome.
+- **Sleeping tabs** (Edge 158). Edge freezes background tabs (`tab.frozen`); a script injected into
+  a frozen tab, or a message sent to it, gets no answer until the tab is shown. Lifeboat waits at
+  most two seconds for any one tab, so a frozen tab never holds up a Boost or media control in the
+  others (it once held the Boosts lock for good, and every later Boost change with it).
+- **Keyboard in the side panel** (Vivaldi 8.3, test harness only). Vivaldi delivers the DevTools
+  protocol's key presses only to the part of the window that has focus, and a tab brought forward
+  takes it; the tests click into the panel first, as a person does (`focusPanel` in
+  `e2e/harness.ts`).
+- **The archive database in tests** (test harness only). The tests read the archive from the
+  worker's context. Opening it without a version creates an empty version 1 when it does not exist
+  yet, and a connection left open then holds up the extension's own opening of version 2: in Vivaldi
+  8.3 every tab event waited behind it for about half a minute, long enough to break the Split View
+  scenarios. The helpers never create the database and close it after reading.
+- **Stopping the service worker** (test harness only). Where the Stop button of
+  `chrome://serviceworker-internals` does not take (Vivaldi 8.3, now and then), the harness stops the
+  worker with the DevTools protocol's `ServiceWorker.stopAllWorkers`.
 
 ## The section X additions
 

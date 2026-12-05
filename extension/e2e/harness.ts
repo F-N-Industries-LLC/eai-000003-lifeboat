@@ -432,7 +432,23 @@ export async function launch(options: LaunchOptions = {}): Promise<Harness> {
       await new Promise((resolve) => setTimeout(resolve, 800));
       await pressStop();
       // Stopped, or already being started afresh by the next event: either way the old worker's memory is gone.
-      await waitFor(async () => ['STOPPED', 'STARTING'].includes(await status()), 'the worker to stop');
+      const stopped = async (): Promise<boolean> => ['STOPPED', 'STARTING'].includes(await status());
+      try {
+        await waitFor(stopped, 'the worker to stop', 5000);
+      } catch {
+        // The page's button did not take (Vivaldi 8.3, now and then): the DevTools protocol's own
+        // ServiceWorker.stopAllWorkers stops it the same way the browser stops an idle worker.
+        const session = await page.createCDPSession();
+        await session.send('ServiceWorker.enable');
+        await session.send('ServiceWorker.stopAllWorkers');
+        await session.detach();
+        try {
+          await waitFor(stopped, 'the worker to stop');
+        } catch {
+          await page.close();
+          throw new WorkerNotStopped();
+        }
+      }
       await page.close();
     },
     async releaseWorker() {
@@ -569,6 +585,13 @@ export function nativeHostsInProfile(): Promise<boolean> {
   return hostsInProfile;
 }
 
+/** The browser kept the service worker running through both ways of stopping it the harness has. */
+export class WorkerNotStopped extends Error {
+  constructor() {
+    super('this browser did not stop the extension’s service worker, neither from chrome://serviceworker-internals nor through ServiceWorker.stopAllWorkers');
+  }
+}
+
 /** Polls until `check` is true. Browser state settles asynchronously; nothing here sleeps blindly. */
 export async function waitFor(check: () => Promise<boolean> | boolean, what: string, timeout = 15_000): Promise<void> {
   const deadline = Date.now() + timeout;
@@ -593,6 +616,21 @@ export interface StoredDocument {
 export async function storedDocument(harness: Harness): Promise<StoredDocument> {
   const worker = await harness.worker();
   return worker.evaluate(async () => (await chrome.storage.local.get('lifeboat.doc'))['lifeboat.doc'] as StoredDocument);
+}
+
+/**
+ * Gives the side panel the keyboard the way a person does, with a click on an empty part of its
+ * list. Chrome delivers the protocol's key presses to the panel whatever has focus; Vivaldi 8.3
+ * delivers them only to the part of the window that has it, and a tab brought forward takes it.
+ */
+export async function focusPanel(panel: Page): Promise<void> {
+  const spot = await panel.$eval('.tree', (tree) => {
+    const box = tree.getBoundingClientRect();
+    const rows = [...tree.querySelectorAll('.row')];
+    const below = rows.length > 0 ? (rows[rows.length - 1] as Element).getBoundingClientRect().bottom + 8 : box.top + 8;
+    return { x: box.left + box.width / 2, y: Math.min(box.bottom - 4, below) };
+  });
+  await panel.mouse.click(spot.x, spot.y);
 }
 
 /** Asks the service worker to do something, from a page of the extension, as the pages do. */

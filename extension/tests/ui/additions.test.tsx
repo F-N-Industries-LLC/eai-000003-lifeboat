@@ -517,6 +517,17 @@ describe('settings for the additions', () => {
     expect(text).toContain('cannot float');
   });
 
+  it('says so beside Spaces when the browser was seen to make no tab group of a single tab (Vivaldi 8.3, Opera 141), and only then', async () => {
+    const { worker, page } = await inSettings();
+    expect(page.root.querySelector('#spaces-browser-groups')).toBeNull();
+    await (await import('../../src/background/state')).updateLive((state) => {
+      state.noSingleTabGroups = true;
+    });
+    await worker.settle();
+    await page.settle();
+    expect(page.root.querySelector('#spaces-browser-groups')?.textContent).toContain('makes no tab group of a single tab');
+  });
+
   it('icons only, text size, the folder preview, wrap-around and typing mistakes are each a control that saves', async () => {
     const { worker, page } = await inSettings();
     click(byLabel(page.root, 'Icons only'));

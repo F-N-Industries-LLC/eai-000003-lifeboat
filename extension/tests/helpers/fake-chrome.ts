@@ -143,8 +143,21 @@ export class FakeBrowser {
   readonly userScripts = new Map<string, Record<string, unknown>>();
   /** The browser's own "Allow User Scripts" switch for this extension. */
   userScriptsAllowed = false;
+  /**
+   * With the switch off, the namespace is there and reading works, but registering fails (Vivaldi
+   * 8.3); Chrome hides the namespace instead.
+   */
+  userScriptsReadableWhenOff = false;
   /** Where a tab made without an index goes: the end of the window (Chrome), or right after the active tab (Vivaldi 8.3). */
   newTabsBesideActive = false;
+  /** The browser opens a new tab where it likes, whatever `index` was asked for (Vivaldi 8.3, with `newTabsBesideActive`). */
+  ignoresCreateIndex = false;
+  /** `tabs.group` for one tab and no group answers with a new id and makes no group (Vivaldi 8.3, Opera 141). */
+  noSingleTabGroups = false;
+  /** `tabs.group` moves a tab already in that group to the group's end (Vivaldi 8.3); Chrome leaves it where it is. */
+  regroupMovesToEnd = false;
+  /** Tabs the browser has frozen in the background (Edge 158's sleeping tabs): a script or message sent there gets no answer. */
+  readonly frozen = new Set<number>();
   /** What Lifeboat's content script in a tab answers to a message, by tab id. No entry: nothing is listening there. */
   readonly tabScripts = new Map<number, (message: unknown) => unknown>();
   /** Page zoom, by tab id. */
@@ -244,6 +257,20 @@ export class FakeBrowser {
 
   activeTab(windowId: number): FakeTab | undefined {
     return this.tabsIn(windowId).find((tab) => tab.active);
+  }
+
+  /**
+   * The browser gives a group a new id and drops its name, and says nothing (Vivaldi 8.3 does this
+   * when it rearranges its tab stacks). Returns the new id.
+   */
+  rekeyGroupSilently(groupId: number): number {
+    const group = this.groups.get(groupId);
+    if (!group) throw new Error(`No group with id: ${groupId}.`);
+    const id = this.nextId++;
+    this.groups.delete(groupId);
+    this.groups.set(id, { ...group, id, title: '' });
+    for (const tab of this.tabs.values()) if (tab.groupId === groupId) tab.groupId = id;
+    return id;
   }
 
   groupsIn(windowId: number): FakeGroup[] {
@@ -550,11 +577,12 @@ export class FakeBrowser {
         const url = props.url ?? 'chrome://newtab/';
         const tab = this.makeTab(win, url);
         tab.pendingUrl = url;
-        const beside = props.index === undefined && this.newTabsBesideActive ? win.tabIds.findIndex((id) => id !== tab.id && this.tabs.get(id)?.active) : -1;
-        const at = props.index ?? (beside >= 0 ? beside + 1 : undefined);
+        const index = this.ignoresCreateIndex ? undefined : props.index;
+        const beside = index === undefined && this.newTabsBesideActive ? win.tabIds.findIndex((id) => id !== tab.id && this.tabs.get(id)?.active) : -1;
+        const at = index ?? (beside >= 0 ? beside + 1 : undefined);
         // As in Chromium, a tab opened right after a grouped tab joins that group.
         const neighbour = beside >= 0 ? this.tabs.get(win.tabIds[beside] as number) : undefined;
-        if (props.index === undefined && neighbour && neighbour.groupId !== undefined && neighbour.groupId !== -1) tab.groupId = neighbour.groupId;
+        if (index === undefined && neighbour && neighbour.groupId !== undefined && neighbour.groupId !== -1) tab.groupId = neighbour.groupId;
         if (at !== undefined) {
           win.tabIds = win.tabIds.filter((id) => id !== tab.id);
           win.tabIds.splice(at, 0, tab.id);
@@ -592,6 +620,7 @@ export class FakeBrowser {
       },
       sendMessage: async (tabId: number, message: unknown) => {
         this.messages.push({ tabId, message });
+        if (this.frozen.has(tabId)) return new Promise<never>(() => undefined);
         const script = this.tabScripts.get(tabId);
         if (!script) throw new Error('Could not establish connection. Receiving end does not exist.');
         return structuredClone(script(structuredClone(message)));
@@ -674,6 +703,7 @@ export class FakeBrowser {
               if (!first) throw new Error(`No tab with id: ${ids[0]}.`);
               let group = options.groupId !== undefined ? this.groups.get(options.groupId) : undefined;
               if (options.groupId !== undefined && !group) throw new Error(`No group with id: ${options.groupId}.`);
+              if (!group && ids.length === 1 && this.noSingleTabGroups) return this.nextId++;
               let created = false;
               if (!group) {
                 group = { id: this.nextId++, windowId: options.createProperties?.windowId ?? first.windowId, title: '', color: 'grey', collapsed: false, shared: false };
@@ -686,7 +716,7 @@ export class FakeBrowser {
                 const tab = this.tabs.get(id);
                 if (!tab) throw new Error(`No tab with id: ${id}.`);
                 if (tab.pinned) throw new Error('Pinned tabs cannot be grouped.');
-                if (tab.groupId === group.id) continue;
+                if (tab.groupId === group.id && !this.regroupMovesToEnd) continue;
                 tab.groupId = group.id;
                 // Grouped tabs sit together: after the group's last tab, or where the tab was.
                 const members = win.tabIds.filter((other) => other !== id && this.tabs.get(other)?.groupId === group?.id);
@@ -946,6 +976,7 @@ export class FakeBrowser {
         },
         getRegisteredContentScripts: async (filter?: { ids?: string[] }) => [...this.registered.values()].filter((script) => !filter?.ids || filter.ids.includes(script.id as string)).map((script) => structuredClone(script)),
         executeScript: async (injection: { target: { tabId: number }; files?: string[]; func?: unknown; world?: string }) => {
+          if (this.frozen.has(injection.target.tabId)) return new Promise<never>(() => undefined);
           const tab = this.tabs.get(injection.target.tabId);
           if (!tab) throw new Error(`No tab with id: ${injection.target.tabId}.`);
           if (this.refuseInjection || !/^https?:/i.test(tab.url)) throw new Error('Cannot access a chrome:// URL');
@@ -958,6 +989,7 @@ export class FakeBrowser {
     const userScriptsApi = {
       getScripts: async (filter?: { ids?: string[] }) => [...this.userScripts.values()].filter((script) => !filter?.ids || filter.ids.includes(script.id as string)).map((script) => structuredClone(script)),
       register: async (scripts: { id: string }[]) => {
+        if (!this.userScriptsAllowed) throw new Error('No changes to loaded scripts would result from this operation.');
         for (const script of scripts) {
           if (this.userScripts.has(script.id)) throw new Error(`Duplicate script ID '${script.id}'`);
           this.userScripts.set(script.id, structuredClone(script));
@@ -974,7 +1006,7 @@ export class FakeBrowser {
       let replaced: unknown;
       Object.defineProperty(api, 'userScripts', {
         enumerable: true,
-        get: () => replaced ?? (this.granted.has('userScripts') && this.userScriptsAllowed ? userScriptsApi : undefined),
+        get: () => replaced ?? (this.granted.has('userScripts') && (this.userScriptsAllowed || this.userScriptsReadableWhenOff) ? userScriptsApi : undefined),
         set: (value: unknown) => {
           replaced = value;
         },

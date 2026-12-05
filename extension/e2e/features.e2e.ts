@@ -82,14 +82,30 @@ describe('Peek, Split View, Boosts and media controls in Chrome for Testing', ()
     (await harness.worker()).evaluate(
       () =>
         new Promise<string[]>((resolve, reject) => {
+          // Read only, as an outside page would: never create the database, and close it after, or the
+          // extension's own opening (a newer version) waits on this connection (in Vivaldi 8.3 for half a minute).
           const opening = indexedDB.open('lifeboat-archive');
-          opening.onerror = () => reject(new Error('The archive could not be opened.'));
+          let created = false;
+          opening.onupgradeneeded = () => {
+            created = true;
+            opening.transaction?.abort();
+          };
+          opening.onerror = () => (created ? resolve([]) : reject(new Error('The archive could not be opened.')));
           opening.onsuccess = () => {
             const db = opening.result;
-            if (!db.objectStoreNames.contains('entries')) return resolve([]);
+            if (!db.objectStoreNames.contains('entries')) {
+              db.close();
+              return resolve([]);
+            }
             const all = db.transaction('entries').objectStore('entries').getAll();
-            all.onsuccess = () => resolve((all.result as { url: string }[]).map((entry) => entry.url));
-            all.onerror = () => reject(new Error('The archive could not be read.'));
+            all.onsuccess = () => {
+              db.close();
+              resolve((all.result as { url: string }[]).map((entry) => entry.url));
+            };
+            all.onerror = () => {
+              db.close();
+              reject(new Error('The archive could not be read.'));
+            };
           };
         }),
     );
@@ -461,6 +477,8 @@ describe('Peek, Split View, Boosts and media controls in Chrome for Testing', ()
     it('a Boost is made for the site of the current tab from the side panel, and its edits show at once (requirements 1 and 2)', async () => {
       await ask(panel, 'tab.focus', { tabId: tab.id });
       await ask(panel, 'command.run', { id: 'boosts.open', tabId: tab.id, windowId });
+      // The sidebar learns which tab is in front from the browser's event, a moment after the switch: a person reads the site first.
+      await panel.waitForFunction(() => document.querySelector('.boost-new h2')?.textContent === '127.0.0.1');
       await clickInPanel('.boost-new .btn.primary');
       await panel.waitForSelector('[data-boost-site="127.0.0.1"]');
       expect((await boosts()).map((boost) => [boost.site, boost.enabled])).toEqual([['127.0.0.1', true]]);
@@ -566,19 +584,6 @@ describe('Peek, Split View, Boosts and media controls in Chrome for Testing', ()
       const status = ((await ask(panel, 'boosts.status', {})) as { userScripts: string }).userScripts;
       await ask(panel, 'command.run', { id: 'boosts.open', tabId: tab.id, windowId });
       await panel.waitForSelector('[data-boost-section="javascript"] textarea');
-      if (process.env.LIFEBOAT_E2E_BROWSER && status === 'ready') {
-        // Vivaldi 8.3 runs user scripts without any switch of its own: the extension's check finds
-        // them usable at once, so the editor is open and the code runs, with the risk still shown.
-        await panel.bringToFront();
-        await panel.evaluate(() => window.dispatchEvent(new Event('focus')));
-        await panel.waitForFunction(() => (document.querySelector('[data-boost-section="javascript"] textarea') as HTMLTextAreaElement | null)?.disabled === false);
-        expect(await panel.$eval('[data-testid="js-risk"]', (el) => el.textContent)).toContain('it can read what you type there');
-        await save({ javascript: 'document.documentElement.dataset.boostJs = "ran";', javascriptEnabled: true });
-        await ask(panel, 'boosts.sync', {});
-        await reload();
-        await page.waitForFunction(() => document.documentElement.dataset.boostJs === 'ran');
-        return;
-      }
       expect(status).toBe('needsToggle');
       expect(await panel.$eval('[data-boost-section="javascript"] textarea', (el) => (el as HTMLTextAreaElement).disabled)).toBe(true);
       expect(await panel.$eval('[data-testid="js-risk"]', (el) => el.textContent)).toContain('it can read what you type there');

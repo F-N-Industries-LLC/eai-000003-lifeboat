@@ -100,12 +100,26 @@ export async function userScriptStatus(): Promise<UserScriptStatus> {
     // The documented check: the namespace is missing, or this call throws, until the user's own switch is on.
     const api = userScriptsApi();
     if (!api) return 'needsToggle';
-    await api.getScripts();
+    const scripts = await api.getScripts();
+    // Vivaldi 8.3 lets the scripts be read with the switch off, and refuses only a registration
+    // ("No changes to loaded scripts would result"). Where none of ours is registered yet, a
+    // harmless script for an address that cannot exist is registered and removed again to tell.
+    if (!scripts.some((script) => script.id.startsWith(USER_SCRIPT_PREFIX))) {
+      await api.register([{ id: PROBE_SCRIPT_ID, matches: ['https://lifeboat-probe.invalid/*'], js: [{ code: ';' }], runAt: 'document_idle', world: 'USER_SCRIPT' }]);
+      await api.unregister({ ids: [PROBE_SCRIPT_ID] }).catch(() => undefined);
+    }
     return 'ready';
-  } catch {
+  } catch (error) {
+    // A probe left behind by an earlier check that was cut short: the switch is on.
+    if (/duplicate/i.test(String(error))) {
+      await userScriptsApi()?.unregister({ ids: [PROBE_SCRIPT_ID] }).catch(() => undefined);
+      return 'ready';
+    }
     return 'needsToggle';
   }
 }
+
+const PROBE_SCRIPT_ID = 'lifeboat-probe';
 
 /** The Boosts whose JavaScript is switched on in the document but whose current code the user has not approved on this device. */
 export async function awaitingApproval(boosts: readonly Boost[]): Promise<Id[]> {

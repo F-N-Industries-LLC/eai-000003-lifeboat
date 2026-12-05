@@ -19,7 +19,7 @@ import type { Id, LifeboatDocument, Space } from '../core/model';
 import { settingValue } from '../core/model';
 import { capabilities } from '../platform/capabilities';
 import { loadDocument, withLock } from '../storage/store';
-import { currentNormalWindow, getTab, getWindow, NO_GROUP, tabUrl, whenNotDragging } from './browser';
+import { createTabAt, currentNormalWindow, getTab, getWindow, NO_GROUP, splitIdOf, tabUrl, whenNotDragging } from './browser';
 import type { LiveState, LiveTab, PendingOpen } from './state';
 import { activeSpaceOf, groupColor, groupTitle, layoutOf, loadLive, updateLive, validSpaceId } from './state';
 
@@ -54,13 +54,45 @@ function newRecord(tab: chrome.tabs.Tab, spaceId: Id | null, now: number): LiveT
 // ───────────────────────────── groups ─────────────────────────────
 
 /**
+ * The window's tab groups, with the Space each belongs to. A group Lifeboat has no record of, whose
+ * tabs all belong to one Space, is that Space's: Vivaldi 8.3 sends no tab-group events and gives a
+ * group a new id when it rearranges it, without its name. Such a group is recorded, and named and
+ * coloured after its Space if it has no name. Lock held.
+ */
+async function windowGroups(windowId: number): Promise<{ groups: chrome.tabGroups.TabGroup[]; live: LiveState }> {
+  const [groups, live] = await Promise.all([chrome.tabGroups.query({ windowId }), loadLive()]);
+  const unknown = groups.filter((group) => live.groups[group.id] === undefined);
+  if (unknown.length === 0) return { groups, live };
+  const [tabs, doc] = await Promise.all([chrome.tabs.query({ windowId }), loadDocument()]);
+  const found = new Map<number, Space>();
+  for (const group of unknown) {
+    const spaces = new Set(tabs.filter((tab) => tab.groupId === group.id && tab.id !== undefined).map((tab) => live.tabs[tab.id as number]?.spaceId ?? null));
+    const [only] = [...spaces];
+    const space = spaces.size === 1 && only ? findSpace(doc, only) : undefined;
+    if (space) found.set(group.id, space);
+  }
+  if (found.size === 0) return { groups, live };
+  for (const group of groups) {
+    const space = found.get(group.id);
+    if (space && !group.title) {
+      const updated = await chrome.tabGroups.update(group.id, { title: groupTitle(space), color: groupColor(space.color) }).catch(() => undefined);
+      if (updated) Object.assign(group, { title: updated.title, color: updated.color });
+    }
+  }
+  await updateLive((state) => {
+    for (const [groupId, space] of found) state.groups[groupId] = space.id;
+  });
+  return { groups, live: await loadLive() };
+}
+
+/**
  * Puts tabs into a Space's own group in a window, creating the group if the
  * Space has none there. Returns the group id, or null when the browser would
  * not do it right now. Must be called with the layout lock held.
  */
 async function groupIntoSpace(windowId: number, space: Space, tabIds: number[]): Promise<number | null> {
   if (tabIds.length === 0 || !capabilities().tabGroups) return null;
-  const [groups, live] = await Promise.all([chrome.tabGroups.query({ windowId }), loadLive()]);
+  const { groups, live } = await windowGroups(windowId);
   const mine = groups.filter((group) => live.groups[group.id] === space.id);
   const wanted = groupTitle(space);
   const main = mine.find((group) => group.title === wanted) ?? mine[0];
@@ -68,11 +100,42 @@ async function groupIntoSpace(windowId: number, space: Space, tabIds: number[]):
   let groupId: number | null;
   if (main) {
     groupId = main.id;
-    const done = await whenNotDragging(() => chrome.tabs.group({ tabIds: tabIds as [number, ...number[]], groupId: main.id }));
-    if (done === null) return null;
+    // Only the tabs not in it yet: Vivaldi 8.3 moves a tab already in the group to its end.
+    const inside = new Set((await chrome.tabs.query({ windowId })).filter((tab) => tab.groupId === main.id).map((tab) => tab.id));
+    const joining = tabIds.filter((tabId) => !inside.has(tabId));
+    if (joining.length > 0) {
+      const done = await whenNotDragging(() => chrome.tabs.group({ tabIds: joining as [number, ...number[]], groupId: main.id }));
+      if (done === null) return null;
+    }
   } else {
-    groupId = await whenNotDragging(() => chrome.tabs.group({ tabIds: tabIds as [number, ...number[]], createProperties: { windowId } }));
-    if (groupId === null) return null;
+    // The Space's other loose tabs in this window join the new group too. Vivaldi 8.3 and Opera 141
+    // make no group of a single tab (the call answers with an id, and no group exists), so a
+    // Space's second tab is what lets its group form there.
+    const strip = (await chrome.tabs.query({ windowId })).sort((a, b) => a.index - b.index);
+    const loose = strip
+      .filter((tab) => tab.id !== undefined && !tabIds.includes(tab.id) && !tab.pinned && (tab.groupId ?? NO_GROUP) === NO_GROUP && splitIdOf(tab) === undefined)
+      .filter((tab) => live.tabs[tab.id as number]?.spaceId === space.id && live.tabs[tab.id as number]?.closing === undefined)
+      .map((tab) => tab.id as number);
+    // In the order they stand in the strip, so the group keeps it.
+    const at = (id: number): number => strip.find((tab) => tab.id === id)?.index ?? Number.MAX_SAFE_INTEGER;
+    const ids = [...tabIds, ...loose].sort((a, b) => at(a) - at(b)) as [number, ...number[]];
+    const made = await newGroup(windowId, ids);
+    if (made === 'busy') return null;
+    groupId = made;
+    if (groupId === null) {
+      // No group: the tabs still belong to the Space in Lifeboat's own record, and settings say why.
+      // A tab still in another Space's group leaves it, so the strip does not show it there.
+      const grouped = strip.filter((tab) => tab.id !== undefined && tabIds.includes(tab.id) && (tab.groupId ?? NO_GROUP) !== NO_GROUP && live.groups[tab.groupId] !== space.id);
+      if (grouped.length > 0) await whenNotDragging(() => chrome.tabs.ungroup(grouped.map((tab) => tab.id as number) as [number, ...number[]])).catch(() => undefined);
+      await updateLive((state) => {
+        if (ids.length === 1) state.noSingleTabGroups = true;
+        for (const tabId of tabIds) {
+          const record = state.tabs[tabId];
+          if (record) record.spaceId = space.id;
+        }
+      });
+      return null;
+    }
     await chrome.tabGroups.update(groupId, { title: wanted, color: groupColor(space.color) }).catch(() => undefined);
   }
   const id = groupId;
@@ -86,10 +149,36 @@ async function groupIntoSpace(windowId: number, space: Space, tabIds: number[]):
   return id;
 }
 
+/** Whether the browser really put the tab in the group it named. */
+async function inGroup(tabId: number, groupId: number): Promise<boolean> {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    if ((await getTab(tabId))?.groupId === groupId) return true;
+    // A group that does not exist will not start to: stop asking.
+    if (!(await chrome.tabGroups.get(groupId).then(() => true, () => false))) return false;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  return false;
+}
+
+/**
+ * Makes a new group of these tabs, and checks that the browser made it: Vivaldi 8.3 and Opera 141
+ * answer `tabs.group` for a single tab with a group id and make no group. Tries once more, then
+ * gives up for this time only (the next tab of the Space tries again); tab groups stay on.
+ * 'busy': the user is dragging a tab, and nothing was tried.
+ */
+async function newGroup(windowId: number, tabIds: [number, ...number[]]): Promise<number | null | 'busy'> {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const groupId = await whenNotDragging(() => chrome.tabs.group({ tabIds, createProperties: { windowId } }));
+    if (groupId === null) return 'busy';
+    if (await inGroup(tabIds[0], groupId)) return groupId;
+  }
+  return null;
+}
+
 /** Expands the groups of one Space and collapses every other group in the window. Lock held. */
 async function showOnly(windowId: number, spaceId: Id): Promise<void> {
   if (!capabilities().tabGroups) return;
-  const [groups, live] = await Promise.all([chrome.tabGroups.query({ windowId }), loadLive()]);
+  const { groups, live } = await windowGroups(windowId);
   // Expand first: collapsing the group that holds the active tab would make the browser pick another tab.
   for (const group of groups) {
     if (live.groups[group.id] === spaceId && group.collapsed) {
@@ -159,7 +248,7 @@ async function activateInGroups(doc: LifeboatDocument, space: Space, options: Ac
     }
     if (target === undefined) {
       // The Space has nothing open here: give it a new tab, so there is something to show.
-      const created = await chrome.tabs.create({ windowId, active: true });
+      const created = await createTabAt({ windowId, active: true });
       if (created.id !== undefined) {
         const id = created.id;
         const now = Date.now();
@@ -321,7 +410,8 @@ async function openLocked(doc: LifeboatDocument, options: OpenOptions): Promise<
       win = (await chrome.windows.create({ focused: true, ...(options.url ? { url: options.url } : {}) })) ?? null;
       tab = win?.tabs?.[0];
     } else {
-      tab = await chrome.tabs.create({ windowId: win.id, active, ...(options.url ? { url: options.url } : {}) });
+      // At the end of the window; grouping then puts it at the end of its Space's group.
+      tab = await createTabAt({ windowId: win.id, active, ...(options.url ? { url: options.url } : {}) });
     }
     if (!win?.id || !tab || tab.id === undefined) return null;
     await settleTab(tab, options);
@@ -346,7 +436,7 @@ async function openLocked(doc: LifeboatDocument, options: OpenOptions): Promise<
     await settleTab(tab, options);
     return tab;
   }
-  const tab = await chrome.tabs.create({ windowId: target, active, ...(options.url ? { url: options.url } : {}) });
+  const tab = await createTabAt({ windowId: target, active, ...(options.url ? { url: options.url } : {}) });
   await settleTab(tab, options);
   if (active) await chrome.windows.update(target, { focused: true }).catch(() => undefined);
   return tab;

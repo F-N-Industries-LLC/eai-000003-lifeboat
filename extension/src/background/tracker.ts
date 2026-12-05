@@ -11,7 +11,7 @@ import { capabilities } from '../platform/capabilities';
 import { removeArchiveEntries } from '../storage/archive-db';
 import { KEYS } from '../storage/keys';
 import { loadDocument, readSession, updateDocument, withLock, writeSession } from '../storage/store';
-import { getWindow, NO_GROUP, splitIdOf, takeSnapshot, tabUrl } from './browser';
+import { getTab, getWindow, NO_GROUP, splitIdOf, takeSnapshot, tabUrl } from './browser';
 import { reconcile } from './reconcile';
 import type { LiveState, LiveTab } from './state';
 import { groupTitle, isOwnWindow, layoutOf, loadLive, updateLive, validSpaceId } from './state';
@@ -94,6 +94,10 @@ export async function tabCreated(tab: chrome.tabs.Tab): Promise<CreatedTab | nul
   // The window may be newer than our state: ask the browser what it is.
   const win = known ? null : await getWindow(tab.windowId);
   if (!known && (!win || win.type !== 'normal')) return null; // A popup Lifeboat did not open.
+  // Vivaldi 8.3 reports the page in its side panel (Lifeboat's own sidebar among them) as a tab of
+  // the window, with an id and an index, that the window does not list: not one of the user's tabs.
+  const listed = await chrome.tabs.query({ windowId: tab.windowId }).catch(() => null);
+  if (listed && !listed.some((other) => other.id === id)) return null;
   const layout = layoutOf(doc);
   const now = Date.now();
 
@@ -149,6 +153,8 @@ export interface TabChange {
   spaceChanged: boolean;
   /** The address is known for the first time since the tab opened. */
   urlArrived: boolean;
+  /** The tab was pinned in the browser's own strip and no longer is. */
+  unpinned: boolean;
 }
 
 /** A tab's address, title, group or pinned state changed. */
@@ -163,12 +169,19 @@ export async function tabUpdated(tabId: number, change: chrome.tabs.OnUpdatedInf
   }
   const doc = await loadDocument();
   const layout = layoutOf(doc);
+  // A group change is acted on only if it still holds: Opera 141 puts a tab in a group for a moment
+  // when asked for a group of one tab, and takes it out again; the first report would otherwise move
+  // the tab to the Space on show.
+  const joined = change.groupId !== undefined && change.groupId !== NO_GROUP && (await getTab(tabId))?.groupId === change.groupId;
 
   const result = await updateLive((state): TabChange | null => {
     const record = state.tabs[tabId];
     if (!record) return null;
     const win = state.windows[record.windowId];
     let spaceChanged = false;
+    // Only a tab Lifeboat knew as pinned (no Space) has really been unpinned: a `pinned: false` in a
+    // change report for any other tab moves nothing.
+    const unpinned = change.pinned === false && win?.kind === 'normal' && record.spaceId === null;
     const hadUrl = /^https?:/i.test(record.url);
     if (change.url !== undefined) record.url = change.url;
     if (change.title !== undefined) record.title = change.title;
@@ -193,7 +206,7 @@ export async function tabUpdated(tabId: number, change: chrome.tabs.OnUpdatedInf
     if (win?.kind === 'normal') {
       if (change.pinned === true) record.spaceId = null;
       if (change.pinned === false && record.spaceId === null) record.spaceId = win.activeSpaceId;
-      if (change.groupId !== undefined && layout === 'groups' && change.groupId !== NO_GROUP && !tab.pinned) {
+      if (joined && layout === 'groups' && change.groupId !== undefined && !tab.pinned) {
         let owner = validSpaceId(doc, state.groups[change.groupId]);
         if (!owner) {
           // A group Lifeboat has not seen yet belongs to the Space the window is showing.
@@ -206,7 +219,7 @@ export async function tabUpdated(tabId: number, change: chrome.tabs.OnUpdatedInf
         }
       }
     }
-    return { record: { ...record }, spaceChanged, urlArrived: change.url !== undefined && !hadUrl && /^https?:/i.test(record.url) };
+    return { record: { ...record }, spaceChanged, unpinned, urlArrived: change.url !== undefined && !hadUrl && /^https?:/i.test(record.url) };
   });
   if (!result) return null;
 

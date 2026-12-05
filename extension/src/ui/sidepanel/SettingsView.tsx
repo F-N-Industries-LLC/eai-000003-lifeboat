@@ -212,6 +212,11 @@ export function SettingsView({ context, action }: { context: PanelContext; actio
             limit={caps.tabGroups ? (notes.tabsMove ?? null) : (notes.tabGroups ?? null)}
             control={<Switch checked={!caps.tabGroups || settingValue(settings, 'spacePerWindow')} disabled={!caps.tabGroups} label="Give each Space its own window" onChange={(value) => void set({ spacePerWindow: value })} />}
           />
+          {caps.tabGroups && context.live.noSingleTabGroups && settingValue(settings, 'spacePerWindow') !== true ? (
+            <p class="limit" id="spaces-browser-groups">
+              This browser makes no tab group of a single tab, and rearranges tab groups on its own, so a Space’s tab can show outside the Space’s group for a while. Lifeboat keeps track of each tab’s Space itself: the sidebar, switching Spaces and Clear still go by it. A Space’s group forms when it has two tabs.
+            </p>
+          ) : null}
           <SettingRow
             title="Wrap around at the ends"
             note="Going past the last Space, by swipe or shortcut, comes round to the first. Off: it stops at each end."

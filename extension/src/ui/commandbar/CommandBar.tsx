@@ -221,15 +221,31 @@ export function CommandBar({ initial, origin, surface }: BarProps) {
     else if (event.key === 'Enter') {
       if (current) void run(current, event.altKey);
     } else if (event.key === 'Escape') {
-      if (query) setQuery('');
-      else void close();
+      if (query) {
+        setQuery('');
+        inputRef.current?.focus();
+      } else void close();
     } else return;
     event.preventDefault();
   };
+  // Vivaldi 8.3 takes the focus out of the field when Escape is pressed in it, so the next key
+  // lands on the page's body, outside the bar: it is handled the same way.
+  const keyHandler = useRef(onKeyDown);
+  keyHandler.current = onKeyDown;
+  const barRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const outside = (event: KeyboardEvent): void => {
+      if (event.defaultPrevented || barRef.current?.contains(event.target as Node | null)) return;
+      keyHandler.current(event);
+      if (event.defaultPrevented) inputRef.current?.focus();
+    };
+    document.addEventListener('keydown', outside);
+    return () => document.removeEventListener('keydown', outside);
+  }, []);
 
   return (
     <SiteIcons.Provider value={siteIcons.granted}>
-      <div class={`bar surface-${surface}`} onKeyDown={onKeyDown}>
+      <div ref={barRef} class={`bar surface-${surface}`} onKeyDown={onKeyDown}>
         <div class="bar-field">
           <SearchIcon />
           <input

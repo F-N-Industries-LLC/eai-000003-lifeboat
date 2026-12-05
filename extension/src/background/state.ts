@@ -80,6 +80,11 @@ export interface LiveState {
    * routing rules must not move them.
    */
   pending: PendingOpen[];
+  /**
+   * Set once this browser was seen to answer `tabs.group` for a single tab without making a group
+   * (Vivaldi 8.3 and Opera 141 do). Settings then say that a Space's group forms at its second tab.
+   */
+  noSingleTabGroups?: boolean;
 }
 
 export interface PendingOpen {

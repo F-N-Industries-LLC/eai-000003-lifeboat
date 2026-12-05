@@ -501,7 +501,7 @@ real browser, sends an Apple Event, or makes a network request.
 | --- | --- | --- |
 | Mac: every package, idle CPU and keystroke budget measured alone, the built app's tests | `apple/scripts/test.sh` | 977 test runs passed, 0 failed (December 5, 2026) |
 | Extension: lint (TypeScript strict and ESLint) | `cd extension && npm run lint` | clean |
-| Extension: unit tests (fake `chrome.*`, fake IndexedDB, happy-dom) | `cd extension && npm test` | 890 passed, 0 failed, 44 files |
+| Extension: unit tests (fake `chrome.*`, fake IndexedDB, happy-dom) | `cd extension && npm test` | 905 passed, 0 failed |
 | Extension: end to end in Chrome for Testing | `cd extension && npm run e2e` | 85 passed, 0 failed |
 | Windows: libraries and view models | `cd windows && dotnet test Lifeboat.sln` | 1012 passed, 0 failed (715 core, 297 app), on macOS and on Windows in CI |
 | All three together: routing and fuzzy-search parity, backup round trips, real pairing | `shared/integration/run.sh` | green |
@@ -555,8 +555,8 @@ Stated plainly, so you know what you are installing.
   | --- | --- | --- |
   | Chrome for Testing 158 | 85 of 85 | the reference run |
   | Brave 158 | 60 passed, 25 skipped | pairing not verified: Brave reads native messaging hosts only from its real profile folder |
-  | Edge 158 | 74 of 85 | 10 Boosts/media tests pass with a visible window but not headless; one pairing scenario (switching a Boost) hangs |
-  | Vivaldi 8.3 | 74 of 85 | Vivaldi opens new tabs beside the active one and differs in Split View, the command bar closing, Boost scripts and Open in Space; causes not established |
+  | Edge 158 | 85 of 85 | with visible windows 84 of 85: the command bar once closed itself while typing |
+  | Vivaldi 8.3 | 85 of 85 | with visible windows 84 of 85; Vivaldi regroups tabs on its own, so a tab can briefly show outside its Space's group (see the extension README) |
   | Opera 141 | 54 passed, 31 skipped | no Split View API (hidden, as designed); pairing not verified, as for Brave |
 
   Not tried: Chrome Beta, Dev and Canary, and Chromium itself (Homebrew disables its unsigned

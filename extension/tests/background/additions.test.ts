@@ -51,6 +51,15 @@ describe('acting on several tabs at once (X9.3)', () => {
     expect(await worker.archive()).toEqual([]);
   });
 
+  it('one Undo reopens each where it stood where the browser places new tabs itself and moves a regrouped tab (Vivaldi)', async () => {
+    const { worker, ids, order, undo } = await setUp();
+    Object.assign(worker.fake, { newTabsBesideActive: true, ignoresCreateIndex: true, regroupMovesToEnd: true });
+    await worker.ask('tabs.close', { tabIds: [ids.b!, ids.d!] });
+    expect(order()).toEqual(['a', 'c', 'e']);
+    expect(await undo()).toBe(true);
+    expect(order()).toEqual(['a', 'b', 'c', 'd', 'e']);
+  });
+
   it('pins them in the order given, and one Undo unpins exactly those', async () => {
     const { worker, ids, spaceId, undo } = await setUp();
     const existing = await worker.ask('tab.pin', { tabId: ids.a! });
@@ -142,6 +151,8 @@ describe('Clear (X9.4)', () => {
   it('its Undo puts the last tabs back at the end where the browser opens new tabs beside the active one (Vivaldi)', async () => {
     const { worker, spaceId, ids, order, undo } = await setUp(['a', 'b', 'c', 'd', 'e']);
     worker.fake.newTabsBesideActive = true;
+    worker.fake.ignoresCreateIndex = true;
+    worker.fake.regroupMovesToEnd = true;
     worker.fake.userActivates(ids.a!);
     await worker.settle();
     await worker.ask('sidebar.clear', { spaceId });

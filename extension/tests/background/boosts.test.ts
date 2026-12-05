@@ -31,6 +31,17 @@ const device = async (worker: Worker): Promise<BoostsDevice> => (await worker.fa
 const allow = (worker: Worker, site: string): void => worker.fake.userGrants('scripting', `*://${site}/*`, `*://www.${site}/*`);
 
 describe('creating and editing a Boost', () => {
+  it('is not held up by a tab of the site that the browser froze in the background (Edge 158’s sleeping tabs), and the next edit goes through too', async () => {
+    const { worker, news } = await setUp();
+    allow(worker, 'news.example.com');
+    worker.fake.frozen.add(news);
+    const first = await worker.ask('boosts.save', { site: 'news.example.com', patch: { tint: '#112233' } });
+    expect(first.tint).toBe('#112233');
+    const second = await worker.ask('boosts.save', { site: 'news.example.com', patch: { tint: '#445566' } });
+    expect(second.tint).toBe('#445566');
+    expect(worker.fake.registered.get('lifeboat.boost')?.matches).toEqual(['*://news.example.com/*', '*://www.news.example.com/*']);
+  }, 15_000);
+
   it('compiles the Boost for the page and registers the page script for that site only, at document start (requirements 2 and 7)', async () => {
     const { worker } = await setUp();
     allow(worker, 'news.example.com');
@@ -269,6 +280,22 @@ describe('a Boost’s JavaScript', () => {
     expect(worker.fake.userScripts.size).toBe(1);
     await worker.ask('boosts.save', { site: 'news.example.com', patch: { javascriptEnabled: false } });
     expect(worker.fake.userScripts.size).toBe(0);
+  });
+
+  it('waits for the browser’s own switch where the browser lets its scripts be read with the switch off (Vivaldi 8.3)', async () => {
+    const { worker } = await setUp();
+    allow(worker, 'news.example.com');
+    worker.fake.userScriptsReadableWhenOff = true;
+    worker.fake.userGrants('userScripts');
+    await worker.settle();
+    expect((await worker.ask('boosts.status', {})).userScripts).toBe('needsToggle');
+    // Saving still works; the code waits, unregistered.
+    const boost = await worker.ask('boosts.save', { site: 'news.example.com', patch: { tint: '#112233', javascript: 'document.title = "boosted"', javascriptEnabled: true } });
+    expect(boost.tint).toBe('#112233');
+    expect(worker.fake.userScripts.size).toBe(0);
+
+    worker.fake.userScriptsAllowed = true;
+    expect((await worker.ask('boosts.status', {})).userScripts).toBe('ready');
   });
 
   it('never runs in a browser without user scripts, and says so', async () => {

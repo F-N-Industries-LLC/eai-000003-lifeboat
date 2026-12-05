@@ -99,6 +99,21 @@ export async function currentNormalWindow(preferred?: number | null): Promise<ch
   return all.find((w) => !w.incognito) ?? null;
 }
 
+/**
+ * Opens a tab at the place Lifeboat wants it: `index` in the window, or its end when left out.
+ * Where a browser puts a new tab is not relied on: Chrome honours `index` (and adds a tab at the
+ * end without one), but Vivaldi 8.3 opens every tab beside the active one whatever `index` says.
+ * So the index is asked for, and the tab is moved there when the browser put it somewhere else.
+ */
+export async function createTabAt(props: Omit<chrome.tabs.CreateProperties, 'index'> & { windowId: number }, index?: number): Promise<chrome.tabs.Tab> {
+  const count = (await chrome.tabs.query({ windowId: props.windowId })).length;
+  const wanted = index === undefined || index < 0 || index > count ? count : index;
+  const tab = await chrome.tabs.create({ ...props, index: wanted });
+  if (tab.id === undefined || tab.index === wanted || !capabilities().tabsMove) return tab;
+  const moved = await chrome.tabs.move(tab.id, { index: wanted >= count ? -1 : wanted }).catch(() => null);
+  return (Array.isArray(moved) ? moved[0] : moved) ?? (await getTab(tab.id)) ?? tab;
+}
+
 const BUSY = /cannot be edited right now|dragging/i;
 
 /**

@@ -12,7 +12,7 @@
 import type { Page } from 'puppeteer';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { Harness } from './harness';
-import { ask, launch, SHARED, storedDocument, waitFor } from './harness';
+import { ask, focusPanel, launch, SHARED, storedDocument, waitFor } from './harness';
 
 interface TabInfo {
   id: number;
@@ -22,7 +22,7 @@ interface TabInfo {
   active: boolean;
 }
 interface LiveShape {
-  tabs: Record<string, { id: number; url: string; spaceId: string | null; itemId: string | null; lastViewed: number }>;
+  tabs: Record<string, { id: number; url: string; title: string; spaceId: string | null; itemId: string | null; lastViewed: number }>;
   windows: Record<string, { kind: string; activeSpaceId: string | null }>;
 }
 interface DocShape {
@@ -49,14 +49,30 @@ function helpers(harness: () => Harness) {
     (await harness().worker()).evaluate(
       () =>
         new Promise<string[]>((resolve, reject) => {
+          // Read only, as an outside page would: never create the database, and close it after, or the
+          // extension's own opening (a newer version) waits on this connection (in Vivaldi 8.3 for half a minute).
           const opening = indexedDB.open('lifeboat-archive');
-          opening.onerror = () => reject(new Error('The archive could not be opened.'));
+          let created = false;
+          opening.onupgradeneeded = () => {
+            created = true;
+            opening.transaction?.abort();
+          };
+          opening.onerror = () => (created ? resolve([]) : reject(new Error('The archive could not be opened.')));
           opening.onsuccess = () => {
             const db = opening.result;
-            if (!db.objectStoreNames.contains('entries')) return resolve([]);
+            if (!db.objectStoreNames.contains('entries')) {
+              db.close();
+              return resolve([]);
+            }
             const all = db.transaction('entries').objectStore('entries').getAll();
-            all.onsuccess = () => resolve((all.result as { url: string }[]).map((entry) => entry.url));
-            all.onerror = () => reject(new Error('The archive could not be read.'));
+            all.onsuccess = () => {
+              db.close();
+              resolve((all.result as { url: string }[]).map((entry) => entry.url));
+            };
+            all.onerror = () => {
+              db.close();
+              reject(new Error('The archive could not be read.'));
+            };
           };
         }),
     );
@@ -85,6 +101,8 @@ describe('the section X additions in Chrome for Testing', () => {
   const { tabs, tabAt, live, doc, archivedUrls, pressShortcut } = helpers(() => harness);
 
   const openTab = async (url: string, active = true): Promise<{ page: Page; tab: TabInfo }> => {
+    // Where the browser puts a tab the user opens is the browser's own choice (Chrome: at the end;
+    // Vivaldi 8.3: beside the active tab). The scenes read the strip rather than assume it.
     await (await harness.worker()).evaluate((address, win, front) => chrome.tabs.create({ url: address, windowId: win, active: front }), url, windowId, active);
     const page = await harness.pageAt(url);
     if (active) await page.bringToFront();
@@ -101,6 +119,21 @@ describe('the section X additions in Chrome for Testing', () => {
       .filter((tab) => tab.windowId === windowId && tab.url.startsWith(harness.site('/')))
       .sort((a, b) => a.index - b.index)
       .map((tab) => new URL(tab.url).pathname);
+  /**
+   * Waits until the window's tabs stop moving. Vivaldi 8.3 rearranges its tab groups by itself for
+   * a moment after tabs are opened or grouped; a person does not act inside that moment either.
+   */
+  const steady = async (): Promise<void> => {
+    const look = async (): Promise<string> => JSON.stringify(await (await harness.worker()).evaluate(async (win) => (await chrome.tabs.query({ windowId: win })).map((tab) => [tab.id, tab.index, tab.groupId]), windowId));
+    let last = await look();
+    await waitFor(async () => {
+      await pause(500);
+      const now = await look();
+      const same = now === last;
+      last = now;
+      return same;
+    }, 'the tabs to stop moving');
+  };
   const row = (tab: TabInfo): string => `.tree .row[data-key="t:${tab.id}"]`;
   const dismissToasts = async (): Promise<void> => {
     await panel.evaluate(() => document.querySelectorAll<HTMLElement>('.toast [aria-label="Dismiss"]').forEach((button) => button.click()));
@@ -225,14 +258,15 @@ describe('the section X additions in Chrome for Testing', () => {
     expect(new Set(tiles.map((tile) => Math.round(tile.box.y))).size).toBe(1);
     expect(tiles[1]!.box.x).toBeGreaterThan(tiles[0]!.box.x);
     expect(tiles.map((tile) => tile.label).join('|')).toContain('Grid two');
-    expect(tiles[1]!.title).toContain('/grid-one');
+    const order = await strip();
+    expect(tiles[1]!.title).toContain(order[1]);
     await harness.shot(panel, 'x-icons-only');
     // Left and Right move along the line, Return goes to the tab.
     await panel.click('.tree .row.tile');
     await panel.keyboard.press('ArrowRight');
     await panel.keyboard.press('ArrowRight');
     await panel.keyboard.press('Enter');
-    await waitFor(async () => (await tabAt(harness.site('/grid-two'))).active, 'the third icon’s tab to come forward');
+    await waitFor(async () => (await tabAt(harness.site(order[2] as string))).active, 'the third icon’s tab to come forward');
     await pressShortcut('sidebar.toggleCompact', start.id);
     await panel.waitForFunction(() => !document.querySelector('.row.tile'));
 
@@ -279,6 +313,8 @@ describe('the section X additions in Chrome for Testing', () => {
     // From the keyboard: V opens it with focus inside, the arrows move, Escape hands the folder the keyboard back.
     await panel.mouse.move(5, 5);
     await panel.waitForFunction(() => !document.querySelector('.folder-preview'));
+    // The tab that came forward has the keyboard; a person clicks back into the sidebar first.
+    await focusPanel(panel);
     await panel.focus(folderRow);
     await panel.keyboard.press('v');
     await panel.waitForSelector('.folder-preview');
@@ -365,9 +401,11 @@ describe('the section X additions in Chrome for Testing', () => {
     for (const name of ['a', 'b', 'c', 'd', 'e']) opened.push((await openTab(harness.site(`/multi-${name}`), false)).tab);
     const [a, b, c, d, e] = opened as [TabInfo, TabInfo, TabInfo, TabInfo, TabInfo];
     await panel.waitForSelector(row(e));
+    await steady();
     const before = await strip();
-    expect(before).toEqual(['/start-page', '/multi-a', '/multi-b', '/multi-c', '/multi-d', '/multi-e']);
+    expect([...before].sort()).toEqual(['/multi-a', '/multi-b', '/multi-c', '/multi-d', '/multi-e', '/start-page']);
 
+    await focusPanel(panel);
     await panel.keyboard.down(MOD);
     await panel.click(row(b));
     await panel.click(row(d));
@@ -381,7 +419,7 @@ describe('the section X additions in Chrome for Testing', () => {
 
     await panel.evaluate(() => [...document.querySelectorAll<HTMLElement>('.selection-bar button')].find((button) => button.textContent?.trim() === 'Close')?.click());
     await waitFor(async () => (await strip()).length === 4, 'the two selected tabs to close');
-    expect(await strip()).toEqual(['/start-page', '/multi-a', '/multi-c', '/multi-e']);
+    expect(await strip()).toEqual(before.filter((path) => path !== '/multi-b' && path !== '/multi-d'));
     expect((await archivedUrls()).filter((url) => url.includes('/multi-')).sort()).toEqual([harness.site('/multi-b'), harness.site('/multi-d')]);
     expect(await panel.$eval('.toast', (el) => el.textContent)).toContain('Closed 2 tabs');
     // One Undo, by its own shortcut.
@@ -390,6 +428,8 @@ describe('the section X additions in Chrome for Testing', () => {
     await panel.keyboard.press('z');
     await panel.keyboard.up(MOD);
     await waitFor(async () => (await strip()).length === 6, 'Undo to reopen both tabs');
+    // Each is put back in its place just after it opens: wait for the last one to get there.
+    await waitFor(async () => JSON.stringify(await strip()) === JSON.stringify(before), 'Undo to put both tabs back where they were', 5000).catch(() => undefined);
     expect(await strip()).toEqual(before);
     expect((await archivedUrls()).filter((url) => url.includes('/multi-'))).toEqual([]);
 
@@ -404,7 +444,7 @@ describe('the section X additions in Chrome for Testing', () => {
     await panel.waitForFunction(() => document.querySelectorAll('.tree [aria-selected="true"]').length === 3);
     await panel.keyboard.press('p');
     await waitFor(async () => (await doc()).items.filter((item) => item.kind === 'pin').length === 3, 'the three tabs to be pinned');
-    expect((await doc()).items.sort((x, y) => x.order - y.order).map((item) => item.url)).toEqual(['/multi-a', '/multi-b', '/multi-c'].map((path) => harness.site(path)));
+    expect((await doc()).items.sort((x, y) => x.order - y.order).map((item) => item.url)).toEqual(before.filter((path) => ['/multi-a', '/multi-b', '/multi-c'].includes(path)).map((path) => harness.site(path)));
     expect(await panel.$eval('.toast', (el) => el.textContent)).toContain('Pinned 3 tabs');
     await panel.keyboard.down(MOD);
     await panel.keyboard.press('z');
@@ -422,6 +462,7 @@ describe('the section X additions in Chrome for Testing', () => {
     const names = ['a', 'b', 'c', 'd', 'e', 'f', 'g'];
     for (const name of names) await openTab(harness.site(`/clear-${name}`), false);
     await panel.waitForFunction(() => document.querySelectorAll('.tree .row.tab').length === 8);
+    await steady();
     const before = await strip();
     const clear = '.row.section.open .link-btn';
     expect(await panel.$eval(clear, (el) => el.getAttribute('title'))).toBe('Archive 7 open tabs in this Space. The tab you are on stays.');
@@ -444,6 +485,7 @@ describe('the section X additions in Chrome for Testing', () => {
     expect((await archivedUrls()).filter((url) => url.includes('/clear-'))).toHaveLength(7);
     await panel.evaluate(() => [...document.querySelectorAll<HTMLElement>('.toast button')].find((button) => button.textContent?.trim() === 'Undo')?.click());
     await waitFor(async () => (await strip()).length === 8, 'Undo to reopen all seven');
+    await waitFor(async () => JSON.stringify(await strip()) === JSON.stringify(before), 'Undo to put all seven back where they were', 5000).catch(() => undefined);
     expect(await strip()).toEqual(before);
     expect((await archivedUrls()).filter((url) => url.includes('/clear-'))).toEqual([]);
     await dismissToasts();
@@ -456,10 +498,15 @@ describe('the section X additions in Chrome for Testing', () => {
     const one = (await openTab(harness.site('/walk-one'), false)).tab;
     const two = (await openTab(harness.site('/walk-two'), false)).tab;
     const elsewhere = (await openTab(harness.site('/walk-elsewhere'), false)).tab;
+    await steady();
     const other = (await ask(panel, 'space.create', { name: 'Other' })) as { id: string };
     await ask(panel, 'tab.moveToSpace', { tabId: elsewhere.id, spaceId: other.id });
     const start = await tabAt(harness.site('/start-page'));
     await ask(panel, 'tab.focus', { tabId: start.id });
+    // The Space's tabs in strip order, from the start page round: the tab in the other Space is not among them.
+    const mine = (await strip()).filter((path) => path !== '/walk-elsewhere');
+    const startAt = mine.indexOf('/start-page');
+    const round = (step: number): string => mine[(startAt + step + mine.length) % mine.length] as string;
     const active = async (): Promise<string> => new URL((await tabs()).find((tab) => tab.windowId === windowId && tab.active)?.url ?? 'http://x/none').pathname;
     const seen: string[] = [];
     for (let i = 0; i < 3; i++) {
@@ -469,9 +516,10 @@ describe('the section X additions in Chrome for Testing', () => {
       seen.push(await active());
     }
     // The tab in the other Space is skipped, and the end comes round to the start.
-    expect(seen).toEqual(['/walk-one', '/walk-two', '/start-page']);
+    expect(seen).toEqual([round(1), round(2), round(3)]);
+    expect(seen.includes('/walk-elsewhere')).toBe(false);
     await pressShortcut('tab.previousInSpace', start.id);
-    await waitFor(async () => (await active()) === '/walk-two', 'the previous tab to come forward');
+    await waitFor(async () => (await active()) === round(-1), 'the previous tab to come forward');
 
     await pressShortcut('tab.togglePin', two.id);
     await waitFor(async () => (await doc()).items.some((item) => item.url === harness.site('/walk-two')), 'the tab to be pinned');
@@ -518,6 +566,8 @@ describe('the section X additions in Chrome for Testing', () => {
     it('X6: a small typing mistake still finds the tab, after exact matches; a command runs on Return only when the whole phrase names it', async () => {
       await openTab(harness.site('/quarterly-budget'), false);
       await openTab(harness.site('/budgie-care'), false);
+      // A tab opened in the background may load a moment later (Vivaldi 8.3): the bar searches titles.
+      await waitFor(async () => Object.values((await live()).tabs).filter((tab) => ['Quarterly budget', 'Budgie care'].includes(tab.title)).length === 2, 'both pages to have their titles');
       const bar = await openBar();
       // "budgte" has two letters swapped.
       const mistaken = await typed(bar, 'budgte');

@@ -48,7 +48,7 @@ export function installCoreEvents(): void {
       if (change.url !== undefined && !result.record.routed) await routeNewTab(tabId);
       if (isModuleOn(doc.settings, 'spaces')) {
         if (result.spaceChanged && tab.active) await followActiveTab(tab.windowId, tabId);
-        if (change.pinned === false) await adoptTab(tabId);
+        if (result.unpinned) await adoptTab(tabId);
       }
     });
   });
