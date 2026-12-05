@@ -1,6 +1,7 @@
 using Lifeboat.Core.Commands;
 using Lifeboat.Core.Model;
 using Lifeboat.Core.Session;
+using Lifeboat.Drivers;
 
 namespace Lifeboat.Core.Links;
 
@@ -17,6 +18,8 @@ public enum LinkRefusal
     CommandNotAllowed,
     /// <summary>The browser named is not one Lifeboat knows.</summary>
     UnknownBrowser,
+    /// <summary>The profile named is not one the browser has. A Chromium browser handed an unknown profile directory would create it.</summary>
+    UnknownProfile,
 }
 
 public enum LifeboatLinkKind { Open, Space, Command }
@@ -62,7 +65,8 @@ public static class LifeboatLinks
     public static bool IsLifeboatLink(string? text) =>
         text is not null && text.TrimStart().StartsWith(Scheme + ":", StringComparison.OrdinalIgnoreCase);
 
-    public static LifeboatLinkResult Parse(string text, LifeboatDocument document, Func<string, bool>? isKnownBrowser = null)
+    public static LifeboatLinkResult Parse(
+        string text, LifeboatDocument document, Func<string, bool>? isKnownBrowser = null, Func<string, string, bool>? isKnownProfile = null)
     {
         static LifeboatLinkResult Refuse(LinkRefusal why) => new(null, why);
 
@@ -100,6 +104,9 @@ public static class LifeboatLinks
                 if (profile is not null && (browser is null || profile.Length is 0 or > 64 || profile.IndexOfAny(['/', '\\', '"', '\0']) >= 0 ||
                                             profile.StartsWith('-') || profile.Contains("..", StringComparison.Ordinal)))
                     return Refuse(LinkRefusal.NotALifeboatLink);
+                // A Chromium browser handed a profile directory it does not have creates one, so a link
+                // may only name a profile the browser already lists.
+                if (profile is not null && isKnownProfile?.Invoke(browser!, profile) == false) return Refuse(LinkRefusal.UnknownProfile);
                 var mini = values.TryGetValue("mini", out var flag) && flag == "1";
                 return new LifeboatLinkResult(new LifeboatLink(LifeboatLinkKind.Open, Url: url, SpaceId: spaceId, Browser: browser, Profile: profile, Mini: mini), null);
             }
@@ -145,6 +152,13 @@ public static class LifeboatLinks
         }
     }
 
+    /// <summary>
+    /// Whether <paramref name="profile"/> is one of <paramref name="profiles"/>: directory names compared with case ignored,
+    /// as Windows compares them. The test a caller gives <see cref="Parse"/> as <c>isKnownProfile</c>.
+    /// </summary>
+    public static bool IsListedProfile(IEnumerable<BrowserProfile> profiles, string profile) =>
+        profiles.Any(p => string.Equals(p.Directory, profile, StringComparison.OrdinalIgnoreCase));
+
     /// <summary>The words for a refusal, for the one notice the user sees.</summary>
     public static string Describe(LinkRefusal refusal) => refusal switch
     {
@@ -152,6 +166,7 @@ public static class LifeboatLinks
         LinkRefusal.UnknownSpace => "A Lifeboat link was refused: it names a Space that does not exist here.",
         LinkRefusal.CommandNotAllowed => "A Lifeboat link was refused: links may only open, switch and show. They cannot clear, delete, import or export.",
         LinkRefusal.UnknownBrowser => "A Lifeboat link was refused: it names a browser Lifeboat does not know.",
+        LinkRefusal.UnknownProfile => "A Lifeboat link was refused: it names a profile that browser does not have.",
         _ => "A Lifeboat link was refused: it is not one Lifeboat understands.",
     };
 

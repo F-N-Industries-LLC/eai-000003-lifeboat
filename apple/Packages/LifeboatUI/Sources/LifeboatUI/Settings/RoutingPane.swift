@@ -103,7 +103,8 @@ struct RoutingPane: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             PaneHeader(title: "Link Routing",
-                       text: "Links from other apps, and pages restored from the archive, go where the first matching rule says. Drag to change the order.")
+                       text: "Links from other apps, and pages restored from the archive, go where the first matching rule says. Drag to change the order.",
+                       standalone: true)
             if !model.isEnabled(.routing) {
                 NoteLine(text: "Link routing is switched off under Features, so every link takes the fallback. The rules are kept.", tone: .warning)
                     .padding(.horizontal, 20).padding(.top, 8)
@@ -139,7 +140,7 @@ struct RoutingPane: View {
             .padding(.horizontal, 20).padding(.vertical, 8)
             Divider()
             RuleTestField(editor: editor)
-                .padding(.horizontal, 20).padding(.vertical, 12)
+                .padding(.horizontal, PaneHeader.margin).padding(.top, LBSpacing.l).padding(.bottom, PaneHeader.margin)
         }
         .sheet(isPresented: Binding(get: { editor.isOpen }, set: { if !$0 { editor.cancel() } })) {
             RuleEditorSheet(context: context)

@@ -228,9 +228,9 @@ enum StandardCommands {
 
         // Quick keys
         case ID.tabCopyURL:
-            return make(descriptor, when: { model, _ in model.currentTab != nil }) { model, _ in try model.copyCurrentTabAddress() }
+            return make(descriptor, when: { model, _ in model.currentTab != nil }) { model, _ in try await model.copyCurrentTabAddress() }
         case ID.tabCopyMarkdownLink:
-            return make(descriptor, when: { model, _ in model.currentTab != nil }) { model, _ in try model.copyCurrentTabAsMarkdownLink() }
+            return make(descriptor, when: { model, _ in model.currentTab != nil }) { model, _ in try await model.copyCurrentTabAsMarkdownLink() }
         case ID.tabSwitchToPrevious:
             return make(descriptor, when: { model, _ in model.recentlyUsedTabs.count > 1 }) { model, _ in try await model.switchToPreviousTab() }
 

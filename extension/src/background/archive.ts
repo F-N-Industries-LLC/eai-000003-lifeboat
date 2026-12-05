@@ -11,18 +11,20 @@ import type { TabCandidate } from '../core/archive-policy';
 import { dueGroups, isMiniWindowIdle } from '../core/archive-policy';
 import { findItem, findSpace } from '../core/document';
 import type { ArchiveEntry, ArchiveReason, Id, LifeboatDocument } from '../core/model';
-import { isModuleOn, settingValue } from '../core/model';
+import { isModuleOn, settingValue, UNDO_WINDOW_MS } from '../core/model';
 import { route } from '../core/routing';
 import { normalizeUrl } from '../core/url';
 import { newId, toTime } from '../core/util';
 import { browserId } from '../platform/browser-id';
-import { addArchiveEntries, clearArchive, getArchiveEntry, pruneArchive, removeArchiveEntries } from '../storage/archive-db';
+import type { UndoInfo } from '../bus/protocol';
+import { addArchiveEntries, getArchiveEntry, pruneArchive, removeArchiveEntries, stashArchiveEntries } from '../storage/archive-db';
 import { loadDevice, loadDocument, updateDevice, withLock } from '../storage/store';
 import { CLOSING_LOCK } from './tracker';
 import { closeTabs, isArchivable, splitIdOf } from './browser';
 import { record } from './diagnostics';
 import type { LiveState, LiveTab } from './state';
 import { activeSpaceOf, loadLive, updateLive, validSpaceId } from './state';
+import { pushUndo } from './undo';
 
 /** How long a tab that vanished with its window is kept before it is archived. */
 export const ORPHAN_GRACE_MS = 60_000;
@@ -293,12 +295,21 @@ export async function takeArchiveEntry(id: Id): Promise<ArchiveEntry | undefined
   return getArchiveEntry(id);
 }
 
+/** Removes an entry for good: only for an entry whose page is open again (restore). */
 export async function deleteArchiveEntry(id: Id): Promise<void> {
   await removeArchiveEntries([id]);
 }
 
-export async function emptyArchive(): Promise<void> {
-  await clearArchive();
+/**
+ * Deletes entries at the user's request (null: clear the archive), keeping
+ * them for Undo's 10 seconds (constitution 8). Returns the Undo offer, or
+ * null when nothing was there to delete.
+ */
+export async function discardArchiveEntries(ids: readonly Id[] | null, label: string, now = Date.now()): Promise<UndoInfo | null> {
+  const stashId = newId();
+  const taken = await stashArchiveEntries(ids, stashId, now + UNDO_WINDOW_MS);
+  if (taken === 0) return null;
+  return pushUndo({ label, archiveStash: stashId }, now);
 }
 
 /** Applies the retention period, at most once an hour. */

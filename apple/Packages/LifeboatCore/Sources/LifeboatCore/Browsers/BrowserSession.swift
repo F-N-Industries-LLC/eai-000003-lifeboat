@@ -517,10 +517,19 @@ public final class BrowserSession {
 
     /// Asks one connected browser for its windows and tabs now. Never starts it and never shows a prompt.
     public func refresh(_ browser: BrowserID) async {
+        guard isConnected(browser), drivers[browser] != nil else { return }
+        listenAfresh(to: browser)
+        await lookAgain(browser)
+    }
+
+    /// Asks one connected browser for its windows and tabs now, without restarting its event
+    /// stream. For a key press that must act on what the browser shows this moment (the copy keys),
+    /// not on what a polling driver saw up to a second ago. A browser that cannot answer leaves the
+    /// last snapshot standing. Never starts it and never shows a prompt.
+    public func lookAgain(_ browser: BrowserID) async {
         guard isConnected(browser), let driver = drivers[browser] else { return }
         busy += 1
         defer { busy -= 1 }
-        listenAfresh(to: browser)
         do {
             let snapshot = try await driver.snapshot()
             status[browser]?.isRunning = snapshot.isRunning

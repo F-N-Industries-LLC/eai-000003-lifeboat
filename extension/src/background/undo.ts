@@ -11,7 +11,7 @@ import { UNDO_WINDOW_MS } from '../core/model';
 import type { Boost, Id, Item } from '../core/model';
 import { newId } from '../core/util';
 import type { UndoInfo } from '../bus/protocol';
-import { removeArchiveEntries } from '../storage/archive-db';
+import { pruneArchiveStash, removeArchiveEntries, unstashArchiveEntries } from '../storage/archive-db';
 import { KEYS } from '../storage/keys';
 import { loadDocument, readKey, updateDocument, updateKey } from '../storage/store';
 import type { ClosedTab } from './archive';
@@ -37,6 +37,8 @@ export interface UndoEntry extends UndoInfo {
   moveBack?: { tabId: number; spaceId: Id }[];
   /** Tabs an action reordered, last first, each with the tab it stood before (null for the end of its Space). */
   reorderBack?: { tabId: number; beforeTabId: number | null }[];
+  /** Archive entries a delete or a clear took out, kept in the archive database's stash under this id; undo puts them back. */
+  archiveStash?: string;
 }
 
 const MAX_ENTRIES = 10;
@@ -63,6 +65,7 @@ export async function pruneUndo(now = Date.now()): Promise<void> {
     entries.length = 0;
     entries.push(...alive);
   });
+  await pruneArchiveStash(now);
 }
 
 /** Moves a tab to just before another in the browser's tab strip; null means the end of its group. */
@@ -102,6 +105,8 @@ export async function runUndo(id: string, now = Date.now()): Promise<boolean> {
     return found.expiresAt > now ? found : null;
   });
   if (!entry) return false;
+
+  if (entry.archiveStash) await unstashArchiveEntries(entry.archiveStash);
 
   if (entry.records) {
     const records = entry.records;

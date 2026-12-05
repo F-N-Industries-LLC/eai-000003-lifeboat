@@ -275,7 +275,7 @@ struct SpacesPane: View {
     var body: some View {
         HStack(alignment: .top, spacing: 0) {
             VStack(alignment: .leading, spacing: 0) {
-                PaneHeader(title: "Spaces", text: "Drag to reorder.")
+                PaneHeader(title: "Spaces", text: "Drag to reorder.", standalone: true)
                 List(selection: $context.selectedSpace) {
                     ForEach(Array(model.spaces.enumerated()), id: \.element.id) { index, space in
                         HStack(spacing: LBSpacing.m) {
@@ -308,7 +308,10 @@ struct SpacesPane: View {
                     } label: { Label("New Space", systemImage: "plus") }
                     Spacer()
                 }
-                .padding(LBSpacing.m)
+                // In line with the heading, and level with the editor's buttons beside it.
+                .padding(.horizontal, PaneHeader.margin)
+                .padding(.top, LBSpacing.m)
+                .padding(.bottom, LBSpacing.xxl)
             }
             .frame(width: 210)
             Divider()
@@ -321,8 +324,9 @@ struct SpacesPane: View {
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             }
+            // The editor's own background runs up under the title bar; its padding keeps its
+            // first row level with the list's heading.
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            .padding(.top, 28)
         }
     }
 }

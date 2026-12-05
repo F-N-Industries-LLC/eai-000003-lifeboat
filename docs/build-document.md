@@ -541,6 +541,7 @@ These came from two sources: SupaSidebar's feature list, and the code and public
 8. Showing the sidebar by resting the pointer on the screen edge, as an option. This needs Accessibility permission and asks for it when turned on.
 9. A collapsed folder still shows the item whose tab is active.
 10. Deleting a folder moves its contents up by default; "Delete folder and its items" is one action that one Undo restores.
+11. Docking attaches. A docked sidebar moves and resizes the browser window through Accessibility so the two fill the room the browser had and read as one window; dragging either moves both; undocking gives the browser its room back. It follows smoothly during a drag and on every display. A setting turns the resizing off. (Owner request, December 5, 2026.)
 
 **X6. Command bar.** Small typing mistakes still find a result (one wrong, missing or swapped letter in words of four letters or more), ranked below exact matches and inside the 50 ms budget. A command runs on Return only when the whole phrase matches it; otherwise it is only offered.
 

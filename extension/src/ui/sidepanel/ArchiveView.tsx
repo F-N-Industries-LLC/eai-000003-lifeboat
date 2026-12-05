@@ -58,7 +58,7 @@ export function ArchiveView({ context, action, onActionDone }: { context: PanelC
     });
   const remove = (entry: ArchiveEntry): Promise<void> =>
     run(async () => {
-      await request('archive.delete', { id: entry.id });
+      context.offerUndo(await request('archive.delete', { id: entry.id }));
       setEntries((list) => (list ?? []).filter((e) => e.id !== entry.id));
     });
   const focusRow = (index: number): void => {
@@ -165,7 +165,7 @@ export function ArchiveView({ context, action, onActionDone }: { context: PanelC
 
       {confirming ? (
         <Dialog title="Clear the archive?" onClose={() => setConfirming(false)} describedBy="clear-archive-text">
-          <p id="clear-archive-text">This deletes all {plural(entries?.length ?? 0, 'archived page')} for good. It cannot be undone.</p>
+          <p id="clear-archive-text">This deletes all {plural(entries?.length ?? 0, 'archived page')}. You can undo it for a few seconds afterwards.</p>
           <div class="dialog-actions">
             <span class="spacer" />
             <button type="button" class="btn" data-autofocus onClick={() => setConfirming(false)}>
@@ -176,7 +176,7 @@ export function ArchiveView({ context, action, onActionDone }: { context: PanelC
               class="btn danger"
               onClick={() =>
                 void run(async () => {
-                  await request('archive.clear', {});
+                  context.offerUndo(await request('archive.clear', {}));
                   setEntries([]);
                   setConfirming(false);
                 })

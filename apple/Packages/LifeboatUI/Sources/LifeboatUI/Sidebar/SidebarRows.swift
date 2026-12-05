@@ -21,7 +21,8 @@ struct SidebarEntryView: View {
                     Task { await state.newFolder() }
                 }
             }
-            .padding(.horizontal, state.metrics.horizontalInset - LBSpacing.xs)
+            .padding(.leading, state.metrics.horizontalInset)
+            .padding(.trailing, state.metrics.horizontalInset - LBSpacing.xs)
         case .pinnedHint:
             ZoneHint(text: "Drag a tab here to pin it. Pinned tabs stay when you clear.")
         case .folder(let folder):

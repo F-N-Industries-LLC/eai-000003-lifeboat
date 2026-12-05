@@ -63,10 +63,19 @@ public enum NativeHost {
         exitCode(for: run(configuration(arguments: arguments, parentProcessPath: parentProcessPath())))
     }
 
-    /// What `main` runs with: the app's usual socket, standard input and output, the origin the
-    /// browser passed as the first argument, and the browser the parent process belongs to.
-    public static func configuration(arguments: [String], parentProcessPath: String?) -> Configuration {
-        Configuration(browser: browserID(forProcessPath: parentProcessPath), origin: arguments.count > 1 ? arguments[1] : "")
+    /// The environment variable that points the host at another socket, as LIFEBOAT_PAIRING_PIPE
+    /// does for the Windows host. For a Lifeboat started with `--data-directory` and for tests; the
+    /// browser passes its own environment on to the host it starts.
+    public static let socketEnvironmentVariable = "LIFEBOAT_PAIRING_SOCKET"
+
+    /// What `main` runs with: the app's usual socket (or the one LIFEBOAT_PAIRING_SOCKET names),
+    /// standard input and output, the origin the browser passed as the first argument, and the
+    /// browser the parent process belongs to.
+    public static func configuration(arguments: [String], parentProcessPath: String?,
+                                     environment: [String: String] = ProcessInfo.processInfo.environment) -> Configuration {
+        let socket = environment[socketEnvironmentVariable].flatMap { $0.isEmpty ? nil : $0 } ?? defaultSocketPath
+        return Configuration(socketPath: socket, browser: browserID(forProcessPath: parentProcessPath),
+                             origin: arguments.count > 1 ? arguments[1] : "")
     }
 
     /// 0 when either end closed, which is how a host normally ends; 1 for a broken stream.

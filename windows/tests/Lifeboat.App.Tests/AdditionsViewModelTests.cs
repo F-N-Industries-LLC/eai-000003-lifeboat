@@ -4,6 +4,7 @@ using Lifeboat.App.ViewModels;
 using Lifeboat.Core.Archive;
 using Lifeboat.Core.Commands;
 using Lifeboat.Core.Diagnostics;
+using Lifeboat.Core.Links;
 using Lifeboat.Core.Model;
 using Lifeboat.Core.Session;
 using Lifeboat.Core.Sidebar;
@@ -254,6 +255,24 @@ public class X4LifeboatSchemeTests
         Assert.Equal(before, File.ReadAllText(world.Store.DocumentPath));
         Assert.Equal(tabs, chrome.State.Windows.Sum(w => w.Tabs.Count));
         Assert.Null(world.Windows.Showing<ConfirmViewModel>());
+    }
+
+    /// <summary>A browser handed a profile directory it does not have creates it. A link never gets to do that.</summary>
+    [Fact]
+    public async Task A_link_naming_a_profile_the_browser_does_not_have_is_refused_and_opens_nothing()
+    {
+        await using var world = await AppWorld.WithChromeAndEdge(out var chrome, out _).StartAsync();
+        chrome.SimSetProfiles([new BrowserProfile("Default", "Sam"), new BrowserProfile("Profile 1", "Work")]);
+        world.AddSpace("Work", "chrome");
+        var calls = chrome.Calls.Count;
+
+        Assert.False(await world.App.OpenLifeboatLinkAsync("lifeboat://open?url=https%3A%2F%2Fexample.com%2F&browser=chrome&profile=Profile%2099"));
+
+        Assert.Equal(LifeboatLinks.Describe(LinkRefusal.UnknownProfile), world.App.Notices.Message);
+        Assert.DoesNotContain(chrome.Calls.Skip(calls), c => c is FakeBrowserDriver.Call.Open or FakeBrowserDriver.Call.Launch);
+
+        Assert.True(await world.App.OpenLifeboatLinkAsync("lifeboat://open?url=https%3A%2F%2Fexample.com%2F&browser=chrome&profile=Profile%201"));
+        Assert.Contains(chrome.Calls.Skip(calls), c => c is FakeBrowserDriver.Call.Open { Request.Profile: "Profile 1" });
     }
 }
 

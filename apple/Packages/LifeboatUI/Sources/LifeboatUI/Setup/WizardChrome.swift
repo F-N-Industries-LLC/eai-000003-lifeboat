@@ -38,9 +38,11 @@ struct WizardScaffold<Content: View, Footer: View>: View {
             content()
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             Divider()
+            // The buttons keep a full margin below them, as in a Mac dialog, not a strip's worth.
             HStack(spacing: LBSpacing.m) { footer() }
                 .padding(.horizontal, LBSpacing.xxl)
-                .padding(.vertical, LBSpacing.l)
+                .padding(.top, LBSpacing.xl)
+                .padding(.bottom, LBSpacing.xl + LBSpacing.xs)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color(nsColor: .windowBackgroundColor))

@@ -226,6 +226,7 @@ private struct SetupFinish: View {
                             Text("Open Lifeboat when you log in").font(.system(size: 13))
                             Text("You can change this later in Settings, General.").font(.system(size: 11)).foregroundStyle(.secondary)
                         }
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     .toggleStyle(.switch)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -240,6 +241,7 @@ private struct SetupFinish: View {
                                     .font(.system(size: 11)).foregroundStyle(.secondary)
                                     .fixedSize(horizontal: false, vertical: true)
                             }
+                            .frame(maxWidth: .infinity, alignment: .leading)
                         }
                         .toggleStyle(.switch)
                         .frame(maxWidth: .infinity, alignment: .leading)

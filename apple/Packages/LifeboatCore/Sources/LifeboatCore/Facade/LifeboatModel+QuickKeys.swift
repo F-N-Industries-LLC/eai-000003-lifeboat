@@ -81,6 +81,20 @@ public extension LifeboatModel {
         if recentTabs.count > 200 { recentTabs.removeLast(recentTabs.count - 200) }
     }
 
+    /// Asks the browser the user is in (or, when no browser is known to be in front, every running
+    /// connected browser) what it shows now, then works out the current tab again. A browser that
+    /// cannot answer leaves its last snapshot standing.
+    internal func lookAtBrowsersNow() async {
+        if let front = session.frontmostBrowser, session.isConnected(front) {
+            await session.lookAgain(front)
+        } else {
+            for browser in session.connectedBrowserIDs where session.lastSnapshot(of: browser)?.isRunning == true {
+                await session.lookAgain(browser)
+            }
+        }
+        refreshCurrentTab()
+    }
+
     private func findCurrentTab() -> CurrentTab? {
         var candidates: [(tab: TabSnapshot, frontAt: Date)] = []
         for browser in session.connectedBrowserIDs {
@@ -111,10 +125,12 @@ public extension LifeboatModel {
 
     /// Copies the address of the tab the user is looking at, in whichever connected browser is in
     /// front, on any page. Returns what was copied.
+    /// The browser is asked what it shows first, so a tab switched or a link followed a moment ago
+    /// is the one copied, not what a polling driver last saw.
     @discardableResult
-    func copyCurrentTabAddress() throws -> String {
+    func copyCurrentTabAddress() async throws -> String {
         try require(.quickKeys)
-        refreshCurrentTab()
+        await lookAtBrowsersNow()
         guard let tab = currentTab, !tab.url.isEmpty else { throw LifeboatError.noCurrentTab }
         guard environment.pasteboard.write(tab.url) else { throw LifeboatError.clipboardFailed }
         return tab.url
@@ -122,9 +138,9 @@ public extension LifeboatModel {
 
     /// Copies the current tab as a Markdown link: `[title](address)`. Returns what was copied.
     @discardableResult
-    func copyCurrentTabAsMarkdownLink() throws -> String {
+    func copyCurrentTabAsMarkdownLink() async throws -> String {
         try require(.quickKeys)
-        refreshCurrentTab()
+        await lookAtBrowsersNow()
         guard let tab = currentTab, !tab.url.isEmpty else { throw LifeboatError.noCurrentTab }
         let link = Self.markdownLink(title: tab.title, url: tab.url)
         guard environment.pasteboard.write(link) else { throw LifeboatError.clipboardFailed }

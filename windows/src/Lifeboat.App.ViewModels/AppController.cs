@@ -334,7 +334,7 @@ public sealed class AppController : ILifeboatShell, IAsyncDisposable
             return false;
         }
         var parsed = link.Length <= LaunchRequest.MaxLifeboatLinkLength
-            ? LifeboatLinks.Parse(link, _session.Document, browser => _session.Driver(new BrowserId(browser)) is not null)
+            ? await ParseLifeboatLinkAsync(link).ConfigureAwait(true)
             : new LifeboatLinkResult(null, LinkRefusal.NotALifeboatLink);
         if (parsed.Link is not { } allowed)
         {
@@ -356,6 +356,29 @@ public sealed class AppController : ILifeboatShell, IAsyncDisposable
             _ui.Post(() => Notices.Show($"The Lifeboat link could not be carried out. {message}", fix));
             return false;
         }
+    }
+
+    /// <summary>
+    /// Check a lifeboat:// link against the allow-list, the browsers Lifeboat knows and, when the link
+    /// names a profile, the profiles that browser lists: a Chromium browser handed a profile directory
+    /// it does not have creates one. A profile list that cannot be read counts as not listing it.
+    /// </summary>
+    private async Task<LifeboatLinkResult> ParseLifeboatLinkAsync(string link)
+    {
+        bool KnownBrowser(string browser) => _session.Driver(new BrowserId(browser)) is not null;
+        var first = LifeboatLinks.Parse(link, _session.Document, KnownBrowser);
+        if (first.Link is not { Browser: { } browser, Profile: not null }) return first;
+        IReadOnlyList<BrowserProfile> profiles = [];
+        try
+        {
+            if (_session.Driver(new BrowserId(browser)) is { } driver) profiles = await driver.GetProfilesAsync().ConfigureAwait(true);
+        }
+        catch (Exception e) when (e is DriverException or IOException or InvalidOperationException or UnauthorizedAccessException)
+        {
+            Diagnostics.WriteFailure(e);
+        }
+        return LifeboatLinks.Parse(link, _session.Document, KnownBrowser,
+            (named, profile) => named == browser && LifeboatLinks.IsListedProfile(profiles, profile));
     }
 
     /// <summary>

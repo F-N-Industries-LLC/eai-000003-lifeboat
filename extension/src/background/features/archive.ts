@@ -2,7 +2,7 @@
 import { emit } from '../../bus/bus';
 import { LifeboatError } from '../../core/errors';
 import { loadDocument } from '../../storage/store';
-import { deleteArchiveEntry, emptyArchive, restoreTarget, runAutoArchive, takeArchiveEntry } from '../archive';
+import { deleteArchiveEntry, discardArchiveEntries, restoreTarget, runAutoArchive, takeArchiveEntry } from '../archive';
 import type { FeatureModule } from '../feature';
 import { openInSpace } from '../layout';
 import { openMiniWindow } from '../mini-window';
@@ -24,8 +24,9 @@ export const archiveFeature: FeatureModule = {
       // The page is open again; it re-enters the archive when it is next closed.
       await deleteArchiveEntry(id);
     },
-    'archive.delete': ({ id }) => deleteArchiveEntry(id),
-    'archive.clear': () => emptyArchive(),
+    // Both keep what they took for Undo's 10 seconds (constitution 8).
+    'archive.delete': ({ id }) => discardArchiveEntries([id], 'Deleted archived page'),
+    'archive.clear': () => discardArchiveEntries(null, 'Cleared the archive'),
     'archive.runNow': async () => ({ archived: await runAutoArchive() }),
   },
 
@@ -35,7 +36,7 @@ export const archiveFeature: FeatureModule = {
       const archived = await runAutoArchive();
       emit('panel.notice', { text: archived === 0 ? 'No tab has been idle long enough to archive.' : `Archived ${archived} idle ${archived === 1 ? 'tab' : 'tabs'}. They are in the archive.`, tone: 'info' });
     },
-    // Clearing cannot be undone, so the command opens the archive's own confirmation instead of clearing.
+    // Clearing asks first (F8 requirement 9), so the command opens the archive's own confirmation instead of clearing.
     'archive.clear': ({ windowId }) => showPanel('archive', 'clear', windowId),
   },
 

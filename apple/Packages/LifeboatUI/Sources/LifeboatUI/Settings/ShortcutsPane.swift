@@ -120,11 +120,12 @@ struct ShortcutsPane: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             PaneHeader(title: "Shortcuts",
-                       text: "Click a shortcut, then press the keys you want. Delete clears it, Escape keeps it as it was.")
+                       text: "Click a shortcut, then press the keys you want. Delete clears it, Escape keeps it as it was.",
+                       standalone: true)
             NewTabOptionRow(context: context)
-                .padding(.horizontal, 20).padding(.top, 8)
+                .padding(.horizontal, 20).padding(.top, LBSpacing.l)
             CommandBarOptionsRow(context: context)
-                .padding(.horizontal, 20).padding(.top, 10)
+                .padding(.horizontal, 20).padding(.top, LBSpacing.xl)
             HStack {
                 TextField("Find a command", text: Binding(get: { state.filter }, set: { state.filter = $0 }))
                     .textFieldStyle(.roundedBorder)
@@ -132,7 +133,7 @@ struct ShortcutsPane: View {
                 Spacer()
                 Button("Reset All") { state.resetAll() }
             }
-            .padding(.horizontal, 20).padding(.vertical, 8)
+            .padding(.horizontal, 20).padding(.top, LBSpacing.xl).padding(.bottom, LBSpacing.m)
             if let conflict = state.conflict {
                 HStack {
                     NoteLine(text: "\(conflict.shortcut.displayString) is used by “\(conflict.others.joined(separator: "”, “"))”. Use it here instead?", tone: .warning)

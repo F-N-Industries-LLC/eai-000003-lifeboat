@@ -87,4 +87,20 @@ public class RoutingFixtureTests
         Assert.NotNull(Router.Diagnose(toBrowser, new HashSet<string>(), id => id != "safari"));
         Assert.Null(Router.Diagnose(toBrowser, new HashSet<string>(), _ => true));
     }
+
+    [Theory]
+    [InlineData("mailto:someone@example.com")]
+    [InlineData("news:comp.example.com")]
+    [InlineData("example.com/no-scheme")]
+    public void An_address_without_an_authority_has_no_host_and_never_matches_a_host_rule(string address)
+    {
+        // Found by shared/integration: .NET reads a host out of a mail link, the Mac app and the extension do not.
+        Assert.Null(Address.Host(address));
+        foreach (var type in new[] { MatchType.HostIs, MatchType.HostEndsWith })
+        {
+            var rule = new Rule { Id = "h", MatchType = type, MatchValue = "example.com", DestinationKind = DestinationKind.MiniWindow };
+            Assert.False(Router.Matches(rule, address, null));
+        }
+        Assert.Equal("example.com", Address.Host("https://user:pw@Example.com:8080/x"));
+    }
 }

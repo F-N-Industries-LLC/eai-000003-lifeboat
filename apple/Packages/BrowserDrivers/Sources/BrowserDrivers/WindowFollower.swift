@@ -48,6 +48,88 @@ public enum WindowFollowEvent: Equatable, Sendable {
     case focusedWindowChanged(WindowFrame?, isFollowedWindow: Bool)
     /// Nothing more will be reported. The stream ends after this.
     case stopped(WindowFollowStopReason)
+    /// The window was moving or being resized (a drag, a zoom) and has now been still for a moment,
+    /// at this frame. Sent once at the end of each run of `.moved`/`.resized` reports that the
+    /// follower sampled live; a good moment for work that should not run on every frame.
+    case settled(WindowFrame)
+}
+
+/// What kind of window is followed, for deciding whether it may be moved.
+public struct WindowTraits: Equatable, Sendable {
+    /// An ordinary document window (`AXStandardWindow`), not a popup, a dialog or a Chromium app-mode
+    /// mini window.
+    public var isStandard: Bool
+    /// In native full screen, on a Space of its own.
+    public var isFullScreen: Bool
+
+    public init(isStandard: Bool = true, isFullScreen: Bool = false) {
+        self.isStandard = isStandard
+        self.isFullScreen = isFullScreen
+    }
+}
+
+/// A follow in progress whose events are delivered straight on the main actor, with no task hop
+/// per event: what the docked sidebar uses so it can move with the window frame by frame.
+/// Windows are named by numbers that stay the same for as long as the follow lasts.
+@MainActor
+public protocol WindowFollowing: AnyObject {
+    /// Stops following. No event is delivered after this returns.
+    func cancel()
+    /// The window followed now, nil when there is none.
+    var windowNumber: Int? { get }
+    /// What kind of window `number` is; nil when it cannot be told (or it is gone).
+    func traits(ofWindow number: Int) -> WindowTraits?
+    /// Where window `number` is now.
+    func frame(ofWindow number: Int) -> WindowFrame?
+    /// Moves and resizes window `number` (one this follow has seen) and answers the frame it ended
+    /// at, which may differ when the browser refuses a size. Nil when windows cannot be moved.
+    func setFrame(_ frame: WindowFrame, ofWindow number: Int) -> WindowFrame?
+    /// Something tied to the followed window is being dragged by the user (the sidebar beside it):
+    /// sample the window at the display's rate until it is still.
+    func beginLiveTracking()
+    /// When the frame in the last `.moved`/`.resized` report was read, in `CACurrentMediaTime`
+    /// seconds; nil when that report did not come from a live sample. For measuring lag.
+    var lastSampleTime: Double? { get }
+    /// How the last live sample was read: "cg" (the window server) or "ax" (Accessibility).
+    var lastSampleSource: String? { get }
+}
+
+public extension WindowFollower {
+    /// The stream of `follow`, bridged to a callback on the main actor. Followers that can deliver
+    /// directly (the Accessibility follower) do so without the stream.
+    @MainActor
+    func startFollowing(processIdentifier: Int32, target: WindowFollowTarget,
+                        onEvent: @escaping @MainActor (WindowFollowEvent) -> Void) -> any WindowFollowing {
+        StreamWindowFollowing(stream: follow(processIdentifier: processIdentifier, target: target), onEvent: onEvent)
+    }
+}
+
+/// A follow over the `AsyncStream` of `follow`: reports only, it cannot move windows.
+@MainActor
+final class StreamWindowFollowing: WindowFollowing {
+    private var task: Task<Void, Never>?
+
+    init(stream: AsyncStream<WindowFollowEvent>, onEvent: @escaping @MainActor (WindowFollowEvent) -> Void) {
+        task = Task { @MainActor in
+            for await event in stream {
+                guard !Task.isCancelled else { return }
+                onEvent(event)
+            }
+        }
+    }
+
+    func cancel() {
+        task?.cancel()
+        task = nil
+    }
+
+    var windowNumber: Int? { nil }
+    func traits(ofWindow number: Int) -> WindowTraits? { nil }
+    func frame(ofWindow number: Int) -> WindowFrame? { nil }
+    func setFrame(_ frame: WindowFrame, ofWindow number: Int) -> WindowFrame? { nil }
+    func beginLiveTracking() {}
+    var lastSampleTime: Double? { nil }
+    var lastSampleSource: String? { nil }
 }
 
 /// Reports what happens to one browser window. Behind a protocol so the sidebar's docking code can be
@@ -63,6 +145,11 @@ public protocol WindowFollower: Sendable {
     /// Follows a window of the process until the stream is dropped, the window closes (for a
     /// `.window` target) or the process quits. Each call is independent.
     func follow(processIdentifier: Int32, target: WindowFollowTarget) -> AsyncStream<WindowFollowEvent>
+    /// The same follow, its events delivered on the main actor as they happen, with a handle that
+    /// can also move the browser's windows. The default bridges `follow`'s stream (and moves nothing).
+    @MainActor
+    func startFollowing(processIdentifier: Int32, target: WindowFollowTarget,
+                        onEvent: @escaping @MainActor (WindowFollowEvent) -> Void) -> any WindowFollowing
 }
 
 /// A window follower for tests and previews. Nothing happens until the test says so.
@@ -151,6 +238,109 @@ public final class FakeWindowFollower: WindowFollower, @unchecked Sendable {
             state.access = access
             if let afterRequest { state.accessAfterRequest = afterRequest }
         }
+    }
+
+    // MARK: Pretend windows, for docking that moves the browser window
+
+    /// A window of the pretend browser that `startFollowing`'s handle can read and move.
+    public struct Window: Equatable, Sendable {
+        public var frame: WindowFrame
+        public var traits: WindowTraits
+        /// The narrowest the browser lets it be: a narrower frame is widened, as a real one does.
+        public var minimumWidth: Double
+
+        public init(frame: WindowFrame, traits: WindowTraits = WindowTraits(), minimumWidth: Double = 0) {
+            self.frame = frame
+            self.traits = traits
+            self.minimumWidth = minimumWidth
+        }
+    }
+
+    /// One move made through a handle.
+    public struct Write: Equatable, Sendable {
+        public var window: Int
+        public var asked: WindowFrame
+        public var result: WindowFrame
+    }
+
+    private struct Windows {
+        var all: [Int: Window] = [:]
+        var focused: Int?
+        var writes: [Write] = []
+        var echoesWrites = false
+        var liveTrackingRequests = 0
+    }
+
+    private let windows = Locked(Windows())
+
+    /// Adds or replaces a pretend window. Nothing is reported: send the event that goes with it.
+    public func setWindow(_ number: Int, _ window: Window) {
+        windows.withLock { $0.all[number] = window }
+    }
+
+    /// Which pretend window the handle says is followed. Nothing is reported.
+    public func setFocusedWindow(_ number: Int?) {
+        windows.withLock { $0.focused = number }
+    }
+
+    public func window(_ number: Int) -> Window? { windows.withLock { $0.all[number] } }
+
+    /// When true, every move made through a handle is reported back as the real follower's
+    /// Accessibility notifications would be: `.resized` then `.settled` with the frame it took.
+    public func setEchoesWrites(_ echoes: Bool) {
+        windows.withLock { $0.echoesWrites = echoes }
+    }
+
+    /// Every move made through a handle, in order.
+    public var writes: [Write] { windows.withLock { $0.writes } }
+    /// How many times a handle was asked to sample live.
+    public var liveTrackingRequests: Int { windows.withLock { $0.liveTrackingRequests } }
+
+    @MainActor
+    public func startFollowing(processIdentifier: Int32, target: WindowFollowTarget,
+                               onEvent: @escaping @MainActor (WindowFollowEvent) -> Void) -> any WindowFollowing {
+        FakeFollowing(fake: self, processIdentifier: processIdentifier,
+                      stream: StreamWindowFollowing(stream: follow(processIdentifier: processIdentifier, target: target), onEvent: onEvent))
+    }
+
+    @MainActor
+    private final class FakeFollowing: WindowFollowing {
+        let fake: FakeWindowFollower
+        let processIdentifier: Int32
+        let stream: StreamWindowFollowing
+
+        init(fake: FakeWindowFollower, processIdentifier: Int32, stream: StreamWindowFollowing) {
+            self.fake = fake
+            self.processIdentifier = processIdentifier
+            self.stream = stream
+        }
+
+        func cancel() { stream.cancel() }
+        var windowNumber: Int? { fake.windows.withLock { $0.focused } }
+        func traits(ofWindow number: Int) -> WindowTraits? { fake.windows.withLock { $0.all[number]?.traits } }
+        func frame(ofWindow number: Int) -> WindowFrame? { fake.windows.withLock { $0.all[number]?.frame } }
+
+        func setFrame(_ frame: WindowFrame, ofWindow number: Int) -> WindowFrame? {
+            let outcome: (WindowFrame, Bool)? = fake.windows.withLock { state in
+                guard var window = state.all[number] else { return nil }
+                var result = frame
+                result.width = max(result.width, window.minimumWidth)
+                window.frame = result
+                state.all[number] = window
+                state.writes.append(Write(window: number, asked: frame, result: result))
+                return (result, state.echoesWrites)
+            }
+            guard let (result, echoes) = outcome else { return nil }
+            if echoes {
+                fake.send(.resized(result), toProcess: processIdentifier)
+                fake.send(.settled(result), toProcess: processIdentifier)
+            }
+            return result
+        }
+
+        func beginLiveTracking() { fake.windows.withLock { $0.liveTrackingRequests += 1 } }
+        var lastSampleTime: Double? { nil }
+        var lastSampleSource: String? { nil }
     }
 
     /// Every `follow` call so far, in order.

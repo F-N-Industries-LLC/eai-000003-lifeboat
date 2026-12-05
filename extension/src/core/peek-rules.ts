@@ -2,7 +2,7 @@
  * When a click on a link becomes a Peek preview (E2 requirements 1, 2 and 6).
  * Pure, so the page script and the tests share one rule.
  */
-import { isWebAddress, siteOf } from './url';
+import { isWebAddress, registrableDomain } from './url';
 
 export interface LinkClick {
   /** The link's address, resolved. */
@@ -28,10 +28,14 @@ export interface PeekContext {
   inPeek: boolean;
 }
 
-/** Two addresses are on the same site when their hosts match, a leading `www.` aside. */
+/**
+ * Two addresses are on the same site when their registrable domains match
+ * (`mail.google.com` and `docs.google.com` are one site; `alice.github.io` and
+ * `bob.github.io` are two). Local and IP hosts must match exactly.
+ */
 export function sameSite(a: string, b: string): boolean {
-  const first = siteOf(a);
-  return first !== null && first === siteOf(b);
+  const first = registrableDomain(a);
+  return first !== null && first === registrableDomain(b);
 }
 
 export function shouldPeek(click: LinkClick, context: PeekContext): boolean {

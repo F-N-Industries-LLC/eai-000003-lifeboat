@@ -327,6 +327,51 @@ describe('the archive view', () => {
     expect(await worker.archive()).toHaveLength(0);
   });
 
+  it('deleting one entry and clearing the archive can both be undone (constitution 8)', async () => {
+    const { worker, time } = await setUp(['https://active.example.com/']);
+    const { addArchiveEntries } = await import('../../src/storage/archive-db');
+    const { toTime } = await import('../../src/core/util');
+    const { pendingUndo } = await import('../../src/background/undo');
+    const entry = (n: number) => ({ id: `aaaaaaaa-0000-4000-8000-00000000010${n}`, title: `E${n}`, url: `https://e${n}.example.com/`, spaceId: null, spaceName: null, browser: 'chrome', closedAt: toTime(time() - n * HOUR), reason: 'manual' as const });
+    await addArchiveEntries([entry(1), entry(2), entry(3)]);
+
+    const deleted = await worker.ask('archive.delete', { id: entry(1).id });
+    expect(deleted).toMatchObject({ label: 'Deleted archived page' });
+    expect((await worker.archive()).map((e) => e.title)).toEqual(['E2', 'E3']);
+    expect(await worker.ask('undo.run', { id: deleted!.id })).toBe(true);
+    expect((await worker.archive()).map((e) => e.title)).toEqual(['E1', 'E2', 'E3']);
+    expect(await worker.archive()).toContainEqual(entry(1));
+
+    const cleared = await worker.ask('archive.clear', {});
+    expect(cleared).toMatchObject({ label: 'Cleared the archive' });
+    expect(await worker.archive()).toHaveLength(0);
+    expect((await pendingUndo()).map((u) => u.id)).toContain(cleared!.id);
+    expect(await worker.ask('undo.run', { id: cleared!.id })).toBe(true);
+    expect((await worker.archive()).map((e) => e.title)).toEqual(['E1', 'E2', 'E3']);
+    // A second Undo is a no-op.
+    expect(await worker.ask('undo.run', { id: cleared!.id })).toBe(false);
+    expect(await worker.archive()).toHaveLength(3);
+
+    // The removed entries are not copied into storage.local (only a reference is).
+    const stored = JSON.stringify(worker.fake.local.data);
+    expect(stored).not.toContain('https://e2.example.com/');
+  });
+
+  it('clearing with nothing in the archive offers no Undo, and an expired clear is purged', async () => {
+    const { worker, time, advance } = await setUp(['https://active.example.com/']);
+    expect(await worker.ask('archive.clear', {})).toBeNull();
+    const { addArchiveEntries, stashedArchiveCount } = await import('../../src/storage/archive-db');
+    const { toTime } = await import('../../src/core/util');
+    await addArchiveEntries([{ id: 'aaaaaaaa-0000-4000-8000-000000000201', title: 'X', url: 'https://x.example.com/', spaceId: null, spaceName: null, browser: 'chrome', closedAt: toTime(time()), reason: 'manual' }]);
+    const cleared = await worker.ask('archive.clear', {});
+    expect(await stashedArchiveCount()).toBe(1);
+    advance(11_000);
+    await worker.tick();
+    expect(await stashedArchiveCount()).toBe(0);
+    expect(await worker.ask('undo.run', { id: cleared!.id })).toBe(false);
+    expect(await worker.archive()).toHaveLength(0);
+  });
+
   it('keeps entries forever when retention is set to forever', async () => {
     const { worker, advance, time } = await setUp(['https://active.example.com/']);
     await worker.ask('settings.set', { patch: { archiveRetentionDays: null } });

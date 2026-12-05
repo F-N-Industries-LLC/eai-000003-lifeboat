@@ -218,6 +218,51 @@ public class X4_Lifeboat_links
         Assert.StartsWith("A Lifeboat link was refused", LifeboatLinks.Describe(why));
     }
 
+    /// <summary>
+    /// A browser given a profile directory it does not have makes one. A link from a web page must
+    /// never be able to do that, so a profile the browser does not list is refused.
+    /// </summary>
+    [Fact]
+    public async Task An_open_link_naming_a_profile_the_browser_does_not_have_is_refused_with_its_own_reason()
+    {
+        var (world, _, _) = await WorldAsync();
+        using var _w = world;
+        string[] listed = ["Default", "Profile 1"];
+        bool Known(string browser, string profile) => browser == "chrome" && listed.Contains(profile, StringComparer.OrdinalIgnoreCase);
+
+        var refused = LifeboatLinks.Parse("lifeboat://open?url=https%3A%2F%2Fexample.com%2F&browser=chrome&profile=Profile%2099",
+            world.Session.Document, b => world.Session.Driver(new BrowserId(b)) is not null, Known);
+        var allowed = LifeboatLinks.Parse("lifeboat://open?url=https%3A%2F%2Fexample.com%2F&browser=chrome&profile=profile%201",
+            world.Session.Document, b => world.Session.Driver(new BrowserId(b)) is not null, Known);
+
+        Assert.False(refused.IsAllowed);
+        Assert.Equal(LinkRefusal.UnknownProfile, refused.Refusal);
+        Assert.Equal("A Lifeboat link was refused: it names a profile that browser does not have.", LifeboatLinks.Describe(LinkRefusal.UnknownProfile));
+        Assert.True(allowed.IsAllowed);
+        Assert.Equal("profile 1", allowed.Link!.Profile);
+    }
+
+    /// <summary>Defence in depth: whoever calls it, opening directly never hands the browser a profile it does not list.</summary>
+    [Fact]
+    public async Task Opening_directly_in_a_profile_the_browser_does_not_list_opens_nothing()
+    {
+        var world = World.WithChromeAndEdge(out var chrome, out _);
+        using var _w = world;
+        chrome.SimSetProfiles([new BrowserProfile("Default", "Sam"), new BrowserProfile("Profile 1", "Work")]);
+        await world.SetUpAsync();
+        world.AddSpace("Work", "chrome");
+        var calls = chrome.Calls.Count;
+
+        var error = await Assert.ThrowsAsync<LifeboatException>(() =>
+            world.Session.OpenDirectAsync("https://example.com/", null, "chrome", "Profile 99", mini: false));
+
+        Assert.Equal(LifeboatError.NotFound, error.Error);
+        Assert.DoesNotContain(chrome.Calls.Skip(calls), c => c is FakeBrowserDriver.Call.Open or FakeBrowserDriver.Call.Launch);
+        var opened = await world.Session.OpenDirectAsync("https://example.com/", null, "chrome", "Profile 1", mini: false);
+        Assert.Contains(chrome.Calls.Skip(calls), c => c is FakeBrowserDriver.Call.Open { Request.Profile: "Profile 1" });
+        Assert.Equal(LinkPlace.Profile, opened.Place);
+    }
+
     [Fact]
     public async Task An_open_link_goes_straight_to_the_named_Space_and_is_not_passed_through_the_routing_rules()
     {

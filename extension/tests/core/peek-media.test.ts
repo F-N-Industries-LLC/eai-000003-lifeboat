@@ -4,6 +4,7 @@ import type { MediaPlayer, MediaState } from '../../src/core/media';
 import { cleanPageState, mainPlayer, needsPageAccess, playersInOrder } from '../../src/core/media';
 import type { LinkClick } from '../../src/core/peek-rules';
 import { sameSite, shouldPeek } from '../../src/core/peek-rules';
+import { registrableDomain } from '../../src/core/url';
 
 const click = (fields: Partial<LinkClick> = {}): LinkClick => ({ href: 'https://other.example.org/page', page: 'https://mail.example.com/inbox', button: 0, shiftKey: false, ctrlKey: false, metaKey: false, altKey: false, download: false, ...fields });
 const pinned = { enabled: true, pinned: true, inPeek: false };
@@ -18,6 +19,37 @@ describe('when a click becomes a Peek', () => {
     expect(sameSite('https://www.example.com/a', 'https://example.com/b')).toBe(true);
     expect(shouldPeek(click({ href: 'https://mail.example.com/compose' }), pinned)).toBe(false);
     expect(shouldPeek(click({ href: 'https://www.mail.example.com/compose' }), pinned)).toBe(false);
+  });
+
+  it('a site is the registrable domain: links between subdomains of one site behave normally', () => {
+    expect(shouldPeek(click({ page: 'https://mail.google.com/', href: 'https://docs.google.com/x' }), pinned)).toBe(false);
+    expect(sameSite('https://a.example.co.uk', 'https://b.example.co.uk')).toBe(true);
+    expect(sameSite('https://example.co.uk', 'https://other.co.uk')).toBe(false);
+    // The private section of the Public Suffix List keeps tenants of a shared host apart.
+    expect(sameSite('https://alice.github.io', 'https://bob.github.io')).toBe(false);
+    expect(sameSite('https://alice.github.io/a', 'https://alice.github.io/b')).toBe(true);
+    expect(shouldPeek(click({ page: 'https://alice.github.io/', href: 'https://bob.github.io/' }), pinned)).toBe(true);
+  });
+
+  it('localhost, single-label hosts and IP addresses compare as the exact host', () => {
+    expect(sameSite('http://localhost:3000/a', 'http://localhost:8080/b')).toBe(true);
+    expect(sameSite('http://a.localhost/', 'http://b.localhost/')).toBe(false);
+    expect(sameSite('http://intranet/a', 'http://wiki/b')).toBe(false);
+    expect(sameSite('http://127.0.0.1/a', 'http://127.0.0.2/a')).toBe(false);
+    expect(sameSite('http://127.0.0.1:80/a', 'http://127.0.0.1:81/b')).toBe(true);
+    expect(sameSite('http://[::1]/a', 'http://[::2]/a')).toBe(false);
+    expect(sameSite('http://[::1]:8080/a', 'http://[::1]/b')).toBe(true);
+  });
+
+  it('registrableDomain returns the public suffix plus one label, or the host when it is a suffix itself', () => {
+    expect(registrableDomain('https://docs.google.com/x')).toBe('google.com');
+    expect(registrableDomain('https://www.example.co.uk/')).toBe('example.co.uk');
+    expect(registrableDomain('https://co.uk/')).toBe('co.uk');
+    expect(registrableDomain('https://alice.github.io/')).toBe('alice.github.io');
+    expect(registrableDomain('https://github.io/')).toBe('github.io');
+    expect(registrableDomain('https://deep.sub.unknown-tld-zz/')).toBe('sub.unknown-tld-zz');
+    expect(registrableDomain('https://EXAMPLE.com./')).toBe('example.com');
+    expect(registrableDomain('not an address')).toBeNull();
   });
 
   it('a plain click in an ordinary tab behaves normally', () => {

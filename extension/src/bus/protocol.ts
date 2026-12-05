@@ -68,8 +68,8 @@ export interface Requests {
 
   // Archive (F8)
   'archive.restore': { req: { id: Id; windowId?: number }; res: void };
-  'archive.delete': { req: { id: Id }; res: void };
-  'archive.clear': { req: Record<string, never>; res: void };
+  'archive.delete': { req: { id: Id }; res: UndoInfo | null };
+  'archive.clear': { req: Record<string, never>; res: UndoInfo | null };
   'archive.runNow': { req: Record<string, never>; res: { archived: number } };
 
   // Routing (F6)

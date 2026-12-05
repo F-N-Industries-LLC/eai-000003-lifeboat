@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The Windows side of the cross-product integration run (shared/integration/run.sh): a small
+       command-line adapter over the public API of Lifeboat.Core and Lifeboat.Pairing. It holds no
+       product logic of its own. It builds on macOS like the rest of windows/. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AssemblyName>LifeboatIntegrationWin</AssemblyName>
+    <RootNamespace>Lifeboat.Integration</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../../windows/src/Lifeboat.Drivers/Lifeboat.Drivers.csproj" />
+    <ProjectReference Include="../../../windows/src/Lifeboat.Core/Lifeboat.Core.csproj" />
+    <ProjectReference Include="../../../windows/src/Lifeboat.Pairing/Lifeboat.Pairing.csproj" />
+    <ProjectReference Include="../../../windows/src/Lifeboat.Launch/Lifeboat.Launch.csproj" />
+  </ItemGroup>
+</Project>

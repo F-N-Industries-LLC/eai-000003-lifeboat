@@ -427,6 +427,17 @@ struct NativeHostTests {
         #expect(NativeHost.exitCode(for: .brokenStream) == 1)
     }
 
+    @Test("LIFEBOAT_PAIRING_SOCKET points the host at another socket; empty or missing keeps the app's")
+    func socketFromEnvironment() {
+        let arguments = ["lifeboat-host", Self.origin]
+        let moved = NativeHost.configuration(arguments: arguments, parentProcessPath: nil,
+                                             environment: ["LIFEBOAT_PAIRING_SOCKET": "/tmp/elsewhere/pairing.sock"])
+        #expect(moved.socketPath == "/tmp/elsewhere/pairing.sock")
+        #expect(NativeHost.configuration(arguments: arguments, parentProcessPath: nil, environment: ["LIFEBOAT_PAIRING_SOCKET": ""]).socketPath
+            == NativeHost.defaultSocketPath)
+        #expect(NativeHost.configuration(arguments: arguments, parentProcessPath: nil, environment: [:]).socketPath == NativeHost.defaultSocketPath)
+    }
+
     @Test("The host says host.hello first, then relays every message both ways unchanged, and exits when the browser closes the port")
     func relaysBothWays() async throws {
         let (ext, appEnd, path, configuration) = try setUp()

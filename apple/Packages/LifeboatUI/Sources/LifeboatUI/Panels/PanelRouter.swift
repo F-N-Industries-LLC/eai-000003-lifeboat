@@ -85,6 +85,13 @@ public final class PanelRouter: NSObject, NSWindowDelegate {
 
     public func isRegistered(_ kind: PanelKind) -> Bool { presenters[kind] != nil }
 
+    /// What `panel` would be shown as, without showing it: the layout tests measure its content
+    /// against its size. Settings hands itself to its own window, so it has none.
+    func presentation(for panel: Panel) -> PanelPresentation? {
+        if case .settings = panel { return nil }
+        return presenters[PanelKind(panel)]?(model, panel)
+    }
+
     public func start() {
         loop = ObservationLoop { [weak self] in self?.sync() }
     }

@@ -1,0 +1,5 @@
+# Build output of the adapters (also covered by the repository's .gitignore).
+mac/.build/
+mac/.swiftpm/
+win/bin/
+win/obj/

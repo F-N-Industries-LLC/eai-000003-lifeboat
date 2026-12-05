@@ -11,7 +11,14 @@ import { parseTime } from '../core/util';
 import { ARCHIVE_DB_NAME } from './keys';
 
 const STORE = 'entries';
-const VERSION = 1;
+/**
+ * Entries taken out of the archive by a delete or a clear, kept here (not in
+ * storage.local) for the 10 seconds Undo is offered: an archive can be large,
+ * and a page context must not be able to read it. Records are
+ * {id, expiresAt, entries}.
+ */
+const STASH = 'stash';
+const VERSION = 2;
 
 let opening: Promise<IDBDatabase> | null = null;
 
@@ -27,6 +34,7 @@ function open(): Promise<IDBDatabase> {
         store.createIndex('closedAt', 'closedAt');
         store.createIndex('spaceId', 'spaceId');
       }
+      if (!db.objectStoreNames.contains(STASH)) db.createObjectStore(STASH, { keyPath: 'id' });
     };
     request.onsuccess = () => {
       const db = request.result;
@@ -185,6 +193,93 @@ export async function clearArchive(): Promise<void> {
   const transaction = db.transaction(STORE, 'readwrite');
   transaction.objectStore(STORE).clear();
   await done(transaction);
+}
+
+interface StashRecord {
+  id: string;
+  expiresAt: number;
+  entries: ArchiveEntry[];
+}
+
+/**
+ * Takes entries out of the archive and keeps them in the stash under
+ * `stashId` until `expiresAt`, in one transaction, so nothing is lost if the
+ * worker stops halfway. `ids` null takes every entry (clearing the archive).
+ * Returns how many entries were taken; nothing is stashed when none were.
+ */
+export async function stashArchiveEntries(ids: readonly Id[] | null, stashId: string, expiresAt: number): Promise<number> {
+  const db = await open();
+  const transaction = db.transaction([STORE, STASH], 'readwrite');
+  const store = transaction.objectStore(STORE);
+  const stash = transaction.objectStore(STASH);
+  let taken: ArchiveEntry[] = [];
+  if (ids === null) {
+    const all = store.getAll() as IDBRequest<ArchiveEntry[]>;
+    all.onsuccess = () => {
+      taken = all.result;
+      if (taken.length === 0) return;
+      store.clear();
+      stash.put({ id: stashId, expiresAt, entries: taken } satisfies StashRecord);
+    };
+  } else {
+    let pending = ids.length;
+    const finish = (): void => {
+      if (--pending > 0 || taken.length === 0) return;
+      for (const entry of taken) store.delete(entry.id);
+      stash.put({ id: stashId, expiresAt, entries: taken } satisfies StashRecord);
+    };
+    for (const id of ids) {
+      const read = store.get(id) as IDBRequest<ArchiveEntry | undefined>;
+      read.onsuccess = () => {
+        if (read.result) taken.push(read.result);
+        finish();
+      };
+    }
+  }
+  await done(transaction);
+  return taken.length;
+}
+
+/** Puts stashed entries back into the archive and forgets the stash. Returns how many went back. */
+export async function unstashArchiveEntries(stashId: string): Promise<number> {
+  const db = await open();
+  const transaction = db.transaction([STORE, STASH], 'readwrite');
+  const store = transaction.objectStore(STORE);
+  const stash = transaction.objectStore(STASH);
+  let restored = 0;
+  const read = stash.get(stashId) as IDBRequest<StashRecord | undefined>;
+  read.onsuccess = () => {
+    const record = read.result;
+    if (!record) return;
+    stash.delete(stashId);
+    for (const entry of record.entries) {
+      // put, not add: an entry the user has since archived again keeps one copy.
+      store.put(entry);
+      restored++;
+    }
+  };
+  await done(transaction);
+  return restored;
+}
+
+/** Forgets stashes whose Undo time has passed. */
+export async function pruneArchiveStash(now: number): Promise<void> {
+  const db = await open();
+  const transaction = db.transaction(STASH, 'readwrite');
+  const request = transaction.objectStore(STASH).openCursor();
+  request.onsuccess = () => {
+    const cursor = request.result;
+    if (!cursor) return;
+    if ((cursor.value as StashRecord).expiresAt <= now) cursor.delete();
+    cursor.continue();
+  };
+  await done(transaction);
+}
+
+/** How many stashes are waiting for Undo; for tests and diagnostics. */
+export async function stashedArchiveCount(): Promise<number> {
+  const db = await open();
+  return result(db.transaction(STASH, 'readonly').objectStore(STASH).count());
 }
 
 /** Closes the connection; tests use this between cases. */

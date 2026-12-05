@@ -17,9 +17,9 @@ struct DiagnosticsLogView: View {
                 Text("Kept on this Mac only and never sent anywhere. It records what Lifeboat did, never an address or a page title.")
                     .font(.system(size: 12)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
-            .padding(.horizontal, 20)
+            .padding(.horizontal, LBSpacing.xxl)
             .padding(.top, 34)
-            .padding(.bottom, 12)
+            .padding(.bottom, LBSpacing.l)
             ScrollView([.vertical, .horizontal]) {
                 Text(text.isEmpty ? "The log is empty." : text)
                     .font(.system(size: 11, design: .monospaced))
@@ -30,7 +30,7 @@ struct DiagnosticsLogView: View {
             }
             .background(RoundedRectangle(cornerRadius: 8).fill(Color(nsColor: .textBackgroundColor)))
             .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color(nsColor: .separatorColor)))
-            .padding(.horizontal, 20)
+            .padding(.horizontal, LBSpacing.xxl)
             .accessibilityLabel("Log text")
             HStack {
                 Button("Empty the Log") {
@@ -42,7 +42,9 @@ struct DiagnosticsLogView: View {
                 Button("Show in Finder") { Task { await model.run { try model.revealDiagnosticsLog() } } }
                     .keyboardShortcut(.defaultAction)
             }
-            .padding(20)
+            .padding(.horizontal, LBSpacing.xxl)
+            .padding(.top, LBSpacing.xl)
+            .padding(.bottom, LBSpacing.xl + LBSpacing.xs)
         }
         .frame(minWidth: 520, minHeight: 320)
         .onAppear { reload() }

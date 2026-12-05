@@ -110,6 +110,8 @@ public struct Settings: JSONRecord {
         // Build document section X. The names are shared with the extension.
         case sidebarTextSize, folderHoverPreview, spaceWrapAround, commandBarTypos, bookmarksInCommandBar
         case historyInCommandBar, closeHandoffTabs, handoffPatterns, sidebarEdgeReveal
+        // The docked sidebar makes room for itself by moving and resizing the browser window.
+        case sidebarAttach
     }
 
     public static let defaultSearchEngine = "https://www.google.com/search?q=%s"
@@ -130,6 +132,13 @@ public struct Settings: JSONRecord {
     public var sidebarMode: SidebarMode {
         get { raw.string("sidebarMode").flatMap(SidebarMode.init(rawValue:)) ?? .floating }
         set { raw["sidebarMode"] = .string(newValue.rawValue) }
+    }
+
+    /// A docked sidebar moves and resizes the browser window to make room for itself, so the two
+    /// sit side by side as one window. On unless turned off.
+    public var sidebarAttach: Bool {
+        get { raw.bool("sidebarAttach") ?? true }
+        set { raw["sidebarAttach"] = .bool(newValue) }
     }
 
     public var compactSidebar: Bool {

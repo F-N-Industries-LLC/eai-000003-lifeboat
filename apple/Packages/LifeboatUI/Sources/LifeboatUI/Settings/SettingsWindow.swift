@@ -153,6 +153,9 @@ public struct SettingsView: View {
     }
 
     public static let size = NSSize(width: 900, height: 620)
+    /// The smallest the user can make the window: tall enough for the Space editor in Spaces
+    /// (526 pt) to keep its margins.
+    public static let minimumSize = NSSize(width: 860, height: 540)
 
     public var body: some View {
         ThemedRoot(spaceHex: nil, isTinted: false) {
@@ -256,10 +259,16 @@ private struct SettingsDetail: View {
     }
 }
 
-/// A pane's heading inside its form.
+/// A pane's heading: the header of a grouped form's first section, or, with `standalone`, the
+/// top of a pane drawn without a form (Spaces, Link Routing, Shortcuts).
 struct PaneHeader: View {
+    /// The margin of a pane drawn without a form: the same as a grouped form's own.
+    static let margin: CGFloat = 20
+
     let title: String
     let text: String?
+    /// A form already insets its section headers; a pane without one needs the margin here.
+    var standalone = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -268,8 +277,9 @@ struct PaneHeader: View {
                 Text(text).font(.system(size: 12)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(.top, 18)
-        .padding(.horizontal, 20)
+        .padding(.top, standalone ? 18 : 0)
+        .padding(.bottom, standalone ? 0 : LBSpacing.xs)
+        .padding(.horizontal, standalone ? Self.margin : 0)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
@@ -304,7 +314,7 @@ public final class SettingsWindowController {
         }
         let context = self.context
         let made = ManagedWindow(title: "Lifeboat Settings", size: SettingsView.size, resizable: true,
-                                 minimumSize: NSSize(width: 860, height: 500), frameKey: "settings", frames: frames,
+                                 minimumSize: SettingsView.minimumSize, frameKey: "settings", frames: frames,
                                  screens: screens) {
             SettingsView(context: context)
         }

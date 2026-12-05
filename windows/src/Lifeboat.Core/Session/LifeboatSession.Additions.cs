@@ -133,15 +133,31 @@ public sealed partial class LifeboatSession
     /// browser and profile, or a Space. Routing rules are not asked. The caller has already checked
     /// the link against the allow-list (<see cref="Links.LifeboatLink"/>).
     /// </summary>
-    public Task<LinkOutcome> OpenDirectAsync(string url, string? spaceId, string? browser, string? profile, bool mini, CancellationToken cancellationToken = default)
+    /// <exception cref="LifeboatException"><see cref="LifeboatError.NotFound"/> when a profile is named that the browser does not list:
+    /// a Chromium browser handed an unknown profile directory would create it, so nothing is opened.</exception>
+    public async Task<LinkOutcome> OpenDirectAsync(string url, string? spaceId, string? browser, string? profile, bool mini, CancellationToken cancellationToken = default)
     {
         if (!Address.IsWeb(url)) throw new LifeboatException(LifeboatError.InvalidAddress, $"“{url}” is not a web address.");
+        if (!mini && browser is not null && profile is not null && Driver(browser) is { } named && named.Descriptor.Capabilities.Profiles)
+        {
+            IReadOnlyList<BrowserProfile> profiles;
+            try
+            {
+                profiles = await named.GetProfilesAsync(cancellationToken).ConfigureAwait(false);
+            }
+            catch (DriverException)
+            {
+                profiles = [];
+            }
+            if (!Links.LifeboatLinks.IsListedProfile(profiles, profile))
+                throw new LifeboatException(LifeboatError.NotFound, $"{named.Descriptor.DisplayName} has no profile “{profile}”, so nothing was opened.");
+        }
         RouteDecision decision;
         if (mini) decision = new RouteDecision(null, RouteKind.MiniWindow, null);
         else if (browser is not null) decision = profile is null ? new RouteDecision(null, RouteKind.Browser, browser) : new RouteDecision(null, RouteKind.Profile, $"{browser}:{profile}");
         else if (spaceId is not null) decision = new RouteDecision(null, RouteKind.Space, spaceId);
         else decision = new RouteDecision(null, RouteKind.ActiveSpace, null);
-        return FollowAsync(decision, url, cancellationToken);
+        return await FollowAsync(decision, url, cancellationToken).ConfigureAwait(false);
     }
 
     // ---- X5 item 10: deleting a folder ----

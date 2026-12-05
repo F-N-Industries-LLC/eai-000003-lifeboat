@@ -267,11 +267,16 @@ struct GuideCard: View {
                         model.dismissGuide()
                     }
                 }
+                .padding(.leading, LBSpacing.xs)
+                .padding(.bottom, LBSpacing.xxs)
                 ForEach(guide.items) { item in
                     GuideRow(model: model, item: item)
                 }
             }
-            .padding(LBSpacing.m)
+            // The rows draw their hover 4 pt inside, so their text lines up 12 pt in, as in the notice cards.
+            .padding(.horizontal, LBSpacing.m)
+            .padding(.top, LBSpacing.l - LBSpacing.xxs)
+            .padding(.bottom, LBSpacing.m)
             .background(RoundedRectangle(cornerRadius: LBRadius.card, style: .continuous).fill(theme.raised.color))
             .overlay(RoundedRectangle(cornerRadius: LBRadius.card, style: .continuous)
                 .strokeBorder(theme.separator.color, lineWidth: 1))

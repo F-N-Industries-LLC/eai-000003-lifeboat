@@ -147,7 +147,13 @@ public static class Address
     public static string? Host(string? address)
     {
         if (string.IsNullOrWhiteSpace(address)) return null;
-        if (!Uri.TryCreate(address.Trim(), UriKind.Absolute, out var uri)) return null;
+        var trimmed = address.Trim();
+        if (!Uri.TryCreate(trimmed, UriKind.Absolute, out var uri)) return null;
+        // Only an address with an authority ("scheme://host…") has a host. .NET also reads one out of
+        // "mailto:someone@example.com", where the Mac app and the extension (and the URL standard)
+        // find none, so a hostIs or hostEndsWith rule matched a mail link on Windows only (found by
+        // shared/integration's routing parity run).
+        if (string.CompareOrdinal(trimmed, uri.Scheme.Length, "://", 0, 3) != 0) return null;
         if (string.IsNullOrEmpty(uri.Host)) return null;
         if (uri.HostNameType is not (UriHostNameType.Dns or UriHostNameType.IPv4 or UriHostNameType.IPv6)) return null;
         return uri.IdnHost.ToLowerInvariant();

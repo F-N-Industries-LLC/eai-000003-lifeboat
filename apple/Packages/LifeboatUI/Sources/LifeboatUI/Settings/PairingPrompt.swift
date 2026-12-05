@@ -87,9 +87,9 @@ struct PairingPromptView: View {
                         .keyboardShortcut(.defaultAction)
                 }
             }
-            .padding(.horizontal, LBSpacing.xl)
+            .padding(.horizontal, LBSpacing.xxl)
             .padding(.top, 36)
-            .padding(.bottom, LBSpacing.l)
+            .padding(.bottom, LBSpacing.xl + LBSpacing.xs)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background(Color(nsColor: .windowBackgroundColor))
         }

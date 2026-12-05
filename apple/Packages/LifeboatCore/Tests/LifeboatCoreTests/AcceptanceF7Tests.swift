@@ -400,9 +400,14 @@ struct AcceptanceF7Tests {
         #expect(await harness.entries().map(\.title) == ["Quarterly 3D build update"])
 
         // A command of a feature that is switched off is not offered.
+        try model.setModule(.miniWindow, enabled: false)
+        await model.openCommandBar()
+        #expect(action("new mini window") != .command(CommandCatalog.ID.miniWindowNew))
+        // The archive is not the automatic check's alone: Clear and closing by hand keep filling
+        // it, so it is still offered with auto-archive switched off (constitution principle 13).
         try model.setModule(.autoArchive, enabled: false)
         await model.openCommandBar()
-        #expect(action("open the archive") != .command(CommandCatalog.ID.archiveOpen))
+        #expect(action("open the archive") == .command(CommandCatalog.ID.archiveOpen))
     }
 
     @Test("Requirement 6: matching is fuzzy on the title and on the address")
@@ -533,7 +538,7 @@ struct AcceptanceF7Tests {
 
         harness.safari.simNavigate(homeWindow.tabs[0].ref, title: "Bread [part 1] \\ notes", url: "https://recipes.example.net/bread_(sourdough)?a=1 2")
         await harness.settle()
-        #expect(try model.copyCurrentTabAsMarkdownLink() == "[Bread \\[part 1\\] \\\\ notes](https://recipes.example.net/bread_%28sourdough%29?a=1%202)")
+        #expect(try await model.copyCurrentTabAsMarkdownLink() == "[Bread \\[part 1\\] \\\\ notes](https://recipes.example.net/bread_%28sourdough%29?a=1%202)")
         #expect(harness.pasteboard.string == "[Bread \\[part 1\\] \\\\ notes](https://recipes.example.net/bread_%28sourdough%29?a=1%202)")
 
         // A page without a title uses its address as the text.
@@ -645,7 +650,7 @@ struct AcceptanceF7Tests {
 
         // A clipboard that refuses is reported, not ignored.
         harness.pasteboard.setRefusesWrites(true)
-        #expect(throws: LifeboatError.clipboardFailed) { try model.copyCurrentTabAddress() }
+        await #expect(throws: LifeboatError.clipboardFailed) { try await model.copyCurrentTabAddress() }
         #expect(await model.handleShortcut(try unwrap(Shortcut("Ctrl+Alt+C"))))
         #expect(model.lastError == LifeboatError.clipboardFailed.message)
         model.dismissError()
@@ -656,8 +661,8 @@ struct AcceptanceF7Tests {
         harness.safari.simQuit()
         await harness.settle()
         #expect(model.currentTab == nil)
-        #expect(throws: LifeboatError.noCurrentTab) { try model.copyCurrentTabAddress() }
-        #expect(throws: LifeboatError.noCurrentTab) { try model.copyCurrentTabAsMarkdownLink() }
+        await #expect(throws: LifeboatError.noCurrentTab) { try await model.copyCurrentTabAddress() }
+        await #expect(throws: LifeboatError.noCurrentTab) { try await model.copyCurrentTabAsMarkdownLink() }
         await #expect(throws: LifeboatError.noPreviousTab) { try await model.switchToPreviousTab() }
         // The keys are still Lifeboat's; they do nothing and complain about nothing.
         let writes = harness.pasteboard.writes.count
@@ -668,7 +673,7 @@ struct AcceptanceF7Tests {
 
         // With quick keys switched off the intents are refused.
         try model.setModule(.quickKeys, enabled: false)
-        #expect(throws: LifeboatError.moduleDisabled(.quickKeys)) { try model.copyCurrentTabAddress() }
+        await #expect(throws: LifeboatError.moduleDisabled(.quickKeys)) { try await model.copyCurrentTabAddress() }
         #expect(!model.canPerform(CommandCatalog.ID.tabCopyURL))
     }
 

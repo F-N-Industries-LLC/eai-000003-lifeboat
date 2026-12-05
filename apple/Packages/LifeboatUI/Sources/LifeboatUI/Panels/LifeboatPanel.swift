@@ -47,6 +47,16 @@ public final class LifeboatPanel: NSPanel {
     override public var canBecomeKey: Bool { takesKeyboard }
     override public var canBecomeMain: Bool { false }
 
+    /// How many times the panel's size changed, which is when its content is laid out again.
+    /// Moving it without resizing costs no layout; the docked sidebar relies on that while it
+    /// follows a window frame by frame.
+    public private(set) var sizeChangeCount = 0
+
+    override public func setFrame(_ frameRect: NSRect, display flag: Bool) {
+        if frameRect.size != frame.size { sizeChangeCount += 1 }
+        super.setFrame(frameRect, display: flag)
+    }
+
     override public func cancelOperation(_ sender: Any?) {
         if let onCancel { onCancel() } else { super.cancelOperation(sender) }
     }
@@ -134,13 +144,36 @@ public struct PanelFrameStore {
 }
 
 /// The screens, as the panel layer needs them. The demo and the tests give fixed ones.
+///
+/// Two coordinate systems meet here. The drivers and the Accessibility API measure from the top
+/// left of the main display (the one with the menu bar), y growing downwards; AppKit measures from
+/// its bottom left, y growing upwards. Both are global: a display to the left of the main one has
+/// negative x in both, and one above it has negative y in the drivers' and y past the main
+/// display's height in AppKit's. x is the same number in both; only y is turned over, around the
+/// main display's top edge, whatever the sizes of the other displays.
 public struct ScreenGeometry: Sendable {
+    /// One display, in AppKit coordinates.
+    public struct Display: Equatable, Sendable {
+        public var frame: NSRect
+        /// The part not taken by the menu bar and the Dock.
+        public var visibleFrame: NSRect
+        public var scale: CGFloat
+
+        public init(frame: NSRect, visibleFrame: NSRect, scale: CGFloat = 2) {
+            self.frame = frame
+            self.visibleFrame = visibleFrame
+            self.scale = scale
+        }
+    }
+
     /// The frame of the main display (the one with the menu bar), in AppKit coordinates.
     public var primary: @MainActor @Sendable () -> NSRect
     /// The usable part of every display.
     public var visibleFrames: @MainActor @Sendable () -> [NSRect]
     /// The usable part of the display the pointer is on.
     public var underPointer: @MainActor @Sendable () -> NSRect
+    /// Every display, the main one first.
+    public var displays: @MainActor @Sendable () -> [Display]
 
     public init(primary: @escaping @MainActor @Sendable () -> NSRect,
                 visibleFrames: @escaping @MainActor @Sendable () -> [NSRect],
@@ -148,11 +181,21 @@ public struct ScreenGeometry: Sendable {
         self.primary = primary
         self.visibleFrames = visibleFrames
         self.underPointer = underPointer
+        // Only the usable parts are known: each stands for its whole display.
+        self.displays = { visibleFrames().map { Display(frame: $0, visibleFrame: $0) } }
+    }
+
+    /// Displays given whole; the first is the main one.
+    public init(displays: @escaping @MainActor @Sendable () -> [Display],
+                underPointer: (@MainActor @Sendable () -> NSRect)? = nil) {
+        self.displays = displays
+        self.primary = { displays().first?.frame ?? NSRect(x: 0, y: 0, width: 1440, height: 900) }
+        self.visibleFrames = { displays().map(\.visibleFrame) }
+        self.underPointer = underPointer ?? { displays().first?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 875) }
     }
 
     public static let system = ScreenGeometry(
-        primary: { NSScreen.screens.first?.frame ?? NSRect(x: 0, y: 0, width: 1440, height: 900) },
-        visibleFrames: { NSScreen.screens.map(\.visibleFrame) },
+        displays: { NSScreen.screens.map { Display(frame: $0.frame, visibleFrame: $0.visibleFrame, scale: $0.backingScaleFactor) } },
         underPointer: {
             let pointer = NSEvent.mouseLocation
             let screen = NSScreen.screens.first { $0.frame.contains(pointer) } ?? NSScreen.main ?? NSScreen.screens.first
@@ -163,14 +206,52 @@ public struct ScreenGeometry: Sendable {
     public static func fixed(width: CGFloat = 1728, height: CGFloat = 1117) -> ScreenGeometry {
         let frame = NSRect(x: 0, y: 0, width: width, height: height)
         let visible = NSRect(x: 0, y: 0, width: width, height: height - 38)
-        return ScreenGeometry(primary: { frame }, visibleFrames: { [visible] }, underPointer: { visible })
+        return ScreenGeometry(displays: { [Display(frame: frame, visibleFrame: visible)] }, underPointer: { visible })
+    }
+
+    /// Fixed displays, the main one first, for the tests.
+    public static func arranged(_ displays: [Display]) -> ScreenGeometry {
+        ScreenGeometry(displays: { displays })
     }
 
     /// Turns a frame in the drivers' coordinates (origin at the top left of the main display, y
     /// growing downwards) into AppKit's (origin at the bottom left, y growing upwards).
     @MainActor
     public func appKitRect(from frame: WindowFrame) -> NSRect {
-        let height = primary().height
-        return NSRect(x: frame.x, y: Double(height) - frame.y - frame.height, width: frame.width, height: frame.height)
+        let top = primary().maxY
+        return NSRect(x: frame.x, y: Double(top) - frame.y - frame.height, width: frame.width, height: frame.height)
+    }
+
+    /// The other way: an AppKit rectangle in the drivers' coordinates.
+    @MainActor
+    public func windowFrame(from rect: NSRect) -> WindowFrame {
+        let top = primary().maxY
+        return WindowFrame(x: Double(rect.minX), y: Double(top - rect.maxY), width: Double(rect.width), height: Double(rect.height))
+    }
+
+    /// The display a window (AppKit coordinates) is on: the one with the largest part of it, else
+    /// the nearest. Not the first one it touches: a window across two displays belongs to the one
+    /// that shows most of it, which is also the one macOS shows it on when displays have separate Spaces.
+    @MainActor
+    public func display(for rect: NSRect) -> Display? {
+        Self.display(for: rect, among: displays())
+    }
+
+    static func display(for rect: NSRect, among displays: [Display]) -> Display? {
+        var best: (display: Display, area: CGFloat)?
+        for display in displays {
+            let overlap = display.frame.intersection(rect)
+            let area = overlap.isNull ? 0 : overlap.width * overlap.height
+            if area > 0, area > (best?.area ?? 0) { best = (display, area) }
+        }
+        if let best { return best.display }
+        let centre = NSPoint(x: rect.midX, y: rect.midY)
+        return displays.min { distance($0.frame, centre) < distance($1.frame, centre) }
+    }
+
+    private static func distance(_ rect: NSRect, _ point: NSPoint) -> CGFloat {
+        let dx = max(rect.minX - point.x, 0, point.x - rect.maxX)
+        let dy = max(rect.minY - point.y, 0, point.y - rect.maxY)
+        return dx * dx + dy * dy
     }
 }

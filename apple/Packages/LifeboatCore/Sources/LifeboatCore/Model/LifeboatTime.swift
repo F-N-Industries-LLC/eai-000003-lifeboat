@@ -22,10 +22,21 @@ public enum LifeboatTime {
         return try? fractional.parse(String(string[..<dot]) + "." + digits.prefix(3) + rest)
     }
 
+    /// Whole milliseconds, rounded to the nearest. The system formatter truncates, and a time read
+    /// back from ".441Z" is a hair under it as a binary fraction, so formatting the date itself wrote
+    /// ".440Z": every read and write moved a time one millisecond earlier, and the other products'
+    /// copies of a record no longer had the same `updatedAt` (found by shared/integration).
     public static func format(_ date: Date) -> String {
-        let milliseconds = (date.timeIntervalSince1970 * 1000).rounded()
-        let hasFraction = milliseconds.truncatingRemainder(dividingBy: 1000) != 0
-        return (hasFraction ? fractional : plain).format(date)
+        let milliseconds = Int64((date.timeIntervalSince1970 * 1000).rounded())
+        var seconds = milliseconds / 1000
+        var fraction = milliseconds % 1000
+        if fraction < 0 {
+            seconds -= 1
+            fraction += 1000
+        }
+        let whole = plain.format(Date(timeIntervalSince1970: TimeInterval(seconds)))
+        guard fraction != 0 else { return whole }
+        return String(whole.dropLast()) + "." + String(format: "%03lld", fraction) + "Z"
     }
 
     /// `YYYY-MM-DD` for backup file names, in the given calendar's time zone.

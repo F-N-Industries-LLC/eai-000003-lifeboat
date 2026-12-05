@@ -5,16 +5,36 @@ import Foundation
 /// The real window follower: an `AXObserver` on the browser process.
 ///
 /// Costs nothing while the window is still: the Accessibility API pushes a notification when the
-/// window moves, resizes, is minimised, closes or loses the focus, and nothing is polled.
+/// window moves, resizes, is minimised, closes or loses the focus, and nothing is polled. Once the
+/// window starts to move (a notification, or the left button going down on its title bar or an
+/// edge), `startFollowing` samples its frame at the display's refresh rate until it has been still
+/// for a moment (see `LiveFrameTracker`), so whatever follows it moves with it frame by frame.
 public final class AXWindowFollower: WindowFollower, Sendable {
     private let backend: any AccessibilityBackend
+    /// Live sampling for `startFollowing`; nil samples nothing (the stream of `follow` never does).
+    private let tracking: (@MainActor @Sendable () -> LiveTrackingEnvironment?)
 
     public init() {
         backend = SystemAccessibilityBackend()
+        tracking = { LiveTrackingEnvironment.system }
     }
 
-    init(backend: any AccessibilityBackend) {
+    init(backend: any AccessibilityBackend, tracking: @escaping @MainActor @Sendable () -> LiveTrackingEnvironment? = { nil }) {
         self.backend = backend
+        self.tracking = tracking
+    }
+
+    /// Delivers events directly on the main actor and samples live while the window moves.
+    @MainActor
+    public func startFollowing(processIdentifier: Int32, target: WindowFollowTarget,
+                               onEvent: @escaping @MainActor (WindowFollowEvent) -> Void) -> any WindowFollowing {
+        let session = WindowFollowSession(
+            backend: backend, processIdentifier: processIdentifier, target: target, tracking: tracking(),
+            emit: onEvent, finish: {})
+        // Started on the next turn of the main run loop, so the caller holds the handle before the
+        // first event arrives.
+        Task { @MainActor [weak session] in session?.start() }
+        return session
     }
 
     public func accessibilityStatus() -> AccessibilityAccess {
@@ -80,6 +100,15 @@ protocol AccessibilitySession: AnyObject {
     func observe(_ window: AXWindowToken) -> Bool
     func stopObserving(_ window: AXWindowToken)
     func invalidate()
+    /// Moves and resizes a window; the frame it ended at, nil when it cannot be moved.
+    func setFrame(of window: AXWindowToken, to frame: WindowFrame) -> WindowFrame?
+    /// What kind of window it is; nil when that cannot be read.
+    func traits(of window: AXWindowToken) -> WindowTraits?
+}
+
+extension AccessibilitySession {
+    func setFrame(of window: AXWindowToken, to frame: WindowFrame) -> WindowFrame? { nil }
+    func traits(of window: AXWindowToken) -> WindowTraits? { nil }
 }
 
 /// What the follower needs of the Accessibility API, so its logic can be tested without the API.
@@ -95,24 +124,43 @@ protocol AccessibilityBackend: Sendable {
 // MARK: - The follower's logic
 
 @MainActor
-final class WindowFollowSession {
+final class WindowFollowSession: WindowFollowing {
     private let backend: any AccessibilityBackend
     private let processIdentifier: Int32
     private let target: WindowFollowTarget
-    private let emit: @Sendable (WindowFollowEvent) -> Void
+    private let emit: @MainActor (WindowFollowEvent) -> Void
     private let finish: @Sendable () -> Void
+    private let tracking: LiveTrackingEnvironment?
     private var session: (any AccessibilitySession)?
     private var followed: AXWindowToken?
     private var ended = false
+    private var tracker: LiveFrameTracker?
+    private var mouseWatch: Any?
+    /// The followed window's frame in the last report.
+    private var reported: WindowFrame?
+    /// The last frame this follower itself gave a window, and until when its echo is expected.
+    private var ownWrite: (window: AXWindowToken, frame: WindowFrame, until: Double)?
 
     /// How far, in points, a window's frame may be from the frame asked for and still be that window.
     static let frameTolerance = 6.0
+    /// How far below a window's top edge the left button going down may start a drag of it: the
+    /// title bar and tab strip (Safari's toolbar and tab bar are about 90 points).
+    static let grabBand = 96.0
+    /// How far around a window's edges the left button going down may start a resize.
+    static let edgeBand = 8.0
+    /// How long after this follower moved a window the window's own notifications of that move are expected.
+    static let ownWriteEcho = 0.5
+
+    private(set) var lastSampleTime: Double?
+    private(set) var lastSampleSource: String?
 
     init(backend: any AccessibilityBackend, processIdentifier: Int32, target: WindowFollowTarget,
-         emit: @escaping @Sendable (WindowFollowEvent) -> Void, finish: @escaping @Sendable () -> Void) {
+         tracking: LiveTrackingEnvironment? = nil,
+         emit: @escaping @MainActor (WindowFollowEvent) -> Void, finish: @escaping @Sendable () -> Void) {
         self.backend = backend
         self.processIdentifier = processIdentifier
         self.target = target
+        self.tracking = tracking
         self.emit = emit
         self.finish = finish
     }
@@ -124,6 +172,15 @@ final class WindowFollowSession {
             self?.handle(notification, window)
         }) else { return end(.processGone) }
         self.session = session
+
+        if let tracking {
+            tracker = LiveFrameTracker(
+                environment: tracking, processIdentifier: processIdentifier,
+                readAccessibility: { [weak self] in self?.followedFrame() },
+                onSample: { [weak self] frame, time, source in self?.sampled(frame, at: time, source: source) },
+                onSettle: { [weak self] frame in self?.settled(frame) })
+            mouseWatch = tracking.watchMouseDown { [weak self] point in self?.mouseWentDown(at: point) }
+        }
 
         switch target {
         case .focusedWindow:
@@ -152,6 +209,10 @@ final class WindowFollowSession {
     }
 
     private func tearDown() {
+        tracker?.stop()
+        tracker = nil
+        if let mouseWatch, let tracking { tracking.removeMouseDownWatch(mouseWatch) }
+        mouseWatch = nil
         if let followed { session?.stopObserving(followed) }
         followed = nil
         session?.invalidate()
@@ -163,13 +224,18 @@ final class WindowFollowSession {
         if let followed, followed != window { session.stopObserving(followed) }
         guard session.observe(window) else {
             followed = nil
+            reported = nil
+            tracker?.reset(to: nil)
             return
         }
         followed = window
+        let frame = session.frame(of: window)
+        reported = frame
+        tracker?.reset(to: frame)
         guard announce else { return }
         if session.isMinimized(window) {
             emit(.minimized)
-        } else if let frame = session.frame(of: window) {
+        } else if let frame {
             emit(.attached(frame))
         }
     }
@@ -187,6 +253,90 @@ final class WindowFollowSession {
         return best?.window
     }
 
+    private func followedFrame() -> WindowFrame? {
+        guard let followed else { return nil }
+        return session?.frame(of: followed)
+    }
+
+    /// Reports a frame as a move or a resize, against the frame reported before.
+    private func report(_ frame: WindowFrame) {
+        let resized = reported.map { $0.width != frame.width || $0.height != frame.height } ?? false
+        reported = frame
+        emit(resized ? .resized(frame) : .moved(frame))
+    }
+
+    // MARK: Live sampling
+
+    private func sampled(_ frame: WindowFrame, at time: Double, source: LiveFrameTracker.Source) {
+        guard !ended else { return }
+        lastSampleTime = time
+        lastSampleSource = source.rawValue
+        report(frame)
+    }
+
+    private func settled(_ frame: WindowFrame) {
+        guard !ended else { return }
+        reported = frame
+        emit(.settled(frame))
+    }
+
+    /// The left button went down somewhere: on the followed window's title bar or an edge, a drag
+    /// or a resize may be starting, and the window is sampled until it is still again.
+    private func mouseWentDown(at point: CGPoint) {
+        guard !ended, followed != nil, let frame = reported, let tracker else { return }
+        let x = Double(point.x), y = Double(point.y)
+        let edge = Self.edgeBand
+        guard x >= frame.x - edge, x <= frame.x + frame.width + edge,
+              y >= frame.y - edge, y <= frame.y + frame.height + edge else { return }
+        let onTop = y <= frame.y + Self.grabBand
+        let onEdge = x <= frame.x + edge || x >= frame.x + frame.width - edge || y >= frame.y + frame.height - edge
+        guard onTop || onEdge else { return }
+        tracker.begin(from: frame, reportsSettle: false)
+    }
+
+    // MARK: WindowFollowing
+
+    func cancel() { stop() }
+
+    var windowNumber: Int? { followed?.number }
+
+    func traits(ofWindow number: Int) -> WindowTraits? {
+        session?.traits(of: AXWindowToken(number: number))
+    }
+
+    func frame(ofWindow number: Int) -> WindowFrame? {
+        session?.frame(of: AXWindowToken(number: number))
+    }
+
+    func setFrame(_ frame: WindowFrame, ofWindow number: Int) -> WindowFrame? {
+        guard !ended, let session else { return nil }
+        let window = AXWindowToken(number: number)
+        guard let result = session.setFrame(of: window, to: frame) else { return nil }
+        ownWrite = (window, result, (tracking?.now() ?? 0) + Self.ownWriteEcho)
+        if window == followed {
+            reported = result
+            tracker?.reset(to: result)
+        }
+        return result
+    }
+
+    func beginLiveTracking() {
+        guard !ended, followed != nil else { return }
+        tracker?.begin(from: reported, reportsSettle: true)
+    }
+
+    /// True for a notification that only echoes a move this follower made itself.
+    private func isOwnEcho(_ window: AXWindowToken, _ frame: WindowFrame?) -> Bool {
+        guard let ownWrite, ownWrite.window == window else { return false }
+        if let tracking, tracking.now() > ownWrite.until {
+            self.ownWrite = nil
+            return false
+        }
+        return frame == ownWrite.frame
+    }
+
+    // MARK: Notifications
+
     private func handle(_ notification: AccessibilityNotification, _ window: AXWindowToken?) {
         guard !ended, let session else { return }
         switch notification {
@@ -203,6 +353,8 @@ final class WindowFollowSession {
                     } else {
                         if let followed { session.stopObserving(followed) }
                         followed = nil
+                        reported = nil
+                        tracker?.reset(to: nil)
                     }
                 }
                 emit(.focusedWindowChanged(focused.flatMap { session.frame(of: $0) }, isFollowedWindow: focused != nil))
@@ -214,17 +366,35 @@ final class WindowFollowSession {
         case .moved, .resized, .minimized, .deminimized, .destroyed:
             guard let window, window == followed else { return }
             switch notification {
-            case .moved:
-                if let frame = session.frame(of: window) { emit(.moved(frame)) }
-            case .resized:
-                if let frame = session.frame(of: window) { emit(.resized(frame)) }
+            case .moved, .resized:
+                if let tracker {
+                    // While sampling, the window server's frame is newer than this notification's.
+                    guard !tracker.isTracking else {
+                        tracker.begin(from: nil, reportsSettle: true)
+                        return
+                    }
+                    guard let frame = session.frame(of: window), !isOwnEcho(window, frame) else { return }
+                    lastSampleTime = nil
+                    if frame != reported { report(frame) }
+                    tracker.begin(from: frame, reportsSettle: true)
+                } else if let frame = session.frame(of: window) {
+                    reported = frame
+                    emit(notification == .moved ? .moved(frame) : .resized(frame))
+                }
             case .minimized:
+                tracker?.stop()
                 emit(.minimized)
             case .deminimized:
-                if let frame = session.frame(of: window) { emit(.restored(frame)) }
+                if let frame = session.frame(of: window) {
+                    reported = frame
+                    tracker?.reset(to: frame)
+                    emit(.restored(frame))
+                }
             case .destroyed:
+                tracker?.reset(to: nil)
                 session.stopObserving(window)
                 followed = nil
+                reported = nil
                 emit(.closed)
                 if case .window = target {
                     // The one window this follower was for is gone.
@@ -289,7 +459,11 @@ final class SystemAccessibilitySession: AccessibilitySession {
         }
         guard AXObserverCreate(processIdentifier, callback, &created) == .success, let created else { return nil }
         observer = created
-        CFRunLoopAddSource(CFRunLoopGetMain(), AXObserverGetRunLoopSource(created), .defaultMode)
+        // Common modes, so notifications still arrive while a menu is open or a drag is being tracked.
+        CFRunLoopAddSource(CFRunLoopGetMain(), AXObserverGetRunLoopSource(created), .commonModes)
+        // Every Accessibility call runs on the main thread: a browser that hangs must not hang
+        // Lifeboat for the default six seconds.
+        AXUIElementSetMessagingTimeout(application, 0.5)
 
         let context = Unmanaged.passUnretained(self).toOpaque()
         guard AXObserverAddNotification(created, application, kAXFocusedWindowChangedNotification as CFString, context) == .success else {
@@ -313,7 +487,10 @@ final class SystemAccessibilitySession: AccessibilitySession {
             return
         }
         guard let notification = Self.windowNotifications.first(where: { $0.0 == name })?.1 else { return }
-        handler(notification, token(for: element))
+        let window = token(for: element)
+        handler(notification, window)
+        // A window keeps its number for as long as it exists, so one that was moved can be put back.
+        if notification == .destroyed { elements[window] = nil }
     }
 
     private func token(for element: AXUIElement) -> AXWindowToken {
@@ -375,7 +552,27 @@ final class SystemAccessibilitySession: AccessibilitySession {
         for (name, _) in Self.windowNotifications {
             AXObserverRemoveNotification(observer, element, name as CFString)
         }
-        elements[window] = nil
+    }
+
+    func setFrame(of window: AXWindowToken, to frame: WindowFrame) -> WindowFrame? {
+        guard let element = elements[window] else { return nil }
+        var position = CGPoint(x: frame.x, y: frame.y)
+        var size = CGSize(width: frame.width, height: frame.height)
+        guard let positionValue = AXValueCreate(.cgPoint, &position), let sizeValue = AXValueCreate(.cgSize, &size) else { return nil }
+        // Position, size, position: a window growing towards a screen edge may be held back by the
+        // edge until it has moved, and the size may move it; the second position puts it right.
+        let moved = AXUIElementSetAttributeValue(element, kAXPositionAttribute as CFString, positionValue)
+        let sized = AXUIElementSetAttributeValue(element, kAXSizeAttribute as CFString, sizeValue)
+        AXUIElementSetAttributeValue(element, kAXPositionAttribute as CFString, positionValue)
+        guard moved == .success || sized == .success else { return nil }
+        return self.frame(of: window)
+    }
+
+    func traits(of window: AXWindowToken) -> WindowTraits? {
+        guard let element = elements[window] else { return nil }
+        let subrole = copyAttribute(element, kAXSubroleAttribute) as? String
+        let fullScreen = (copyAttribute(element, "AXFullScreen") as? Bool) ?? false
+        return WindowTraits(isStandard: subrole == (kAXStandardWindowSubrole as String), isFullScreen: fullScreen)
     }
 
     func invalidate() {
@@ -385,7 +582,7 @@ final class SystemAccessibilitySession: AccessibilitySession {
         }
         if let observer {
             AXObserverRemoveNotification(observer, application, kAXFocusedWindowChangedNotification as CFString)
-            CFRunLoopRemoveSource(CFRunLoopGetMain(), AXObserverGetRunLoopSource(observer), .defaultMode)
+            CFRunLoopRemoveSource(CFRunLoopGetMain(), AXObserverGetRunLoopSource(observer), .commonModes)
             self.observer = nil
         }
         elements.removeAll()
