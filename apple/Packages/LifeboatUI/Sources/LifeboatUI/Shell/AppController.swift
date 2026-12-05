@@ -21,6 +21,11 @@ public final class AppController {
         public var appliesActivationPolicy = true
         /// Turn two-finger swipes over the sidebar into Space switches.
         public var monitorsScrolling = true
+        /// Watch clicks, keys and the pointer: closing the folder preview, edge reveal.
+        public var watchesEvents = true
+        /// Write outside the data folder: the browsers' native-messaging manifests, and the update
+        /// check. Off for `--data-directory`, which must leave the Mac as it found it.
+        public var changesSystem = true
 
         public init() {}
 
@@ -33,6 +38,7 @@ public final class AppController {
             options.installsStatusItem = false
             options.appliesActivationPolicy = false
             options.monitorsScrolling = false
+            options.watchesEvents = false
             return options
         }
     }
@@ -65,6 +71,14 @@ public final class AppController {
     public let pairingPrompt: PairingPromptController
     /// The controls on a live mini window.
     public let miniWindowBar: MiniWindowBarController
+    /// A collapsed folder's items, shown when the pointer rests on it (X5 item 3).
+    public let folderPreview: FolderPreviewController
+    /// The recent-tab picker (X9 item 1).
+    public let recentTabs: RecentTabPickerController
+    /// The Open With chooser, when asked for outside the command bar (X3).
+    public let openWith: OpenWithChooserController
+    /// Showing the sidebar from the screen's edge (X5 item 8).
+    public let edgeReveal: EdgeRevealController
     /// The stand-in browser window of demo mode, which the docked sidebar follows.
     public private(set) var demoBrowser: DemoBrowserWindow?
 
@@ -104,6 +118,13 @@ public final class AppController {
         pairingPrompt = PairingPromptController(model: model, screens: services.screens)
         pairingPrompt.activates = options.activates
         miniWindowBar = MiniWindowBarController(model: model, screens: services.screens, frontmost: frontmost)
+        folderPreview = FolderPreviewController(model: model, state: sidebarState, screens: services.screens)
+        recentTabs = RecentTabPickerController(model: model, screens: services.screens)
+        recentTabs.takesKeyboard = options.activates
+        openWith = OpenWithChooserController(model: model, screens: services.screens)
+        openWith.takesKeyboard = options.activates
+        edgeReveal = EdgeRevealController(model: model, sidebar: sidebar, trust: system.accessibility,
+                                          screens: services.screens, installsMonitors: options.watchesEvents)
         registerScreens()
         menus.onContinueSetup = { [weak setupWindow] in setupWindow?.show() }
     }
@@ -164,10 +185,14 @@ public final class AppController {
         auxiliary.start()
         pairingPrompt.start()
         miniWindowBar.start()
+        folderPreview.start(watchesEvents: options.watchesEvents)
+        recentTabs.start()
+        openWith.start()
+        edgeReveal.start()
         if options.appliesActivationPolicy {
             loops.append(ObservationLoop { [weak self] in self?.applyAppearance() })
         }
-        if services.demo == nil {
+        if services.demo == nil, options.changesSystem {
             system.nativeHost.installIfWanted(pairingEnabled: model.isEnabled(.pairing))
             system.updates?.start(model: model)
         }
@@ -188,6 +213,10 @@ public final class AppController {
         auxiliary.stop()
         pairingPrompt.stop()
         miniWindowBar.stop()
+        folderPreview.stop()
+        recentTabs.stop()
+        openWith.stop()
+        edgeReveal.stop()
         settings.close()
         system.updates?.stop()
         sidebar.stop()

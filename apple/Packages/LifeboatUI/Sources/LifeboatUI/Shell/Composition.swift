@@ -12,6 +12,12 @@ public struct LaunchOptions: Equatable, Sendable {
     /// `--only <prefix>` with `--snapshot`: draw only the scenes whose names start with one of
     /// the comma-separated prefixes.
     public var sceneFilter: [String] = []
+    /// `--data-directory <folder>`: the real app on real browsers, but with its data in this
+    /// folder instead of ~/Library/Application Support/Lifeboat, and without writing anything
+    /// outside it (no native-messaging manifests in the browsers' folders, no update check). For
+    /// trying Lifeboat out and for apple/scripts/live-smoke.sh; the user's own Lifeboat data is
+    /// never read or changed.
+    public var dataDirectory: URL?
     /// Set when the arguments could not be understood; the app says so and quits.
     public var problem: String?
 
@@ -33,6 +39,14 @@ public struct LaunchOptions: Equatable, Sendable {
                 }
                 let path = (arguments[index] as NSString).expandingTildeInPath
                 snapshotDirectory = URL(fileURLWithPath: path, isDirectory: true)
+            case "--data-directory":
+                index += 1
+                guard index < arguments.count, !arguments[index].hasPrefix("--") else {
+                    problem = "--data-directory needs a folder for Lifeboat's data."
+                    return
+                }
+                let path = (arguments[index] as NSString).expandingTildeInPath
+                dataDirectory = URL(fileURLWithPath: path, isDirectory: true)
             case "--only":
                 index += 1
                 guard index < arguments.count, !arguments[index].hasPrefix("--") else {
@@ -51,6 +65,8 @@ public struct LaunchOptions: Equatable, Sendable {
             problem = "--snapshot draws the demo's data, so it needs --demo as well."
         } else if !sceneFilter.isEmpty, snapshotDirectory == nil {
             problem = "--only chooses scenes to draw, so it needs --snapshot as well."
+        } else if dataDirectory != nil, isDemo {
+            problem = "--data-directory is for the real app; the demo always uses a temporary folder."
         }
     }
 
@@ -142,7 +158,8 @@ public enum CompositionRoot {
         let environment = LifeboatEnvironment(
             openSystemURL: { NSWorkspace.shared.open($0) },
             pasteboard: AppKitPasteboard(),
-            defaultBrowser: CatalogDefaultBrowser(catalog: catalog))
+            defaultBrowser: CatalogDefaultBrowser(catalog: catalog),
+            revealFile: { NSWorkspace.shared.activateFileViewerSelecting([$0]) })
         // With no archive given, the model opens the SQLite archive in the data folder.
         let model = try LifeboatModel(directory: directory, drivers: catalog.allDrivers(), environment: environment)
         return AppServices(model: model, follower: AXWindowFollower(), hotKeys: CarbonHotKeyCenter(),

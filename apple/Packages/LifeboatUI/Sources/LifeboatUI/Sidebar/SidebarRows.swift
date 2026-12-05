@@ -65,6 +65,7 @@ private struct RowChrome<Leading: View, Trailing: View, MenuItems: View>: View {
     let title: String
     let isActive: Bool
     let isDimmed: Bool
+    var isSelected = false
     let accessibilityLabel: String
     @ViewBuilder var leading: () -> Leading
     @ViewBuilder var trailing: (_ isHovered: Bool) -> Trailing
@@ -81,7 +82,8 @@ private struct RowChrome<Leading: View, Trailing: View, MenuItems: View>: View {
             return false
         }()
         let appearance = RowAppearance(isActive: isActive, isHovered: isHovered && state.drag == nil,
-                                       isFocused: state.showsFocusRing && state.focus == id, isDropTarget: isDropTarget)
+                                       isFocused: state.showsFocusRing && state.focus == id, isDropTarget: isDropTarget,
+                                       isSelected: isSelected)
         Group {
             if let renaming = state.renaming, renaming.id == id {
                 RenameField(state: state, leading: leading)
@@ -97,14 +99,16 @@ private struct RowChrome<Leading: View, Trailing: View, MenuItems: View>: View {
         .opacity(isCarried ? 0.35 : 1)
         .contentShape(Rectangle())
         .onHover { isHovered = $0 }
-        .onTapGesture { Task { await state.activate(id) } }
+        // Command-click and Shift-click select several open tabs (X9 item 3); the modifiers are
+        // read as the click lands, which needs no permission.
+        .onTapGesture { Task { await state.click(id, modifiers: NSEvent.modifierFlags) } }
         .gesture(DragGesture(minimumDistance: 5, coordinateSpace: .named(SidebarList.rowsSpace))
             .onChanged { value in state.dragChanged(id, to: value.location) }
             .onEnded { _ in Task { await state.dragEnded() } })
         .contextMenu { menu() }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityLabel)
-        .accessibilityAddTraits(isActive ? [.isButton, .isSelected] : .isButton)
+        .accessibilityAddTraits(isActive || isSelected ? [.isButton, .isSelected] : .isButton)
         .accessibilityAction { Task { await state.activate(id) } }
         .accessibilityAction(named: "Rename") { state.beginRename(id) }
         .accessibilityAction(named: "Move up") { Task { state.focus = id; await state.moveFocused(by: -1) } }
@@ -232,6 +236,9 @@ struct ItemMenu: View {
         if row.canReturnToPinnedAddress {
             Button("Return to Pinned Address") { Task { await state.returnToPinnedAddress(row.id) } }
         }
+        OpenWithMenu(model: model, subject: .item(row.id)) { target in
+            Task { await state.open(.item(row.id), with: target) }
+        }
         Divider()
         Button("Rename…") { state.beginRename(.item(row.id)) }
         if isFavorite {
@@ -257,7 +264,7 @@ struct ItemMenu: View {
 }
 
 /// "Move to Folder": every folder of the Space, and the top level.
-private struct FolderDestinations: View {
+struct FolderDestinations: View {
     let state: SidebarViewState
     let choose: (ItemID?) -> Void
 
@@ -322,10 +329,14 @@ struct FolderRowView: View {
             Button("Move Up") { Task { state.focus = .folder(folder.id); await state.moveFocused(by: -1) } }
             Button("Move Down") { Task { state.focus = .folder(folder.id); await state.moveFocused(by: 1) } }
             Divider()
-            Button("Delete Folder", role: .destructive) { Task { await state.delete(folder.id) } }
+            Button("Delete Folder, Keep Its Items") { Task { await state.deleteFolder(folder.id) } }
+            Button("Delete Folder and Its Items", role: .destructive) { Task { await state.deleteFolderAndItems(folder.id) } }
         }
         .accessibilityAddTraits(.isHeader)
         .accessibilityValue(folder.isCollapsed ? "Collapsed" : "Expanded")
+        .accessibilityAction(named: "Delete folder, keep its items") { Task { await state.deleteFolder(folder.id) } }
+        // The folder preview (X5 item 3): where the row is on the screen, as the pointer comes and goes.
+        .background(FolderHoverTracker(state: state, folder: folder.id, isCollapsed: folder.isCollapsed))
     }
 
     @ViewBuilder private var folderIcon: some View {
@@ -357,8 +368,10 @@ struct TabRowView: View {
 
     var body: some View {
         let details = row.tab.flatMap { state.model.tabDetails[$0] }
+        let isSelected = row.tab.map { state.model.selection.count > 1 && state.model.selection.contains($0) } ?? false
         RowChrome(id: .tab(row.source), state: state, inset: inset, title: row.title, isActive: row.isActive,
-                  isDimmed: row.isParked, accessibilityLabel: row.accessibilityLabel) {
+                  isDimmed: row.isParked, isSelected: isSelected,
+                  accessibilityLabel: isSelected ? "\(row.accessibilityLabel), selected" : row.accessibilityLabel) {
             SiteIcon(title: row.title, url: row.url, side: state.metrics.iconSide, isDimmed: row.isParked)
         } trailing: { isHovered in
             HStack(spacing: LBSpacing.xxs) {
@@ -387,36 +400,7 @@ struct TabRowView: View {
                 }
             }
         } menu: {
-            if let ref = row.tab {
-                Button("Go to Tab") { Task { await state.activate(.tab(row.source)) } }
-                Divider()
-                Button("Pin") { Task { await state.pin(ref) } }
-                let folders = FolderDestinations.folders(in: state.tree.pinned)
-                if !folders.isEmpty {
-                    Menu("Pin in Folder") {
-                        ForEach(folders, id: \.id) { folder in
-                            Button(String(repeating: "    ", count: folder.depth) + folder.title) {
-                                Task { await state.pin(ref, inFolder: folder.id) }
-                            }
-                        }
-                    }
-                }
-                Button("Add to Favorites") { Task { await state.addToFavorites(ref) } }
-                    .disabled(state.tree.favorites.count >= 12)
-                let others = state.model.spaces.filter { $0.id != state.model.activeSpaceID }
-                if !others.isEmpty {
-                    Menu("Move to Space") {
-                        ForEach(others) { space in
-                            Button(space.name) { Task { await state.move(ref, toSpace: space.id) } }
-                        }
-                    }
-                }
-                Button("Rename…") { state.beginRename(.tab(row.source)) }
-                Divider()
-                Button("Close Tab", role: .destructive) { Task { await state.close(.tab(row.source)) } }
-            } else {
-                Button("Reopen") { Task { await state.activate(.tab(row.source)) } }
-            }
+            TabMenu(row: row, state: state)
         }
         .accessibilityAction(named: "Pin") {
             if let ref = row.tab { Task { await state.pin(ref) } }

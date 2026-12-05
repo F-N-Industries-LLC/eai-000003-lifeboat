@@ -34,6 +34,7 @@ struct ArchivePane: View {
             } header: {
                 PaneHeader(title: "Archive", text: "Every closed tab is written here first, so nothing is ever lost.")
             }
+            HandOffSection(context: context)
             Section("Clearing") {
                 if let request = context.archiveClear {
                     VStack(alignment: .leading, spacing: 8) {
@@ -76,6 +77,47 @@ struct ArchivePane: View {
             default: return days == days.rounded() ? "\(Int(days)) days" : "\(days) days"
             }
         }
+    }
+}
+
+/// Tabs that only exist to start another app, such as a Zoom join link (X9 item 5).
+private struct HandOffSection: View {
+    let context: SettingsContext
+    @State private var draft = ""
+    private var model: LifeboatModel { context.model }
+
+    var body: some View {
+        Section("Hand-off tabs") {
+            Toggle("Archive and close a tab that only starts another app, a minute after it opens", isOn: Binding(
+                get: { model.settings.closeHandoffTabs },
+                set: { on in context.attempt { try model.setCloseHandOffTabs(on) } }))
+                .disabled(!model.isEnabled(.autoArchive))
+            Text("Zoom join links (zoom.us/j/…) count already. Add the start of any other address that does this.")
+                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            ForEach(model.handOffPatterns, id: \.self) { pattern in
+                HStack {
+                    Text(pattern).font(.system(size: 12, design: .monospaced))
+                    Spacer()
+                    Button("Remove") { context.attempt { try model.removeHandOffPattern(pattern) } }
+                        .accessibilityLabel("Remove \(pattern)")
+                }
+            }
+            HStack {
+                TextField("meet.example.com/join/", text: $draft)
+                    .textFieldStyle(.roundedBorder)
+                    .onSubmit(add)
+                    .accessibilityLabel("Address that starts another app")
+                Button("Add", action: add)
+                    .disabled(draft.trimmingCharacters(in: .whitespaces).isEmpty)
+            }
+            .disabled(!model.settings.closeHandoffTabs)
+        }
+    }
+
+    private func add() {
+        let text = draft
+        context.attempt { _ = try model.addHandOffPattern(text) }
+        if context.problem == nil { draft = "" }
     }
 }
 

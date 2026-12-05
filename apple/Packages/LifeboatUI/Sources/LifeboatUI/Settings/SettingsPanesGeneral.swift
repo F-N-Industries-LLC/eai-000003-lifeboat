@@ -38,6 +38,8 @@ struct GeneralPane: View {
                 HStack {
                     Text("Getting-started guide")
                     Spacer()
+                    Button("Start Over") { model.resetGuide() }
+                        .disabled(!model.isEnabled(.guide))
                     Button("Show in the Sidebar") { context.attempt { try model.showGuide() } }
                         .disabled(!model.isEnabled(.guide))
                 }
@@ -48,7 +50,9 @@ struct GeneralPane: View {
                             .font(.caption).foregroundStyle(.secondary)
                     }
                     Spacer()
-                    Button("Show in Finder") { context.attempt { try model.revealDiagnosticsLog() } }
+                    Button("View Log…") { model.showAuxiliaryPanel(.diagnosticsLog) }
+                        .disabled(!model.isEnabled(.diagnostics))
+                    Button("Reveal Diagnostics Log") { context.attempt { try model.revealDiagnosticsLog() } }
                         .disabled(!model.isEnabled(.diagnostics))
                 }
             }

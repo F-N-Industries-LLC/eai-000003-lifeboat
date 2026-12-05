@@ -69,7 +69,7 @@ public final class CommandBarPanelController: NSObject, NSWindowDelegate {
             }
             return
         }
-        let height = CommandBarMetrics.height(for: state)
+        let height = CommandBarMetrics.height(for: model)
         let screen = screens.underPointer()
         let top = anchorTop ?? (screen.maxY - (screen.height * 0.2).rounded())
         anchorTop = top

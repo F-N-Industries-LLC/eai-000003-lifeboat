@@ -41,6 +41,9 @@ public final class DemoWorld {
         public var safari: FakeBrowserDriver?
         /// A Unix socket for extensions to pair over. Nil keeps pairing closed.
         public var pairingSocketPath: String?
+        /// Keep the first-run guide in the sidebar. The pictures and the tests start with it put
+        /// away, as a user who has done the steps would; the interactive demo shows it.
+        public var showsGuide = true
 
         public init() {}
 
@@ -49,6 +52,7 @@ public final class DemoWorld {
             var options = Options()
             options.fixedClock = true
             options.housekeepingInterval = nil
+            options.showsGuide = false
             return options
         }
         /// For tests: both browsers connected, setup finished, nothing else.
@@ -57,6 +61,7 @@ public final class DemoWorld {
             options.fixedClock = true
             options.housekeepingInterval = nil
             options.populates = false
+            options.showsGuide = false
             return options
         }
     }
@@ -73,6 +78,7 @@ public final class DemoWorld {
         if options.populates && options.completesSetup {
             try await world.populate()
         }
+        if !options.showsGuide { world.model.dismissGuide() }
         return world
     }
 
@@ -95,7 +101,8 @@ public final class DemoWorld {
             pasteboard: pasteboard,
             defaultBrowser: FakeDefaultBrowser(.isDefault),
             pairingSocket: options.pairingSocketPath.map { .path($0) } ?? .disabled,
-            housekeepingInterval: options.housekeepingInterval)
+            housekeepingInterval: options.housekeepingInterval,
+            revealFile: { log.append($0) })
         model = try LifeboatModel(directory: directory, drivers: [chrome, safari], environment: environment,
                                   clock: { clock.now })
     }

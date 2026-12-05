@@ -30,7 +30,27 @@ struct AppBundleTests {
     @Test func declaresTheWebSchemes() throws {
         let types = try #require(bundle.object(forInfoDictionaryKey: "CFBundleURLTypes") as? [[String: Any]])
         let schemes = types.flatMap { $0["CFBundleURLSchemes"] as? [String] ?? [] }
-        #expect(Set(schemes) == ["http", "https"])
+        #expect(Set(schemes) == ["http", "https", "lifeboat"])
+    }
+
+    /// X4: the lifeboat:// scheme is its own URL type, beside the web schemes.
+    @Test func declaresTheLifeboatScheme() throws {
+        let types = try #require(bundle.object(forInfoDictionaryKey: "CFBundleURLTypes") as? [[String: Any]])
+        let own = try #require(types.first { ($0["CFBundleURLSchemes"] as? [String]) == ["lifeboat"] })
+        #expect(own["CFBundleURLName"] as? String == "Lifeboat links")
+    }
+
+    /// X4: the Shortcuts actions "Open in Space" and "Switch Space" are in the app's App Intents
+    /// metadata, which is what makes them appear in the Shortcuts app.
+    @Test func offersTheShortcutsActions() throws {
+        let resources = try #require(bundle.resourceURL)
+        let metadata = resources.appendingPathComponent("Metadata.appintents/extract.actionsdata")
+        let data = try Data(contentsOf: metadata)
+        let json = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+        let actions = try #require(json["actions"] as? [String: Any])
+        #expect(Set(actions.keys) == ["OpenInSpaceIntent", "SwitchSpaceIntent"])
+        let entities = try #require(json["entities"] as? [String: Any])
+        #expect(entities.keys.contains("SpaceEntity"))
     }
 
     @Test func saysWhatAppleEventsAreFor() throws {

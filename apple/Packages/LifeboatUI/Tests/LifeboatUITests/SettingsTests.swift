@@ -341,3 +341,30 @@ final class SocketClient: @unchecked Sendable {
         Darwin.close(fd)
     }
 }
+
+/// Small pieces of the shell this layer added.
+@MainActor
+@Suite("Shell additions", .serialized)
+struct ShellAdditionTests {
+    @Test("while setup is unfinished the menu bar item offers to continue it")
+    func continueSetupItem() async throws {
+        try await withStage(SnapshotScenes.firstLaunch) { stage in
+            stage.controller.setupWindow.close()
+            let menu = stage.controller.menus.statusItemMenu()
+            let item = try #require(menu.items.first { $0.title == "Continue Setup…" })
+            #expect(menu.items.first === item)
+            _ = item.target?.perform(item.action, with: item)
+            #expect(stage.controller.setupWindow.window != nil)
+        }
+        try await withStage(.bare) { stage in
+            #expect(!stage.controller.menus.statusItemMenu().items.contains { $0.title == "Continue Setup…" })
+        }
+    }
+
+    @Test("a backup file opened from the Finder goes to the import window, other files to the browser")
+    func backupFilesAreImported() {
+        #expect(LifeboatAppDelegate.isBackupFile(URL(fileURLWithPath: "/tmp/Lifeboat-2026-12-05.lifeboat.json")))
+        #expect(!LifeboatAppDelegate.isBackupFile(URL(fileURLWithPath: "/tmp/page.html")))
+        #expect(!LifeboatAppDelegate.isBackupFile(URL(string: "https://example.com/x.lifeboat.json")!))
+    }
+}

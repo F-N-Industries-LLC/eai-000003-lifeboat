@@ -96,6 +96,10 @@ struct AcceptanceF7Tests {
             let trust = try #require(stage.controller.system.accessibility as? FakeAccessibilityTrust)
             let chrome = world.chrome.descriptor.bundleIdentifier
             let commandT = TappedKey.commandT(to: 0)
+            // This scenario is about what Cmd+T does, not about how quickly: on a machine loaded by
+            // parallel builds the main thread can take longer than the real 0.25 s to answer, and
+            // the key would then (correctly) go to Chrome. The fail-safe has its own test.
+            stage.controller.newTab.answerWindow = 3
 
             // Option off: there is no tap at all, so the key is Chrome's.
             stage.controller.noteFrontmost(bundleIdentifier: chrome, isLifeboat: false)
@@ -208,7 +212,10 @@ struct AcceptanceF7Tests {
             #expect(world.model.commandBar.selectedResult?.target == .openAddress(URL(string: "https://example.org/tides")!))
             world.chrome.resetCalls()
             world.safari.resetCalls()
+            // Option-Return shows where to open it, the mini window first (X3); Return opens there.
             #expect(try press(#selector(NSResponder.insertNewlineIgnoringFieldEditor(_:)), in: field))
+            #expect(await eventually { world.model.openWithMenu?.selectedChoice?.target == .miniWindow })
+            #expect(try press(#selector(NSResponder.insertNewline(_:)), in: field))
             #expect(await eventually {
                 (world.chrome.calls + world.safari.calls).contains { call in
                     if case .open(let request) = call, request.url.absoluteString == "https://example.org/tides" {

@@ -103,8 +103,8 @@ public enum SnapshotRunner {
     /// The scale every picture is drawn at.
     public static let scale: CGFloat = 2
 
-    /// Runs every scene in light and in dark and writes `<scene>-light.png` and `<scene>-dark.png`.
-    /// Returns the files written, in order.
+    /// Runs every scene in light and in dark and writes `<scene>-light.png` and `<scene>-dark.png`,
+    /// and `manifest.json` describing each picture in one line. Returns the pictures written, in order.
     @discardableResult
     public static func run(into directory: URL, scenes: [SnapshotScene] = SnapshotScenes.all,
                            appearances: [SnapshotAppearance] = SnapshotAppearance.allCases) async throws -> [URL] {
@@ -130,6 +130,9 @@ public enum SnapshotRunner {
             }
             await stage.close()
         }
+        // One line per picture, for whoever uses them (marketing/captures/mac/manifest.json).
+        try SnapshotScenes.manifest(for: scenes, appearances: appearances)
+            .write(to: directory.appendingPathComponent("manifest.json"), options: .atomic)
         return written
     }
 

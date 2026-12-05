@@ -1,0 +1,870 @@
+{
+  "captures" : [
+    {
+      "description" : "The sidebar in the Work Space: favorites, pinned tabs in folders three deep, open tabs and the Space switcher.",
+      "file" : "sidebar-work-light.png",
+      "scene" : "sidebar-work",
+      "theme" : "light"
+    },
+    {
+      "description" : "The sidebar in the Work Space: favorites, pinned tabs in folders three deep, open tabs and the Space switcher.",
+      "file" : "sidebar-work-dark.png",
+      "scene" : "sidebar-work",
+      "theme" : "dark"
+    },
+    {
+      "description" : "Switching Space recolours the sidebar: the Personal Space, which lives in Safari.",
+      "file" : "sidebar-personal-light.png",
+      "scene" : "sidebar-personal",
+      "theme" : "light"
+    },
+    {
+      "description" : "Switching Space recolours the sidebar: the Personal Space, which lives in Safari.",
+      "file" : "sidebar-personal-dark.png",
+      "scene" : "sidebar-personal",
+      "theme" : "dark"
+    },
+    {
+      "description" : "The Side Project Space in its own colour and icon.",
+      "file" : "sidebar-side-project-light.png",
+      "scene" : "sidebar-side-project",
+      "theme" : "light"
+    },
+    {
+      "description" : "The Side Project Space in its own colour and icon.",
+      "file" : "sidebar-side-project-dark.png",
+      "scene" : "sidebar-side-project",
+      "theme" : "dark"
+    },
+    {
+      "description" : "The Reading Space, with tabs parked until their browser comes back.",
+      "file" : "sidebar-reading-light.png",
+      "scene" : "sidebar-reading",
+      "theme" : "light"
+    },
+    {
+      "description" : "The Reading Space, with tabs parked until their browser comes back.",
+      "file" : "sidebar-reading-dark.png",
+      "scene" : "sidebar-reading",
+      "theme" : "dark"
+    },
+    {
+      "description" : "Dragging an open tab onto a folder files it; the folder lights up.",
+      "file" : "sidebar-drag-into-folder-light.png",
+      "scene" : "sidebar-drag-into-folder",
+      "theme" : "light"
+    },
+    {
+      "description" : "Dragging an open tab onto a folder files it; the folder lights up.",
+      "file" : "sidebar-drag-into-folder-dark.png",
+      "scene" : "sidebar-drag-into-folder",
+      "theme" : "dark"
+    },
+    {
+      "description" : "Reordering pinned tabs by drag: a line shows where the row lands.",
+      "file" : "sidebar-drag-reorder-light.png",
+      "scene" : "sidebar-drag-reorder",
+      "theme" : "light"
+    },
+    {
+      "description" : "Reordering pinned tabs by drag: a line shows where the row lands.",
+      "file" : "sidebar-drag-reorder-dark.png",
+      "scene" : "sidebar-drag-reorder",
+      "theme" : "dark"
+    },
+    {
+      "description" : "Renaming a pinned tab in place; the name survives page title changes.",
+      "file" : "sidebar-rename-light.png",
+      "scene" : "sidebar-rename",
+      "theme" : "light"
+    },
+    {
+      "description" : "Renaming a pinned tab in place; the name survives page title changes.",
+      "file" : "sidebar-rename-dark.png",
+      "scene" : "sidebar-rename",
+      "theme" : "dark"
+    },
+    {
+      "description" : "Full keyboard control: the focus ring moves through favorites, pins and tabs.",
+      "file" : "sidebar-keyboard-focus-light.png",
+      "scene" : "sidebar-keyboard-focus",
+      "theme" : "light"
+    },
+    {
+      "description" : "Full keyboard control: the focus ring moves through favorites, pins and tabs.",
+      "file" : "sidebar-keyboard-focus-dark.png",
+      "scene" : "sidebar-keyboard-focus",
+      "theme" : "dark"
+    },
+    {
+      "description" : "Deleting a Space archives its tabs first and offers Undo for ten seconds.",
+      "file" : "sidebar-undo-toast-light.png",
+      "scene" : "sidebar-undo-toast",
+      "theme" : "light"
+    },
+    {
+      "description" : "Deleting a Space archives its tabs first and offers Undo for ten seconds.",
+      "file" : "sidebar-undo-toast-dark.png",
+      "scene" : "sidebar-undo-toast",
+      "theme" : "dark"
+    },
+    {
+      "description" : "After Clear: the open tabs went to the archive, with Undo.",
+      "file" : "sidebar-cleared-light.png",
+      "scene" : "sidebar-cleared",
+      "theme" : "light"
+    },
+    {
+      "description" : "After Clear: the open tabs went to the archive, with Undo.",
+      "file" : "sidebar-cleared-dark.png",
+      "scene" : "sidebar-cleared",
+      "theme" : "dark"
+    },
+    {
+      "description" : "macOS refused access to Chrome: one sentence and the one button that fixes it.",
+      "file" : "sidebar-access-refused-light.png",
+      "scene" : "sidebar-access-refused",
+      "theme" : "light"
+    },
+    {
+      "description" : "macOS refused access to Chrome: one sentence and the one button that fixes it.",
+      "file" : "sidebar-access-refused-dark.png",
+      "scene" : "sidebar-access-refused",
+      "theme" : "dark"
+    },
+    {
+      "description" : "No browser connected yet: what to do next.",
+      "file" : "sidebar-no-browser-light.png",
+      "scene" : "sidebar-no-browser",
+      "theme" : "light"
+    },
+    {
+      "description" : "No browser connected yet: what to do next.",
+      "file" : "sidebar-no-browser-dark.png",
+      "scene" : "sidebar-no-browser",
+      "theme" : "dark"
+    },
+    {
+      "description" : "Docking needs Accessibility, so Lifeboat says why in one sentence before macOS asks.",
+      "file" : "sidebar-docking-asks-first-light.png",
+      "scene" : "sidebar-docking-asks-first",
+      "theme" : "light"
+    },
+    {
+      "description" : "Docking needs Accessibility, so Lifeboat says why in one sentence before macOS asks.",
+      "file" : "sidebar-docking-asks-first-dark.png",
+      "scene" : "sidebar-docking-asks-first",
+      "theme" : "dark"
+    },
+    {
+      "description" : "The sidebar with Increase Contrast turned on in macOS.",
+      "file" : "sidebar-increased-contrast-light.png",
+      "scene" : "sidebar-increased-contrast",
+      "theme" : "light"
+    },
+    {
+      "description" : "The sidebar with Increase Contrast turned on in macOS.",
+      "file" : "sidebar-increased-contrast-dark.png",
+      "scene" : "sidebar-increased-contrast",
+      "theme" : "dark"
+    },
+    {
+      "description" : "Docked to the left of a browser window. The window is the demo's labelled stand-in, not a real browser.",
+      "file" : "sidebar-docked-light.png",
+      "scene" : "sidebar-docked",
+      "theme" : "light"
+    },
+    {
+      "description" : "Docked to the left of a browser window. The window is the demo's labelled stand-in, not a real browser.",
+      "file" : "sidebar-docked-dark.png",
+      "scene" : "sidebar-docked",
+      "theme" : "dark"
+    },
+    {
+      "description" : "The command bar, opened over any app with one shortcut.",
+      "file" : "command-bar-empty-light.png",
+      "scene" : "command-bar-empty",
+      "theme" : "light"
+    },
+    {
+      "description" : "The command bar, opened over any app with one shortcut.",
+      "file" : "command-bar-empty-dark.png",
+      "scene" : "command-bar-empty",
+      "theme" : "dark"
+    },
+    {
+      "description" : "Fuzzy search across open tabs in every Space, pinned tabs, the archive and actions.",
+      "file" : "command-bar-search-light.png",
+      "scene" : "command-bar-search",
+      "theme" : "light"
+    },
+    {
+      "description" : "Fuzzy search across open tabs in every Space, pinned tabs, the archive and actions.",
+      "file" : "command-bar-search-dark.png",
+      "scene" : "command-bar-search",
+      "theme" : "dark"
+    },
+    {
+      "description" : "Every command is an action in the command bar, with its shortcut.",
+      "file" : "command-bar-actions-light.png",
+      "scene" : "command-bar-actions",
+      "theme" : "light"
+    },
+    {
+      "description" : "Every command is an action in the command bar, with its shortcut.",
+      "file" : "command-bar-actions-dark.png",
+      "scene" : "command-bar-actions",
+      "theme" : "dark"
+    },
+    {
+      "description" : "Typing an address opens it in the current Space, or in a mini window with Option-Return.",
+      "file" : "command-bar-address-light.png",
+      "scene" : "command-bar-address",
+      "theme" : "light"
+    },
+    {
+      "description" : "Typing an address opens it in the current Space, or in a mini window with Option-Return.",
+      "file" : "command-bar-address-dark.png",
+      "scene" : "command-bar-address",
+      "theme" : "dark"
+    },
+    {
+      "description" : "The archive: every tab closed by hand, by Clear or for being idle, newest first.",
+      "file" : "archive-light.png",
+      "scene" : "archive",
+      "theme" : "light"
+    },
+    {
+      "description" : "The archive: every tab closed by hand, by Clear or for being idle, newest first.",
+      "file" : "archive-dark.png",
+      "scene" : "archive",
+      "theme" : "dark"
+    },
+    {
+      "description" : "Searching the archive.",
+      "file" : "archive-search-light.png",
+      "scene" : "archive-search",
+      "theme" : "light"
+    },
+    {
+      "description" : "Searching the archive.",
+      "file" : "archive-search-dark.png",
+      "scene" : "archive-search",
+      "theme" : "dark"
+    },
+    {
+      "description" : "The archive filtered to one Space.",
+      "file" : "archive-space-filter-light.png",
+      "scene" : "archive-space-filter",
+      "theme" : "light"
+    },
+    {
+      "description" : "The archive filtered to one Space.",
+      "file" : "archive-space-filter-dark.png",
+      "scene" : "archive-space-filter",
+      "theme" : "dark"
+    },
+    {
+      "description" : "Clearing the archive asks first.",
+      "file" : "archive-clear-confirmation-light.png",
+      "scene" : "archive-clear-confirmation",
+      "theme" : "light"
+    },
+    {
+      "description" : "Clearing the archive asks first.",
+      "file" : "archive-clear-confirmation-dark.png",
+      "scene" : "archive-clear-confirmation",
+      "theme" : "dark"
+    },
+    {
+      "description" : "Editing a Space: name, colour, icon, home browser, Chrome profile and archive period.",
+      "file" : "space-editor-light.png",
+      "scene" : "space-editor",
+      "theme" : "light"
+    },
+    {
+      "description" : "Editing a Space: name, colour, icon, home browser, Chrome profile and archive period.",
+      "file" : "space-editor-dark.png",
+      "scene" : "space-editor",
+      "theme" : "dark"
+    },
+    {
+      "description" : "A Safari Space says plainly that Safari profiles cannot be targeted.",
+      "file" : "space-editor-safari-light.png",
+      "scene" : "space-editor-safari",
+      "theme" : "light"
+    },
+    {
+      "description" : "A Safari Space says plainly that Safari profiles cannot be targeted.",
+      "file" : "space-editor-safari-dark.png",
+      "scene" : "space-editor-safari",
+      "theme" : "dark"
+    },
+    {
+      "description" : "Moving a tab to another Space, one key per Space.",
+      "file" : "space-picker-light.png",
+      "scene" : "space-picker",
+      "theme" : "light"
+    },
+    {
+      "description" : "Moving a tab to another Space, one key per Space.",
+      "file" : "space-picker-dark.png",
+      "scene" : "space-picker",
+      "theme" : "dark"
+    },
+    {
+      "description" : "An empty mini window with a search field.",
+      "file" : "mini-window-search-light.png",
+      "scene" : "mini-window-search",
+      "theme" : "light"
+    },
+    {
+      "description" : "An empty mini window with a search field.",
+      "file" : "mini-window-search-dark.png",
+      "scene" : "mini-window-search",
+      "theme" : "dark"
+    },
+    {
+      "description" : "First launch: setup in under two minutes.",
+      "file" : "setup-welcome-light.png",
+      "scene" : "setup-welcome",
+      "theme" : "light"
+    },
+    {
+      "description" : "First launch: setup in under two minutes.",
+      "file" : "setup-welcome-dark.png",
+      "scene" : "setup-welcome",
+      "theme" : "dark"
+    },
+    {
+      "description" : "Setup lists the browsers it found and lets you choose which to connect.",
+      "file" : "setup-browsers-light.png",
+      "scene" : "setup-browsers",
+      "theme" : "light"
+    },
+    {
+      "description" : "Setup lists the browsers it found and lets you choose which to connect.",
+      "file" : "setup-browsers-dark.png",
+      "scene" : "setup-browsers",
+      "theme" : "dark"
+    },
+    {
+      "description" : "Only Safari installed: Chrome is shown as not installed, and setup still completes.",
+      "file" : "setup-browsers-chrome-missing-light.png",
+      "scene" : "setup-browsers-chrome-missing",
+      "theme" : "light"
+    },
+    {
+      "description" : "Only Safari installed: Chrome is shown as not installed, and setup still completes.",
+      "file" : "setup-browsers-chrome-missing-dark.png",
+      "scene" : "setup-browsers-chrome-missing",
+      "theme" : "dark"
+    },
+    {
+      "description" : "One sentence before each macOS permission prompt.",
+      "file" : "setup-permission-light.png",
+      "scene" : "setup-permission",
+      "theme" : "light"
+    },
+    {
+      "description" : "One sentence before each macOS permission prompt.",
+      "file" : "setup-permission-dark.png",
+      "scene" : "setup-permission",
+      "theme" : "dark"
+    },
+    {
+      "description" : "Access refused during setup: the problem named, with the fix.",
+      "file" : "setup-permission-refused-light.png",
+      "scene" : "setup-permission-refused",
+      "theme" : "light"
+    },
+    {
+      "description" : "Access refused during setup: the problem named, with the fix.",
+      "file" : "setup-permission-refused-dark.png",
+      "scene" : "setup-permission-refused",
+      "theme" : "dark"
+    },
+    {
+      "description" : "The end of setup: starting at login is offered once.",
+      "file" : "setup-finish-light.png",
+      "scene" : "setup-finish",
+      "theme" : "light"
+    },
+    {
+      "description" : "The end of setup: starting at login is offered once.",
+      "file" : "setup-finish-dark.png",
+      "scene" : "setup-finish",
+      "theme" : "dark"
+    },
+    {
+      "description" : "Setup can finish with no browser connected.",
+      "file" : "setup-finish-no-browser-light.png",
+      "scene" : "setup-finish-no-browser",
+      "theme" : "light"
+    },
+    {
+      "description" : "Setup can finish with no browser connected.",
+      "file" : "setup-finish-no-browser-dark.png",
+      "scene" : "setup-finish-no-browser",
+      "theme" : "dark"
+    },
+    {
+      "description" : "Arc import preview: Spaces, folders, pinned tabs and favorites, each Space with its home browser.",
+      "file" : "import-arc-preview-light.png",
+      "scene" : "import-arc-preview",
+      "theme" : "light"
+    },
+    {
+      "description" : "Arc import preview: Spaces, folders, pinned tabs and favorites, each Space with its home browser.",
+      "file" : "import-arc-preview-dark.png",
+      "scene" : "import-arc-preview",
+      "theme" : "dark"
+    },
+    {
+      "description" : "Arc is running: quit it first, or import anyway with a copy a few seconds old.",
+      "file" : "import-arc-running-light.png",
+      "scene" : "import-arc-running",
+      "theme" : "light"
+    },
+    {
+      "description" : "Arc is running: quit it first, or import anyway with a copy a few seconds old.",
+      "file" : "import-arc-running-dark.png",
+      "scene" : "import-arc-running",
+      "theme" : "dark"
+    },
+    {
+      "description" : "After an Arc import: what came in and what could not.",
+      "file" : "import-arc-summary-light.png",
+      "scene" : "import-arc-summary",
+      "theme" : "light"
+    },
+    {
+      "description" : "After an Arc import: what came in and what could not.",
+      "file" : "import-arc-summary-dark.png",
+      "scene" : "import-arc-summary",
+      "theme" : "dark"
+    },
+    {
+      "description" : "A damaged Arc file: nothing changes, and the message names the part that failed.",
+      "file" : "import-arc-failed-light.png",
+      "scene" : "import-arc-failed",
+      "theme" : "light"
+    },
+    {
+      "description" : "A damaged Arc file: nothing changes, and the message names the part that failed.",
+      "file" : "import-arc-failed-dark.png",
+      "scene" : "import-arc-failed",
+      "theme" : "dark"
+    },
+    {
+      "description" : "Importing a bookmarks file into a chosen Space as folders and pins.",
+      "file" : "import-bookmarks-preview-light.png",
+      "scene" : "import-bookmarks-preview",
+      "theme" : "light"
+    },
+    {
+      "description" : "Importing a bookmarks file into a chosen Space as folders and pins.",
+      "file" : "import-bookmarks-preview-dark.png",
+      "scene" : "import-bookmarks-preview",
+      "theme" : "dark"
+    },
+    {
+      "description" : "Exporting everything to one file, the archive included on request.",
+      "file" : "backup-export-light.png",
+      "scene" : "backup-export",
+      "theme" : "light"
+    },
+    {
+      "description" : "Exporting everything to one file, the archive included on request.",
+      "file" : "backup-export-dark.png",
+      "scene" : "backup-export",
+      "theme" : "dark"
+    },
+    {
+      "description" : "Importing a backup: Merge or Replace, previewed before anything changes.",
+      "file" : "backup-import-preview-light.png",
+      "scene" : "backup-import-preview",
+      "theme" : "light"
+    },
+    {
+      "description" : "Importing a backup: Merge or Replace, previewed before anything changes.",
+      "file" : "backup-import-preview-dark.png",
+      "scene" : "backup-import-preview",
+      "theme" : "dark"
+    },
+    {
+      "description" : "A backup from a newer version is refused with a clear message.",
+      "file" : "backup-import-refused-light.png",
+      "scene" : "backup-import-refused",
+      "theme" : "light"
+    },
+    {
+      "description" : "A backup from a newer version is refused with a clear message.",
+      "file" : "backup-import-refused-dark.png",
+      "scene" : "backup-import-refused",
+      "theme" : "dark"
+    },
+    {
+      "description" : "Settings, General: appearance, the Dock icon, starting at login, updates, the guide and the diagnostics log.",
+      "file" : "settings-general-light.png",
+      "scene" : "settings-general",
+      "theme" : "light"
+    },
+    {
+      "description" : "Settings, General: appearance, the Dock icon, starting at login, updates, the guide and the diagnostics log.",
+      "file" : "settings-general-dark.png",
+      "scene" : "settings-general",
+      "theme" : "dark"
+    },
+    {
+      "description" : "Settings, Browsers: connect and disconnect browsers and Chrome profiles without losing data.",
+      "file" : "settings-browsers-light.png",
+      "scene" : "settings-browsers",
+      "theme" : "light"
+    },
+    {
+      "description" : "Settings, Browsers: connect and disconnect browsers and Chrome profiles without losing data.",
+      "file" : "settings-browsers-dark.png",
+      "scene" : "settings-browsers",
+      "theme" : "dark"
+    },
+    {
+      "description" : "Settings, Spaces: reorder, edit and set each Space's browser and archive period.",
+      "file" : "settings-spaces-light.png",
+      "scene" : "settings-spaces",
+      "theme" : "light"
+    },
+    {
+      "description" : "Settings, Spaces: reorder, edit and set each Space's browser and archive period.",
+      "file" : "settings-spaces-dark.png",
+      "scene" : "settings-spaces",
+      "theme" : "dark"
+    },
+    {
+      "description" : "Settings, Sidebar: position, text size, icons only, folder preview, wrap-around and edge reveal.",
+      "file" : "settings-sidebar-light.png",
+      "scene" : "settings-sidebar",
+      "theme" : "light"
+    },
+    {
+      "description" : "Settings, Sidebar: position, text size, icons only, folder preview, wrap-around and edge reveal.",
+      "file" : "settings-sidebar-dark.png",
+      "scene" : "settings-sidebar",
+      "theme" : "dark"
+    },
+    {
+      "description" : "Settings, Mini Window: which browser, the idle period, and what Safari can and cannot do.",
+      "file" : "settings-mini-window-light.png",
+      "scene" : "settings-mini-window",
+      "theme" : "light"
+    },
+    {
+      "description" : "Settings, Mini Window: which browser, the idle period, and what Safari can and cannot do.",
+      "file" : "settings-mini-window-dark.png",
+      "scene" : "settings-mini-window",
+      "theme" : "dark"
+    },
+    {
+      "description" : "Link routing rules, with the test field showing which rule an address would trigger.",
+      "file" : "settings-routing-light.png",
+      "scene" : "settings-routing",
+      "theme" : "light"
+    },
+    {
+      "description" : "Link routing rules, with the test field showing which rule an address would trigger.",
+      "file" : "settings-routing-dark.png",
+      "scene" : "settings-routing",
+      "theme" : "dark"
+    },
+    {
+      "description" : "Editing a routing rule: the host typed with its scheme is normalised.",
+      "file" : "settings-routing-editor-light.png",
+      "scene" : "settings-routing-editor",
+      "theme" : "light"
+    },
+    {
+      "description" : "Editing a routing rule: the host typed with its scheme is normalised.",
+      "file" : "settings-routing-editor-dark.png",
+      "scene" : "settings-routing-editor",
+      "theme" : "dark"
+    },
+    {
+      "description" : "Every command has a rebindable shortcut; Cmd+T can open the command bar in a connected browser.",
+      "file" : "settings-shortcuts-light.png",
+      "scene" : "settings-shortcuts",
+      "theme" : "light"
+    },
+    {
+      "description" : "Every command has a rebindable shortcut; Cmd+T can open the command bar in a connected browser.",
+      "file" : "settings-shortcuts-dark.png",
+      "scene" : "settings-shortcuts",
+      "theme" : "dark"
+    },
+    {
+      "description" : "A shortcut already in use: Lifeboat names the other command and asks.",
+      "file" : "settings-shortcuts-conflict-light.png",
+      "scene" : "settings-shortcuts-conflict",
+      "theme" : "light"
+    },
+    {
+      "description" : "A shortcut already in use: Lifeboat names the other command and asks.",
+      "file" : "settings-shortcuts-conflict-dark.png",
+      "scene" : "settings-shortcuts-conflict",
+      "theme" : "dark"
+    },
+    {
+      "description" : "Settings, Archive: how long pages are kept, and clearing with confirmation.",
+      "file" : "settings-archive-light.png",
+      "scene" : "settings-archive",
+      "theme" : "light"
+    },
+    {
+      "description" : "Settings, Archive: how long pages are kept, and clearing with confirmation.",
+      "file" : "settings-archive-dark.png",
+      "scene" : "settings-archive",
+      "theme" : "dark"
+    },
+    {
+      "description" : "Settings, Backup: export, import, and the daily automatic copies.",
+      "file" : "settings-backup-light.png",
+      "scene" : "settings-backup",
+      "theme" : "light"
+    },
+    {
+      "description" : "Settings, Backup: export, import, and the daily automatic copies.",
+      "file" : "settings-backup-dark.png",
+      "scene" : "settings-backup",
+      "theme" : "dark"
+    },
+    {
+      "description" : "Settings, Extension Pairing: the Chrome extension and the app act as one.",
+      "file" : "settings-pairing-light.png",
+      "scene" : "settings-pairing",
+      "theme" : "light"
+    },
+    {
+      "description" : "Settings, Extension Pairing: the Chrome extension and the app act as one.",
+      "file" : "settings-pairing-dark.png",
+      "scene" : "settings-pairing",
+      "theme" : "dark"
+    },
+    {
+      "description" : "Every feature is a module that can be switched off.",
+      "file" : "settings-features-light.png",
+      "scene" : "settings-features",
+      "theme" : "light"
+    },
+    {
+      "description" : "Every feature is a module that can be switched off.",
+      "file" : "settings-features-dark.png",
+      "scene" : "settings-features",
+      "theme" : "dark"
+    },
+    {
+      "description" : "About Lifeboat: local-first, no account, no telemetry.",
+      "file" : "settings-about-light.png",
+      "scene" : "settings-about",
+      "theme" : "light"
+    },
+    {
+      "description" : "About Lifeboat: local-first, no account, no telemetry.",
+      "file" : "settings-about-dark.png",
+      "scene" : "settings-about",
+      "theme" : "dark"
+    },
+    {
+      "description" : "Controls on a live mini window: Open in Space and Close.",
+      "file" : "mini-window-bar-light.png",
+      "scene" : "mini-window-bar",
+      "theme" : "light"
+    },
+    {
+      "description" : "Controls on a live mini window: Open in Space and Close.",
+      "file" : "mini-window-bar-dark.png",
+      "scene" : "mini-window-bar",
+      "theme" : "dark"
+    },
+    {
+      "description" : "Sending a mini window's page to a Space.",
+      "file" : "mini-window-open-in-space-light.png",
+      "scene" : "mini-window-open-in-space",
+      "theme" : "light"
+    },
+    {
+      "description" : "Sending a mini window's page to a Space.",
+      "file" : "mini-window-open-in-space-dark.png",
+      "scene" : "mini-window-open-in-space",
+      "theme" : "dark"
+    },
+    {
+      "description" : "Compact mode: the sidebar as a column of icons.",
+      "file" : "sidebar-compact-light.png",
+      "scene" : "sidebar-compact",
+      "theme" : "light"
+    },
+    {
+      "description" : "Compact mode: the sidebar as a column of icons.",
+      "file" : "sidebar-compact-dark.png",
+      "scene" : "sidebar-compact",
+      "theme" : "dark"
+    },
+    {
+      "description" : "Resting the pointer on a closed folder previews its items, most recently used first.",
+      "file" : "sidebar-folder-preview-light.png",
+      "scene" : "sidebar-folder-preview",
+      "theme" : "light"
+    },
+    {
+      "description" : "Resting the pointer on a closed folder previews its items, most recently used first.",
+      "file" : "sidebar-folder-preview-dark.png",
+      "scene" : "sidebar-folder-preview",
+      "theme" : "dark"
+    },
+    {
+      "description" : "The Space drawer: switch, drag to reorder, or add a Space.",
+      "file" : "sidebar-space-drawer-light.png",
+      "scene" : "sidebar-space-drawer",
+      "theme" : "light"
+    },
+    {
+      "description" : "The Space drawer: switch, drag to reorder, or add a Space.",
+      "file" : "sidebar-space-drawer-dark.png",
+      "scene" : "sidebar-space-drawer",
+      "theme" : "dark"
+    },
+    {
+      "description" : "The first-run checklist in the sidebar ticks itself off.",
+      "file" : "sidebar-guide-light.png",
+      "scene" : "sidebar-guide",
+      "theme" : "light"
+    },
+    {
+      "description" : "The first-run checklist in the sidebar ticks itself off.",
+      "file" : "sidebar-guide-dark.png",
+      "scene" : "sidebar-guide",
+      "theme" : "dark"
+    },
+    {
+      "description" : "Several tabs selected with Command-click: pin, move, open elsewhere or close them together.",
+      "file" : "sidebar-selection-light.png",
+      "scene" : "sidebar-selection",
+      "theme" : "light"
+    },
+    {
+      "description" : "Several tabs selected with Command-click: pin, move, open elsewhere or close them together.",
+      "file" : "sidebar-selection-dark.png",
+      "scene" : "sidebar-selection",
+      "theme" : "dark"
+    },
+    {
+      "description" : "Clear names how many tabs it will archive before it acts, and Undo brings them all back.",
+      "file" : "sidebar-clear-asks-first-light.png",
+      "scene" : "sidebar-clear-asks-first",
+      "theme" : "light"
+    },
+    {
+      "description" : "Clear names how many tabs it will archive before it acts, and Undo brings them all back.",
+      "file" : "sidebar-clear-asks-first-dark.png",
+      "scene" : "sidebar-clear-asks-first",
+      "theme" : "dark"
+    },
+    {
+      "description" : "The sidebar at the largest text size.",
+      "file" : "sidebar-larger-text-light.png",
+      "scene" : "sidebar-larger-text",
+      "theme" : "light"
+    },
+    {
+      "description" : "The sidebar at the largest text size.",
+      "file" : "sidebar-larger-text-dark.png",
+      "scene" : "sidebar-larger-text",
+      "theme" : "dark"
+    },
+    {
+      "description" : "Option-Return in the command bar: open in a mini window, another browser or a Chrome profile.",
+      "file" : "command-bar-open-with-light.png",
+      "scene" : "command-bar-open-with",
+      "theme" : "light"
+    },
+    {
+      "description" : "Option-Return in the command bar: open in a mini window, another browser or a Chrome profile.",
+      "file" : "command-bar-open-with-dark.png",
+      "scene" : "command-bar-open-with",
+      "theme" : "dark"
+    },
+    {
+      "description" : "A small typing mistake still finds the tab.",
+      "file" : "command-bar-typo-light.png",
+      "scene" : "command-bar-typo",
+      "theme" : "light"
+    },
+    {
+      "description" : "A small typing mistake still finds the tab.",
+      "file" : "command-bar-typo-dark.png",
+      "scene" : "command-bar-typo",
+      "theme" : "dark"
+    },
+    {
+      "description" : "Open a tab in another connected browser or profile.",
+      "file" : "open-with-chooser-light.png",
+      "scene" : "open-with-chooser",
+      "theme" : "light"
+    },
+    {
+      "description" : "Open a tab in another connected browser or profile.",
+      "file" : "open-with-chooser-dark.png",
+      "scene" : "open-with-chooser",
+      "theme" : "dark"
+    },
+    {
+      "description" : "The recent-tab picker: hold the modifier and repeat to walk back through recently used tabs.",
+      "file" : "recent-tabs-light.png",
+      "scene" : "recent-tabs",
+      "theme" : "light"
+    },
+    {
+      "description" : "The recent-tab picker: hold the modifier and repeat to walk back through recently used tabs.",
+      "file" : "recent-tabs-dark.png",
+      "scene" : "recent-tabs",
+      "theme" : "dark"
+    },
+    {
+      "description" : "The local diagnostics log: no addresses, no titles, never sent anywhere.",
+      "file" : "diagnostics-log-light.png",
+      "scene" : "diagnostics-log",
+      "theme" : "light"
+    },
+    {
+      "description" : "The local diagnostics log: no addresses, no titles, never sent anywhere.",
+      "file" : "diagnostics-log-dark.png",
+      "scene" : "diagnostics-log",
+      "theme" : "dark"
+    },
+    {
+      "description" : "Command bar options: typing mistakes, and bookmarks and history through a paired extension.",
+      "file" : "settings-command-bar-sources-light.png",
+      "scene" : "settings-command-bar-sources",
+      "theme" : "light"
+    },
+    {
+      "description" : "Command bar options: typing mistakes, and bookmarks and history through a paired extension.",
+      "file" : "settings-command-bar-sources-dark.png",
+      "scene" : "settings-command-bar-sources",
+      "theme" : "dark"
+    },
+    {
+      "description" : "Hand-off tabs, such as Zoom join links, close themselves a minute after they open.",
+      "file" : "settings-hand-off-light.png",
+      "scene" : "settings-hand-off",
+      "theme" : "light"
+    },
+    {
+      "description" : "Hand-off tabs, such as Zoom join links, close themselves a minute after they open.",
+      "file" : "settings-hand-off-dark.png",
+      "scene" : "settings-hand-off",
+      "theme" : "dark"
+    }
+  ],
+  "generatedBy" : "Lifeboat --demo --snapshot (the app's own windows drawn on the demo's invented data)",
+  "scale" : 2
+}

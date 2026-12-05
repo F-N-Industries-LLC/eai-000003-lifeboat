@@ -123,6 +123,8 @@ struct ShortcutsPane: View {
                        text: "Click a shortcut, then press the keys you want. Delete clears it, Escape keeps it as it was.")
             NewTabOptionRow(context: context)
                 .padding(.horizontal, 20).padding(.top, 8)
+            CommandBarOptionsRow(context: context)
+                .padding(.horizontal, 20).padding(.top, 10)
             HStack {
                 TextField("Find a command", text: Binding(get: { state.filter }, set: { state.filter = $0 }))
                     .textFieldStyle(.roundedBorder)
@@ -194,6 +196,35 @@ private struct NewTabOptionRow: View {
     }
 }
 
+/// What the command bar searches besides Lifeboat's own lists (X6, X9 item 2).
+private struct CommandBarOptionsRow: View {
+    let context: SettingsContext
+
+    var body: some View {
+        let model = context.model
+        let sources = model.externalSources
+        VStack(alignment: .leading, spacing: 6) {
+            Toggle("Forgive small typing mistakes in the command bar", isOn: Binding(
+                get: { model.settings.commandBarTypos },
+                set: { on in context.attempt { try model.updateSettings("Change typing-mistake matching") { $0.commandBarTypos = on } } }))
+            HStack(spacing: 18) {
+                Toggle("Search the browser's bookmarks", isOn: Binding(
+                    get: { model.settings.bookmarksInCommandBar },
+                    set: { on in context.attempt { try model.setBookmarksInCommandBar(on) } }))
+                Toggle("Search its history", isOn: Binding(
+                    get: { model.settings.historyInCommandBar },
+                    set: { on in context.attempt { try model.setHistoryInCommandBar(on) } }))
+            }
+            .disabled(!sources.isAvailable && !model.settings.bookmarksInCommandBar && !model.settings.historyInCommandBar)
+            Text(sources.note ?? (sources.isAvailable
+                ? "Asked as you type, through the paired extension. Nothing is copied into Lifeboat."
+                : "Needs the Lifeboat extension, paired with this app, in the browser to search."))
+                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        }
+        .disabled(!model.isEnabled(.commandBar))
+    }
+}
+
 private struct ShortcutRow: View {
     let context: SettingsContext
     let row: CommandRow
@@ -203,8 +234,9 @@ private struct ShortcutRow: View {
         let refused = context.hotKeys.refused[row.id]
         HStack(spacing: LBSpacing.m) {
             VStack(alignment: .leading, spacing: 1) {
-                Text(row.title).foregroundStyle(row.isEnabled ? .primary : .secondary)
-                if !row.isEnabled, let module = row.module {
+                let isOff = row.module.map { !context.model.isEnabled($0) } ?? false
+                Text(row.title).foregroundStyle(isOff ? .secondary : .primary)
+                if isOff, let module = row.module {
                     Text("\(module.title) is switched off under Features").font(.caption).foregroundStyle(.secondary)
                 } else if refused != nil {
                     Text("Another app holds this shortcut, so it does nothing in Lifeboat.").font(.caption).foregroundStyle(.orange)

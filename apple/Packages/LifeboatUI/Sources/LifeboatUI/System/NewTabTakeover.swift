@@ -408,7 +408,9 @@ public final class NewTabTakeover {
     @ObservationIgnored private var gate: NewTabGate?
     @ObservationIgnored private var loop: ObservationLoop?
     @ObservationIgnored private var accessPoll: Task<Void, Never>?
-    @ObservationIgnored let answerWindow: TimeInterval
+    /// How long a Cmd+T waits for the main thread before it goes to the browser. Read when the
+    /// tap is made. A test on a loaded machine may lengthen it; the fail-safe test keeps the default.
+    @ObservationIgnored public var answerWindow: TimeInterval
 
     /// - Parameter processes: the bundle identifier of a running process; the real one asks NSRunningApplication.
     public init(model: LifeboatModel, trust: any AccessibilityTrust, taps: any KeyTapProviding, frontmost: FrontmostApp,

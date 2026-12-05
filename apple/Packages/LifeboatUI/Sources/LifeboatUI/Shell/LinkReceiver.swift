@@ -1,9 +1,11 @@
 import AppKit
 import LifeboatCore
 
-/// Receives the links macOS hands to Lifeboat as the default browser. Each arrives as a "get URL"
-/// Apple Event; the event also says which app sent it, and that is what lets a routing rule say
-/// "links from Slack go to Work". The address and the sender go to `model.linkArrived`.
+/// Receives the links macOS hands to Lifeboat as the default browser, and `lifeboat://` links
+/// (build document X4). Each arrives as a "get URL" Apple Event; the event also says which app
+/// sent it, and that is what lets a routing rule say "links from Slack go to Work". The address
+/// and the sender go to `model.urlArrived`, which carries out a `lifeboat://` link (refusing any
+/// that could destroy something) and routes everything else.
 ///
 /// Receiving an Apple Event needs no permission. Lifeboat sends none here.
 @MainActor
@@ -109,7 +111,7 @@ public final class LinkReceiver: NSObject {
         handledCount += 1
         Task { [weak self] in
             var outcome: LinkOutcome?
-            await model.run { outcome = try await model.linkArrived(arrival.address, from: arrival.source) }
+            await model.run { outcome = try await model.urlArrived(arrival.address, from: arrival.source) }
             self?.onOutcome?(arrival, outcome)
         }
     }

@@ -7,7 +7,9 @@ import LifeboatCore
 /// later features add their scenes to `all`.
 @MainActor
 public enum SnapshotScenes {
-    public static var all: [SnapshotScene] { sidebar + commandBar + archive + panels + setup + imports + settings + miniWindow }
+    public static var all: [SnapshotScene] {
+        sidebar + commandBar + archive + panels + setup + imports + settings + miniWindow + additions
+    }
 
     enum SceneError: Error, CustomStringConvertible {
         case missing(String)
@@ -124,7 +126,7 @@ public enum SnapshotScenes {
                 return sidebarWindow(stage)
             },
             SnapshotScene("sidebar-cleared") { stage in
-                _ = await stage.sidebar.clear()
+                if await stage.sidebar.clear() == 0 { await stage.sidebar.confirmClear() }
                 await stage.settle()
                 await SnapshotRunner.turnRunLoop(for: 0.4)
                 return sidebarWindow(stage)

@@ -35,6 +35,12 @@ if [ "$run_packages" = 1 ]; then
       failed+=("$package")
     fi
   done
+  # Idle CPU is measured on its own, because the process's CPU time counts every test running
+  # beside it (constitution principle 11: under 1 % with the sidebar open).
+  echo "==> idle CPU, measured alone: Packages/LifeboatUI"
+  if ! LIFEBOAT_MEASURE_IDLE=1 swift test --package-path Packages/LifeboatUI --filter "PerformanceTests/idleCPU"; then
+    failed+=("idle CPU")
+  fi
 fi
 
 if [ "$run_app" = 1 ]; then

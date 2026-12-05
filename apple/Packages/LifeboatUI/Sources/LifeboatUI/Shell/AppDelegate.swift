@@ -53,13 +53,18 @@ public final class LifeboatAppDelegate: NSObject, NSApplicationDelegate {
             if options.isDemo {
                 services = try await CompositionRoot.demo()
             } else {
-                services = try CompositionRoot.live()
+                services = try CompositionRoot.live(directory: options.dataDirectory)
                 await services.model.start()
             }
-            let controller = AppController(services: services, links: links)
+            var controllerOptions = AppController.Options()
+            // A data folder of its own leaves everything outside it alone.
+            if options.dataDirectory != nil { controllerOptions.changesSystem = false }
+            let controller = AppController(services: services, options: controllerOptions, links: links)
             controller.menus.onQuit = { NSApp.terminate(nil) }
             self.controller = controller
             controller.start()
+            // Shortcuts actions act on the user's own data only, never on the demo's.
+            if !options.isDemo { LifeboatShortcutsActions.attach(services.model) }
             onReady?(controller)
         } catch {
             let alert = NSAlert()
@@ -99,7 +104,7 @@ public final class LifeboatAppDelegate: NSObject, NSApplicationDelegate {
     /// opened from the Finder goes to the backup import window, never to a browser.
     public func application(_ application: NSApplication, open urls: [URL]) {
         for url in urls {
-            if url.isFileURL, url.lastPathComponent.lowercased().hasSuffix(".lifeboat.json"), let controller {
+            if Self.isBackupFile(url), let controller {
                 controller.imports.openBackup(url)
             } else {
                 links.receive(url)
@@ -107,10 +112,16 @@ public final class LifeboatAppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    /// A Lifeboat backup file, by its name.
+    public nonisolated static func isBackupFile(_ url: URL) -> Bool {
+        url.isFileURL && url.lastPathComponent.lowercased().hasSuffix(".lifeboat.json")
+    }
+
     /// Quitting waits for the data to be written.
     public func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         guard let controller, !isTerminating else { return .terminateNow }
         isTerminating = true
+        LifeboatShortcutsActions.attach(nil)
         Task {
             await controller.stop()
             sender.reply(toApplicationShouldTerminate: true)

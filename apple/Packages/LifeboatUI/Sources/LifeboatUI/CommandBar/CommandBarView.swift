@@ -24,6 +24,18 @@ public enum CommandBarMetrics {
         return fieldHeight + (state.results.isEmpty ? emptyHeight(for: state) : list + footerHeight)
     }
 
+    /// The height with the Open With chooser in place of the results (Option-Return, X3).
+    public static func height(openWith choices: Int) -> CGFloat {
+        fieldHeight + sectionHeight + CGFloat(choices) * OpenWithList.rowHeight + listPadding * 2 + footerHeight
+    }
+
+    /// The height for what the bar shows now: the chooser when it is up, else the results.
+    @MainActor
+    public static func height(for model: LifeboatModel) -> CGFloat {
+        if let menu = model.openWithMenu, menu.isFromCommandBar { return height(openWith: menu.choices.count) }
+        return height(for: model.commandBar)
+    }
+
     static func emptyHeight(for state: CommandBarState) -> CGFloat {
         state.query.trimmingCharacters(in: .whitespaces).isEmpty ? 0 : 54
     }
@@ -93,12 +105,24 @@ private struct CommandBarBody: View {
             .padding(.horizontal, LBSpacing.xl)
             .frame(height: CommandBarMetrics.fieldHeight)
 
-            if !state.results.isEmpty {
+            if let menu = model.openWithMenu, menu.isFromCommandBar {
+                // Option-Return: where to open the highlighted row (X3). Return opens, Escape goes back.
+                Hairline()
+                VStack(spacing: 0) {
+                    CommandSectionHeader(title: "Open “\(menu.title)” in")
+                        .frame(height: CommandBarMetrics.sectionHeight)
+                    OpenWithList(model: model)
+                }
+                .padding(.vertical, CommandBarMetrics.listPadding)
+                Hairline()
+                OpenWithFooter()
+                    .frame(height: CommandBarMetrics.footerHeight - 2)
+            } else if !state.results.isEmpty {
                 Hairline()
                 CommandResultList(model: model, state: state)
                     .frame(height: min(CommandBarMetrics.maximumListHeight, CommandBarMetrics.listContentHeight(for: state)))
                 Hairline()
-                CommandFooter(result: state.selectedResult)
+                CommandFooter(result: state.selectedResult, opensWith: model.isEnabled(.openInBrowser))
                     .frame(height: CommandBarMetrics.footerHeight - 2)
             } else if CommandBarMetrics.emptyHeight(for: state) > 0 {
                 Hairline()
@@ -149,7 +173,7 @@ private struct CommandResultList: View {
     }
 }
 
-private struct CommandSectionHeader: View {
+struct CommandSectionHeader: View {
     let title: String
     @Environment(\.lbTheme) private var theme
     @Environment(\.lbType) private var type
@@ -215,6 +239,18 @@ private struct CommandResultRow: View {
     @ViewBuilder private var icon: some View {
         let side: CGFloat = 26
         switch result.target {
+        case .openAddress(let url) where result.section == .bookmarks || result.section == .history:
+            // A bookmark or a page from history: its site, marked with where it came from.
+            ZStack(alignment: .bottomTrailing) {
+                SiteIcon(title: result.title, url: url.absoluteString, side: side)
+                Image(systemName: result.section == .bookmarks ? "bookmark.fill" : "clock.fill")
+                    .font(.system(size: 8, weight: .bold))
+                    .foregroundStyle(theme.textSecondary.color)
+                    .frame(width: 13, height: 13)
+                    .background(Circle().fill(theme.window.color))
+                    .offset(x: 4, y: 4)
+            }
+            .frame(width: side, height: side)
         case .tab, .parkedTab, .item, .archiveEntry:
             ZStack(alignment: .bottomTrailing) {
                 SiteIcon(title: result.title, url: result.subtitle.contains("://") ? result.subtitle : "https://\(result.subtitle)",
@@ -262,6 +298,8 @@ private struct CommandResultRow: View {
 /// The line at the bottom: what Return and Option-Return do for the highlighted row.
 private struct CommandFooter: View {
     let result: CommandBarResult?
+    /// Option-Return shows the Open With chooser rather than opening a mini window at once.
+    var opensWith = false
     @Environment(\.lbTheme) private var theme
     @Environment(\.lbType) private var type
 
@@ -270,11 +308,37 @@ private struct CommandFooter: View {
             if let result {
                 hint(keys: "↩", spoken: "Return", text: result.returnHint)
                 if let alternate = result.alternateHint {
-                    hint(keys: "⌥↩", spoken: "Option Return", text: alternate)
+                    hint(keys: "⌥↩", spoken: "Option Return", text: opensWith ? "Open With…" : alternate)
                 }
             }
             Spacer(minLength: 0)
             hint(keys: "esc", spoken: "Escape", text: "Close")
+        }
+        .padding(.horizontal, LBSpacing.xl)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(theme.well.color(opacity: 0.6))
+    }
+
+    private func hint(keys: String, spoken: String, text: String) -> some View {
+        HStack(spacing: LBSpacing.s) {
+            KeyCaps(display: keys, spoken: spoken)
+            Text(text).font(type.caption).foregroundStyle(theme.textSecondary.color).lineLimit(1)
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// The line under the Open With chooser.
+private struct OpenWithFooter: View {
+    @Environment(\.lbTheme) private var theme
+    @Environment(\.lbType) private var type
+
+    var body: some View {
+        HStack(spacing: LBSpacing.xl) {
+            hint(keys: "↩", spoken: "Return", text: "Open")
+            hint(keys: "↑↓", spoken: "Arrows", text: "Choose")
+            Spacer(minLength: 0)
+            hint(keys: "esc", spoken: "Escape", text: "Back")
         }
         .padding(.horizontal, LBSpacing.xl)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -344,6 +408,18 @@ struct CommandField: NSViewRepresentable {
 
         func control(_ control: NSControl, textView: NSTextView, doCommandBy selector: Selector) -> Bool {
             let model = self.model
+            // While the Open With chooser is up, the keys move through it instead.
+            if let menu = model.openWithMenu, menu.isFromCommandBar {
+                switch selector {
+                case #selector(NSResponder.moveUp(_:)): model.moveOpenWithSelection(by: -1)
+                case #selector(NSResponder.moveDown(_:)): model.moveOpenWithSelection(by: 1)
+                case #selector(NSResponder.insertNewline(_:)), #selector(NSResponder.insertNewlineIgnoringFieldEditor(_:)):
+                    Task { await model.run { _ = try await model.commitOpenWith() } }
+                case #selector(NSResponder.cancelOperation(_:)): model.cancelOpenWith()
+                default: return false
+                }
+                return true
+            }
             switch selector {
             case #selector(NSResponder.moveUp(_:)):
                 model.moveCommandBarSelection(by: -1)
@@ -352,8 +428,14 @@ struct CommandField: NSViewRepresentable {
             case #selector(NSResponder.insertNewline(_:)):
                 Task { await model.run { try await model.submitCommandBar() } }
             case #selector(NSResponder.insertNewlineIgnoringFieldEditor(_:)), #selector(NSResponder.insertLineBreak(_:)):
-                // Option-Return (and Control-Return).
-                Task { await model.run { try await model.submitCommandBar(alternate: true) } }
+                // Option-Return (and Control-Return): the Open With chooser, mini window first (X3).
+                // With that feature off, or for a row with no address, the mini window or Return.
+                Task {
+                    await model.run {
+                        if model.isEnabled(.openInBrowser), try model.beginCommandBarOpenWith() { return }
+                        try await model.submitCommandBar(alternate: true)
+                    }
+                }
             case #selector(NSResponder.cancelOperation(_:)):
                 model.closeCommandBar()
             default:

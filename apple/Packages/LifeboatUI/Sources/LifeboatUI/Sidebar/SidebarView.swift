@@ -52,10 +52,21 @@ public struct SidebarView: View {
 
     public var body: some View {
         ThemedRoot(spaceHex: state.model.activeSpace?.color, increasedContrast: chrome.increasedContrast) {
-            switch shape {
-            case .plain: SidebarBody(state: state, chrome: chrome)
-            case .panel: SidebarBody(state: state, chrome: chrome).panelSurface()
+            Group {
+                if state.model.sidebarComfort.isCompact {
+                    switch shape {
+                    case .plain: CompactSidebarBody(state: state, chrome: chrome)
+                    case .panel: CompactSidebarBody(state: state, chrome: chrome).panelSurface()
+                    }
+                } else {
+                    switch shape {
+                    case .plain: SidebarBody(state: state, chrome: chrome)
+                    case .panel: SidebarBody(state: state, chrome: chrome).panelSurface()
+                    }
+                }
             }
+            // The sidebar's text-size setting (X5 item 2) scales its type and its rows together.
+            .environment(\.lbType, state.type)
         }
     }
 }
@@ -76,6 +87,7 @@ struct SidebarBody: View {
                            decline: chrome.onNoticeDecline)
             }
             ConnectionNotices(model: model)
+            GuideCard(model: model)
             if model.connectionProblems.contains(where: { $0.browser == nil }) {
                 EmptyState(systemName: "globe", title: "No browser is connected.",
                            message: "Connect Chrome, Safari or another browser you use, and its tabs appear here.",
@@ -94,11 +106,25 @@ struct SidebarBody: View {
                 SidebarList(state: state)
             }
             MediaStrip(model: model)
+            SelectionBar(state: state)
             SpaceSwitcherBar(state: state)
         }
         .background(theme.base.color)
+        .overlay(alignment: .top) {
+            if state.isSpaceDrawerOpen {
+                SpaceDrawer(state: state)
+                    .padding(.top, 46)
+                    .transition(LBMotion.appear(from: .top, reduceMotion: reduceMotion))
+            }
+        }
+        .animation(LBMotion.move(reduceMotion: reduceMotion), value: state.isSpaceDrawerOpen)
         .overlay(alignment: .bottom) {
-            if let toast = state.toasts.current {
+            if let request = model.clearRequest, request.space == model.activeSpaceID {
+                ClearConfirmationCard(state: state, request: request)
+                    .padding(.horizontal, LBSpacing.m)
+                    .padding(.bottom, 48)
+                    .transition(LBMotion.appear(from: .bottom, reduceMotion: reduceMotion))
+            } else if let toast = state.toasts.current {
                 ToastView(toast: toast,
                           onAction: { Task { await state.toasts.performAction() } },
                           onDismiss: { state.toasts.dismiss() })
@@ -109,6 +135,7 @@ struct SidebarBody: View {
             }
         }
         .animation(LBMotion.move(reduceMotion: reduceMotion), value: state.toasts.current)
+        .animation(LBMotion.move(reduceMotion: reduceMotion), value: model.clearRequest)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Lifeboat sidebar")
     }
@@ -123,45 +150,51 @@ struct SidebarHeader: View {
     @Environment(\.lbTheme) private var theme
     @Environment(\.lbType) private var type
 
+    private func spaceButton(_ model: LifeboatModel) -> some View {
+        Button {
+            state.isSpaceDrawerOpen.toggle()
+        } label: {
+            HStack(spacing: LBSpacing.m) {
+                if let space = model.activeSpace {
+                    SpaceMark(icon: space.icon, colorHex: space.color, name: space.name, side: 24)
+                    Text(space.name).font(type.title).foregroundStyle(theme.textPrimary.color).lineLimit(1)
+                } else {
+                    Image(systemName: "lifepreserver").font(.system(size: 16, weight: .medium))
+                        .foregroundStyle(theme.textSecondary.color)
+                    Text("Lifeboat").font(type.title).foregroundStyle(theme.textPrimary.color)
+                }
+                Image(systemName: state.isSpaceDrawerOpen ? "chevron.up" : "chevron.down")
+                    .font(.system(size: 9, weight: .bold))
+                    .foregroundStyle(theme.textTertiary.color)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .layoutPriority(1)
+        .accessibilityLabel(model.activeSpace.map { "Space: \($0.name)" } ?? "Spaces")
+        .accessibilityValue(state.isSpaceDrawerOpen ? "Space list open" : "")
+        .accessibilityHint("Shows the list of Spaces, to switch, reorder or add one")
+    }
+
     var body: some View {
         let model = state.model
         HStack(spacing: LBSpacing.m) {
-            Menu {
-                ForEach(model.spaces) { space in
-                    Button {
-                        Task { await model.run { try await model.activateSpace(space.id) } }
-                    } label: {
-                        Text(space.id == model.activeSpaceID ? "✓ \(space.name)" : "    \(space.name)")
-                    }
-                }
-                Divider()
-                CommandMenuItem(model: model, id: CommandCatalog.ID.spaceEdit, title: "Edit Space…")
-                CommandMenuItem(model: model, id: CommandCatalog.ID.spaceNew, title: "New Space")
-            } label: {
+            // The dock and float buttons give way to a long Space name or a large text size;
+            // the same three choices stay in the menu beside them.
+            ViewThatFits(in: .horizontal) {
                 HStack(spacing: LBSpacing.m) {
-                    if let space = model.activeSpace {
-                        SpaceMark(icon: space.icon, colorHex: space.color, name: space.name, side: 24)
-                        Text(space.name).font(type.title).foregroundStyle(theme.textPrimary.color).lineLimit(1)
-                    } else {
-                        Image(systemName: "lifepreserver").font(.system(size: 16, weight: .medium))
-                            .foregroundStyle(theme.textSecondary.color)
-                        Text("Lifeboat").font(type.title).foregroundStyle(theme.textPrimary.color)
-                    }
-                    Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold))
-                        .foregroundStyle(theme.textTertiary.color)
+                    spaceButton(model)
+                    Spacer(minLength: 0)
+                    SidebarModeButtons(model: model)
                 }
-                .contentShape(Rectangle())
+                HStack(spacing: LBSpacing.m) {
+                    spaceButton(model)
+                    Spacer(minLength: 0)
+                }
             }
-            .menuStyle(.button)
-            .buttonStyle(.plain)
-            .menuIndicator(.hidden)
-            .fixedSize()
-            .accessibilityLabel(model.activeSpace.map { "Space: \($0.name)" } ?? "Spaces")
-            .accessibilityHint("Shows the list of Spaces")
-
-            Spacer(minLength: 0)
 
             Menu {
+                CommandMenuItem(model: model, id: CommandCatalog.ID.sidebarToggleCompact, title: "Icons Only")
                 CommandMenuItem(model: model, id: CommandCatalog.ID.sidebarNewFolder, title: "New Folder")
                 CommandMenuItem(model: model, id: CommandCatalog.ID.spaceNew, title: "New Space")
                 Divider()
@@ -364,6 +397,18 @@ struct SidebarList: View {
         }
         if key == .escape, state.drag != nil {
             state.dragCancelled()
+            return .handled
+        }
+        if key == .escape, state.isSpaceDrawerOpen {
+            state.isSpaceDrawerOpen = false
+            return .handled
+        }
+        if key == .escape, !state.model.selection.isEmpty {
+            state.model.clearSelection()
+            return .handled
+        }
+        if key == .escape, state.model.clearRequest != nil {
+            state.cancelClear()
             return .handled
         }
         return .ignored

@@ -1,8 +1,9 @@
 import AppKit
 import LifeboatCore
 
-/// Shows the import windows the model asks for through `auxiliaryPanel` (build document X2):
-/// a bookmarks file and a search-spaces file. They sit beside whatever `panel` shows.
+/// Shows the windows the model asks for through `auxiliaryPanel`: the bookmarks and
+/// search-spaces imports (build document X2) and the diagnostics log (X9 item 8). They sit
+/// beside whatever `panel` shows.
 @MainActor
 public final class AuxiliaryWindowController {
     public private(set) var window: ManagedWindow?
@@ -30,11 +31,10 @@ public final class AuxiliaryWindowController {
         close()
     }
 
-    /// The panels this controller draws. The diagnostics log is left to its own window.
+    /// The panels this controller draws: all of them.
     static func handles(_ panel: AuxiliaryPanel) -> Bool {
         switch panel {
-        case .bookmarksImport, .searchSpacesImport: return true
-        case .diagnosticsLog: return false
+        case .bookmarksImport, .searchSpacesImport, .diagnosticsLog: return true
         }
     }
 
@@ -43,6 +43,10 @@ public final class AuxiliaryWindowController {
         guard wanted != showing else { return }
         close()
         guard let wanted else { return }
+        if wanted == .diagnosticsLog {
+            showDiagnostics()
+            return
+        }
         let kind: SidebarImportKind = wanted == .bookmarksImport ? .bookmarks : .searchSpaces
         let title = kind == .bookmarks ? "Import Bookmarks" : "Import Spaces from Search"
         let model = self.model
@@ -57,6 +61,23 @@ public final class AuxiliaryWindowController {
         }
         window = made
         showing = wanted
+        made.show(activates: activates)
+    }
+
+    private func showDiagnostics() {
+        let model = self.model
+        let made = ManagedWindow(title: "Diagnostics Log", size: DiagnosticsLogView.size, resizable: true,
+                                 minimumSize: NSSize(width: 520, height: 320), frameKey: "diagnosticsLog",
+                                 frames: PanelFrameStore(store: model.store), screens: screens) {
+            DiagnosticsLogView(model: model)
+        }
+        made.onUserClose = { [weak self] in
+            self?.window = nil
+            self?.showing = nil
+            model.dismissAuxiliaryPanel()
+        }
+        window = made
+        showing = .diagnosticsLog
         made.show(activates: activates)
     }
 

@@ -210,7 +210,10 @@ struct AcceptanceF8Tests {
             let row = try #require(world.openRow("Flaky test dashboard"))
             await stage.sidebar.close(.tab(row.source))
             await stage.settle()
-            let cleared = await stage.sidebar.clear()
+            // Nine tabs is more than a handful: Clear names the count first, then acts (X9 item 4).
+            #expect(await stage.sidebar.clear() == 0)
+            #expect(stage.model.clearRequest?.count == 9)
+            let cleared = await stage.sidebar.confirmClear()
             #expect(cleared == 9)
             await world.model.reloadArchive()
             let entries = world.model.archivePanel.entries

@@ -49,6 +49,13 @@ public final class SidebarBand {
 @MainActor
 @Observable
 public final class SidebarViewState {
+    /// The collapsed folder the pointer rests on.
+    public struct FolderHover: Equatable, Sendable {
+        public var folder: ItemID
+        /// The folder row's rectangle on the screen, in AppKit coordinates.
+        public var frame: CGRect
+    }
+
     public struct Renaming: Equatable, Sendable {
         public var id: SidebarRowID
         public var text: String
@@ -69,7 +76,16 @@ public final class SidebarViewState {
     public let toasts: ToastCenter
     public let band = SidebarBand()
 
-    public var metrics: SidebarMetrics = .standard
+    /// The rows' measures, from the sidebar's text-size setting (X5 item 2). Every height in the
+    /// layout scales with it, so a larger text size never clips a row.
+    public var metrics: SidebarMetrics { SidebarMetrics(scale: CGFloat(model.sidebarComfort.textScale)) }
+    /// The type scale that goes with `metrics`.
+    public var type: LBType { LBType(scale: CGFloat(model.sidebarComfort.textScale)) }
+    /// The Space drawer is open over the list (X5 item 5).
+    public var isSpaceDrawerOpen = false
+    /// The collapsed folder the pointer rests on, and where its row is on the screen, for the
+    /// folder preview (X5 item 3). Set by the folder rows; the preview's controller reads it.
+    public private(set) var hoveredFolder: FolderHover?
     /// The width of the list, as last laid out. Not observed: the list passes its width in when
     /// it lays itself out, and everything else reads the layout that came of it.
     @ObservationIgnored public private(set) var width: CGFloat = CGFloat(SidebarDocking.defaultWidth)
@@ -160,15 +176,35 @@ public final class SidebarViewState {
         await model.run { try await self.model.returnToPinnedAddress(item) }
     }
 
-    /// Clear: archives every open tab of the Space except the active one. Returns how many.
+    /// Clear, as the button does it: archives every open tab of the Space except the active one.
+    /// With a handful of tabs or fewer it acts at once; with more it first says how many it will
+    /// archive (`model.clearRequest`), and `confirmClear` or `cancelClear` follows (X9 item 4).
+    /// Returns how many tabs closed now: 0 while the confirmation waits.
     @discardableResult
     public func clear() async -> Int {
-        let count = await model.run { try await self.model.clearOpenTabs() } ?? 0
-        if count > 0 {
-            toasts.sync()
-            toasts.describeCurrentUndo(as: count == 1 ? "Archived 1 open tab" : "Archived \(count) open tabs")
-        }
+        let before = model.clearPreview()?.count ?? 0
+        let request = await model.run { try await self.model.requestClear() } ?? nil
+        guard request == nil, before > 0 else { return 0 }
+        describeClear(before)
+        return before
+    }
+
+    /// The user confirmed the count Clear named. Returns how many tabs closed.
+    @discardableResult
+    public func confirmClear() async -> Int {
+        guard let request = model.clearRequest else { return 0 }
+        let count = await model.run { try await self.model.confirmClear(request) } ?? 0
+        if count > 0 { describeClear(count) }
         return count
+    }
+
+    public func cancelClear() {
+        model.cancelClear()
+    }
+
+    private func describeClear(_ count: Int) {
+        toasts.sync()
+        toasts.describeCurrentUndo(as: count == 1 ? "Archived 1 open tab" : "Archived \(count) open tabs")
     }
 
     // MARK: Pinning and filing
@@ -192,6 +228,107 @@ public final class SidebarViewState {
 
     public func delete(_ item: ItemID) async {
         await model.run { try self.model.deleteItem(item) }
+    }
+
+    /// Deletes a folder and moves what it held up one level (X5 item 10). One Undo restores it.
+    public func deleteFolder(_ folder: ItemID) async {
+        await model.run { try self.model.deleteFolder(folder, keepingContents: true) }
+        toasts.sync()
+    }
+
+    /// "Delete Folder and Its Items": one action, one Undo.
+    public func deleteFolderAndItems(_ folder: ItemID) async {
+        await model.run { try self.model.deleteFolderAndItems(folder) }
+        toasts.sync()
+    }
+
+    // MARK: Several tabs (X9 item 3)
+
+    /// A click on an open tab's row. Command adds or removes the row from the selection, Shift
+    /// extends it from the last row clicked; a plain click selects nothing and opens the tab.
+    public func click(_ id: SidebarRowID, modifiers: NSEvent.ModifierFlags) async {
+        guard case .tab(.live(let ref)) = id, model.isEnabled(.multiSelect) else {
+            model.clearSelection()
+            await activate(id)
+            return
+        }
+        if modifiers.contains(.command) {
+            focus = id
+            if model.selection.isEmpty, let current = tree.activeTab, current != ref,
+               tree.open.contains(where: { $0.tab == current }) {
+                // The tab in front counts as selected already, as in a browser's tab strip.
+                model.selectTab(current, .replace)
+            }
+            model.selectTab(ref, .toggle)
+        } else if modifiers.contains(.shift) {
+            focus = id
+            if model.selection.anchor == nil, let current = tree.activeTab { model.selectTab(current, .replace) }
+            model.selectTab(ref, .extend)
+        } else {
+            model.clearSelection()
+            await activate(id)
+        }
+    }
+
+    /// The tabs an action on this row acts on: the whole selection when the row is part of it.
+    public func targets(for ref: TabRef) -> [TabRef] {
+        model.actionTargets(for: ref)
+    }
+
+    public func pinTabs(_ refs: [TabRef], inFolder folder: ItemID? = nil) async {
+        let items = await model.run { try self.model.pinTabs(refs, inFolder: folder) } ?? []
+        model.clearSelection()
+        if let last = items.last { focus = .item(last.id) }
+        describeMany(items.count, "Pinned")
+    }
+
+    public func moveTabs(_ refs: [TabRef], toSpace space: SpaceID) async {
+        await model.run { try await self.model.moveTabs(refs, toSpace: space) }
+        model.clearSelection()
+    }
+
+    public func closeTabs(_ refs: [TabRef]) async {
+        let count = await model.run { try await self.model.closeTabs(refs) } ?? 0
+        model.clearSelection()
+        describeMany(count, "Closed")
+    }
+
+    public func openTabs(_ refs: [TabRef], with target: OpenWithTarget) async {
+        await model.run { _ = try await self.model.openTabs(refs, with: target) }
+        model.clearSelection()
+    }
+
+    private func describeMany(_ count: Int, _ verb: String) {
+        guard count > 1 else { return }
+        toasts.sync()
+        toasts.describeCurrentUndo(as: "\(verb) \(count) tabs")
+    }
+
+    // MARK: Open in another browser (X3)
+
+    /// Opens a copy of a tab, an item or an archived page in another browser, a profile or the mini window.
+    public func open(_ subject: OpenWithSubject, with target: OpenWithTarget) async {
+        await model.run { _ = try await self.model.open(subject, with: target) }
+    }
+
+    // MARK: Folder preview (X5 item 3)
+
+    /// A click on a folder in the icons-only sidebar: its preview opens at once.
+    public func previewFolderNow(_ folder: ItemID) {
+        folderPreviewNow = folder
+    }
+
+    /// Set by `previewFolderNow`; the preview's controller opens it and clears it.
+    public var folderPreviewNow: ItemID?
+
+    /// Where the pointer is over a folder row: called by the row as the pointer comes and goes.
+    /// `frame` is the row's rectangle on the screen, in AppKit coordinates.
+    public func hoverFolder(_ folder: ItemID, isInside: Bool, frame: CGRect) {
+        if isInside {
+            hoveredFolder = FolderHover(folder: folder, frame: frame)
+        } else if hoveredFolder?.folder == folder {
+            hoveredFolder = nil
+        }
     }
 
     public func move(_ tab: TabRef, toSpace space: SpaceID) async {
@@ -348,6 +485,13 @@ public final class SidebarViewState {
     /// Carries out a drop. The keyboard uses the same path.
     public func perform(_ target: SidebarDropTarget, for payload: SidebarDragPayload) async {
         switch (payload, target) {
+        case (.tab(let ref), .pinned(let folder, let before)) where targets(for: ref).count > 1:
+            // A drag that starts on one of several selected tabs carries all of them, in order.
+            let refs = targets(for: ref)
+            let items = await model.run { try self.model.pinTabs(refs, inFolder: folder, before: before) } ?? []
+            model.clearSelection()
+            if let last = items.last { focus = .item(last.id) }
+            describeMany(items.count, "Pinned")
         case (.tab(let ref), .favorites(let before)):
             let item = await model.run { try self.model.addFavorite(fromTab: ref, before: before) }
             if let item { focus = .item(item.id) }

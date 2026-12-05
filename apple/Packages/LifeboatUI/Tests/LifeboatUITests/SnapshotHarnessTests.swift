@@ -17,6 +17,28 @@ struct SnapshotHarnessTests {
         #expect(names.count >= 25)
     }
 
+    /// The marketing captures (marketing/captures/mac) come from one run; each picture needs its line.
+    @Test("every scene has a one-line description, and the headline features each have a scene")
+    func everySceneIsDescribed() throws {
+        let names = SnapshotScenes.all.map(\.name)
+        for name in names {
+            let description = try #require(SnapshotScenes.descriptions[name], "\(name) has no description")
+            #expect(!description.contains("\n") && description.count < 200)
+        }
+        #expect(Set(SnapshotScenes.descriptions.keys) == Set(names), "no description for a scene that does not exist")
+        for headline in ["sidebar-work", "sidebar-personal", "command-bar-search", "archive", "mini-window-bar", "settings-routing",
+                         "import-arc-preview", "setup-browsers", "settings-general", "recent-tabs", "sidebar-compact",
+                         "sidebar-folder-preview", "sidebar-docked"] {
+            #expect(names.contains(headline), "\(headline)")
+        }
+        let manifest = SnapshotScenes.manifest(for: Array(SnapshotScenes.all.prefix(2)), appearances: SnapshotAppearance.allCases)
+        let json = try #require(try JSONSerialization.jsonObject(with: manifest) as? [String: Any])
+        let captures = try #require(json["captures"] as? [[String: String]])
+        #expect(captures.count == 4)
+        #expect(captures[0]["file"] == "\(names[0])-light.png")
+        #expect(json["scale"] as? Int == 2)
+    }
+
     @Test("a scene is drawn by the app's real windows, as PNG at twice the point size, in light and in dark")
     func draws() async throws {
         _ = NSApplication.shared
@@ -27,6 +49,7 @@ struct SnapshotHarnessTests {
         #expect(scenes.count == wanted.count)
 
         let written = try await SnapshotRunner.run(into: directory, scenes: scenes)
+        #expect(FileManager.default.fileExists(atPath: directory.appendingPathComponent("manifest.json").path))
         #expect(written.map(\.lastPathComponent) == [
             "sidebar-work-light.png", "sidebar-work-dark.png", "command-bar-search-light.png", "command-bar-search-dark.png",
             "archive-light.png", "archive-dark.png",

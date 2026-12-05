@@ -121,7 +121,8 @@ public final class SidebarPanelController: NSObject, NSWindowDelegate {
         let mode = model.settings.sidebarMode
         let enabled = model.isEnabled(.sidebar)
         let visible = model.isSidebarVisible && enabled
-        let width = CGFloat(model.sidebarWidth)
+        let width = effectiveWidth
+        applyWidthLimits()
         let browser = model.activeSpace?.homeBrowser
         let isRunning = browser.flatMap { id in model.connections.first { $0.id == id } }?.isRunning ?? false
 
@@ -159,6 +160,33 @@ public final class SidebarPanelController: NSObject, NSWindowDelegate {
             } else if let frame = lastBrowserFrame {
                 place(beside: frame)
             }
+        }
+    }
+
+    /// The sidebar's width now: the user's, or the narrow column of the icons-only sidebar.
+    public var effectiveWidth: CGFloat {
+        model.sidebarComfort.isCompact ? CompactSidebarBody.width : CGFloat(model.sidebarWidth)
+    }
+
+    /// The icons-only sidebar has one width; the full one can be resized between its limits.
+    private func applyWidthLimits() {
+        let compact = model.sidebarComfort.isCompact
+        let minimum = compact ? CompactSidebarBody.width : CGFloat(SidebarDocking.minimumWidth)
+        let maximum = compact ? CompactSidebarBody.width : CGFloat(SidebarDocking.maximumWidth)
+        if panel.minSize.width != minimum { panel.minSize = NSSize(width: minimum, height: 320) }
+        if panel.maxSize.width != maximum { panel.maxSize = NSSize(width: maximum, height: 10_000) }
+    }
+
+    /// The docked frame beside a browser window, in the drivers' coordinates, for the width in use.
+    private func dockedWindowFrame(beside window: WindowFrame) -> WindowFrame? {
+        guard model.sidebarComfort.isCompact else {
+            return SidebarDocking.frame(beside: window, mode: model.settings.sidebarMode, width: model.sidebarWidth)
+        }
+        let width = Double(CompactSidebarBody.width)
+        switch model.settings.sidebarMode {
+        case .floating: return nil
+        case .dockedLeft: return WindowFrame(x: window.x - width, y: window.y, width: width, height: window.height)
+        case .dockedRight: return WindowFrame(x: window.x + window.width, y: window.y, width: width, height: window.height)
         }
     }
 
@@ -287,8 +315,7 @@ public final class SidebarPanelController: NSObject, NSWindowDelegate {
     /// Puts the sidebar against the browser window's edge.
     private func place(beside browserFrame: WindowFrame) {
         lastBrowserFrame = browserFrame
-        let mode = model.settings.sidebarMode
-        guard let docked = SidebarDocking.frame(beside: browserFrame, mode: mode, width: model.sidebarWidth) else { return }
+        guard let docked = dockedWindowFrame(beside: browserFrame) else { return }
         var rect = screens.appKitRect(from: docked)
         // With no room beside the window (it touches the screen's edge), the sidebar sits over
         // the window's own edge rather than off the screen.
@@ -307,8 +334,7 @@ public final class SidebarPanelController: NSObject, NSWindowDelegate {
 
     /// The docked sidebar's frame for a browser frame, for tests and the snapshot harness.
     public func dockedFrame(beside browserFrame: WindowFrame) -> NSRect? {
-        SidebarDocking.frame(beside: browserFrame, mode: model.settings.sidebarMode, width: model.sidebarWidth)
-            .map(screens.appKitRect(from:))
+        dockedWindowFrame(beside: browserFrame).map(screens.appKitRect(from:))
     }
 
     // MARK: Floating
@@ -348,6 +374,8 @@ public final class SidebarPanelController: NSObject, NSWindowDelegate {
     private func rememberFloatingFrame() {
         guard !isApplyingFrame, docking != .docked, model.settings.sidebarMode == .floating || docking != .floating else { return }
         frames.save(panel.frame, for: Self.floatingFrameKey)
+        // The narrow column of the icons-only sidebar is not the user's chosen width.
+        guard !model.sidebarComfort.isCompact else { return }
         let width = Double(panel.frame.width)
         if abs(width - model.sidebarWidth) >= 1 { model.setSidebarWidth(width) }
     }

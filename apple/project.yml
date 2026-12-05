@@ -76,6 +76,11 @@ targets:
           - CFBundleURLName: Web addresses
             CFBundleTypeRole: Viewer
             CFBundleURLSchemes: [http, https]
+          # lifeboat://open?url=…, lifeboat://space/<name or id>, lifeboat://command/<id> (build
+          # document X4, shared/schema/README.md). Only commands that destroy nothing are run.
+          - CFBundleURLName: Lifeboat links
+            CFBundleTypeRole: Viewer
+            CFBundleURLSchemes: [lifeboat]
         CFBundleDocumentTypes:
           - CFBundleTypeName: Lifeboat backup
             CFBundleTypeRole: Editor
