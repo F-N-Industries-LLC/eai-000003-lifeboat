@@ -19,10 +19,39 @@ Lifeboat: a free, open-source Arc-style sidebar, command bar and link router for
 
 ## Body
 
+The four lines below are the header r/macapps requires for developer posts. Keep them first and
+word them exactly as the subreddit's template asks.
+
+**Problem:** Arc stops working on December 22, 2026, and its users lose their sidebar, Spaces and
+pinned tabs unless they move to another browser; Lifeboat keeps that workflow on the Chrome or Safari
+you already use, and imports your Arc sidebar.
+
+**Comparison:**
+- **SupaSidebar** (Mac sidebar for 30+ browsers, from $29.99 one-time, free tier of 3 Spaces).
+  Theirs is better at breadth: far more browsers tested, iCloud sync between Macs, smart folders,
+  tags, local AI, a polished release that is signed and notarized. Lifeboat is better at being free
+  and open source with unlimited Spaces, Arc-style auto-archive, a mini window with Open in Space,
+  link routing by site or by source app, and a companion Chrome extension that adds Peek, Split
+  View, Boosts and media controls and shares the same data file.
+- **Dia** (The Browser Company's own successor to Arc, free). Theirs is better if you are willing
+  to switch browsers: it is a whole browser, with built-in AI and Arc's makers behind it. Lifeboat is
+  better if you want to stay in Chrome or Safari with your own extensions and profiles, and keep
+  Little Arc (mini window), Peek and Air Traffic Control (link routing), which a recent comparison
+  listed as missing in Dia. *(Recheck both rivals' current features and prices before posting.)*
+
+**Pricing:** Free, $0. MIT licence, no subscription, no in-app purchases, no account.
+https://github.com/F-N-Industries-LLC/eai-000003-lifeboat
+
+**Trust:** Open source (MIT); build from source with `apple/scripts/package.sh`. Not yet signed with
+a Developer ID or notarized. *(Use the exact wording Rule 6 lists for this path. If Rule 6 requires
+a notarized or Mac App Store build, wait until the app is notarized before posting here.)*
+
+---
+
 **Lifeboat** is a native Mac app that gives you Arc's workflow on top of the browser you already
 use. It is not a browser: every page stays a normal Chrome or Safari tab.
 
-**Price:** free. Open source under the MIT licence. No account, no subscription, no in-app purchases.
+Everything below is the same app in more detail.
 
 **Features**
 
