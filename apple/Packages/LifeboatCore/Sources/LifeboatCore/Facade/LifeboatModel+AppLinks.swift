@@ -66,6 +66,34 @@ public extension LifeboatModel {
         return try await linkArrived(text, from: source)
     }
 
+    // MARK: Shortcuts actions (build document X4)
+
+    /// The "Open in Space" Shortcuts action: opens an http or https address in a Space named by
+    /// its name or id, under the same rules as `lifeboat://open?url=…&space=…`. Refused with no
+    /// side effects for any other address or an unknown Space.
+    @discardableResult
+    func openInSpace(_ address: String, space nameOrID: String) async throws -> LinkOutcome {
+        var query = URLComponents()
+        query.queryItems = [URLQueryItem(name: "url", value: address), URLQueryItem(name: "space", value: nameOrID)]
+        let encoded = (query.percentEncodedQuery ?? "").replacingOccurrences(of: "+", with: "%2B")
+        let outcome = try await openAppLink("lifeboat://open?" + encoded)
+        guard let opened = outcome.opened else { throw LifeboatError.appLinkRefused(.notALifeboatLink) }
+        return opened
+    }
+
+    /// The "Switch Space" Shortcuts action: switches to a Space named by its name or id. Refused
+    /// with no side effects for an unknown Space.
+    func switchToSpace(named nameOrID: String) async throws {
+        guard let space = AppLinkParser.space(named: nameOrID, in: document) else {
+            diagnostics.record(.appLinkRefused, DiagnosticField(.reason, .code(DiagnosticCode(AppLinkRefusal.unknownSpace))))
+            throw LifeboatError.appLinkRefused(.unknownSpace)
+        }
+        try await activateSpace(space.id)
+    }
+
+    /// The Space names a Shortcuts action offers, in sidebar order.
+    var spaceNamesForShortcuts: [String] { document.sortedSpaces.map(\.name) }
+
     internal static func code(for place: LinkOutcome.Place) -> DiagnosticCode {
         switch place {
         case .space: return "space"

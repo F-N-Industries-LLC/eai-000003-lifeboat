@@ -296,6 +296,9 @@ struct SearchCorpus: Sendable {
     }
 
     /// The rows that match, with their scores, in row order.
+    /// One pass over every row: a word that is not in a row as typed is looked for with one
+    /// mistake forgiven straight away. (Two passes, exact first and forgiven only when too few
+    /// matched, were measured slower in the worst case, which is what the keystroke budget is about.)
     func matches(_ query: FuzzyQuery, typos: Bool = false) -> [(row: Int, score: Int)] {
         guard !query.isEmpty else { return spans.indices.map { ($0, 0) } }
         var result: [(row: Int, score: Int)] = []

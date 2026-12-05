@@ -260,6 +260,9 @@ public sealed class TextPromptViewModel : ScreenViewModel
 /// <summary>One choice in a picker.</summary>
 public sealed record Choice(string Id, string Label, string? Detail = null)
 {
+    /// <summary>What a screen reader says for the row: the label, then the detail when there is one.</summary>
+    public string AutomationName => string.IsNullOrEmpty(Detail) ? Label : $"{Label}, {Detail}";
+
     public override string ToString() => Label;
 }
 

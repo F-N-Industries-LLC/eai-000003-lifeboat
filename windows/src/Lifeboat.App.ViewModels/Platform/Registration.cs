@@ -78,6 +78,19 @@ public sealed class DefaultBrowserRegistration(IRegistry registry, string execut
         registry.SetString(user, SchemeKey + @"\shell\open\command", null, OpenCommand);
     }
 
+    /// <summary>
+    /// Register the scheme when it is missing or points at another copy of the app. Unlike the
+    /// default-browser entries, the scheme is Lifeboat's own name, so the app writes it at every
+    /// start without asking: a lifeboat:// link then works whether or not Lifeboat is the default browser.
+    /// </summary>
+    /// <returns>True when it was written.</returns>
+    public bool EnsureScheme()
+    {
+        if (IsSchemeRegistered) return false;
+        RegisterScheme();
+        return true;
+    }
+
     /// <summary>True when the <c>lifeboat://</c> scheme is registered and points at this executable.</summary>
     public bool IsSchemeRegistered =>
         registry.GetString(RegistryHive.CurrentUser, SchemeKey, "URL Protocol") is not null &&

@@ -20,6 +20,9 @@ public struct TabSelection: Equatable, Sendable {
     public var tabs: [TabRef] = []
     /// The tab a Shift-click extends from: the last one clicked without Shift.
     public var anchor: TabRef?
+    /// The tabs the last Shift-click selected. The next Shift-click replaces them and keeps what
+    /// was added with Command.
+    public var extended: [TabRef] = []
 
     public init() {}
 
@@ -57,21 +60,26 @@ public extension LifeboatModel {
         case .replace:
             next.tabs = [ref]
             next.anchor = ref
+            next.extended = []
         case .toggle:
             if let index = next.tabs.firstIndex(of: ref) { next.tabs.remove(at: index) } else { next.tabs.append(ref) }
             next.anchor = ref
+            next.extended = []
         case .extend:
             let order = tabOrder(in: session.tab(ref)?.spaceId)
             guard let anchor = next.anchor, let from = order.firstIndex(of: anchor), let to = order.firstIndex(of: ref) else {
                 next.tabs = [ref]
                 next.anchor = ref
+                next.extended = []
                 break
             }
             // The range replaces whatever the last Shift-click selected, and keeps what was
             // added with Command before it.
-            let range = Set(order[min(from, to)...max(from, to)])
-            next.tabs = next.tabs.filter { !order.contains($0) || range.contains($0) }
-            for tab in order where range.contains(tab) && !next.tabs.contains(tab) { next.tabs.append(tab) }
+            let range = Array(order[min(from, to)...max(from, to)])
+            let previous = Set(next.extended)
+            next.tabs = next.tabs.filter { !previous.contains($0) }
+            for tab in range where !next.tabs.contains(tab) { next.tabs.append(tab) }
+            next.extended = range
         }
         next.tabs = inSidebarOrder(next.tabs)
         selection = next
@@ -84,6 +92,7 @@ public extension LifeboatModel {
         var next = TabSelection()
         next.tabs = inSidebarOrder(refs)
         next.anchor = next.tabs.first
+        next.extended = next.tabs
         selection = next
     }
 
@@ -117,6 +126,7 @@ public extension LifeboatModel {
         guard !selection.isEmpty || selection.anchor != nil else { return }
         var next = selection
         next.tabs = next.tabs.filter { session.tab($0) != nil }
+        next.extended = next.extended.filter { session.tab($0) != nil }
         if let anchor = next.anchor, session.tab(anchor) == nil { next.anchor = next.tabs.last }
         if !document.settings.isEnabled(.multiSelect) { next = TabSelection() }
         if next != selection { selection = next }
@@ -184,7 +194,10 @@ public extension LifeboatModel {
             for undo in undos.reversed() { await undo() }
             self?.refresh()
         }
-        if let firstError { lastError = Self.describe(firstError) }
+        if let firstError {
+            lastError = Self.describe(firstError)
+            logError(firstError)
+        }
     }
 
     /// Closes several tabs as one action. Open tabs are written to the archive first; the tab of

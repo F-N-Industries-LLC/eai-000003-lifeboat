@@ -36,7 +36,7 @@ struct CommandRegistryTests {
         #expect(Set(ids).count == ids.count)
         #expect(ids == CommandCatalog.standard.commands.map(\.id))
         #expect(registry.catalog == CommandCatalog.standard)
-        #expect(ids.count == 56)
+        #expect(ids.count == 66)
         for command in registry.commands {
             #expect(command.handler != nil, "\(command.id) has no handler")
             #expect(!command.descriptor.title.isEmpty)

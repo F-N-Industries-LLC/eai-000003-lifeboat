@@ -59,7 +59,7 @@ public enum ArcImportError: Error, Equatable, Sendable {
             case .sidebar:
                 return "Nothing was imported. The sidebar is not in this file, so it is not Arc's StorableSidebar.json. Choose that file."
             case .spaces:
-                return "Nothing was imported. The sidebar in this file holds no Space."
+                return "Nothing was imported. The list of Spaces in this sidebar is empty."
             case .items:
                 return "Nothing was imported. The list of tabs and folders in this file is damaged."
             case .size:

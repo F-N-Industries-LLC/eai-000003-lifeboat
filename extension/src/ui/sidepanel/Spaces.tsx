@@ -152,8 +152,11 @@ export function SpaceDrawer({ context, onClose, onEdit, onNew }: { context: Pane
   const [dragId, setDragId] = useState<string | null>(null);
   const [dropIndex, setDropIndex] = useState<number | null>(null);
   const openIn = (space: Space): number => Object.values(live.tabs).filter((tab) => tab.spaceId === space.id && !tab.closing).length;
-  const focusAt = (index: number): void => {
-    requestAnimationFrame(() => ref.current?.querySelector<HTMLElement>(`[data-drawer-index="${index}"]`)?.focus());
+  /** Moves focus at once; after a reorder, once the list is drawn in its new order. */
+  const focusAt = (index: number, afterReorder = false): void => {
+    const go = (): void => ref.current?.querySelector<HTMLElement>(`[data-drawer-index="${index}"]`)?.focus();
+    if (afterReorder) requestAnimationFrame(go);
+    else go();
   };
   const enter = (space: Space): void => {
     onClose();
@@ -211,8 +214,8 @@ export function SpaceDrawer({ context, onClose, onEdit, onNew }: { context: Pane
                   const next = index + step;
                   if (next < 0 || next >= spaces.length) return;
                   event.preventDefault();
-                  if (event.altKey) void reorder(space.id, next);
-                  focusAt(next);
+                  if (event.altKey) void reorder(space.id, next).then(() => focusAt(next, true));
+                  else focusAt(next);
                 } else if (event.key === 'Home' || event.key === 'End') {
                   event.preventDefault();
                   focusAt(event.key === 'Home' ? 0 : spaces.length - 1);

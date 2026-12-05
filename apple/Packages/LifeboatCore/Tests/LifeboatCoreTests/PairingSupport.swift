@@ -116,6 +116,8 @@ final class FakeExtension: @unchecked Sendable {
     private var tabExtras: [Int: Message] = [:]
     private var groupList: [Message] = []
     private var playerList: [Message] = []
+    /// What `bookmarks.search` and `history.search` search, by command name.
+    private var searchable: [String: [Message]] = [:]
 
     // What it has seen.
     private var inbox: [Message] = []
@@ -172,6 +174,8 @@ final class FakeExtension: @unchecked Sendable {
     func hide(_ window: WindowRef) { locked { _ = hiddenWindowIDs.insert(Self.number(window.id)) } }
     func setExtra(_ tab: TabRef, _ key: String, _ value: Any?) { locked { tabExtras[Self.number(tab.id), default: [:]][key] = value } }
     func setGroups(_ groups: [Message]) { locked { groupList = groups } }
+    /// The browser's bookmarks or history, as `bookmarks.search` or `history.search` answers from.
+    func setSearchable(_ command: String, _ items: [Message]) { locked { searchable[command] = items } }
 
     // MARK: What a test reads
 
@@ -564,6 +568,15 @@ final class FakeExtension: @unchecked Sendable {
             }
             send("media.state", ["players": players])
             return .success([:])
+        case "bookmarks.search", "history.search":
+            // Every word of the query in the title or the address, ignoring case, as the browser's own search does.
+            let words = ((args["query"] as? String) ?? "").lowercased().split(separator: " ")
+            let limit = args["limit"] as? Int ?? 20
+            let items = (locked { searchable[name] } ?? []).filter { item in
+                let text = ((item["title"] as? String ?? "") + " " + (item["url"] as? String ?? "")).lowercased()
+                return words.allSatisfy { text.contains($0) }
+            }
+            return .success(["items": Array(items.prefix(limit))])
         default:
             // windows.focus, windows.setFrame, spaces.activate, peek.open, split.swap, boosts.*: noted, nothing to simulate.
             return .success([:])

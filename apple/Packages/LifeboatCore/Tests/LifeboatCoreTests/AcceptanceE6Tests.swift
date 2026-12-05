@@ -664,7 +664,6 @@ struct AcceptanceE6Tests {
         #expect(await eventually {
             model.miniWindows.map(\.url) == ["https://news.example.com/article"] && model.miniWindows.allSatisfy { Int($0.window.id) != nil }
         })
-        print("DEBUGMINI", model.miniWindows.map { ($0.window.id, $0.tab?.id ?? "-", $0.url) }, model.session.allTabs.map { ($0.ref.windowID, $0.ref.id, $0.isInMiniWindow, $0.url) }, await pair.harness.entries().map { ($0.url, $0.reason) }, pair.harness.chrome.state.windows.map { ($0.ref.id, $0.kind, $0.tabs.map(\.ref.id)) }, chromeDriver(model)?.isReadingUncoveredWindows ?? false)
         #expect(model.miniWindows.first?.isChromeless == true)
         #expect(!model.session.tabs(in: pair.work.id).contains { $0.url == "https://news.example.com/article" })
         #expect(await eventually { model.session.allTabs.filter { $0.url == "https://news.example.com/article" }.count == 1 })
@@ -1209,7 +1208,8 @@ struct AcceptanceE6Tests {
         #expect((known["payload"] as? [String: Any])?["ok"] as? Bool == true)
         let unknown = try unwrap(answers.first { $0["replyTo"] as? String == "m-2" })
         #expect((unknown["payload"] as? [String: Any])?["ok"] as? Bool == false)
-        #expect((unknown["payload"] as? [String: Any])?["error"] as? String == "unsupported")
+        // pairing-protocol.md, "Loose ends, decided": an unknown type with an id is answered "unknown".
+        #expect((unknown["payload"] as? [String: Any])?["error"] as? String == "unknown")
         #expect(model.isPaired(.chrome))
 
         // A greeting that crossed the confirmation on its way (it still carries no token) does not

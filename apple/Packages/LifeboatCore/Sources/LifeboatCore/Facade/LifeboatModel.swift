@@ -355,6 +355,9 @@ public final class LifeboatModel {
     /// browser extensions and starts the background check. Starts no browser and shows no prompt.
     public func start() async {
         await session.start()
+        diagnostics.record(.appStarted, DiagnosticField(.spaces, .count(document.spaces.count)),
+                           DiagnosticField(.browsers, .count(document.settings.connectedBrowsers.count)))
+        if recoveryNotice != nil { diagnostics.record(.storeRecovered) }
         _ = try? runDailyBackupIfDue()
         await purgeExpiredArchive()
         await refreshDefaultBrowser()
@@ -371,6 +374,8 @@ public final class LifeboatModel {
         listensForExtensions = false
         await stopPairing()
         session.stop()
+        diagnostics.record(.appStopped)
+        diagnostics.flush()
         await store.flush()
     }
 
@@ -475,6 +480,7 @@ public final class LifeboatModel {
             return result
         } catch {
             lastError = Self.describe(error)
+            logError(error)
             return nil
         }
     }
@@ -525,6 +531,7 @@ public final class LifeboatModel {
             throw LifeboatError.storage(error)
         }
         refresh()
+        if entry != nil { diagnostics.record(.undone) }
         return entry?.title
     }
 

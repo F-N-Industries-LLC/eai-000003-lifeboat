@@ -4,7 +4,8 @@
  * here is derived from the list of modules; nothing is remembered between
  * events.
  */
-import { handle, handleFromContent } from '../bus/bus';
+import { handle, handleFromContent, onRefused } from '../bus/bus';
+import { record } from './diagnostics';
 import { availableCommands, commandByManifestName, findCommand } from '../core/commands';
 import { LifeboatError } from '../core/errors';
 import type { LifeboatDocument } from '../core/model';
@@ -140,6 +141,8 @@ export async function tick(features: readonly FeatureModule[], now = Date.now())
  */
 export function installRuntime(features: readonly FeatureModule[]): void {
   installed = features;
+  // A refused request is noted by its type only, written as one word (settings.set → settingsSet).
+  onRefused((type) => void record('message.refused', { code: type.replace(/[^A-Za-z0-9]+([A-Za-z0-9])/g, (_, next: string) => next.toUpperCase()) }, 'error'));
   for (const feature of features) {
     if (feature.handlers) handle(feature.handlers);
     if (feature.contentHandlers) handleFromContent(feature.contentHandlers);

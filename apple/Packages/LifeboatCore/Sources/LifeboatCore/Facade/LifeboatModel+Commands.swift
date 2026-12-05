@@ -8,9 +8,17 @@ public extension LifeboatModel {
     /// Runs a command. Throws when there is no such command, its feature is switched off, or it
     /// has nothing to act on right now.
     func perform(_ commandID: String, context: CommandContext = .none) async throws {
-        guard let command = commands.command(commandID) else { throw LifeboatError.commandNotFound(commandID) }
-        if let module = command.descriptor.module { try require(module) }
+        guard let command = commands.command(commandID) else {
+            // The id is written only when it is a registered one, so this line says `unknown`.
+            diagnostics.record(.commandFailed, DiagnosticField(.command, .command(commandID)), DiagnosticField(.kind, .code("commandNotFound")))
+            throw LifeboatError.commandNotFound(commandID)
+        }
+        if let module = command.descriptor.module, !document.settings.isEnabled(module) {
+            diagnostics.record(.commandFailed, DiagnosticField(.command, .command(commandID)), DiagnosticField(.kind, .code("moduleDisabled")))
+            throw LifeboatError.moduleDisabled(module)
+        }
         guard let handler = command.handler, command.isAvailable(self, context) else {
+            diagnostics.record(.commandFailed, DiagnosticField(.command, .command(commandID)), DiagnosticField(.kind, .code("commandUnavailable")))
             throw LifeboatError.commandUnavailable(command.descriptor.title)
         }
         do {

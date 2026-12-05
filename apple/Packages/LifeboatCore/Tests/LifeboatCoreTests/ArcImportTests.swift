@@ -166,7 +166,7 @@ struct ArcFixtureTests {
         #expect(BackupValidator.firstViolation(in: document.json) == nil)
         #expect(BackupValidator.firstDanglingReference(in: document) == nil)
         // The Arc id survives the backup file: it is an extra property the format keeps.
-        let reread = try LifeboatDocument(json: try unwrap(JSONValue.parse(JSONValue.object(document.json).serialized()).objectValue))
+        let reread = try unwrap(LifeboatDocument(json: try unwrap(JSONValue.parse(JSONValue.object(document.json).serialized()).objectValue)))
         #expect(ArcImporter.describe(reread) == items)
 
         // Importing the same file again adds nothing.
@@ -353,7 +353,7 @@ struct ArcFixtureTests {
                 if let move = edit.path("moveTo") {
                     let spaceName = try unwrap(move.path("space")?.stringValue)
                     let space = try unwrap(document.spaces.first { $0.name == spaceName }, "the Space \(spaceName)")
-                    #expect((move.path("folderPath")?.arrayValue ?? []).isEmpty)
+                    #expect(move.path("folderPath")?.arrayValue?.isEmpty != false)
                     document.items[index].spaceId = space.id
                     document.items[index].parentId = nil
                     document.items[index].order = (document.children(of: nil, in: space.id).map(\.order).max() ?? 0) + 1

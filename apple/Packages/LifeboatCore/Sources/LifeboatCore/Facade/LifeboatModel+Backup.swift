@@ -37,7 +37,11 @@ public extension LifeboatModel {
                 throw LifeboatError.archiveFailed(String(describing: error))
             }
         }
-        return BackupExporter.data(from: document, archive: entries, now: now, appVersion: store.appVersion)
+        let data = BackupExporter.data(from: document, archive: entries, now: now, appVersion: store.appVersion)
+        diagnostics.record(.backupExported, DiagnosticField(.bytes, .count(data.count)),
+                           DiagnosticField(.spaces, .count(document.spaces.count)), DiagnosticField(.pins, .count(document.items.count)),
+                           DiagnosticField(.ok, .flag(includingArchive)))
+        return data
     }
 
     /// Writes a backup file. `destination` is the file to write, or a folder to write
@@ -84,6 +88,7 @@ public extension LifeboatModel {
             backupImport = .preview(BackupImporter.plan(file: file, mode: mode, device: document).preview)
         } catch {
             backupImport = .failed(message: error.message, reason: error.reason)
+            diagnostics.record(.importFailed, DiagnosticField(.source, .code("backup")), DiagnosticField(.kind, .code(DiagnosticCode(kindOf: error))))
         }
         return backupImport
     }
@@ -144,9 +149,12 @@ public extension LifeboatModel {
             }
         } catch {
             backupImport = .failed(message: "The import could not be applied. \(Self.describe(error))", reason: nil)
+            diagnostics.record(.importFailed, DiagnosticField(.source, .code("backup")), DiagnosticField(.part, .code("save")))
             refresh()
             return backupImport
         }
+        diagnostics.record(.backupImported, DiagnosticField(.kind, .code(pending.mode == .merge ? "merge" : "replace")),
+                           DiagnosticField(.spaces, .count(plan.result.spaces.count)), DiagnosticField(.pins, .count(plan.result.items.count)))
         pendingBackupImport = nil
         await session.syncConnectionsWithSettings()
         session.ensureActiveSpace()

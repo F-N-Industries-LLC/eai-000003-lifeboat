@@ -125,9 +125,21 @@ private struct ArchiveBody: View {
 }
 
 /// "All", then one chip per Space that has entries, with counts.
-private struct SpaceFilterBar: View {
+struct SpaceFilterBar: View {
     let model: LifeboatModel
     let panel: ArchivePanelState
+
+    /// The chips in a steady order: the Spaces as the sidebar lists them, then Spaces that no
+    /// longer exist by name, then "No Space".
+    static func ordered(_ facets: [ArchiveSpaceFacet], spaces: [Space]) -> [ArchiveSpaceFacet] {
+        let position = Dictionary(spaces.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { first, _ in first })
+        func key(_ facet: ArchiveSpaceFacet) -> (Int, Int, String) {
+            guard let id = facet.spaceId else { return (2, 0, "") }
+            if let index = position[id] { return (0, index, "") }
+            return (1, 0, (facet.spaceName ?? "").lowercased())
+        }
+        return facets.sorted { key($0) < key($1) }
+    }
 
     var body: some View {
         ScrollView(.horizontal) {
@@ -135,7 +147,7 @@ private struct SpaceFilterBar: View {
                 FilterChip(title: "All", count: panel.totalCount, colorHex: nil, isSelected: panel.space == .all) {
                     Task { await model.setArchiveSearch(space: .all) }
                 }
-                ForEach(panel.facets) { facet in
+                ForEach(SpaceFilterBar.ordered(panel.facets, spaces: model.spaces)) { facet in
                     let filter: ArchiveSpaceFilter = facet.spaceId.map { .space($0) } ?? .noSpace
                     FilterChip(title: facet.spaceName ?? "No Space", count: facet.count,
                                colorHex: facet.spaceId.flatMap { id in model.spaces.first { $0.id == id }?.color },

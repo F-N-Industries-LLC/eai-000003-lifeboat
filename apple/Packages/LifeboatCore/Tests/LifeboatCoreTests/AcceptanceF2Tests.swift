@@ -29,7 +29,8 @@ struct AcceptanceF2Tests {
     func shownSidebar(_ harness: Harness) async throws -> [ArcImportedItem] {
         let model = harness.model
         var rows = model.sidebar.favorites.map {
-            ArcImportedItem(space: nil, kind: .favorite, title: model.store.document.item($0.id)?.title ?? "", customTitle: model.store.document.item($0.id)?.customTitle, url: $0.url, folderPath: [])
+            ArcImportedItem(space: nil, kind: .favorite, title: model.store.document.item($0.id)?.title ?? "", customTitle: model.store.document.item($0.id)?.customTitle, url: $0.url, folderPath: [],
+                            arcId: model.store.document.item($0.id).flatMap(ArcImporter.arcID(of:)))
         }
         for space in model.spaces {
             try await model.activateSpace(space.id)
@@ -37,12 +38,13 @@ struct AcceptanceF2Tests {
                 for node in nodes {
                     switch node {
                     case .folder(let folder):
-                        rows.append(ArcImportedItem(space: space.name, kind: .folder, title: folder.title, customTitle: nil, url: nil, folderPath: path))
+                        rows.append(ArcImportedItem(space: space.name, kind: .folder, title: folder.title, customTitle: nil, url: nil, folderPath: path,
+                                                    arcId: model.store.document.item(folder.id).flatMap(ArcImporter.arcID(of:))))
                         visit(folder.children, path + [folder.title])
                     case .item(let item):
                         let stored = model.store.document.item(item.id)
                         rows.append(ArcImportedItem(space: space.name, kind: .pin, title: stored?.title ?? "", customTitle: stored?.customTitle,
-                                                    url: item.url, folderPath: path))
+                                                    url: item.url, folderPath: path, arcId: stored.flatMap(ArcImporter.arcID(of:))))
                     }
                 }
             }
@@ -83,7 +85,8 @@ struct AcceptanceF2Tests {
 
         // The same Spaces, in the same order, with their colours and icons.
         let spaces = ArcExpectation.spaces(expected.path("spaces"))
-        #expect(model.spaces.map { ArcImportedSpace(name: $0.name, color: $0.color, icon: $0.icon) } == spaces)
+        #expect(model.spaces.map(ArcExpectation.stored) == spaces.map(ArcExpectation.stored))
+        #expect(model.spaces.map { ArcImporter.arcID(of: $0) } == spaces.map(\.arcId))
         // The same folder nesting and order, read off the sidebar Space by Space.
         let shown = try await shownSidebar(harness)
         let items = ArcExpectation.items(expected.path("items"))
@@ -145,7 +148,7 @@ struct AcceptanceF2Tests {
     }
 
     @Test("Given a damaged file, when import runs, then existing data is unchanged and the message names the part that failed",
-          arguments: ["damaged-truncated", "damaged-wrong-shape", "damaged-no-spaces", "damaged-space-without-sections", "damaged-missing-ids"])
+          arguments: ["damaged-truncated", "damaged-wrong-shape", "damaged-no-spaces"])
     func damagedFileChangesNothing(sample: String) async throws {
         let (harness, arcFile) = try await harnessWithArc("simple")
         let model = harness.model

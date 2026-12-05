@@ -119,6 +119,15 @@ describe('the real service worker', () => {
     expect(sideEffects()).toEqual(callsBefore);
   });
 
+  it('notes each refusal in the diagnostics log by request type, without the page’s address', async () => {
+    const [tab] = [...worker.fake.tabs.values()];
+    await worker.fake.sendFromTab(tab!.id, { lifeboat: 1, kind: 'request', type: 'settings.set', payload: { patch: {} } });
+    await worker.settle();
+    const log = (await worker.ask('log.read', {})) as { event: string; code?: string; kind: string }[];
+    expect(log.filter((entry) => entry.event === 'message.refused')).toEqual([expect.objectContaining({ kind: 'error', code: 'settingsSet' })]);
+    expect(JSON.stringify(log)).not.toContain('example.com');
+  });
+
   it('answers the same requests from the extension’s own pages', async () => {
     await expect(worker.ask('state.sync', {})).resolves.toBeUndefined();
     await expect(worker.ask('routing.test', { url: 'https://example.com/' })).resolves.toMatchObject({ ruleId: null });

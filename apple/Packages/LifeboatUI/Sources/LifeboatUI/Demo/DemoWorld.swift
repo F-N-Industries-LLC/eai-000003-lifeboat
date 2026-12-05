@@ -22,7 +22,7 @@ public final class DemoWorld {
     public let openedSystemURLs = OpenedURLLog()
 
     /// The frame the pretend browser window has, in the drivers' coordinates (origin top left).
-    public static let browserFrame = WindowFrame(x: 320, y: 90, width: 1180, height: 780)
+    public static let browserFrame = WindowFrame(x: 300, y: 90, width: 1120, height: 780)
 
     /// How the world is put together.
     public struct Options: Sendable {
@@ -220,11 +220,12 @@ extension DemoWorld {
         // Spaces. Setup made "Personal" already; it moves to second place.
         let work = try model.createSpace(name: "Work", color: "#3B82F6", icon: "symbol:briefcase",
                                          homeBrowser: .chrome, profile: "Profile 1")
-        guard let personal = space(named: LifeboatModel.starterSpaceName) else { return }
-        try model.setSpaceColor(personal.id, to: "#10B981")
-        try model.setSpaceIcon(personal.id, to: "symbol:house")
-        try model.setSpaceHomeBrowser(personal.id, to: .safari)
-        try model.setSpaceArchivePeriod(personal.id, to: .hours24)
+        guard let starter = space(named: LifeboatModel.starterSpaceName) else { return }
+        try model.setSpaceColor(starter.id, to: "#10B981")
+        try model.setSpaceIcon(starter.id, to: "symbol:house")
+        try model.setSpaceHomeBrowser(starter.id, to: .safari)
+        try model.setSpaceArchivePeriod(starter.id, to: .hours24)
+        guard let personal = space(named: starter.name) else { return }
         let side = try model.createSpace(name: "Side Project", color: "#8B5CF6", icon: "symbol:code", homeBrowser: .chrome)
         let reading = try model.createSpace(name: "Reading", color: "#F59E0B", icon: "symbol:book",
                                             homeBrowser: .safari, archivePeriod: .days7)
@@ -337,6 +338,12 @@ extension DemoWorld {
             }
         }
         await settle()
+        // In Safari the user was last looking at a Personal page, so that window is in front there.
+        if let personalWindow = model.session.window(for: personal),
+           let tab = safari.state.windows.first(where: { $0.ref == personalWindow })?.tabs.first {
+            safari.simActivateTab(tab.ref)
+            await settle()
+        }
 
         // The Space the demo opens on, with a few pinned items and favorites open.
         try await model.activateSpace(work.id)

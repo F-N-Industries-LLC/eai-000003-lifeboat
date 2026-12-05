@@ -720,10 +720,14 @@ public class F7CommandBarAcceptanceTests
 
         world.App.ShowCommandBar();
         bar.Query = "example.org/aside";
+        // Since X3, Alt+Enter offers where to open the page; the mini window is the first choice.
+        Assert.Contains("Alt+Enter", bar.Hint);
         await bar.ExecuteAlternateCommand.ExecuteAsync();
+        var picker = world.Windows.Showing<ChoicePickerViewModel>()!;
+        Assert.Equal("Open in a mini window", picker.Choices[0].Label);
+        await picker.PickCommand.ExecuteAsync(picker.Choices[0]);
         Assert.StartsWith("https://example.org/aside", chrome.State.Windows.Single(w => w.Kind == WindowKind.App).Tabs.Single().Url);
         Assert.Single(world.Sidebar.OpenTabs);
-        Assert.Contains("Alt+Enter", bar.Hint);
     }
 
     [Fact]

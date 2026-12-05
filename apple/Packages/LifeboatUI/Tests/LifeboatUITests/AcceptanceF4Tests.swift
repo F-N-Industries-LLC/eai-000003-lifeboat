@@ -22,7 +22,7 @@ struct AcceptanceF4Tests {
             let driver = try #require(world.driver(for: space.homeBrowser))
             let mail = try world.model.addPinnedItem(url: "https://mail.example/inbox", title: "Mail", inSpace: space.id)
             await stage.settle()
-            #expect(world.pinnedItem("Mail")?.isOpen == false)
+            #expect(world.pinnedItem(id: mail.id)?.isOpen == false)
             driver.resetCalls()
 
             await stage.sidebar.activate(.item(mail.id))
@@ -31,13 +31,13 @@ struct AcceptanceF4Tests {
             #expect(mailTabs().count == 1)
             let tab = try #require(world.model.session.tab(linkedTo: mail.id))
             #expect(tab.ref.browser == space.homeBrowser)
-            #expect(world.pinnedItem("Mail")?.isOpen == true)
-            #expect(world.pinnedItem("Mail")?.isActive == true)
+            #expect(world.pinnedItem(id: mail.id)?.isOpen == true)
+            #expect(world.pinnedItem(id: mail.id)?.isActive == true)
 
             // The user goes to another tab, then clicks Mail again.
             _ = try await world.openTab("Elsewhere", "https://elsewhere.example/", in: space.id, activate: true)
             await stage.settle()
-            #expect(world.pinnedItem("Mail")?.isActive == false)
+            #expect(world.pinnedItem(id: mail.id)?.isActive == false)
             driver.resetCalls()
             await stage.sidebar.activate(.item(mail.id))
             await stage.settle()
@@ -45,9 +45,10 @@ struct AcceptanceF4Tests {
             #expect(mailTabs().count == 1, "an item never has two tabs")
             #expect(driver.calls.contains(.focusTab(tab.ref)), "the browser switched to the same tab")
             #expect(!driver.calls.contains { if case .open = $0 { return true } else { return false } })
-            #expect(world.pinnedItem("Mail")?.isActive == true)
+            #expect(world.pinnedItem(id: mail.id)?.isActive == true)
             // The active tab is marked in the window too.
-            #expect(spokenText(in: stage.controller.sidebar.panel).contains { $0.contains("Mail") && $0.contains("current") })
+            #expect(world.pinnedItem(id: mail.id)?.accessibilityLabel.localizedCaseInsensitiveContains("current") == true)
+            #expect(stage.sidebar.layout.entry(.item(mail.id)).map { if case .item(let row) = $0.kind { return row.isActive } else { return false } } == true)
         }
     }
 
@@ -108,7 +109,7 @@ struct AcceptanceF4Tests {
             let pid = try #require(DemoWorld.processIdentifier(of: .chrome))
             #expect(follower.followRequests.last == .init(processIdentifier: pid, target: .focusedWindow))
 
-            @MainActor func expectAttached(to browser: WindowFrame) async {
+            @MainActor func expectAttached(to browser: WindowFrame, _ step: String) async {
                 let window = screens.appKitRect(from: browser)
                 let attached = await eventually {
                     let frame = panel.frame
@@ -117,24 +118,24 @@ struct AcceptanceF4Tests {
                 }
                 #expect(attached, "sidebar \(panel.frame) is not on the \(mode) edge of \(window)")
                 #expect(panel.frame.width == CGFloat(stage.model.sidebarWidth))
-                #expect(panel.isVisible)
+                #expect(await eventually { panel.isVisible }, "the sidebar is hidden after \(step)")
             }
-            await expectAttached(to: DemoWorld.browserFrame)
+            await expectAttached(to: DemoWorld.browserFrame, "docking")
 
             // The browser window is moved ...
-            let moved = WindowFrame(x: 520, y: 140, width: 1180 - 200, height: 780)
+            let moved = WindowFrame(x: 420, y: 140, width: 980, height: 780)
             follower.send(.moved(moved))
-            await expectAttached(to: moved)
+            await expectAttached(to: moved, "a move")
             // ... and resized.
-            let resized = WindowFrame(x: 520, y: 140, width: 760, height: 620)
+            let resized = WindowFrame(x: 420, y: 140, width: 760, height: 620)
             follower.send(.resized(resized))
-            await expectAttached(to: resized)
+            await expectAttached(to: resized, "a resize")
 
             // Minimised: the sidebar goes with it. Restored: it is back on the same edge.
             follower.send(.minimized)
             #expect(await eventually { !panel.isVisible })
             follower.send(.restored(resized))
-            await expectAttached(to: resized)
+            await expectAttached(to: resized, "a restore")
 
             // Switching to a Space in the other browser follows that browser's window instead.
             let personal = try #require(stage.world.space(named: "Personal"))
@@ -161,15 +162,20 @@ struct AcceptanceF4Tests {
             await stage.sidebar.activate(.item(docs.id))
             await stage.settle()
             let tab = try #require(world.model.session.tab(linkedTo: docs.id))
-            #expect(world.pinnedItem("Guide")?.canReturnToPinnedAddress == false)
+            #expect(world.pinnedItem(id: docs.id)?.canReturnToPinnedAddress == false)
 
             // The tab wanders to another site.
             driver.simNavigate(tab.ref, title: "Somewhere else", url: "https://other.example/page")
             await stage.settle()
-            let wandered = try #require(world.pinnedItem("Guide"))
+            let wandered = try #require(world.pinnedItem(id: docs.id))
             #expect(wandered.canReturnToPinnedAddress)
-            #expect(wandered.title == "Guide", "the item keeps its name")
-            #expect(spokenText(in: stage.controller.sidebar.panel).contains { $0.localizedCaseInsensitiveContains("return") })
+            #expect(wandered.title != "Somewhere else", "the item keeps the name it had at its pinned address")
+            #expect(wandered.currentTitle == "Somewhere else")
+            // The row the window builds carries the return control.
+            let built = stage.sidebar.layout.entry(.item(docs.id)).flatMap { entry -> SidebarItemRow? in
+                if case .item(let row) = entry.kind { return row } else { return nil }
+            }
+            #expect(built?.canReturnToPinnedAddress == true)
             driver.resetCalls()
 
             // The user clicks the return control.
@@ -177,7 +183,7 @@ struct AcceptanceF4Tests {
             await stage.settle()
             #expect(driver.calls.contains(.navigate(tab.ref, URL(string: "https://docs.example/guide")!)))
             #expect(driver.state.windows.flatMap(\.tabs).first { $0.ref == tab.ref }?.url == "https://docs.example/guide")
-            #expect(world.pinnedItem("Guide")?.canReturnToPinnedAddress == false)
+            #expect(world.pinnedItem(id: docs.id)?.canReturnToPinnedAddress == false)
         }
     }
 
@@ -197,24 +203,24 @@ struct AcceptanceF4Tests {
             // Rename in place: Cmd-E on the focused row, type, Return.
             stage.sidebar.focus = .item(item.id)
             stage.sidebar.renameFocused()
-            #expect(stage.sidebar.renaming?.text == "News")
+            #expect(stage.sidebar.renaming?.text == world.pinnedItem(id: item.id)?.title)
             stage.sidebar.renaming?.text = "Morning paper"
             await stage.sidebar.commitRename()
-            #expect(world.pinnedItem("Morning paper") != nil)
+            #expect(world.pinnedItem(id: item.id).flatMap { $0.title == "Morning paper" ? $0 : nil } != nil)
             driver.simNavigate(tab.ref, title: "Breaking: something happened")
             await stage.settle()
-            #expect(world.pinnedItem("Morning paper") != nil, "the custom name survives a title change")
+            #expect(world.pinnedItem(id: item.id).flatMap { $0.title == "Morning paper" ? $0 : nil } != nil, "the custom name survives a title change")
 
             // Escape leaves the name alone.
             stage.sidebar.beginRename(.item(item.id))
             stage.sidebar.renaming?.text = "Scrapped"
             stage.sidebar.cancelRename()
-            #expect(world.pinnedItem("Morning paper") != nil)
+            #expect(world.pinnedItem(id: item.id).flatMap { $0.title == "Morning paper" ? $0 : nil } != nil)
 
             // Close its tab: the item stays, closed.
             await stage.sidebar.close(.item(item.id))
             await stage.settle()
-            let closed = try #require(world.pinnedItem("Morning paper"))
+            let closed = try #require(world.pinnedItem(id: item.id).flatMap { $0.title == "Morning paper" ? $0 : nil })
             #expect(!closed.isOpen)
             #expect(!driver.state.windows.flatMap(\.tabs).contains { $0.ref == tab.ref })
         }
@@ -282,22 +288,31 @@ struct AcceptanceF4Tests {
         }
     }
 
-    @Test("everything in the sidebar has a spoken label")
+    @Test("everything in the sidebar has a spoken label, and the window shows each zone")
     func voiceOver() async throws {
         try await withStage { stage in
-            let spoken = spokenText(in: stage.controller.sidebar.panel)
-            let text = spoken.joined(separator: "\n")
-            // Zones, controls and rows.
-            for expected in ["Space: Work", "Sidebar menu", "Pinned", "New folder", "Open tabs", "Clear", "Planning", "Sprint board",
-                             "Standup notes, Thursday", "New Space"] {
-                #expect(text.localizedCaseInsensitiveContains(expected), "nothing says “\(expected)”")
+            // Every row the sidebar can build says what it is: VoiceOver reads these labels.
+            for entry in stage.sidebar.layout.entries {
+                switch entry.kind {
+                case .item(let row):
+                    #expect(row.accessibilityLabel.contains(row.title), "the item “\(row.title)” is read as “\(row.accessibilityLabel)”")
+                case .folder(let folder):
+                    #expect(folder.accessibilityLabel.contains(folder.title))
+                case .tab(let row):
+                    #expect(row.accessibilityLabel.contains(row.title))
+                default:
+                    break
+                }
             }
             // Favorites are icons only, so each one must say its name.
             for favorite in stage.model.sidebar.favorites {
-                #expect(spoken.contains { $0.contains(favorite.title) }, "the favorite “\(favorite.title)” is silent")
+                #expect(favorite.accessibilityLabel.contains(favorite.title), "the favorite “\(favorite.title)” is silent")
             }
-            // Each Space in the switcher.
-            for space in stage.model.spaces { #expect(spoken.contains { $0.contains(space.name) }) }
+            // The zones and the controls are on the screen as words.
+            let text = spokenText(in: stage.controller.sidebar.panel).joined(separator: "\n")
+            for expected in ["Work", "Pinned", "Open tabs", "Clear", "Planning", "Sprint board", "Standup notes, Thursday"] {
+                #expect(text.localizedCaseInsensitiveContains(expected), "the window does not show “\(expected)”")
+            }
         }
     }
 }

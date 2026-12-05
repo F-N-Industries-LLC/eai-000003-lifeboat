@@ -55,6 +55,8 @@ interface Props {
 /** How long the pointer rests on a closed folder before its preview opens, and how long it may be away before it closes. */
 const PREVIEW_OPEN_MS = 350;
 const PREVIEW_CLOSE_MS = 220;
+/** How long focus waits for a row that an edit is about to bring before it falls back to a neighbour. */
+const FOCUS_WAIT_MS = 1500;
 
 interface PreviewState {
   key: string;
@@ -90,7 +92,14 @@ export function Sidebar({ context, action, onActionDone, rowHeight, compact = fa
   const [preview, setPreview] = useState<PreviewState | null>(null);
   const previewTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const [focusedKey, setFocusedKey] = useState<string>('h:pinned');
+  const [focusedKey, setFocusedKeyState] = useState<string>('h:pinned');
+  // The focused row as of the last key press or focus change, ahead of the next render: keys pressed
+  // faster than a frame (key repeat, a quick Right Right Return) act on the row the previous key chose.
+  const latestKey = useRef('h:pinned');
+  const setFocusedKey = useCallback((key: string) => {
+    latestKey.current = key;
+    setFocusedKeyState(key);
+  }, []);
   const [renaming, setRenaming] = useState<string | null>(null);
   const [menu, setMenu] = useState<MenuState | null>(null);
   const [dropMark, setDropMark] = useState<DropMark | null>(null);
@@ -102,13 +111,22 @@ export function Sidebar({ context, action, onActionDone, rowHeight, compact = fa
 
   // The focused row went away (closed, unpinned, another Space): focus its neighbour.
   const lastRows = useRef(rows);
+  // A row asked for by `focusRow` that the next storage change will bring (a tab just pinned, a folder just made).
+  const awaited = useRef<{ key: string; until: number } | null>(null);
+  const [waitOver, setWaitOver] = useState(0);
   useEffect(() => {
+    const wanted = awaited.current;
+    if (wanted && (indexOfKey.has(wanted.key) || Date.now() > wanted.until)) awaited.current = null;
     if (!indexOfKey.has(focusedKey)) {
-      const next = neighbourKey(lastRows.current, focusedKey);
-      setFocusedKey(next !== null && indexOfKey.has(next) ? next : 'h:pinned');
+      // The row that was asked for wins over the neighbour of the one that went.
+      if (wanted && indexOfKey.has(wanted.key)) setFocusedKey(wanted.key);
+      else if (!wanted || Date.now() > wanted.until) {
+        const next = neighbourKey(lastRows.current, focusedKey);
+        setFocusedKey(next !== null && indexOfKey.has(next) ? next : 'h:pinned');
+      }
     }
     lastRows.current = rows;
-  }, [rows, focusedKey, indexOfKey]);
+  }, [rows, focusedKey, indexOfKey, waitOver]);
 
   // Keyboard focus follows `focusedKey`, even to a row that was scrolled out of the page.
   useEffect(() => {
@@ -118,14 +136,21 @@ export function Sidebar({ context, action, onActionDone, rowHeight, compact = fa
     if (index === undefined) return;
     virtual.reveal(lines ? (lineOf.get(index) ?? 0) : index);
     const frame = requestAnimationFrame(() => {
-      const row = treeRef.current?.querySelector<HTMLElement>(`[data-key="${CSS.escape(focusedKey)}"]`);
-      if (row && document.activeElement !== row && !(document.activeElement instanceof HTMLInputElement)) row.focus({ preventScroll: true });
+      // The newest choice, which a key pressed since this render may already have moved on.
+      const key = indexOfKey.has(latestKey.current) ? latestKey.current : focusedKey;
+      const row = treeRef.current?.querySelector<HTMLElement>(`[data-key="${CSS.escape(key)}"]`);
+      // Only within the tree, or from nowhere: never take focus from a dialog, a menu or a field elsewhere.
+      const holder = document.activeElement;
+      const free = holder === null || holder === document.body || (treeRef.current?.contains(holder) ?? false);
+      if (row && holder !== row && free && !(holder instanceof HTMLInputElement)) row.focus({ preventScroll: true });
     });
     return () => cancelAnimationFrame(frame);
   }, [focusedKey, indexOfKey, virtual, renaming, menu, lines, lineOf]);
 
   const focusRow = useCallback((key: string) => {
     wantsFocus.current = true;
+    awaited.current = { key, until: Date.now() + FOCUS_WAIT_MS };
+    setTimeout(() => setWaitOver((n) => n + 1), FOCUS_WAIT_MS + 10);
     setFocusedKey(key);
   }, []);
 
@@ -417,7 +442,7 @@ export function Sidebar({ context, action, onActionDone, rowHeight, compact = fa
     if ((event.target as HTMLElement).closest('input, textarea')) return;
     // The row the key was pressed on; the remembered one when focus sits on the tree itself.
     const pressedKey = (event.target as HTMLElement).closest<HTMLElement>('[data-key]')?.dataset.key;
-    const index = indexOfKey.get(pressedKey !== undefined && indexOfKey.has(pressedKey) ? pressedKey : focusedKey);
+    const index = indexOfKey.get(indexOfKey.has(latestKey.current) ? latestKey.current : pressedKey !== undefined && indexOfKey.has(pressedKey) ? pressedKey : focusedKey);
     const row = index === undefined ? undefined : rows[index];
     if (!row || index === undefined) return;
     const focusable = (candidate: Row | undefined): candidate is Row => candidate !== undefined && candidate.type !== 'empty';

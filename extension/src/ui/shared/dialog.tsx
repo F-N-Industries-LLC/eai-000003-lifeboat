@@ -1,12 +1,26 @@
 /** A modal dialog: focus moves in, Tab stays inside, Escape closes, and focus returns where it was. */
 import type { ComponentChildren } from 'preact';
-import { useEffect, useRef } from 'preact/hooks';
+import { useLayoutEffect, useRef } from 'preact/hooks';
 
 const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 export function Dialog({ title, onClose, children, describedBy, variant }: { title: string; onClose(): void; children: ComponentChildren; describedBy?: string; /** `drawer` hangs from the top of the page instead of sitting in the middle. */ variant?: 'drawer' }) {
   const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
+  const closer = useRef(onClose);
+  closer.current = onClose;
+  // Escape closes the topmost dialog even when focus has slipped out of it (to the page body, say).
+  useLayoutEffect(() => {
+    const onKey = (event: KeyboardEvent): void => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      const open = document.querySelectorAll('[role="dialog"]');
+      if (open[open.length - 1] !== ref.current) return;
+      event.preventDefault();
+      closer.current();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, []);
+  useLayoutEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
     const first = ref.current?.querySelector<HTMLElement>('[data-autofocus]') ?? ref.current?.querySelector<HTMLElement>(FOCUSABLE);
     first?.focus();

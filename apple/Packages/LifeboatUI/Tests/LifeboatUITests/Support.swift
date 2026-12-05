@@ -2,6 +2,7 @@ import AppKit
 import BrowserDriverKit
 import BrowserDrivers
 import Foundation
+import Vision
 import LifeboatCore
 @testable import LifeboatUI
 
@@ -58,6 +59,15 @@ extension DemoWorld {
         return nil
     }
 
+    /// A pinned item's row by its id. An item's row shows the page title last seen unless the
+    /// user named it, so rows are found by id once their tab has opened.
+    func pinnedItem(id: ItemID) -> SidebarItemRow? {
+        for node in model.sidebar.flattenedPinned {
+            if case .item(let row) = node, row.id == id { return row }
+        }
+        return nil
+    }
+
     func folder(_ title: String) -> SidebarFolderRow? {
         for node in model.sidebar.flattenedPinned {
             if case .folder(let row) = node, row.title == title { return row }
@@ -87,32 +97,52 @@ func eventually(timeout: TimeInterval = 3, _ condition: @MainActor () -> Bool) a
     return condition()
 }
 
-// MARK: - Reading a window the way VoiceOver does
+// MARK: - Reading what a window shows
 
-/// Everything a window says to assistive technology: the labels, titles and values of every
-/// element in it, in order. This is how the tests read the real views without a screen.
+/// The text a window shows, read off its own drawing. SwiftUI builds its accessibility tree only
+/// for an outside assistive client, which a test process cannot be (no Accessibility consent can
+/// be given here), so the tests read the real pixels instead: the window is drawn exactly as the
+/// snapshot harness draws it, at twice the point size, and the words are recognised by Vision.
+/// Each entry is one line of text as it appears, top to bottom.
 @MainActor
 func spokenText(in window: NSWindow) -> [String] {
-    guard let root = window.contentView else { return [] }
-    root.layoutSubtreeIfNeeded()
-    var result: [String] = []
-    var seen = 0
-    func visit(_ element: Any, depth: Int) {
-        guard depth < 40, seen < 5_000 else { return }
-        seen += 1
-        guard let object = element as? NSObject else { return }
-        if let accessible = object as? NSAccessibilityProtocol {
-            for text in [accessible.accessibilityLabel(), accessible.accessibilityTitle(), accessible.accessibilityValue() as? String] {
-                if let text, !text.isEmpty, result.last != text { result.append(text) }
-            }
-            for child in accessible.accessibilityChildren() ?? [] { visit(child, depth: depth + 1) }
-        }
-    }
-    visit(root, depth: 0)
-    return result
+    guard window.contentView != nil else { return [] }
+    window.contentView?.layoutSubtreeIfNeeded()
+    let rep = SnapshotRunner.draw(window)
+    guard let image = rep.cgImage else { return [] }
+    let request = VNRecognizeTextRequest()
+    request.recognitionLevel = .accurate
+    request.usesLanguageCorrection = false
+    request.minimumTextHeight = 0
+    let handler = VNImageRequestHandler(cgImage: image, options: [:])
+    do { try handler.perform([request]) } catch { return [] }
+    let lines = (request.results ?? [])
+        .sorted { ($0.boundingBox.maxY, -$0.boundingBox.minX) > ($1.boundingBox.maxY, -$1.boundingBox.minX) }
+        .compactMap { $0.topCandidates(1).first?.string }
+    return lines
 }
 
+/// Whether the window shows `text`, ignoring case, curly quotes and spacing differences that
+/// text recognition introduces.
 @MainActor
 func speaks(_ window: NSWindow, _ text: String) -> Bool {
-    spokenText(in: window).contains { $0.localizedCaseInsensitiveContains(text) }
+    let wanted = normalisedForReading(text)
+    let shown = spokenText(in: window).map(normalisedForReading)
+    return shown.contains { $0.contains(wanted) } || normalisedForReading(shown.joined(separator: " ")).contains(wanted)
+}
+
+/// Whether one line of what the window shows is exactly `text` (a label on its own, such as
+/// "Profile"), ignoring case.
+@MainActor
+func showsLine(_ window: NSWindow, _ text: String) -> Bool {
+    let wanted = normalisedForReading(text)
+    return spokenText(in: window).contains { normalisedForReading($0) == wanted }
+}
+
+func normalisedForReading(_ text: String) -> String {
+    var result = text.lowercased()
+    for (from, to) in [("“", "\""), ("”", "\""), ("‘", "'"), ("’", "'"), ("…", "..."), ("\u{2009}", " "), ("\u{00A0}", " ")] {
+        result = result.replacingOccurrences(of: from, with: to)
+    }
+    return result.split(whereSeparator: \.isWhitespace).joined(separator: " ")
 }

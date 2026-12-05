@@ -404,9 +404,14 @@ struct AcceptanceF4Tests {
         try await harness.relaunch()
         #expect(harness.model.store.document.item(two.id)?.isCollapsed == true)
 
-        // Deleting a folder takes its contents along, and Undo brings all of it back.
+        // Deleting a folder moves its contents up by default (build document X5 item 10); "Delete
+        // folder and its items" takes them along. Either is one action that one Undo reverses.
         let before = harness.model.store.document.items.count
         try harness.model.deleteItem(one.id)
+        #expect(harness.model.store.document.items.count == before - 1)
+        try await harness.model.undo()
+        #expect(harness.model.store.document.items.count == before)
+        try harness.model.deleteFolderAndItems(one.id)
         #expect(harness.model.store.document.items.count == before - 5)
         try await harness.model.undo()
         #expect(harness.model.store.document.items.count == before)

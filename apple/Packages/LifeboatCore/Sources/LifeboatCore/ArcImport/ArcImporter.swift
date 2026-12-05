@@ -115,12 +115,12 @@ public struct ArcImportSummary: Equatable, Sendable {
         func add(_ count: Int, _ one: String, _ many: String, _ reason: String) {
             if count > 0 { lines.append("\(ArcImportCounts.plural(count, one, many)): \(reason)") }
         }
-        add(skipped.unpinnedTabs, "unpinned tab", "unpinned tabs", "tabs that were only open are not imported.")
+        add(skipped.unpinnedTabs, "unpinned tab", "unpinned tabs", "tabs that were only open in Arc are not imported.")
         add(skipped.easels, "Easel", "Easels", "Lifeboat has no Easels.")
         add(skipped.boosts, "Boost", "Boosts", "Arc Boosts cannot be converted. Recreate them in Lifeboat.")
         add(skipped.splitViews, "split view", "split views", "Arc split views are not imported.")
         add(skipped.duplicates, "duplicate", "duplicates", "the same address was already imported in the same place.")
-        add(skipped.orphans, "stray item", "stray items", "the folder it was in is missing from the file, so it has no place.")
+        add(skipped.orphans, "stray item", "stray items", "the parent folder named in the file is missing, so there is no place to put it.")
         add(skipped.other, "other item", "other items", "notes, live folders and pages without a web address are not imported.")
         for name in emptySpaces {
             lines.append("\(name): imported empty, because the file does not say where its pinned tabs are.")

@@ -70,6 +70,8 @@ public struct OpenWithMenu: Equatable, Sendable {
     public var selection: Int
     /// True when the chooser was opened from the command bar, which closes when a choice is made.
     public var isFromCommandBar: Bool
+    /// Whether the mini window is among the choices. It stays so while the list is kept current.
+    public var includesMiniWindow = true
 
     public var selectedChoice: OpenWithChoice? { choices.indices.contains(selection) ? choices[selection] : nil }
 }
@@ -92,7 +94,7 @@ public extension LifeboatModel {
     /// Where `subject` can be opened: the mini window (when mini windows are on), then every
     /// connected browser, each followed by its profiles when it is a Chromium browser with more
     /// than one. The browser a tab or item is already in is left out, since it is there already;
-    /// its other profiles stay. A Safari profile is never offered.
+    /// its profiles stay, except the one it is known to be in. A Safari profile is never offered.
     func openWithChoices(for subject: OpenWithSubject, includingMiniWindow: Bool = true) -> [OpenWithChoice] {
         guard document.settings.isEnabled(.openInBrowser) else { return [] }
         var choices: [OpenWithChoice] = []
@@ -116,7 +118,9 @@ public extension LifeboatModel {
             }
             guard session.capabilities(of: connection.id)?.profiles ?? false, connection.profiles.count > 1 else { continue }
             for profile in connection.profiles {
-                if connection.id == home?.browser, home?.profile == nil || profile.directory == home?.profile { continue }
+                // The profile the page is in already is left out. When that profile is not known,
+                // every profile is offered: opening in one of them is still a real choice.
+                if connection.id == home?.browser, let current = home?.profile, profile.directory == current { continue }
                 choices.append(OpenWithChoice(target: .profile(browser: connection.id, directory: profile.directory),
                                               title: "\(name): \(profile.name)", detail: profile.directory,
                                               accessibilityLabel: "Open in \(name), profile \(profile.name)"))
@@ -259,7 +263,7 @@ public extension LifeboatModel {
         let choices = openWithChoices(for: subject, includingMiniWindow: includingMiniWindow)
         guard !choices.isEmpty else { throw LifeboatError.commandUnavailable("Open With") }
         openWithMenu = OpenWithMenu(subject: subject, title: displayName(of: subject), choices: choices, selection: 0,
-                                    isFromCommandBar: false)
+                                    isFromCommandBar: false, includesMiniWindow: includingMiniWindow)
     }
 
     private func displayName(of subject: OpenWithSubject) -> String {
@@ -337,7 +341,7 @@ public extension LifeboatModel {
     internal func refreshOpenWithMenu() {
         guard var menu = openWithMenu else { return }
         let selected = menu.selectedChoice?.id
-        let choices = openWithChoices(for: menu.subject)
+        let choices = openWithChoices(for: menu.subject, includingMiniWindow: menu.includesMiniWindow)
         guard choices != menu.choices else { return }
         if choices.isEmpty {
             openWithMenu = nil

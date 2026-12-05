@@ -8,7 +8,7 @@
              d:DataContext="{d:DesignInstance Type=vm:ChoicePickerViewModel}">
     <UserControl.Resources>
         <Style x:Key="ChoiceRow" TargetType="ListBoxItem" BasedOn="{StaticResource Lb.Row}" d:DataContext="{d:DesignInstance Type=vm:Choice}">
-            <Setter Property="AutomationProperties.Name" Value="{Binding Label}" />
+            <Setter Property="AutomationProperties.Name" Value="{Binding AutomationName}" />
             <EventSetter Event="MouseDoubleClick" Handler="Row_MouseDoubleClick" />
         </Style>
     </UserControl.Resources>

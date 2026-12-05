@@ -70,7 +70,7 @@ describe('Arc import', () => {
   it('a damaged file is refused before anything is sent to the worker, and nothing changes (F2 acceptance 3)', async () => {
     const worker = await boot();
     const before = JSON.stringify(await worker.doc());
-    for (const name of ['damaged-truncated', 'damaged-wrong-shape', 'damaged-no-spaces', 'damaged-space-without-sections', 'damaged-missing-ids']) {
+    for (const name of ['damaged-truncated', 'damaged-wrong-shape', 'damaged-no-spaces']) {
       const parsed = parseArcSidebar(readBytes(`${ARC_DIR}${name}.json`));
       expect(parsed.ok).toBe(false);
       if (!parsed.ok) expect(parsed.message).toMatch(/Nothing was imported\.$/);

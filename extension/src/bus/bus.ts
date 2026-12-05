@@ -93,6 +93,16 @@ const handlers = new Map<string, Handler<RequestType>>();
 /** The requests a content script may make: the allow-list of build document X9.9. */
 const contentAllowed = new Set<string>();
 let listening = false;
+let refusalObserver: ((type: string) => void) | null = null;
+
+/**
+ * Hears every request refused because a content script sent it. The worker
+ * uses this to note the refusal in the diagnostics log (the request type only,
+ * never the page's address).
+ */
+export function onRefused(observer: ((type: string) => void) | null): void {
+  refusalObserver = observer;
+}
 
 /** Carries out a request in this context. The worker's own code calls this instead of messaging itself. */
 export async function dispatch<K extends RequestType>(type: K, payload: RequestPayload<K>, sender: chrome.runtime.MessageSender = {}): Promise<RequestResult<K>> {
@@ -151,6 +161,11 @@ function listen(): void {
     if (!handlers.has(message.type)) return false;
     if (kind === 'content' && !contentAllowed.has(message.type)) {
       sendResponse({ ok: false, error: { code: 'forbidden', message: FORBIDDEN_MESSAGE } } satisfies ResponseEnvelope);
+      try {
+        refusalObserver?.(message.type);
+      } catch {
+        // Noting a refusal must never turn into an answer.
+      }
       return false;
     }
     dispatch(message.type as RequestType, message.payload as never, sender).then(
@@ -166,6 +181,7 @@ export function resetBus(): void {
   handlers.clear();
   contentAllowed.clear();
   listening = false;
+  refusalObserver = null;
 }
 
 // ───────────────────────────── events ─────────────────────────────

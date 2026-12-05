@@ -179,7 +179,7 @@ public enum SnapshotScenes {
                 return .window(stage.controller.commandBar.panel)
             },
             SnapshotScene("command-bar-actions") { stage in
-                await stage.model.openCommandBar(query: "dock")
+                await stage.model.openCommandBar(query: "space")
                 return .window(stage.controller.commandBar.panel)
             },
             SnapshotScene("command-bar-address") { stage in

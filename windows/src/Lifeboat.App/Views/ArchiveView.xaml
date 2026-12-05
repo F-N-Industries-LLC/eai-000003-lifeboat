@@ -9,7 +9,7 @@
     <UserControl.Resources>
         <Style x:Key="EntryRow" TargetType="ListBoxItem" BasedOn="{StaticResource Lb.Row}" d:DataContext="{d:DesignInstance Type=vm:ArchiveRowViewModel}">
             <Setter Property="AutomationProperties.Name" Value="{Binding AutomationName}" />
-            <Setter Property="AutomationProperties.HelpText" Value="Enter restores this page. Ctrl+C copies its address." />
+            <Setter Property="AutomationProperties.HelpText" Value="Enter restores this page. Alt+Enter chooses where else to open it. Ctrl+C copies its address." />
             <EventSetter Event="MouseDoubleClick" Handler="Row_MouseDoubleClick" />
         </Style>
     </UserControl.Resources>
@@ -50,6 +50,9 @@
                                 <Button Style="{StaticResource Lb.GhostButton}" Content="Restore" Focusable="False"
                                         ToolTip="Open this page again in its Space"
                                         Command="{Binding DataContext.RestoreCommand, RelativeSource={RelativeSource AncestorType=ListBox}}" CommandParameter="{Binding}" />
+                                <Button Style="{StaticResource Lb.GhostButton}" Content="Open with…" Margin="4,0,0,0" Focusable="False"
+                                        ToolTip="Open this page in another browser, a profile or a mini window. It stays in the archive."
+                                        Command="{Binding DataContext.OpenWithCommand, RelativeSource={RelativeSource AncestorType=ListBox}}" CommandParameter="{Binding}" />
                                 <Button Style="{StaticResource Lb.IconButton}" Content="&#xE8C8;" Margin="4,0,0,0" Focusable="False"
                                         AutomationProperties.Name="Copy address" ToolTip="Copy address"
                                         Command="{Binding DataContext.CopyAddressCommand, RelativeSource={RelativeSource AncestorType=ListBox}}" CommandParameter="{Binding}" />

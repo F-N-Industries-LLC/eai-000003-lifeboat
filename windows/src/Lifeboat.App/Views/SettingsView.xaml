@@ -31,7 +31,15 @@
                                   AutomationProperties.Name="Where the sidebar sits" />
                         <TextBlock Text="{Binding DockingNote}" Style="{StaticResource Lb.Text.Note}" />
                         <CheckBox IsChecked="{Binding FloatingSidebarOnTop}" Content="Keep the floating sidebar above other windows" Margin="0,10,0,0" />
-                        <CheckBox IsChecked="{Binding CompactSidebar}" Content="Compact rows" Margin="0,6,0,0" />
+                        <CheckBox IsChecked="{Binding CompactSidebar}" Content="Icons only (compact sidebar)" Margin="0,6,0,0" />
+                        <!-- Section X5: the sidebar comforts. -->
+                        <Label x:Name="TextSizeLabel" Content="_Text size" Target="{Binding ElementName=TextSizeBox}" Padding="0" Margin="0,12,0,6" />
+                        <ComboBox x:Name="TextSizeBox" ItemsSource="{Binding TextSizes}" SelectedItem="{Binding SidebarTextSize}" DisplayMemberPath="Label"
+                                  MinHeight="32" Width="260" HorizontalAlignment="Left" AutomationProperties.Name="Text size of the sidebar" />
+                        <CheckBox IsChecked="{Binding FolderHoverPreview}" Content="Resting the pointer on a closed folder lists what is inside" Margin="0,10,0,0" />
+                        <CheckBox IsChecked="{Binding SpaceWrapAround}" Content="Going past the last Space comes round to the first" Margin="0,6,0,0" />
+                        <CheckBox IsChecked="{Binding SidebarEdgeReveal}" IsEnabled="{Binding CanRevealAtEdge}" Content="Show the sidebar when the pointer rests on the screen edge" Margin="0,6,0,0" />
+                        <TextBlock Text="{Binding EdgeRevealNote}" Style="{StaticResource Lb.Text.Note}" />
 
                         <TextBlock Text="Windows" Style="{StaticResource Lb.Text.Section}" AutomationProperties.HeadingLevel="Level2" />
                         <CheckBox IsChecked="{Binding StartAtLogin}" Content="Start Lifeboat when I sign in" />
@@ -49,6 +57,42 @@
                         <TextBlock Style="{StaticResource Lb.Text.Note}" Text="Used when what you type in the command bar is not an address. Leave empty for the default." />
                         <TextBlock Text="{Binding SearchEngineError}" Style="{StaticResource Lb.Text.Error}" AutomationProperties.LiveSetting="Assertive"
                                    Visibility="{Binding HasSearchEngineError, Converter={StaticResource Lb.Show}}" />
+                        <!-- Section X6 and X9 item 2. -->
+                        <CheckBox IsChecked="{Binding CommandBarTypos}" Content="Forgive one typing mistake in a word" Margin="0,12,0,0" />
+                        <CheckBox IsChecked="{Binding BookmarksInCommandBar}" Content="Search the browser's bookmarks (paired browsers only)" Margin="0,10,0,0" />
+                        <CheckBox IsChecked="{Binding HistoryInCommandBar}" Content="Search the browser's history (paired browsers only)" Margin="0,6,0,0" />
+                        <TextBlock Text="{Binding BrowserSourcesNote}" Style="{StaticResource Lb.Text.Note}" />
+
+                        <!-- Section X9 item 5. -->
+                        <TextBlock Text="Tabs that only launch an app" Style="{StaticResource Lb.Text.Section}" AutomationProperties.HeadingLevel="Level2" />
+                        <CheckBox IsChecked="{Binding CloseHandoffTabs}" Content="Archive and close them after a minute" />
+                        <TextBlock Text="{Binding HandoffNote}" Style="{StaticResource Lb.Text.Note}" />
+                        <ItemsControl ItemsSource="{Binding HandoffPatterns}" Focusable="False" Margin="0,8,0,0" AutomationProperties.Name="Your patterns"
+                                      Visibility="{Binding HasHandoffPatterns, Converter={StaticResource Lb.Show}}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal" Margin="0,2,0,2">
+                                        <TextBlock Text="{Binding}" VerticalAlignment="Center" MinWidth="260" />
+                                        <Button Content="Remove" MinHeight="28" Padding="10,0" Margin="8,0,0,0" AutomationProperties.HelpText="{Binding}"
+                                                Command="{Binding DataContext.RemoveHandoffPatternCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                CommandParameter="{Binding}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <Label x:Name="HandoffLabel" Content="_Add a pattern" Target="{Binding ElementName=HandoffBox}" Padding="0" Margin="0,10,0,6" />
+                        <StackPanel Orientation="Horizontal">
+                            <TextBox x:Name="HandoffBox" Text="{Binding NewHandoffPattern, UpdateSourceTrigger=PropertyChanged}" MinHeight="32" Width="260"
+                                     VerticalContentAlignment="Center" AutomationProperties.Name="Pattern: a site and, if you like, a path with * for anything" />
+                            <Button Content="Add" Command="{Binding AddHandoffPatternCommand}" MinWidth="72" MinHeight="32" Margin="8,0,0,0" />
+                        </StackPanel>
+                        <TextBlock Text="{Binding HandoffPatternError}" Style="{StaticResource Lb.Text.Error}" AutomationProperties.LiveSetting="Assertive"
+                                   Visibility="{Binding HasHandoffPatternError, Converter={StaticResource Lb.Show}}" />
+
+                        <!-- Section X9 item 7. -->
+                        <TextBlock Text="Getting started" Style="{StaticResource Lb.Text.Section}" AutomationProperties.HeadingLevel="Level2" />
+                        <TextBlock Text="{Binding GuideNote}" Style="{StaticResource Lb.Text.Body}" />
+                        <Button Content="Show the getting-started guide" Command="{Binding ShowGuideCommand}" HorizontalAlignment="Left" MinHeight="32" Padding="14,0" Margin="0,8,0,0" />
 
                         <TextBlock Text="About" Style="{StaticResource Lb.Text.Section}" AutomationProperties.HeadingLevel="Level2" />
                         <TextBlock Text="{Binding AboutText}" Style="{StaticResource Lb.Text.Body}" />
@@ -470,11 +514,17 @@
                             <Button Content="Export a backup file…" Command="{Binding ExportCommand}" MinHeight="32" Padding="14,0" />
                             <Button Content="Import a backup file…" Command="{Binding ImportCommand}" MinHeight="32" Padding="14,0" Margin="8,0,0,0" />
                             <Button Content="Import from Arc…" Command="{Binding ArcImportCommand}" MinHeight="32" Padding="14,0" Margin="8,0,0,0" />
+                            <Button Content="Import a bookmarks file…" Command="{Binding ImportBookmarksCommand}" MinHeight="32" Padding="14,0" Margin="8,0,0,0" />
                         </StackPanel>
 
                         <TextBlock Text="Keep archived pages" Style="{StaticResource Lb.Text.Section}" AutomationProperties.HeadingLevel="Level2" />
                         <ComboBox ItemsSource="{Binding RetentionChoices}" SelectedItem="{Binding Retention}" MinHeight="32" Width="260" HorizontalAlignment="Left"
                                   AutomationProperties.Name="Keep archived pages" />
+
+                        <!-- Section X9 item 8. -->
+                        <TextBlock Text="Diagnostics log" Style="{StaticResource Lb.Text.Section}" AutomationProperties.HeadingLevel="Level2" />
+                        <TextBlock Text="{Binding DiagnosticsNote}" Style="{StaticResource Lb.Text.Body}" />
+                        <Button Content="Show the diagnostics log" Command="{Binding RevealLogCommand}" HorizontalAlignment="Left" MinHeight="32" Padding="14,0" Margin="0,8,0,0" />
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>

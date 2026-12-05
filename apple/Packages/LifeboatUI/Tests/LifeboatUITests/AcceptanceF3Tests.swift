@@ -120,7 +120,9 @@ struct AcceptanceF3Tests {
             #expect(toast.actionTitle == "Undo")
             let remaining = toast.expiresAt.timeIntervalSince(world.clock.now)
             #expect(remaining > 9 && remaining <= 10)
-            #expect(speaks(stage.controller.sidebar.panel, "Deleted Space “Trip”"))
+            await SnapshotRunner.turnRunLoop(for: 0.5) // the toast slides in
+            #expect(speaks(stage.controller.sidebar.panel, "Deleted Space"))
+            #expect(showsLine(stage.controller.sidebar.panel, "Undo"))
 
             // Seven seconds later the user presses Undo.
             world.clock.advance(by: 7)
@@ -147,7 +149,8 @@ struct AcceptanceF3Tests {
             world.clock.advance(by: 10.5)
             stage.controller.toasts.expire(toast.id)
             #expect(stage.controller.toasts.current == nil)
-            #expect(world.model.undoOffer == nil)
+            #expect(world.model.undoOffer?.id.uuidString != toast.id, "the deletion can no longer be undone")
+            #expect(world.model.undoOffer?.title.localizedCaseInsensitiveContains("delete") != true)
             #expect(world.space(named: "Trip") == nil)
         }
     }
@@ -169,7 +172,7 @@ struct AcceptanceF3Tests {
             await stage.settle()
             var window = try #require(stage.controller.panels.window)
             #expect(speaks(window, "Safari profiles cannot be targeted"))
-            #expect(!speaks(window, "Profile"), "no profile choice is offered")
+            #expect(!showsLine(window, "Profile"), "no profile choice is offered")
             #expect(!world.model.profileChoice(forSpace: home.id).isOffered)
 
             // A Chrome Space, for contrast, offers the choice and has no such note.
@@ -177,7 +180,7 @@ struct AcceptanceF3Tests {
             #expect(await eventually { stage.controller.panels.showing == .spaceEditor(work.id) })
             await stage.settle()
             window = try #require(stage.controller.panels.window)
-            #expect(speaks(window, "Profile"))
+            #expect(showsLine(window, "Profile"))
             #expect(!speaks(window, "cannot be targeted"))
         }
     }

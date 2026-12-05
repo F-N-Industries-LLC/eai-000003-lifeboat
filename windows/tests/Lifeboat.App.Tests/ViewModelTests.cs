@@ -750,7 +750,9 @@ public class ControllerTests
 
         await world.App.StartAsync(LaunchRequest.Parse(["--background"]));
 
-        Assert.Empty(world.Platform.Registry.Values);
+        // Only Lifeboat's own lifeboat:// scheme (X4) is written; no browser is told where a pairing host is.
+        Assert.DoesNotContain(world.Platform.Registry.Values.Keys, key => key.Contains("NativeMessagingHosts", StringComparison.OrdinalIgnoreCase));
+        Assert.All(world.Platform.Registry.Values.Keys, key => Assert.Contains(@"Software\Classes\lifeboat", key, StringComparison.OrdinalIgnoreCase));
     }
 
     [Fact]

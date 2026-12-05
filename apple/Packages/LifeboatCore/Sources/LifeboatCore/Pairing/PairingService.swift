@@ -368,6 +368,7 @@ final class PairingService {
         peer.issuedToken = token
         peer.confirmedAt = owner?.now ?? Date()
         peer.connection.send(PairingEnvelope(type: PairingMessageType.pairConfirmed, payload: ["token": .string(token)]))
+        owner?.diagnostics.record(.pairingChanged, DiagnosticField(.paired, .flag(true)), DiagnosticField(.browser, .browser(browser)))
         didPair(peer)
     }
 
@@ -376,6 +377,7 @@ final class PairingService {
         guard let peer = peers[id], peer.stage == .awaitingConfirmation else { throw LifeboatError.pairingRequestNotFound }
         peer.stage = .declined
         peer.connection.send(PairingEnvelope(type: PairingMessageType.pairDeclined))
+        owner?.diagnostics.record(.pairingChanged, DiagnosticField(.paired, .flag(false)), DiagnosticField(.reason, .code("declined")))
         owner?.refresh()
     }
 
@@ -383,6 +385,7 @@ final class PairingService {
     /// its own driver. The extension keeps its copy of the data and works alone.
     func unpair(key: String) async {
         removeRecord(key)
+        owner?.diagnostics.record(.pairingChanged, DiagnosticField(.paired, .flag(false)), DiagnosticField(.reason, .code("unpaired")))
         for peer in peers.values where peer.pairKey == key && peer.stage == .paired {
             peer.stage = .declined
             peer.pairKey = nil

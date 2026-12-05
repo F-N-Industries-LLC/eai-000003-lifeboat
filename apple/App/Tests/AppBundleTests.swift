@@ -4,14 +4,25 @@ import LifeboatUI
 import Testing
 
 /// What only the built app can show: what its Info.plist declares, what is embedded in it, and
-/// that the entry point stays out of the way while tests run inside it.
-@MainActor
+/// how its entry point treats its arguments. The tests read Lifeboat.app where Xcode built it,
+/// beside this test bundle.
 struct AppBundleTests {
-    let bundle = Bundle.main
+    /// The built Lifeboat.app.
+    static let appURL: URL = {
+        let testBundle = Bundle(for: Marker.self).bundleURL
+        return testBundle.deletingLastPathComponent().appendingPathComponent("Lifeboat.app")
+    }()
 
-    @Test func theTestsRunInsideTheApp() {
+    let bundle: Bundle
+
+    init() throws {
+        bundle = try #require(Bundle(url: Self.appURL), "Lifeboat.app is not at \(Self.appURL.path)")
+    }
+
+    @Test func isTheLifeboatApp() {
         #expect(bundle.bundleIdentifier == "app.lifeboat.Lifeboat")
         #expect(bundle.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String == "Lifeboat")
+        #expect(bundle.object(forInfoDictionaryKey: "LSMinimumSystemVersion") as? String == "14.0")
     }
 
     /// F3 requirement 1: Lifeboat can be chosen as the default browser, which macOS allows only
@@ -52,11 +63,20 @@ struct AppBundleTests {
         #expect(bundle.url(forResource: name, withExtension: "icns") != nil)
     }
 
-    /// A test run inside the app starts no model, registers no hot key and takes no link.
-    @Test func theAppStaysInertWhileHostingTests() throws {
-        #expect(LifeboatAppDelegate.isHostingTests)
-        let delegate = try #require(NSApplicationDelegateProbe.delegate as? LifeboatAppDelegate)
-        #expect(delegate.controller == nil)
+    /// The executable refuses arguments that make no sense, before it shows anything or reads
+    /// any data: a snapshot run needs the demo.
+    @Test func refusesASnapshotRunOutsideTheDemo() throws {
+        let process = Process()
+        process.executableURL = try #require(bundle.executableURL)
+        process.arguments = ["--snapshot", FileManager.default.temporaryDirectory.appendingPathComponent("never-written").path]
+        let errors = Pipe()
+        process.standardError = errors
+        process.standardOutput = FileHandle.nullDevice
+        try process.run()
+        process.waitUntilExit()
+        #expect(process.terminationStatus == 64)
+        let message = String(decoding: errors.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+        #expect(message.hasPrefix("Lifeboat: "))
     }
 
     @Test func launchArgumentsAreUnderstood() {
@@ -71,3 +91,6 @@ struct AppBundleTests {
         #expect(LaunchOptions(arguments: ["-NSDocumentRevisionsDebugMode", "YES"]).problem == nil)
     }
 }
+
+/// A class in this test bundle, to find the bundle by.
+private final class Marker {}

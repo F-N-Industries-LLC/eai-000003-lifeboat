@@ -119,6 +119,8 @@ public partial class ArchiveView : UserControl
     {
         if (DataContext is not ArchiveViewModel model || Keyboard.FocusedElement is not ListBoxItem { DataContext: ArchiveRowViewModel row }) return;
         if (e.Key == Key.Enter && Keyboard.Modifiers == ModifierKeys.None) model.RestoreCommand.Execute(row);
+        // Alt+Enter arrives as a system key: the choices of where else to open the page (X3).
+        else if (e.Key == Key.System && e.SystemKey == Key.Enter && Keyboard.Modifiers == ModifierKeys.Alt) model.OpenWithCommand.Execute(row);
         else if (e.Key == Key.C && Keyboard.Modifiers == ModifierKeys.Control) model.CopyAddressCommand.Execute(row);
         else return;
         e.Handled = true;

@@ -10,7 +10,7 @@
  * including the modifier key being let go in the recent-tab picker.
  */
 import type { Page } from 'puppeteer';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { Harness } from './harness';
 import { ask, launch, storedDocument, waitFor } from './harness';
 
@@ -31,6 +31,8 @@ interface DocShape {
   settings: Record<string, unknown>;
 }
 
+/** The selection modifier: Command on a Mac, where Control and a click is the context menu; Control elsewhere. */
+const MOD = process.platform === 'darwin' ? 'Meta' : 'Control';
 const pause = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
 function helpers(harness: () => Harness) {
@@ -100,7 +102,6 @@ describe('the section X additions in Chrome for Testing', () => {
       .sort((a, b) => a.index - b.index)
       .map((tab) => new URL(tab.url).pathname);
   const row = (tab: TabInfo): string => `.tree .row[data-key="t:${tab.id}"]`;
-  const settle = (): Promise<void> => pause(250);
   const dismissToasts = async (): Promise<void> => {
     await panel.evaluate(() => document.querySelectorAll<HTMLElement>('.toast [aria-label="Dismiss"]').forEach((button) => button.click()));
   };
@@ -111,11 +112,48 @@ describe('the section X additions in Chrome for Testing', () => {
     panel = await harness.sidePanel();
     await panel.waitForSelector('.app');
     windowId = (await tabAt(harness.site('/start-page'))).windowId;
+    // The blank tab the browser starts with is not part of any scene here.
+    const blank = (await tabs()).filter((tab) => tab.url === 'about:blank').map((tab) => tab.id);
+    if (blank.length > 0) await (await harness.worker()).evaluate((ids) => chrome.tabs.remove(ids), blank);
+    await panel.waitForFunction(() => document.querySelectorAll('.tree .row.tab').length === 1);
+    await pause(300);
     spaceId = (await doc()).spaces[0]?.id as string;
   });
 
   afterAll(async () => {
     await harness?.close();
+  });
+
+  /**
+   * Puts the browser and Lifeboat back as they were after the first run, so
+   * that each test stands alone and a failure does not spill into the next.
+   */
+  afterEach(async () => {
+    if (!harness) return;
+    for (const target of harness.browser.targets()) {
+      if (/\/(commandbar|recent)\.html/.test(target.url())) await (await target.asPage().catch(() => null))?.close().catch(() => undefined);
+    }
+    if (!panel.isClosed()) {
+      for (let i = 0; i < 3; i++) await panel.keyboard.press('Escape').catch(() => undefined);
+      await dismissToasts().catch(() => undefined);
+      const back = await panel.$('[aria-label="Back to the sidebar"]');
+      if (back) await back.click().catch(() => undefined);
+    }
+    const worker = await harness.worker();
+    await worker.evaluate(async (keep) => {
+      const all = await chrome.tabs.query({});
+      const extra = all.filter((tab) => tab.url !== keep && !(tab.url ?? '').startsWith('chrome-extension://')).map((tab) => tab.id as number);
+      if (extra.length > 0) await chrome.tabs.remove(extra);
+    }, harness.site('/start-page'));
+    const start = (await tabs()).find((tab) => tab.url === harness.site('/start-page'));
+    if (start) await ask(panel, 'tab.focus', { tabId: start.id }).catch(() => undefined);
+    const current = await doc();
+    await ask(panel, 'space.activate', { id: spaceId, windowId }).catch(() => undefined);
+    for (const space of current.spaces.filter((entry) => entry.id !== spaceId)) await ask(panel, 'space.delete', { id: space.id }).catch(() => undefined);
+    for (const item of (await doc()).items.filter((entry) => !entry.parentId)) await ask(panel, 'item.delete', { id: item.id, contents: 'delete' }).catch(() => undefined);
+    await setSettings({ compactSidebar: false, sidebarTextSize: 'medium', spaceWrapAround: true, commandBarTypos: true, bookmarksInCommandBar: false, historyInCommandBar: false, closeHandoffTabs: false, handoffPatterns: [] }).catch(() => undefined);
+    await pause(300);
+    if (!panel.isClosed()) await dismissToasts().catch(() => undefined);
   });
 
   // ───────────────────────────── X9.9 who may ask ─────────────────────────────
@@ -162,6 +200,8 @@ describe('the section X additions in Chrome for Testing', () => {
     await panel.click(row(start));
     await panel.keyboard.press('p');
     await panel.waitForFunction(() => document.querySelector('.guide-step[data-step="pin"]')?.classList.contains('done'));
+    // Focus follows the tab to its new place among the pinned, so the same key undoes it.
+    await panel.waitForFunction(() => (document.activeElement?.getAttribute('data-key') ?? '').startsWith('i:'));
     await panel.keyboard.press('p'); // Unpin again: the step stays ticked.
     await waitFor(async () => (await doc()).items.length === 0, 'the tab to be unpinned');
     expect(await panel.$eval('.guide-step[data-step="pin"]', (el) => el.classList.contains('done'))).toBe(true);
@@ -247,7 +287,7 @@ describe('the section X additions in Chrome for Testing', () => {
     expect(await panel.evaluate(() => document.activeElement?.querySelector('.title')?.textContent)).toBe('Read alpha');
     await panel.keyboard.press('Escape');
     await panel.waitForFunction(() => !document.querySelector('.folder-preview'));
-    expect(await panel.evaluate(() => document.activeElement?.getAttribute('aria-label'))).toContain('Reading');
+    await panel.waitForFunction(() => (document.activeElement?.getAttribute('aria-label') ?? '').startsWith('Reading'));
 
     // Delete: the folder goes, its three items move up into its place, and one Undo puts it back.
     await panel.keyboard.press('Delete');
@@ -284,7 +324,7 @@ describe('the section X additions in Chrome for Testing', () => {
     await harness.shot(panel, 'x-space-drawer');
     // Focus is on the Space on show. Alt+Down moves it one place down.
     const first = (await names())[0] as string;
-    expect(await panel.evaluate(() => document.activeElement?.getAttribute('aria-selected'))).toBe('true');
+    await panel.waitForFunction(() => document.activeElement?.getAttribute('aria-selected') === 'true');
     await panel.keyboard.down('Alt');
     await panel.keyboard.press('ArrowDown');
     await panel.keyboard.up('Alt');
@@ -301,6 +341,7 @@ describe('the section X additions in Chrome for Testing', () => {
     await panel.click('.drawer-add');
     await panel.waitForFunction(() => /New Space/.test(document.querySelector('[role="dialog"]')?.getAttribute('aria-label') ?? ''));
     await panel.keyboard.press('Escape');
+    await panel.waitForFunction(() => !document.querySelector('[role="dialog"]'));
 
     // Play is last. With wrap-around on, "next" comes round to the first; off, it stays.
     await ask(panel, 'space.step', { direction: 1, windowId });
@@ -319,7 +360,7 @@ describe('the section X additions in Chrome for Testing', () => {
 
   // ───────────────────────────── X9.3 several tabs ─────────────────────────────
 
-  it('X9.3: Ctrl-click and Shift-click select tabs; Close closes them all, and one Undo reopens each where it was', async () => {
+  it('X9.3: Ctrl-click (Command-click on a Mac) and Shift-click select tabs; Close closes them all, and one Undo reopens each where it was', async () => {
     const opened: TabInfo[] = [];
     for (const name of ['a', 'b', 'c', 'd', 'e']) opened.push((await openTab(harness.site(`/multi-${name}`), false)).tab);
     const [a, b, c, d, e] = opened as [TabInfo, TabInfo, TabInfo, TabInfo, TabInfo];
@@ -327,10 +368,10 @@ describe('the section X additions in Chrome for Testing', () => {
     const before = await strip();
     expect(before).toEqual(['/start-page', '/multi-a', '/multi-b', '/multi-c', '/multi-d', '/multi-e']);
 
-    await panel.keyboard.down('Control');
+    await panel.keyboard.down(MOD);
     await panel.click(row(b));
     await panel.click(row(d));
-    await panel.keyboard.up('Control');
+    await panel.keyboard.up(MOD);
     await panel.waitForSelector('.selection-bar');
     expect(await panel.$$eval('.tree [aria-selected="true"]', (els) => els.map((el) => el.getAttribute('data-key')))).toEqual([`t:${b.id}`, `t:${d.id}`]);
     expect(await panel.$eval('.selection-bar', (el) => el.getAttribute('aria-label'))).toBe('2 tabs selected');
@@ -345,18 +386,18 @@ describe('the section X additions in Chrome for Testing', () => {
     expect(await panel.$eval('.toast', (el) => el.textContent)).toContain('Closed 2 tabs');
     // One Undo, by its own shortcut.
     await panel.click('.tree');
-    await panel.keyboard.down('Control');
+    await panel.keyboard.down(MOD);
     await panel.keyboard.press('z');
-    await panel.keyboard.up('Control');
+    await panel.keyboard.up(MOD);
     await waitFor(async () => (await strip()).length === 6, 'Undo to reopen both tabs');
     expect(await strip()).toEqual(before);
     expect((await archivedUrls()).filter((url) => url.includes('/multi-'))).toEqual([]);
 
     // Shift-click takes the run between; P pins them all, in order, and one Undo unpins them.
     await panel.click(row(a));
-    await panel.keyboard.down('Control');
+    await panel.keyboard.down(MOD);
     await panel.click(row(a));
-    await panel.keyboard.up('Control');
+    await panel.keyboard.up(MOD);
     await panel.keyboard.down('Shift');
     await panel.click(row(c));
     await panel.keyboard.up('Shift');
@@ -365,9 +406,9 @@ describe('the section X additions in Chrome for Testing', () => {
     await waitFor(async () => (await doc()).items.filter((item) => item.kind === 'pin').length === 3, 'the three tabs to be pinned');
     expect((await doc()).items.sort((x, y) => x.order - y.order).map((item) => item.url)).toEqual(['/multi-a', '/multi-b', '/multi-c'].map((path) => harness.site(path)));
     expect(await panel.$eval('.toast', (el) => el.textContent)).toContain('Pinned 3 tabs');
-    await panel.keyboard.down('Control');
+    await panel.keyboard.down(MOD);
     await panel.keyboard.press('z');
-    await panel.keyboard.up('Control');
+    await panel.keyboard.up(MOD);
     await waitFor(async () => (await doc()).items.length === 0, 'Undo to unpin all three');
     expect((await tabs()).filter((tab) => tab.url.includes('/multi-'))).toHaveLength(5);
     await dismissToasts();
@@ -384,6 +425,7 @@ describe('the section X additions in Chrome for Testing', () => {
     const before = await strip();
     const clear = '.row.section.open .link-btn';
     expect(await panel.$eval(clear, (el) => el.getAttribute('title'))).toBe('Archive 7 open tabs in this Space. The tab you are on stays.');
+    await pause(500); // Let the seven new rows finish arriving.
     await panel.click(clear);
     await panel.waitForSelector('[role="dialog"]');
     expect(await panel.$eval('[role="dialog"]', (el) => el.getAttribute('aria-label'))).toBe('Clear 7 tabs?');
@@ -457,7 +499,8 @@ describe('the section X additions in Chrome for Testing', () => {
       return bar;
     };
     const closeBar = async (bar: Page): Promise<void> => {
-      if (!bar.isClosed()) await bar.keyboard.press('Escape').catch(() => undefined);
+      // Escape clears what was typed, and a second Escape closes the bar.
+      for (let i = 0; i < 2 && !bar.isClosed(); i++) await bar.keyboard.press('Escape').catch(() => undefined);
       await waitFor(async () => !harness.browser.targets().some((target) => target.url().includes('/commandbar.html')), 'the command bar to close');
       await closeAllBut([harness.site('/start-page')]);
     };
@@ -496,7 +539,7 @@ describe('the section X additions in Chrome for Testing', () => {
       expect(offered?.selected).toBe(false);
       // The whole phrase: now it is what Return runs.
       const whole = await typed(bar, 'open settings');
-      expect(whole.find((option) => option.selected)?.title).toBe('Open settings');
+      expect(whole.find((option) => option.selected)?.title).toBe('Open Lifeboat settings');
       await bar.keyboard.press('Enter');
       await panel.waitForFunction(() => document.querySelector('.view-title')?.textContent === 'Settings');
       await panel.click('[aria-label="Back to the sidebar"]');
@@ -508,9 +551,11 @@ describe('the section X additions in Chrome for Testing', () => {
       await worker.evaluate(async (url) => {
         await chrome.bookmarks.create({ title: 'Lighthouse keeping manual', url });
       }, harness.site('/lighthouse-manual'));
-      // A page the user visited and closed: it is in the browser's history and nowhere else.
+      // A page the user visited and then left for another one in the same tab: it is in the browser's history and nowhere else
+      // (a page whose tab is closed goes to Lifeboat's archive, and the bar lists a page once, in the archive).
       const visited = await harness.browser.newPage();
       await visited.goto(harness.site('/lighthouse-history-tour'));
+      await visited.goto(harness.site('/somewhere-after'));
       await visited.close();
       await pause(500);
 
@@ -552,17 +597,13 @@ describe('the section X additions in Chrome for Testing', () => {
     const activePath = async (): Promise<string> => new URL((await tabs()).find((tab) => tab.windowId === windowId && tab.active)?.url ?? 'http://x/none').pathname;
     let pages: Page[] = [];
 
-    beforeAll(async () => {
+    beforeEach(async () => {
       // Looked at in this order, so "recent-c" is the tab on screen, then b, then a.
       pages = [];
       for (const name of ['a', 'b', 'c']) {
         pages.push((await openTab(harness.site(`/recent-${name}`))).page);
         await pause(250);
       }
-    });
-
-    afterAll(async () => {
-      await closeAllBut([harness.site('/start-page')]);
     });
 
     it('a tap goes straight back to the previous tab, with no picker', async () => {
@@ -595,10 +636,10 @@ describe('the section X additions in Chrome for Testing', () => {
       expect(await host.evaluate(() => document.querySelector('lifeboat-recent-tabs')?.shadowRoot ?? null)).toBeNull();
       const frame = await waitForFrame(host);
       await frame.waitForSelector('[role="option"][aria-selected="true"]');
-      const rows = (): Promise<{ title: string; selected: boolean }[]> => frame.$$eval('[role="option"]', (els) => els.map((el) => ({ title: el.querySelector('.recent-title')?.textContent ?? el.textContent ?? '', selected: el.getAttribute('aria-selected') === 'true' })));
+      const rows = (): Promise<{ title: string; selected: boolean }[]> => frame.$$eval('[role="option"]', (els) => els.map((el) => ({ title: el.querySelector('.picker-name')?.textContent ?? '', selected: el.getAttribute('aria-selected') === 'true' })));
       const first = await rows();
-      // Most recent first; the second press chose the tab one further back than the tap did.
-      expect(first.slice(0, 3).map((entry) => entry.title)).toEqual(['Recent b', 'Recent c', 'Recent a']);
+      // Most recent first, as they stood when the walk began on "recent c"; the first press went one back, the second one further.
+      expect(first.slice(0, 3).map((entry) => entry.title)).toEqual(['Recent c', 'Recent b', 'Recent a']);
       expect(first.find((entry) => entry.selected)?.title).toBe('Recent a');
       await harness.shot(host, 'x-recent-picker');
       // A third press walks on to the next tab down the list.
@@ -650,7 +691,7 @@ describe('the section X additions in Chrome for Testing', () => {
     const raw = await (await harness.worker()).evaluate(async () => JSON.stringify((await chrome.storage.local.get('lifeboat.log'))['lifeboat.log']));
     for (const secret of ['127.0.0.1', 'localhost', 'http', 'Recent', 'Lighthouse', 'budget', 'start-page', 'Start page']) expect(raw, secret).not.toContain(secret);
     await panel.evaluate(() => [...document.querySelectorAll<HTMLElement>('#settings-diagnostics ~ .setting-links button')].find((button) => button.textContent?.trim() === 'Clear')?.click());
-    await panel.waitForFunction(() => document.querySelectorAll('.log .log-line').length === 1);
+    await panel.waitForFunction(() => document.querySelectorAll('.log .log-line').length === 1 && document.querySelector('.log .log-line span')?.textContent === 'The log was cleared');
     expect(await panel.$eval('.log .log-line span', (el) => el.textContent)).toBe('The log was cleared');
     // What the browser decides instead of Lifeboat is stated here too.
     expect(await panel.$eval('#sidebar-browser-decides', (el) => el.textContent)).toContain('decides where the sidebar sits and how wide it is');
@@ -716,7 +757,11 @@ describe('X7: the idle clock across a quit', () => {
       const page = await harness.browser.newPage();
       await page.goto(url);
     }
-    await waitFor(async () => urls.every((url) => Object.values((await live()).tabs).some((tab) => tab.url === url)), 'the tabs to be tracked');
+    const tracked = async (): Promise<boolean> => {
+      const known = Object.values((await live())?.tabs ?? {});
+      return urls.every((url) => known.some((tab) => tab.url === url));
+    };
+    await waitFor(tracked, 'the tabs to be tracked');
     await pause(1200);
     const quitAt = Date.now();
     const before = Object.fromEntries(Object.values((await live()).tabs).map((tab) => [tab.url, tab.lastViewed]));
@@ -725,7 +770,7 @@ describe('X7: the idle clock across a quit', () => {
 
     await harness.restart(6000);
     const startedAt = Date.now();
-    await waitFor(async () => urls.every((url) => Object.values((await live()).tabs).some((tab) => tab.url === url)), 'the restored tabs to be tracked again', 30_000);
+    await waitFor(tracked, 'the restored tabs to be tracked again', 30_000);
     await pause(1500);
     const restored = (await tabs()).filter((tab) => urls.includes(tab.url));
     expect(restored).toHaveLength(3);

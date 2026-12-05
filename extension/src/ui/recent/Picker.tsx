@@ -8,7 +8,7 @@
  * The walk itself (which tabs, which is chosen) is in session storage and is
  * changed only by the service worker; this page draws it and asks.
  */
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { request } from '../../bus/bus';
 import type { RecentWalk } from '../../core/recent';
 import { modifiersReleased, PICKER_IDLE_MS } from '../../core/recent';
@@ -99,8 +99,8 @@ export function Picker({ initial, walk: firstWalk, surface, shortcut }: PickerPr
       .then(finish);
   };
 
-  // Keys, wherever in the page the keyboard is.
-  useEffect(() => {
+  // Keys, wherever in the page the keyboard is: listening from the first frame, so a key pressed at once is not lost.
+  useLayoutEffect(() => {
     const byKey = walk?.byKey === true;
     const onKeyUp = (event: KeyboardEvent): void => {
       // Letting go of the modifier is the switch. This is the release the browser never tells the worker about.

@@ -138,7 +138,8 @@ public extension LifeboatModel {
         if document.spaces.contains(where: { $0.extra["arcId"] != nil }) || document.items.contains(where: { $0.extra["arcId"] != nil }) {
             found.insert(.importFromArc)
         }
-        let fresh = found.subtracting(done)
+        // Nothing ticks itself before setup is finished: the Space setup makes is not the user's.
+        let fresh = store.device.setupCompleted ? found.subtracting(done) : []
         if !fresh.isEmpty {
             writeGuide { stored, _ in stored.formUnion(fresh) }
             done.formUnion(fresh)

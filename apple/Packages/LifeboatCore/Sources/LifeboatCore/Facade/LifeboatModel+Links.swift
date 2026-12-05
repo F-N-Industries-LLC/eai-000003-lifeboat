@@ -67,15 +67,27 @@ public extension LifeboatModel {
         var decision = router.route(trimmed, from: source)
         if decision.isFallback, let home { decision.destination = home }
         do {
-            return try await deliver(url, to: decision.destination, decision: decision, note: nil)
+            let outcome = try await deliver(url, to: decision.destination, decision: decision, note: nil)
+            logRoute(outcome, fellBack: false)
+            return outcome
         } catch let error as LifeboatError {
             // The destination could not take it. Try the fallback, then the active Space.
             let note = "\(routeTitle(decision.destination).capitalizedFirst) could not open this link. \(error.message)"
             for alternative in [router.fallback, .activeSpace] where alternative != decision.destination {
-                if let outcome = try? await deliver(url, to: alternative, decision: decision, note: note) { return outcome }
+                if let outcome = try? await deliver(url, to: alternative, decision: decision, note: note) {
+                    logRoute(outcome, fellBack: true)
+                    return outcome
+                }
             }
             throw error
         }
+    }
+
+    /// One line for a routed link: where it went and why, never what it was.
+    private func logRoute(_ outcome: LinkOutcome, fellBack: Bool) {
+        diagnostics.record(.linkRouted, DiagnosticField(.place, .code(Self.code(for: outcome.place))),
+                           DiagnosticField(.kind, .code(outcome.decision.ruleID == nil ? "fallback" : "rule")),
+                           DiagnosticField(.ok, .flag(!fellBack)))
     }
 
     /// Opens an address in the active Space, without consulting the rules.

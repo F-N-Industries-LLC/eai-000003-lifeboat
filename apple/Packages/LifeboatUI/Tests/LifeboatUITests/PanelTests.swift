@@ -259,11 +259,11 @@ struct PanelTests {
             let state = stage.model.commandBar
             #expect(!state.results.isEmpty)
             let spoken = spokenText(in: stage.controller.commandBar.panel)
-            // Each visible result is spoken, in the same order as the engine gave them.
-            let labels = state.results.prefix(6).map(\.accessibilityLabel)
+            // Each visible result is drawn, in the same order as the engine gave them.
+            let labels = state.results.prefix(6).map { normalisedForReading(String($0.title.prefix(18))) }
             var cursor = spoken.startIndex
             for label in labels {
-                guard let found = spoken[cursor...].firstIndex(of: label) else {
+                guard let found = spoken[cursor...].firstIndex(where: { normalisedForReading($0).contains(label) }) else {
                     Issue.record("“\(label)” is missing or out of order")
                     return
                 }

@@ -215,7 +215,8 @@ struct AcceptanceF7Tests {
             await world.model.openCommandBar()
             let field = try field(in: stage)
             // Each command can be found by its own title.
-            for row in world.model.commandRows where row.isEnabled {
+            // (Opening the command bar, and Space 1 to 9, which the bar lists as Spaces, stay out.)
+            for row in world.model.commandRows where row.isEnabled && world.model.commands.command(row.id)?.showsInCommandBar == true {
                 world.model.setCommandBarQuery(row.title)
                 #expect(world.model.commandBar.results.contains { $0.target == .command(row.id) }, "“\(row.title)” is not offered")
             }

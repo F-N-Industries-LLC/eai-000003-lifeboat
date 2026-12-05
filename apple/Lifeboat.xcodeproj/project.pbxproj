@@ -7,7 +7,6 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		07B1553766F1DEF34555CDD6 /* NSApplicationDelegateProbe.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83EF781AE9ECC9C2E5B6ED1B /* NSApplicationDelegateProbe.swift */; };
 		14A13A4D5A52197A698DD3F6 /* AppBundleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4DDCF9E584A1C8F08AE580FC /* AppBundleTests.swift */; };
 		18D00E9D5DECCB3E1C69B72C /* LifeboatSafariExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 5ABFDE271CE7789879673661 /* LifeboatSafariExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		1CCABF04E2BFB9F40166159B /* LifeboatHostKit in Frameworks */ = {isa = PBXBuildFile; productRef = BE4B2BD3B4BE3362D8F29F99 /* LifeboatHostKit */; };
@@ -72,7 +71,6 @@
 		4DDCF9E584A1C8F08AE580FC /* AppBundleTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppBundleTests.swift; sourceTree = "<group>"; };
 		51B03AD644839889AC7A5F0A /* Lifeboat.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = Lifeboat.icns; sourceTree = "<group>"; };
 		5ABFDE271CE7789879673661 /* LifeboatSafariExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = LifeboatSafariExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
-		83EF781AE9ECC9C2E5B6ED1B /* NSApplicationDelegateProbe.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NSApplicationDelegateProbe.swift; sourceTree = "<group>"; };
 		8F73773301D77F75B84BE7CC /* LifeboatAppTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = LifeboatAppTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		9FCE8C99D2DCA944A2F04430 /* LifeboatUI */ = {isa = PBXFileReference; lastKnownFileType = folder; name = LifeboatUI; path = Packages/LifeboatUI; sourceTree = SOURCE_ROOT; };
 		BE78E191EB3D18F0397B5358 /* SafariWebExtensionHandler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SafariWebExtensionHandler.swift; sourceTree = "<group>"; };
@@ -249,7 +247,6 @@
 			isa = PBXGroup;
 			children = (
 				4DDCF9E584A1C8F08AE580FC /* AppBundleTests.swift */,
-				83EF781AE9ECC9C2E5B6ED1B /* NSApplicationDelegateProbe.swift */,
 			);
 			path = Tests;
 			sourceTree = "<group>";
@@ -444,7 +441,6 @@
 			buildActionMask = 2147483647;
 			files = (
 				14A13A4D5A52197A698DD3F6 /* AppBundleTests.swift in Sources */,
-				07B1553766F1DEF34555CDD6 /* NSApplicationDelegateProbe.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -592,7 +588,7 @@
 		54FB87478C2D7BFC2F87B601 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				BUNDLE_LOADER = "$(TEST_HOST)";
+				BUNDLE_LOADER = "";
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
@@ -606,7 +602,7 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = app.lifeboat.LifeboatAppTests;
 				SDKROOT = macosx;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Lifeboat.app/Contents/MacOS/Lifeboat";
+				TEST_HOST = "";
 			};
 			name = Debug;
 		};
@@ -740,7 +736,7 @@
 		A00AEDB8F0D8949A42F51B55 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				BUNDLE_LOADER = "$(TEST_HOST)";
+				BUNDLE_LOADER = "";
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
@@ -754,7 +750,7 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = app.lifeboat.LifeboatAppTests;
 				SDKROOT = macosx;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Lifeboat.app/Contents/MacOS/Lifeboat";
+				TEST_HOST = "";
 			};
 			name = Release;
 		};

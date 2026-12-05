@@ -58,6 +58,10 @@ internal sealed class FakeExtension : IAsyncDisposable
     public ConcurrentDictionary<string, string> Failing { get; } = new();
     public List<(string Name, JsonObject Args)> Commands { get; } = [];
     public JsonArray Windows { get; } = [];
+    /// <summary>The browser's own bookmarks, answered to bookmarks.search (X9 item 2). Null: the source is off, so the answer is "unsupported".</summary>
+    public List<(string Title, string Url)>? Bookmarks { get; set; }
+    /// <summary>The browser's own history, answered to history.search. Null: the source is off.</summary>
+    public List<(string Title, string Url)>? History { get; set; }
     public bool Closed { get; private set; }
     public int FramesReceived { get; private set; }
 
@@ -246,6 +250,21 @@ internal sealed class FakeExtension : IAsyncDisposable
         }
         JsonObject? data = null;
         var changed = false;
+        if (name is CommandNames.BookmarksSearch or CommandNames.HistorySearch)
+        {
+            var source = name == CommandNames.BookmarksSearch ? Bookmarks : History;
+            if (source is null)
+            {
+                await SendAsync(PairingMessage.ResultFor(command, false, PairingErrors.Unsupported));
+                return;
+            }
+            var query = args["query"]!.GetValue<string>();
+            var limit = args["limit"]?.GetValue<int>() ?? 20;
+            var items = new JsonArray(source.Where(p => p.Title.Contains(query, StringComparison.OrdinalIgnoreCase) || p.Url.Contains(query, StringComparison.OrdinalIgnoreCase))
+                .Take(limit).Select(p => (JsonNode)new JsonObject { ["title"] = p.Title, ["url"] = p.Url }).ToArray());
+            await SendAsync(PairingMessage.ResultFor(command, true, null, new JsonObject { ["items"] = items }));
+            return;
+        }
         lock (_lock)
         {
             switch (name)

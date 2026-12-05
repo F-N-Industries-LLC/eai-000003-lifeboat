@@ -5,7 +5,9 @@ already installed on a PC (Chrome, Edge, Brave, Vivaldi, Chromium, Opera). Lifeb
 web page itself: it drives the browsers the user has.
 
 **State of this build.** Everything here was written, built and tested on macOS. The class
-libraries and view models are covered by 691 automated tests that run on any machine. The WPF app
+libraries and view models are covered by 902 automated tests that run on any machine (607 in
+`Lifeboat.Core.Tests`, 295 in `Lifeboat.App.Tests`), including the additions X1 to X9 of the build
+document (section 7, "Additions adopted on December 5, 2026"). The WPF app
 (`Lifeboat.App`) and the installer **have been compiled but never executed**: there is no Windows
 machine in this environment, and Wine could not be used (Homebrew has disabled its Wine packages
 because they fail the macOS Gatekeeper check). The first real run is the smoke test at the end of
@@ -95,6 +97,7 @@ Command line of `Lifeboat.exe`:
 | (none) | Start, or bring the running Lifeboat's sidebar forward. |
 | `--background` | Start with only the tray icon. This is what "Start Lifeboat when I sign in" runs. |
 | `--link -- "<address>"` | Route a link. This is what Windows runs when Lifeboat is the default browser. After `--` nothing is read as a switch. Only absolute http and https addresses are taken. |
+| `--link -- "lifeboat://…"` | A `lifeboat://` link (X4). What Windows runs for the `lifeboat` scheme. It is checked against the allow-list of `shared/schema/README.md` in the running app and never handed to a browser. |
 | `--register` | Write the per-user registrations (below) and exit. The installer runs it. Exit code 0 or 1. |
 | `--unregister` | Remove every registration, including start at sign-in, and exit. The uninstaller runs it. |
 | `--quit` | Ask the running Lifeboat to stop, wait until it has (15 seconds at most), exit 0; exit 1 if it did not stop. The installer runs it before replacing files. |
@@ -105,8 +108,11 @@ opened directly in the first installed browser, so a click is never lost.
 
 Data is in `%LOCALAPPDATA%\Lifeboat`: `lifeboat.json` (the document, same format as the Mac app and
 the backup file), `lifeboat.json.bak`, `archive.sqlite`, `shell.json` (this PC's window places),
-`pairing.json`, `device.json`, `Backups\` (one copy a day, the last 7) and `errors.log` (written
-only when something failed; nothing is ever sent anywhere).
+`pairing.json`, `device.json` (also the first-run guide's ticks), `Backups\` (one copy a day, the
+last 7), `errors.log` (written only when something failed) and `diagnostics.log` with
+`diagnostics.1.log` and `diagnostics.2.log` (X9 item 8: at most 256 KB each, rotated; event names,
+command ids, browser ids, counts and error kinds only, never an address or a title). Nothing is
+ever sent anywhere.
 
 ## Publish
 
@@ -147,6 +153,9 @@ What `--register` writes, all under `HKEY_CURRENT_USER` (`SystemRegistration`):
   https → `LifeboatURL`), `Software\Classes\LifeboatURL` (open command
   `"…\Lifeboat.exe" --link -- "%1"`) and `Software\RegisteredApplications\Lifeboat`. This lists
   Lifeboat under Settings > Apps > Default apps. It does **not** make it the default.
+- `Software\Classes\lifeboat` (`URL Protocol`, open command `"…\Lifeboat.exe" --link -- "%1"`):
+  the `lifeboat://` scheme (X4). The app also writes this one key by itself once setup is finished,
+  so that `lifeboat://` links work whether or not Lifeboat is the default browser.
 - `com.lifeboat.host.json` beside `lifeboat-host.exe`, allowing the extension id from
   `shared/schema/extension-id.json`, and for every installed Chromium browser that has a native
   messaging key, `Software\<vendor>\NativeMessagingHosts\com.lifeboat.host` pointing at it
@@ -186,14 +195,52 @@ the test results. **This workflow has never run**; expect to fix it on its first
 - Replacing Ctrl+T needs a system-wide low-level keyboard hook. It is installed only while that
   option is on and looks at nothing but Ctrl+T while a connected browser is in front.
 - Default shortcuts use Ctrl+Alt (command bar Ctrl+Alt+Space, sidebar Ctrl+Alt+S, copy address
-  Ctrl+Alt+C, Markdown link Ctrl+Alt+Shift+C, previous tab Ctrl+Alt+P, mini window Ctrl+Alt+N).
+  Ctrl+Alt+C, Markdown link Ctrl+Alt+Shift+C, previous tab Ctrl+Alt+P, mini window Ctrl+Alt+N,
+  compact sidebar Ctrl+Alt+I, recent tabs Ctrl+Alt+R, pin or unpin Ctrl+Alt+T, next and previous
+  tab in the Space Ctrl+Alt+. and Ctrl+Alt+,). The Mac's Option+Return in the command bar is
+  Alt+Enter here.
   Combinations Windows keeps for itself are refused, and a combination another app already holds
   is reported in settings beside the command.
 - Opera has no native messaging key in the pairing protocol, so it cannot pair; links and mini
   windows still work there, and its profiles cannot be targeted.
+- Showing the sidebar at the screen edge (X5 item 8) needs no permission on Windows: the pointer
+  position is read every 100 ms only while the option is on. There are no trackpad haptics
+  (X5 item 7) on Windows, so that item is left out.
 - A docked sidebar is a separate window placed against the browser window (`SetWinEventHook`
   follows moves). It is hidden while no window of a connected browser is open; asking for it then
   shows a notice that says why.
+
+## Additions X1 to X9 (build document section 7, December 5, 2026)
+
+Where each lives; every acceptance item has a test in `tests/Lifeboat.Core.Tests/AdditionsTests.cs`
+(the libraries) or `tests/Lifeboat.App.Tests/AdditionsViewModelTests.cs` (the app), and X1 and X2
+are also run against every file in `shared/fixtures/arc`, `bookmarks-html` and `search-spaces`
+(`ArcFixtureTests`, `OtherImportFixtureTests`).
+
+| Item | Code |
+| --- | --- |
+| X1 Arc import reads imperfect files, remembers Arc ids, Import anyway | `Lifeboat.Core/ArcImport/ArcImporter.cs`, `Lifeboat.Core/Import/SidebarImport.cs`; `ArcImportViewModel.ImportAnywayCommand` |
+| X2 Bookmarks HTML and search-spaces imports | `Lifeboat.Core/Import/BookmarksImporter.cs`, `SearchSpacesImporter.cs`; `FileImportViewModel` (command `import.bookmarks`) |
+| X3 Open in another browser or profile | `LifeboatSession.OpenWithChoices/OpenWithAsync/OpenArchiveEntryWithAsync`; sidebar and archive menus, command bar Alt+Enter, command `tab.openInBrowser` (`OpenWithActions`, `ChoicePickerViewModel`) |
+| X4 `lifeboat://` | `Lifeboat.Core/Links/LifeboatLink.cs` (parse against the allow-list, run); `DefaultBrowserRegistration.RegisterScheme/EnsureScheme`; `AppController.OpenLifeboatLinkAsync` |
+| X5 Sidebar comforts | settings keys `compactSidebar`, `sidebarTextSize`, `folderHoverPreview`, `spaceWrapAround`, `sidebarEdgeReveal`; `SidebarViewModel` (compact, text scale, folder preview, dock and float buttons, Space drawer), `EdgeReveal`, `SidebarItem.VisibleRows` (a collapsed folder shows its active item), `LifeboatSession.DeleteItem` (a folder's contents move up) and `DeleteFolderAndItems` |
+| X6 Typing mistakes, whole-phrase commands | `Fuzzy.Match/NearWordAt`, `CommandBarEngine.DefaultSelection`, command aliases in `CommandRegistry` |
+| X7 Wall-clock idle time, audio, split pairs | `LifeboatSession.RunArchiveCheckAsync` (audible and split hints come from the paired extension) |
+| X8 Fallback only for outside links, host normalisation | `LifeboatSession.OpenLinkAsync(url, source, LinkOrigin)`, `RuleEditing.NormalizeHost` |
+| X9.1 Recent-tab picker | `LifeboatSession.RecentTabs`, `RecentTabSwitcher` (hotkey, repeat, release read through `IKeyboardHook.HeldModifiers`), `RecentTabsViewModel` |
+| X9.2 Bookmarks and history | `CommandBarEngine.QueryBrowserSourcesAsync` through `IExtensionSources` (`bookmarks.search`, `history.search`); settings `bookmarksInCommandBar`, `historyInCommandBar`, off by default |
+| X9.3 Several tabs at once | `LifeboatSession.PinTabs/MoveTabsToSpaceAsync/CloseTabsAsync` (one Undo each); `SidebarViewModel.ClickTabAsync` (Ctrl, Shift), command `sidebar.selectAll` |
+| X9.4 Clear says what it will do | `LifeboatSession.ClearCount/ClearQuestion`, more than 5 tabs asks first (`AppController.PromptClear`); Undo reopens every tab |
+| X9.5 Hand-off tabs | `Handoff` (Zoom join links and user patterns), `LifeboatSession.RunHandoffCheckAsync`; settings `closeHandoffTabs`, `handoffPatterns` |
+| X9.6 Next and previous tab, pin toggle | commands `tab.nextInSpace`, `tab.previousInSpace`, `tab.togglePin` |
+| X9.7 First-run guide | `LifeboatSession.FirstRunGuide/NoteGuideStep/DismissGuide/ReopenGuide`, the checklist in the sidebar, command `help.guide` |
+| X9.8 Diagnostics log | `Lifeboat.Core/Diagnostics/DiagnosticsLog.cs` (no free-text field exists), command `help.revealLog` |
+| X9.9 Pairing "Loose ends, decided" | `PairingServer` (unknown with an id answered `unknown`, a hello without a known token re-asks), `PairingErrors`, `Settings.MergeFrom` (key by key by `settingsUpdatedAt`) |
+| X9.10 Full screen | the command bar and pickers are topmost windows, which Windows draws over a full-screen browser |
+
+Every new command is in `CommandRegistry` under its id from `shared/schema/commands.json`, and each
+new feature is a module that settings can switch off (`recentTabs`, `multiSelect`, `otherImports`,
+`openInBrowser`, `guide`, `diagnostics`).
 
 ## Not verified on a Windows machine
 
@@ -218,6 +265,11 @@ Nothing in `Lifeboat.App` has run. In particular, unknown until someone looks:
 - Where Arc for Windows keeps `StorableSidebar.json` (`ArcSidebarLocator`); the user can always
   choose the file.
 - The Inno Setup script and the workflow have never been compiled or run.
+- For the additions: Windows actually starting `Lifeboat.exe` for a `lifeboat://` link from a
+  browser or the Run box; how the Space drawer, folder preview flyout, compact rows and the recent
+  tab picker look; the edge reveal against a real pointer and a second monitor; Alt+Enter reaching
+  the command bar and the archive list (WPF reports it as a system key); the picker noticing the
+  modifiers being let go through `GetAsyncKeyState`.
 
 ## Manual smoke test on a real Windows machine
 
@@ -377,8 +429,8 @@ is a bug.
       instant with 500 tabs.
 - [ ] *Scenario 1.* A tab titled "Q3 budget" is open in another Space: type "q3 bud", Enter. That
       Space becomes active and the tab is focused.
-- [ ] Type an address, Enter: a tab opens in the current Space. Alt+Enter: it opens in a mini
-      window.
+- [ ] Type an address, Enter: a tab opens in the current Space. Alt+Enter: a list offers a mini
+      window, each connected browser and each Chrome profile; the mini window choice opens one.
 - [ ] Every command is there: switch Space, new Space, pin, unpin, Clear, show or hide the sidebar,
       dock and float, open the archive, link routing, settings.
 - [ ] *Scenario 2.* Settings > General: switch on "Open the command bar instead of a new tab
@@ -432,6 +484,49 @@ is a bug.
 - [ ] *Scenario 3.* Remove the extension: the sidebar says that Lifeboat cannot see that browser's
       tabs, offers getting the extension, and no Space, pin or archive entry is lost.
 - [ ] "Unpair" in settings, then "Pair again": one confirmation, as the first time.
+
+### X. Additions of December 5, 2026
+
+- [ ] *X1.* With Arc running, start Import from Arc: it asks to quit Arc and offers "Import
+      anyway" with a note that the copy may be a few seconds old; Import anyway shows the preview.
+      The preview names each Space's Arc profile and says when a Space is imported empty. Edit an
+      imported pin in Lifeboat, import again: nothing is duplicated and the edit stays.
+- [ ] *X2.* Export bookmarks from Chrome, Edge and Firefox (HTML) and import each into a Space
+      (Settings > Data > "Import a bookmarks file…"): the preview counts folders and pins, Import
+      adds them, Undo takes them back, a second import adds nothing. A `search-spaces` JSON export
+      lists its Spaces with ticks.
+- [ ] *X3.* Right-click a pinned item, an open tab and an archive entry: "Open with…" offers the
+      mini window, each connected browser and each profile, and opens the page there.
+- [ ] *X4.* Win+R, `lifeboat://command/archive.open`: the archive opens.
+      `lifeboat://space/Work` switches to Work. `lifeboat://open?url=https%3A%2F%2Fexample.com&mini=1`
+      opens a mini window. `lifeboat://command/sidebar.clear` and
+      `lifeboat://open?url=javascript%3Aalert(1)` are refused with a notice and change nothing.
+      `HKCU\Software\Classes\lifeboat` exists; nothing was written under HKLM.
+- [ ] *X5.* Ctrl+Alt+I switches the sidebar to icons only and back. Settings > General > Text size
+      changes the sidebar's text. Rest the pointer on a closed folder: a list of its pages appears
+      and a click opens one. The sidebar's dock left, dock right and float buttons work. Click the
+      Space mark: the drawer switches, reorders by drag and adds a Space. With wrap-around on, Next
+      Space after the last goes to the first; off, it stays. Turn on "Show the sidebar when the
+      pointer rests on the screen edge" and rest the pointer on the left edge. A collapsed folder
+      still shows the item whose tab is active. Delete a folder: its pages move up; "Delete folder
+      and its items" removes all, and one Undo brings all back.
+- [ ] *X6.* Type "calender" in the command bar: Calendar is found, below exact matches. Type "open
+      the archive" and Enter: the archive opens. Type "open the arch" and Enter: nothing runs.
+- [ ] *X7.* Quit Lifeboat and the browser for longer than a Space's period, start both: the idle
+      tabs are archived at the next check. A tab playing audio (paired extension) is not archived.
+      The two halves of a split view go together or not at all.
+- [ ] *X8.* With no rule matching, a link a page opens in a new tab stays there; the same link from
+      another app goes to the fallback. Type `https://www.Example.com/x` into a "host is" rule:
+      it is saved as `example.com`.
+- [ ] *X9.* Hold Ctrl+Alt and press R repeatedly: the recent-tab picker walks back through tabs of
+      every browser; let go to switch. With bookmarks and history turned on (and the extension's
+      own option on), they appear in the command bar after archive entries. Ctrl-click and
+      Shift-click several open tabs, pin, move and close them; one Undo reverses each. Clear with
+      more than five tabs names the count first; its Undo reopens them. Turn on hand-off tabs and
+      open a `https://zoom.us/j/<digits>` link: the tab is archived and closed after a minute.
+      Ctrl+Alt+. and Ctrl+Alt+, walk the Space's tabs; Ctrl+Alt+T pins and unpins. The guide in the
+      sidebar ticks itself off; dismiss it and bring it back from Settings > General. Settings >
+      Data > "Show the diagnostics log" opens a file with no address or title in it.
 
 ### Uninstall
 

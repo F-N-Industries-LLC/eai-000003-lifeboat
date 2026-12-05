@@ -163,15 +163,26 @@ export function App({ initial, windowId, surface }: AppProps) {
   }, [stored.undo, run]);
 
   const onKeyDown = (event: KeyboardEvent): void => {
+    if (event.defaultPrevented) return;
     const inField = (event.target as HTMLElement).closest('input, textarea, select');
     if ((event.metaKey || event.ctrlKey) && !event.shiftKey && event.key.toLowerCase() === 'z' && !inField) {
       event.preventDefault();
       undoLatest();
-    } else if (event.key === 'Escape' && view !== 'sidebar' && !editing && !menu && !drawer) {
+    } else if (event.key === 'Escape' && view !== 'sidebar' && !editing && !menu && !drawer && !document.querySelector('[role="dialog"], [role="menu"]')) {
       event.preventDefault();
       go('sidebar');
     }
   };
+
+  // On the document, not the app's element: after the focused row closes, focus is on the page body and
+  // Undo must still answer its key.
+  const keyHandler = useRef(onKeyDown);
+  keyHandler.current = onKeyDown;
+  useEffect(() => {
+    const listener = (event: KeyboardEvent): void => keyHandler.current(event);
+    document.addEventListener('keydown', listener);
+    return () => document.removeEventListener('keydown', listener);
+  }, []);
 
   const onActionDone = useCallback(() => setAction(undefined), []);
   const openCommandBar = (): Promise<void> => run(() => request('command.run', { id: 'commandBar.open', ...(windowId !== null ? { windowId } : {}) }));
@@ -202,7 +213,7 @@ export function App({ initial, windowId, surface }: AppProps) {
 
   return (
     <SiteIcons.Provider value={siteIcons.granted}>
-      <div class={`app surface-${surface} text-${textSize}${compact ? ' compact' : ''}${prefersReducedMotion() ? ' calm' : ''}`} onWheel={onWheel} onKeyDown={onKeyDown}>
+      <div class={`app surface-${surface} text-${textSize}${compact ? ' compact' : ''}${prefersReducedMotion() ? ' calm' : ''}`} onWheel={onWheel}>
         <header class="top">
           {view === 'sidebar' ? (
             <>

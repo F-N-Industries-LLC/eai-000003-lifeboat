@@ -120,8 +120,9 @@ targets:
         CODE_SIGN_IDENTITY: "-"
         DEVELOPMENT_TEAM: ""
         SKIP_INSTALL: YES
-  # Tests that need the built app around them: its Info.plist, what is embedded in it, and that
-  # the entry point stays out of the way of a test run.
+  # Tests of the built app bundle: its Info.plist, what is embedded in it, and its entry point.
+  # They read Lifeboat.app beside the test bundle and are not hosted inside it: a hosted test
+  # needs the test runner to attach to the app, which macOS allows only with Developer Mode on.
   LifeboatAppTests:
     type: bundle.unit-test
     platform: macOS
@@ -137,8 +138,9 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.lifeboat.LifeboatAppTests
         GENERATE_INFOPLIST_FILE: YES
-        TEST_HOST: $(BUILT_PRODUCTS_DIR)/Lifeboat.app/Contents/MacOS/Lifeboat
-        BUNDLE_LOADER: $(TEST_HOST)
+        # Not hosted (see above). XcodeGen would otherwise point these at the app it depends on.
+        TEST_HOST: ""
+        BUNDLE_LOADER: ""
         CODE_SIGN_STYLE: Manual
         CODE_SIGN_IDENTITY: "-"
         DEVELOPMENT_TEAM: ""

@@ -256,6 +256,9 @@ public final class GlobalShortcutController {
     /// Registers what is wanted and lets go of the rest. Runs by itself whenever the bindings,
     /// the feature switches, the connections or the app in front change.
     public func sync() {
+        // Read through the observed settings, so that turning the Cmd+T option or a feature on
+        // or off runs this again.
+        _ = model.settings.commandBarReplacesNewTab
         let wanted = self.wanted
         let takesNewTab = model.commandBarTakesNewTab(frontmostBundleIdentifier: frontmost.bundleIdentifier)
         var keep = Set(wanted.keys)

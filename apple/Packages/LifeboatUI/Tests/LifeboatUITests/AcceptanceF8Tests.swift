@@ -58,8 +58,10 @@ struct AcceptanceF8Tests {
             let window = try #require(stage.controller.panels.window)
             let spoken = spokenText(in: window)
             let first = try #require(spoken.firstIndex { $0.contains("Old paper") || $0.contains("Older paper") })
-            #expect(spoken[first].contains("Research"))
-            #expect(spoken[first].contains("Archived"))
+            // The row's title, then its Space and why it was archived, just below.
+            let row = spoken[first..<min(first + 4, spoken.count)].joined(separator: " ")
+            #expect(row.contains("Research"), "the row says its Space: \(row)")
+            #expect(row.localizedCaseInsensitiveContains("archived"), "the row says why: \(row)")
         }
     }
 
@@ -76,7 +78,7 @@ struct AcceptanceF8Tests {
             let open = driver.state.windows.flatMap(\.tabs).map(\.url)
             #expect(open.contains("https://papers.example/library"), "the pinned item's tab is still open")
             #expect(open.contains("https://papers.example/now"), "the active tab is still open")
-            #expect(world.pinnedItem("Library")?.isOpen == true)
+            #expect(world.pinnedItem(id: pinned)?.isOpen == true)
             #expect(world.model.session.tab(linkedTo: pinned) != nil)
             #expect(world.openTitles == ["Reading this now"])
             #expect(world.openRow("Reading this now")?.isActive == true)
@@ -130,9 +132,16 @@ struct AcceptanceF8Tests {
             #expect(speaks(window, "21 entries"))
             // One chip per Space that has entries, each saying how many.
             #expect(world.model.archivePanel.facets.count == 5)
-            for text in ["All, 21 entries", "Work, 8 entries", "Reading, 4 entries", "No Space, 1 entry"] {
-                #expect(speaks(window, text), "no chip says “\(text)”")
+            let facets = world.model.archivePanel.facets
+            for (name, count) in [("Work", 8), ("Reading", 4), ("No Space", 1)] {
+                #expect(facets.contains { ($0.spaceName ?? "No Space") == name && $0.count == count }, "no chip for \(name) with \(count)")
+                #expect(speaks(window, name), "no chip says “\(name)”")
             }
+            #expect(showsLine(window, "All") || speaks(window, "All 21"))
+            // The chips keep the sidebar's order of Spaces, with "No Space" last, every time.
+            let ordered = SpaceFilterBar.ordered(facets, spaces: world.model.spaces).map { $0.spaceName ?? "No Space" }
+            #expect(ordered == ["Work", "Personal", "Side Project", "Reading", "No Space"])
+            #expect(SpaceFilterBar.ordered(facets.reversed(), spaces: world.model.spaces).map { $0.spaceName ?? "No Space" } == ordered)
 
             await world.model.setArchiveSearch(text: "lisbon")
             await stage.settle()
@@ -170,8 +179,9 @@ struct AcceptanceF8Tests {
             #expect(world.model.archiveClearRequest == request)
             #expect(request.count == 21)
             #expect(world.model.archivePanel.totalCount == 21, "nothing is removed by asking")
-            #expect(speaks(window, request.message))
-            #expect(speaks(window, "Cancel"))
+            let opening = String(request.message.prefix(40))
+            #expect(speaks(window, opening), "the window asks “\(request.message)”")
+            #expect(showsLine(window, "Cancel"))
             #expect(speaks(window, request.confirmTitle))
 
             // Cancel.
@@ -180,7 +190,7 @@ struct AcceptanceF8Tests {
             await world.model.reloadArchive()
             #expect(world.model.archiveClearRequest == nil)
             #expect(world.model.archivePanel.totalCount == 21)
-            #expect(!speaks(window, request.message))
+            #expect(!speaks(window, opening))
 
             // Ask again and confirm.
             let again = try await world.model.requestClearArchive()

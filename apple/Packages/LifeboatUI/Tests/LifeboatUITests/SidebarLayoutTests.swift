@@ -160,10 +160,15 @@ struct SidebarLayoutTests {
             let total = state.layout.entries.count
             #expect(total >= 500)
             state.band.update(viewportHeight: 560)
+            // The band is the visible 560 points, the overscan above and below, and at most one
+            // step of rounding at each end: that many points of rows, and one part-row at each edge.
+            let bandHeight = 560 + 2 * SidebarBand.overscan + 2 * SidebarBand.step
+            let ceiling = Int((bandHeight / state.metrics.rowPitch).rounded(.up)) + 2
+            #expect(ceiling < total / 8, "the band is a small part of the list")
             for offset in [CGFloat(0), 3_000, 9_000, state.layout.totalHeight - 560] {
                 state.band.update(offset: offset)
                 let built = state.builtRange
-                #expect(built.count <= 45, "\(built.count) rows built at offset \(offset)")
+                #expect(built.count <= ceiling, "\(built.count) rows built at offset \(offset), more than \(ceiling)")
                 // And the built rows cover what is visible.
                 let visible = state.layout.indices(from: offset, to: offset + 560)
                 #expect(built.lowerBound <= visible.lowerBound && built.upperBound >= visible.upperBound)

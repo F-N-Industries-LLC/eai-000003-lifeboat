@@ -68,10 +68,28 @@ public struct RuleDraft: Equatable, Sendable {
         var result = rule
         result.matchType = matchType
         result.matchValue = matchValue.trimmingCharacters(in: .whitespacesAndNewlines)
+        // A host typed into a host rule is stored as the host alone (build document X8).
+        if matchType == .hostIs || matchType == .hostEndsWith { result.matchValue = RuleHost.normalize(result.matchValue) }
         let source = sourceApp?.trimmingCharacters(in: .whitespacesAndNewlines)
         result.sourceApp = (source?.isEmpty ?? true) ? nil : source
         if let destination { result.destination = destination }
         result.enabled = enabled
+        return result
+    }
+}
+
+/// How the value of a `hostIs` or `hostEndsWith` rule is stored (shared/schema/README.md, routing
+/// rule 9): a scheme, a path (with any query or fragment), a leading `*.` and a leading `www.` are
+/// removed and the rest is lowercased, so `https://www.Example.com/x`, `example.com` and
+/// `*.example.com` are all stored as `example.com`. Matching itself is unchanged.
+public enum RuleHost {
+    public static func normalize(_ value: String) -> String {
+        var host = Substring(value.trimmingCharacters(in: .whitespacesAndNewlines))
+        if let scheme = host.range(of: "://") { host = host[scheme.upperBound...] }
+        if let end = host.firstIndex(where: { $0 == "/" || $0 == "?" || $0 == "#" }) { host = host[..<end] }
+        var result = host.lowercased()
+        if result.hasPrefix("*.") { result.removeFirst(2) }
+        if result.hasPrefix("www.") { result.removeFirst(4) }
         return result
     }
 }

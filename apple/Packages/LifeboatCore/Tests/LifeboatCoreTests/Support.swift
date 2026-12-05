@@ -151,10 +151,12 @@ final class Harness {
     var session: BrowserSession { model.session }
     var store: DocumentStore { model.store }
 
-    /// Quits and starts Lifeboat again on the same folder and the same browsers.
-    func relaunch() async throws {
+    /// Quits and starts Lifeboat again on the same folder and the same browsers. `whileQuit` runs
+    /// between the two, for what happens while Lifeboat is not running.
+    func relaunch(whileQuit: (() -> Void)? = nil) async throws {
         let arc = model.environment.arcSidebarURL
         await model.shutDown()
+        whileQuit?()
         let clock = self.clock
         let store = try DocumentStore(directory: directory, clock: { clock.now })
         model = LifeboatModel(store: store, drivers: [chrome, safari], archive: archiveStore)

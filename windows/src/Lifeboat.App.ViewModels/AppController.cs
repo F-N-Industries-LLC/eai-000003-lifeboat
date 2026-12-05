@@ -242,7 +242,7 @@ public sealed class AppController : ILifeboatShell, IAsyncDisposable
         Diagnostics.Write(DiagnosticEvent.AppStarted, new DiagnosticFacts(Count: _session.ConnectedBrowsers.Count));
         if (_session.Store.LoadResult.SetAsidePaths.Count > 0)
             Diagnostics.Write(DiagnosticEvent.DataFileRecovered, new DiagnosticFacts(Code: _session.Store.LoadResult.Outcome));
-        if (_session.IsSetupCompleted) InstallNativeHost();
+        if (_session.IsSetupCompleted) RegisterAfterSetup();
 
         Hotkeys.Apply();
         Takeover.Sync();
@@ -356,6 +356,17 @@ public sealed class AppController : ILifeboatShell, IAsyncDisposable
             _ui.Post(() => Notices.Show($"The Lifeboat link could not be carried out. {message}", fix));
             return false;
         }
+    }
+
+    /// <summary>
+    /// What Lifeboat writes into Windows once setup is finished (before it, nothing): the pairing host,
+    /// and Lifeboat's own lifeboat:// scheme (X4), so that such links work whether or not Lifeboat is
+    /// the default browser. Being the default browser stays the user's choice.
+    /// </summary>
+    private void RegisterAfterSetup()
+    {
+        Guarded(() => Services.DefaultBrowser.EnsureScheme());
+        InstallNativeHost();
     }
 
     private void InstallNativeHost()
@@ -541,7 +552,7 @@ public sealed class AppController : ILifeboatShell, IAsyncDisposable
             var setup = new SetupViewModel(Services);
             setup.Completed += () =>
             {
-                InstallNativeHost();
+                RegisterAfterSetup();
                 Sidebar.IsVisible = true;
             };
             setup.Closed += () => _setup = null;

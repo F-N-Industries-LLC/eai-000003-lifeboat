@@ -131,6 +131,11 @@ public enum LifeboatApplication {
 
     public static func main(options: LaunchOptions = .current,
                             onReady: (@MainActor (AppController) -> Void)? = nil) -> Never {
+        // Arguments that make no sense are refused before anything is shown.
+        if let problem = options.problem, !LifeboatAppDelegate.isHostingTests {
+            FileHandle.standardError.write(Data("Lifeboat: \(problem)\n".utf8))
+            exit(64)
+        }
         let app = NSApplication.shared
         let delegate = LifeboatAppDelegate(options: options)
         delegate.onReady = onReady

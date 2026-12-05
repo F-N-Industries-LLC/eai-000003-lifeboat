@@ -175,7 +175,8 @@ public sealed class Settings
     public void StampUpdated(string key, DateTimeOffset time)
     {
         if (Raw[UpdatedAtKey] is not JsonObject map) Raw[UpdatedAtKey] = map = new JsonObject();
-        map[key] = LifeboatJson.Stamp(time);
+        // Stored as the text the file holds, so the map reads the same before and after a round trip.
+        map[key] = LifeboatJson.FormatTime(LifeboatJson.Stamp(time));
     }
 
     /// <summary>

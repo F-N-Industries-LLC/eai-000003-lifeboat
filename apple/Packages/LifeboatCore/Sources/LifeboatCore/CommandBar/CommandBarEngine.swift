@@ -256,14 +256,15 @@ public enum CommandBarEngine {
         text.lowercased().split(whereSeparator: \.isWhitespace).joined(separator: " ")
     }
 
-    /// The row Return acts on before the user has moved (build document X6): an action the whole
-    /// query names; otherwise the first row that is not an action, so that a command which only
-    /// partly matches, or matches through a typing mistake, is offered and not run. With nothing
-    /// typed, or with nothing but actions to show, it is the first row.
+    /// The row Return acts on before the user has moved (build document X6): a command the whole
+    /// query names; otherwise the first row that is not a command, so that a command which only
+    /// partly matches, or matches through a typing mistake, is offered and not run. A Space row
+    /// (switching destroys nothing) may be that row. With nothing typed, or with nothing but
+    /// commands to show, it is the first row.
     public static func defaultSelection(in results: [CommandBarResult], query: String) -> Int {
         guard !results.isEmpty, !phraseKey(query).isEmpty else { return 0 }
         if let named = results.firstIndex(where: \.isWholeMatch) { return named }
-        return results.firstIndex { $0.section != .actions } ?? 0
+        return results.firstIndex { if case .command = $0.target { return false } else { return true } } ?? 0
     }
 
     /// The score of an action the whole query names: above anything matching can give.
