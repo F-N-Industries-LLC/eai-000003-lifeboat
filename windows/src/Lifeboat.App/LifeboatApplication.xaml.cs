@@ -43,6 +43,8 @@ public partial class LifeboatApplication : Application
         // The Fluent look of Windows 11, following light and dark. Settings may fix it to one of the two.
         ThemeMode = ThemeMode.System;
         DispatcherUnhandledException += OnUnhandledException;
+        // A failure off the UI thread ends the process; it is written down first, so that it can be found.
+        AppDomain.CurrentDomain.UnhandledException += (_, e) => { if (e.ExceptionObject is Exception failure) WriteFailure(failure); };
     }
 
     protected override async void OnStartup(StartupEventArgs e)

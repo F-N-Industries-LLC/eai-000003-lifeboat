@@ -1044,9 +1044,11 @@ public class HostRelayTests
         Assert.NotNull(client);
         await using var server = await accepting.WaitAsync(TimeSpan.FromSeconds(5));
 
-        await MessageFraming.WriteAsync(client, new PairingMessage(MessageTypes.Hello, new JsonObject(), id: "a").ToUtf8());
+        // Each side writes before the other reads: the pipe must hold a message (on Windows it holds
+        // nothing unless the server asks for buffers, and then this write would wait forever).
+        await MessageFraming.WriteAsync(client, new PairingMessage(MessageTypes.Hello, new JsonObject(), id: "a").ToUtf8()).WaitAsync(TimeSpan.FromSeconds(5));
         Assert.Equal("a", PairingMessage.TryParse(await Read(server))!.Id);
-        await MessageFraming.WriteAsync(server, new PairingMessage(MessageTypes.Welcome, new JsonObject(), id: "b").ToUtf8());
+        await MessageFraming.WriteAsync(server, new PairingMessage(MessageTypes.Welcome, new JsonObject(), id: "b").ToUtf8()).WaitAsync(TimeSpan.FromSeconds(5));
         Assert.Equal("b", PairingMessage.TryParse(await Read(client))!.Id);
 
         Assert.Null(await PairingEndpoints.ConnectToPipeAsync("lb-none-" + Guid.NewGuid().ToString("N")[..8], TimeSpan.FromMilliseconds(200)));

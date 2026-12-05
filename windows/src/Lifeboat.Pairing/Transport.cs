@@ -84,13 +84,19 @@ public sealed class NamedPipePairingListener : IPairingListener
 
     public string PipeName { get; }
 
+    /// <summary>What each direction of a connection can hold before a writer waits for the reader.</summary>
+    public const int PipeBufferBytes = 64 * 1024;
+
     public async Task<Stream> AcceptAsync(CancellationToken cancellationToken = default)
     {
         ObjectDisposedException.ThrowIf(_disposed.IsCancellationRequested, this);
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _disposed.Token);
+        // Real buffers in both directions. With the default of none, a write on Windows does not complete
+        // until the other end has read it, so a side that writes and then reads waits forever on a peer
+        // that does the same (a Unix socket, which is what a pipe is elsewhere, always has a buffer).
         var server = new NamedPipeServerStream(
             PipeName, PipeDirection.InOut, NamedPipeServerStream.MaxAllowedServerInstances, PipeTransmissionMode.Byte,
-            PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
+            PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly, PipeBufferBytes, PipeBufferBytes);
         _waiting = server;
         try
         {
