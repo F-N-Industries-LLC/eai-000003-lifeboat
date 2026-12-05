@@ -579,12 +579,15 @@ public sealed class AppController : ILifeboatShell, IAsyncDisposable
         if (_setup is null)
         {
             var setup = new SetupViewModel(Services);
-            setup.Completed += () =>
+            // Out of the way while setup is on screen (the floating sidebar stays above other windows, and
+            // on a small screen it covered setup's Done button); it comes when setup is put away.
+            Sidebar.IsVisible = false;
+            setup.Completed += RegisterAfterSetup;
+            setup.Closed += () =>
             {
-                RegisterAfterSetup();
-                Sidebar.IsVisible = true;
+                _setup = null;
+                if (_session.IsSetupCompleted) Sidebar.IsVisible = true;
             };
-            setup.Closed += () => _setup = null;
             _setup = setup;
             _ = LoadAsync(setup.LoadAsync);
         }

@@ -50,6 +50,9 @@ public class F1SetupAcceptanceTests
         Assert.Contains(listed, t => t.Url == "https://news.example.com/4");
         Assert.All(setup.Browsers, b => Assert.Equal("Connected", b.StatusText));
         Assert.True(world.Session.IsSetupCompleted);
+        // The sidebar shows once setup is put away.
+        if (setup.IsOfferingStartAtLogin) setup.NotNowCommand.Execute(null);
+        setup.FinishCommand.Execute(null);
         Assert.True(world.Sidebar.IsVisible);
         Assert.Equal("9 open tabs", world.Sidebar.OpenHeading);
     }
@@ -188,6 +191,24 @@ public class F1SetupAcceptanceTests
         Assert.NotSame(setup, again);
         await again.ContinueCommand.ExecuteAsync();
         Assert.True(again.IsDone);
+    }
+
+    [Fact]
+    public async Task The_sidebar_appears_when_setup_is_put_away_and_not_over_its_last_page()
+    {
+        // Found on Windows: the floating sidebar, kept above other windows, covered setup's Done button.
+        await using var world = AppWorld.WithChromeAndEdge(out _, out _);
+        await world.App.StartAsync(LaunchRequest.Empty);
+        var setup = world.Windows.Showing<SetupViewModel>()!;
+
+        await setup.ContinueCommand.ExecuteAsync();
+        setup.NotNowCommand.Execute(null);
+        Assert.True(setup.IsDone);
+        Assert.False(world.Sidebar.IsVisible);
+
+        setup.FinishCommand.Execute(null);
+        Assert.Null(world.Windows.Showing<SetupViewModel>());
+        Assert.True(world.Sidebar.IsVisible);
     }
 
     [Fact]
