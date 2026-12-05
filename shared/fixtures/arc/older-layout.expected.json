@@ -13,23 +13,33 @@
     "boosts": 0,
     "splitViews": 0,
     "duplicates": 0,
+    "orphans": 0,
     "other": 0
   },
   "spaces": [
     {
       "name": "Personal",
       "color": "#3B82F6",
-      "icon": null
+      "icon": null,
+      "arcProfile": "Default",
+      "arcId": "thebrowser.company.defaultPersonalSpaceID",
+      "note": null
     },
     {
       "name": "Space 2",
       "color": "#EF4444",
-      "icon": "symbol:book"
+      "icon": "symbol:book",
+      "arcProfile": "Default",
+      "arcId": "438CD835-6EE0-5982-8A02-B9EA2B146124",
+      "note": null
     },
     {
       "name": "Reading",
       "color": "#F59E0B",
-      "icon": "📚"
+      "icon": "📚",
+      "arcProfile": "Default",
+      "arcId": "36321E9E-71E3-5158-9953-1DB8EB784B35",
+      "note": null
     }
   ],
   "items": [
@@ -39,7 +49,8 @@
       "title": "Example Mail",
       "customTitle": null,
       "url": "https://mail.example.com/",
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "D65FA101-342A-5DB8-A811-71BB81EA6B3F"
     },
     {
       "space": null,
@@ -47,7 +58,8 @@
       "title": "Music",
       "customTitle": null,
       "url": "https://music.example.net/player",
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "64E2D91E-42FF-5561-A139-500E7F0AE5DC"
     },
     {
       "space": "Personal",
@@ -55,7 +67,8 @@
       "title": "Example News",
       "customTitle": null,
       "url": "https://news.example.org/",
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "E81D02FE-F2CF-5722-99E7-0FF78534D8CE"
     },
     {
       "space": "Personal",
@@ -63,7 +76,8 @@
       "title": "Recipes",
       "customTitle": null,
       "url": null,
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "2E8457D1-5DF4-544F-9B54-DF6825884523"
     },
     {
       "space": "Personal",
@@ -73,7 +87,8 @@
       "url": "https://recipes.example.net/collections/weeknight",
       "folderPath": [
         "Recipes"
-      ]
+      ],
+      "arcId": "BAD2C5F7-3CC9-56AB-8869-EDA5F313A386"
     },
     {
       "space": "Personal",
@@ -83,7 +98,8 @@
       "url": "https://lists.example.com/shopping",
       "folderPath": [
         "Recipes"
-      ]
+      ],
+      "arcId": "D2A0AC79-C4F2-568C-A427-57F2FA92D3E0"
     },
     {
       "space": "Personal",
@@ -91,7 +107,8 @@
       "title": "Photos",
       "customTitle": null,
       "url": "https://photos.example.com/albums",
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "27CA9429-21F0-5DD3-85F9-2E5D15E6168C"
     },
     {
       "space": "Space 2",
@@ -99,7 +116,8 @@
       "title": "Issue tracker",
       "customTitle": null,
       "url": "https://tracker.example.com/board",
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "B79CC322-9A41-5E16-A44A-AAAA322A2E55"
     },
     {
       "space": "Space 2",
@@ -107,7 +125,8 @@
       "title": "Team chat",
       "customTitle": null,
       "url": "https://chat.example.com/channels/general",
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "A8B7785C-20F2-5162-8149-29C3172E54B1"
     },
     {
       "space": "Reading",
@@ -115,7 +134,8 @@
       "title": "Long reads",
       "customTitle": null,
       "url": "https://longreads.example.org/",
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "BBC1D3C9-98ED-5348-904E-8226BEF13D7D"
     }
   ]
 }

@@ -13,18 +13,25 @@
     "boosts": 2,
     "splitViews": 3,
     "duplicates": 0,
+    "orphans": 0,
     "other": 7
   },
   "spaces": [
     {
       "name": "Workshop",
       "color": "#3B82F6",
-      "icon": "symbol:construction"
+      "icon": "symbol:construction",
+      "arcProfile": "Default",
+      "arcId": "DD35B05C-7DF7-515A-BE58-BA6AA72240E5",
+      "note": null
     },
     {
       "name": "Second",
       "color": "#EF4444",
-      "icon": null
+      "icon": null,
+      "arcProfile": "Default",
+      "arcId": "23D17075-C668-51FE-A079-AEF63224D2A8",
+      "note": null
     }
   ],
   "items": [
@@ -34,7 +41,8 @@
       "title": "Example Mail",
       "customTitle": null,
       "url": "https://mail.example.com/",
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "FDD3414A-0186-505E-BCB1-18DC02CB1728"
     },
     {
       "space": null,
@@ -42,7 +50,8 @@
       "title": "Calendar",
       "customTitle": null,
       "url": "https://calendar.example.com/",
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "75AD23B5-83B1-557B-B726-AA37E7E091AD"
     },
     {
       "space": "Workshop",
@@ -50,7 +59,8 @@
       "title": "Kept pin",
       "customTitle": null,
       "url": "https://example.com/kept",
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "76BDA652-5784-5261-B982-D52DF9ADB712"
     },
     {
       "space": "Workshop",
@@ -58,7 +68,8 @@
       "title": "Mixed",
       "customTitle": null,
       "url": null,
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "EFC2FC55-2790-5DBE-9903-DAE561A3E447"
     },
     {
       "space": "Workshop",
@@ -68,7 +79,8 @@
       "url": "https://example.org/kept-in-folder",
       "folderPath": [
         "Mixed"
-      ]
+      ],
+      "arcId": "DB8CB277-A9BB-542E-8C7C-F9B17629FDF6"
     },
     {
       "space": "Second",
@@ -76,7 +88,8 @@
       "title": "Other pin",
       "customTitle": null,
       "url": "https://example.com/other",
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "79A433D1-7A91-59EA-8807-8FF9C13AC0B0"
     }
   ]
 }

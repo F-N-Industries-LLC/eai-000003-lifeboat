@@ -1,0 +1,614 @@
+{
+  "version" : 1,
+  "sidebar" : {
+    "containers" : [
+      {
+        "global" : {}
+      },
+      {
+        "spaces" : [
+          "0D50B156-F697-59B8-A81C-87AF8F2EABC7",
+          {
+            "id" : "0D50B156-F697-59B8-A81C-87AF8F2EABC7",
+            "title" : "Atlas",
+            "profile" : {
+              "default" : true
+            },
+            "containerIDs" : [
+              "pinned",
+              "69ECF2A6-F843-5BA4-852D-7C9688D05964",
+              "unpinned",
+              "C73D4E49-18C9-54D9-929F-30295A8C36B3"
+            ],
+            "newContainerIDs" : [
+              {
+                "pinned" : {}
+              },
+              "E761B1CA-AE45-51DE-92FA-66B462AD8ABE",
+              {
+                "unpinned" : {
+                  "_0" : {
+                    "shared" : {}
+                  }
+                }
+              },
+              "C73D4E49-18C9-54D9-929F-30295A8C36B3"
+            ]
+          },
+          "929E6E74-577D-5A83-B0C6-46C533B9FC99",
+          {
+            "id" : "929E6E74-577D-5A83-B0C6-46C533B9FC99",
+            "title" : "Borealis",
+            "profile" : {
+              "default" : true
+            },
+            "containerIDs" : [
+              "pinned",
+              "4AD0B362-2B8A-51D8-9312-D83CFA22E100",
+              "unpinned",
+              "339058D3-5065-5472-A283-D6B8DFB33280"
+            ],
+            "newContainerIDs" : [
+              {
+                "unpinned" : {
+                  "_0" : {
+                    "shared" : {}
+                  }
+                }
+              },
+              "7E7BE04E-C2C4-5883-9E56-125DD12C5DEF"
+            ]
+          },
+          "649BF7F0-9E28-53E6-B455-79AF3FB9C760",
+          {
+            "id" : "649BF7F0-9E28-53E6-B455-79AF3FB9C760",
+            "title" : "Cirrus",
+            "profile" : {
+              "default" : true
+            },
+            "containerIDs" : [
+              "pinned",
+              "BB485A40-F715-5FDA-8410-8289D6F7C45E",
+              "unpinned",
+              "23830179-76BB-5446-92AE-0C4FE43707CA"
+            ],
+            "newContainerIDs" : []
+          },
+          "16DBFED3-01A0-5EFB-8FBC-75A7116EB3F9",
+          {
+            "id" : "16DBFED3-01A0-5EFB-8FBC-75A7116EB3F9",
+            "title" : "Dune",
+            "profile" : {
+              "default" : true
+            },
+            "containerIDs" : [
+              "pinned",
+              "BBF65AD5-44C6-5BB8-A199-347296ABFEBA",
+              "unpinned",
+              "9C0B754C-BA6D-5122-A097-2A87ABAF7316"
+            ],
+            "newContainerIDs" : [
+              {
+                "pinned" : {}
+              },
+              "36E96037-1694-58F1-9E06-26BEB0FA0D45",
+              {
+                "unpinned" : {
+                  "_0" : {
+                    "shared" : {}
+                  }
+                }
+              },
+              "9C0B754C-BA6D-5122-A097-2A87ABAF7316"
+            ]
+          }
+        ],
+        "items" : [
+          "E396F2C6-D308-5F86-9260-F602DBABBE72",
+          {
+            "id" : "E396F2C6-D308-5F86-9260-F602DBABBE72",
+            "title" : null,
+            "parentID" : null,
+            "childrenIds" : [],
+            "createdAt" : 780003611.137,
+            "isUnread" : false,
+            "originatingDevice" : "39D435CB-B2C9-5006-B12A-79EE7F31AB75",
+            "data" : {
+              "itemContainer" : {
+                "containerType" : {
+                  "topApps" : {
+                    "_0" : {
+                      "default" : true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "E761B1CA-AE45-51DE-92FA-66B462AD8ABE",
+          {
+            "id" : "E761B1CA-AE45-51DE-92FA-66B462AD8ABE",
+            "title" : null,
+            "parentID" : null,
+            "childrenIds" : [
+              "408EDFE7-EF97-5C8B-A9FD-C5FAD4597C26",
+              "13307478-6FDD-58E6-88BB-4D4297C9DA9A"
+            ],
+            "createdAt" : 780007222.274,
+            "isUnread" : false,
+            "originatingDevice" : "39D435CB-B2C9-5006-B12A-79EE7F31AB75",
+            "data" : {
+              "itemContainer" : {
+                "containerType" : {
+                  "spaceItems" : {
+                    "_0" : "0D50B156-F697-59B8-A81C-87AF8F2EABC7"
+                  }
+                }
+              }
+            }
+          },
+          "408EDFE7-EF97-5C8B-A9FD-C5FAD4597C26",
+          {
+            "id" : "408EDFE7-EF97-5C8B-A9FD-C5FAD4597C26",
+            "title" : null,
+            "parentID" : "E761B1CA-AE45-51DE-92FA-66B462AD8ABE",
+            "childrenIds" : [],
+            "createdAt" : 780014444.548,
+            "isUnread" : false,
+            "originatingDevice" : "39D435CB-B2C9-5006-B12A-79EE7F31AB75",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Atlas board",
+                "savedURL" : "https://boards.example.com/b/atlas",
+                "timeLastActiveAt" : 780010833.411,
+                "savedMuteStatus" : "allowAudio"
+              }
+            }
+          },
+          "13307478-6FDD-58E6-88BB-4D4297C9DA9A",
+          {
+            "id" : "13307478-6FDD-58E6-88BB-4D4297C9DA9A",
+            "title" : "Atlas docs",
+            "parentID" : "E761B1CA-AE45-51DE-92FA-66B462AD8ABE",
+            "childrenIds" : [
+              "DF5771CB-A19A-5EE2-A090-7C1010467A55"
+            ],
+            "createdAt" : 780018055.685,
+            "isUnread" : false,
+            "originatingDevice" : "39D435CB-B2C9-5006-B12A-79EE7F31AB75",
+            "data" : {
+              "list" : {}
+            }
+          },
+          "DF5771CB-A19A-5EE2-A090-7C1010467A55",
+          {
+            "id" : "DF5771CB-A19A-5EE2-A090-7C1010467A55",
+            "title" : null,
+            "parentID" : "13307478-6FDD-58E6-88BB-4D4297C9DA9A",
+            "childrenIds" : [],
+            "createdAt" : 780025277.959,
+            "isUnread" : false,
+            "originatingDevice" : "39D435CB-B2C9-5006-B12A-79EE7F31AB75",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Atlas spec",
+                "savedURL" : "https://docs.example.com/atlas/spec",
+                "timeLastActiveAt" : 780021666.822,
+                "savedMuteStatus" : "allowAudio"
+              }
+            }
+          },
+          "C73D4E49-18C9-54D9-929F-30295A8C36B3",
+          {
+            "id" : "C73D4E49-18C9-54D9-929F-30295A8C36B3",
+            "title" : null,
+            "parentID" : null,
+            "childrenIds" : [
+              "48F9C27C-7E67-5A00-B785-1919D4F63AAD"
+            ],
+            "createdAt" : 780028889.096,
+            "isUnread" : false,
+            "originatingDevice" : "39D435CB-B2C9-5006-B12A-79EE7F31AB75",
+            "data" : {
+              "itemContainer" : {
+                "containerType" : {
+                  "spaceItems" : {
+                    "_0" : "0D50B156-F697-59B8-A81C-87AF8F2EABC7"
+                  }
+                }
+              }
+            }
+          },
+          "48F9C27C-7E67-5A00-B785-1919D4F63AAD",
+          {
+            "id" : "48F9C27C-7E67-5A00-B785-1919D4F63AAD",
+            "title" : null,
+            "parentID" : "C73D4E49-18C9-54D9-929F-30295A8C36B3",
+            "childrenIds" : [],
+            "createdAt" : 780036111.37,
+            "isUnread" : false,
+            "originatingDevice" : "39D435CB-B2C9-5006-B12A-79EE7F31AB75",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Atlas search",
+                "savedURL" : "https://search.example.com/?q=atlas",
+                "timeLastActiveAt" : 780032500.233,
+                "savedMuteStatus" : "allowAudio"
+              }
+            }
+          },
+          "69ECF2A6-F843-5BA4-852D-7C9688D05964",
+          {
+            "id" : "69ECF2A6-F843-5BA4-852D-7C9688D05964",
+            "title" : null,
+            "parentID" : null,
+            "childrenIds" : [
+              "3162D4D4-CC74-5372-93C5-2C9209DF1DD7",
+              "E5369533-4C2B-56FA-8872-FA271B4A2586"
+            ],
+            "createdAt" : 780039722.507,
+            "isUnread" : false,
+            "originatingDevice" : "39D435CB-B2C9-5006-B12A-79EE7F31AB75",
+            "data" : {
+              "itemContainer" : {
+                "containerType" : {
+                  "spaceItems" : {
+                    "_0" : "0D50B156-F697-59B8-A81C-87AF8F2EABC7"
+                  }
+                }
+              }
+            }
+          },
+          "3162D4D4-CC74-5372-93C5-2C9209DF1DD7",
+          {
+            "id" : "3162D4D4-CC74-5372-93C5-2C9209DF1DD7",
+            "title" : null,
+            "parentID" : "69ECF2A6-F843-5BA4-852D-7C9688D05964",
+            "childrenIds" : [],
+            "createdAt" : 780046944.781,
+            "isUnread" : false,
+            "originatingDevice" : "39D435CB-B2C9-5006-B12A-79EE7F31AB75",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Atlas board (old)",
+                "savedURL" : "https://boards.example.com/b/atlas-2024",
+                "timeLastActiveAt" : 780043333.644,
+                "savedMuteStatus" : "allowAudio"
+              }
+            }
+          },
+          "E5369533-4C2B-56FA-8872-FA271B4A2586",
+          {
+            "id" : "E5369533-4C2B-56FA-8872-FA271B4A2586",
+            "title" : null,
+            "parentID" : "69ECF2A6-F843-5BA4-852D-7C9688D05964",
+            "childrenIds" : [],
+            "createdAt" : 780054167.054999,
+            "isUnread" : false,
+            "originatingDevice" : "39D435CB-B2C9-5006-B12A-79EE7F31AB75",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Atlas wiki (old)",
+                "savedURL" : "https://wiki.example.com/atlas-2024",
+                "timeLastActiveAt" : 780050555.918,
+                "savedMuteStatus" : "allowAudio"
+              }
+            }
+          },
+          "4AD0B362-2B8A-51D8-9312-D83CFA22E100",
+          {
+            "id" : "4AD0B362-2B8A-51D8-9312-D83CFA22E100",
+            "title" : null,
+            "parentID" : null,
+            "childrenIds" : [
+              "42C4362E-EDD9-5FCA-88A5-201C7EB6E505"
+            ],
+            "createdAt" : 780057778.191999,
+            "isUnread" : false,
+            "originatingDevice" : "39D435CB-B2C9-5006-B12A-79EE7F31AB75",
+            "data" : {
+              "itemContainer" : {
+                "containerType" : {
+                  "spaceItems" : {
+                    "_0" : "929E6E74-577D-5A83-B0C6-46C533B9FC99"
+                  }
+                }
+              }
+            }
+          },
+          "42C4362E-EDD9-5FCA-88A5-201C7EB6E505",
+          {
+            "id" : "42C4362E-EDD9-5FCA-88A5-201C7EB6E505",
+            "title" : null,
+            "parentID" : "4AD0B362-2B8A-51D8-9312-D83CFA22E100",
+            "childrenIds" : [],
+            "createdAt" : 780065000.465999,
+            "isUnread" : false,
+            "originatingDevice" : "39D435CB-B2C9-5006-B12A-79EE7F31AB75",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Borealis roadmap",
+                "savedURL" : "https://docs.example.com/borealis/roadmap",
+                "timeLastActiveAt" : 780061389.328999,
+                "savedMuteStatus" : "allowAudio"
+              }
+            }
+          },
+          "7E7BE04E-C2C4-5883-9E56-125DD12C5DEF",
+          {
+            "id" : "7E7BE04E-C2C4-5883-9E56-125DD12C5DEF",
+            "title" : null,
+            "parentID" : null,
+            "childrenIds" : [
+              "706C159E-EB7B-5A37-A47B-0602B8CA6C6F",
+              "06440FB3-A01F-58F1-94F1-E0717794109D"
+            ],
+            "createdAt" : 780068611.602999,
+            "isUnread" : false,
+            "originatingDevice" : "39D435CB-B2C9-5006-B12A-79EE7F31AB75",
+            "data" : {
+              "itemContainer" : {
+                "containerType" : {
+                  "spaceItems" : {
+                    "_0" : "929E6E74-577D-5A83-B0C6-46C533B9FC99"
+                  }
+                }
+              }
+            }
+          },
+          "706C159E-EB7B-5A37-A47B-0602B8CA6C6F",
+          {
+            "id" : "706C159E-EB7B-5A37-A47B-0602B8CA6C6F",
+            "title" : null,
+            "parentID" : "7E7BE04E-C2C4-5883-9E56-125DD12C5DEF",
+            "childrenIds" : [],
+            "createdAt" : 780075833.876999,
+            "isUnread" : false,
+            "originatingDevice" : "39D435CB-B2C9-5006-B12A-79EE7F31AB75",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Borealis ticket",
+                "savedURL" : "https://tracker.example.com/borealis/812",
+                "timeLastActiveAt" : 780072222.739999,
+                "savedMuteStatus" : "allowAudio"
+              }
+            }
+          },
+          "06440FB3-A01F-58F1-94F1-E0717794109D",
+          {
+            "id" : "06440FB3-A01F-58F1-94F1-E0717794109D",
+            "title" : null,
+            "parentID" : "7E7BE04E-C2C4-5883-9E56-125DD12C5DEF",
+            "childrenIds" : [],
+            "createdAt" : 780083056.150999,
+            "isUnread" : false,
+            "originatingDevice" : "39D435CB-B2C9-5006-B12A-79EE7F31AB75",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Borealis build",
+                "savedURL" : "https://ci.example.com/borealis/builds/77",
+                "timeLastActiveAt" : 780079445.013999,
+                "savedMuteStatus" : "allowAudio"
+              }
+            }
+          },
+          "339058D3-5065-5472-A283-D6B8DFB33280",
+          {
+            "id" : "339058D3-5065-5472-A283-D6B8DFB33280",
+            "title" : null,
+            "parentID" : null,
+            "childrenIds" : [
+              "7E0A582D-93A1-5E7D-87F4-830C3D4F64E8"
+            ],
+            "createdAt" : 780086667.287999,
+            "isUnread" : false,
+            "originatingDevice" : "39D435CB-B2C9-5006-B12A-79EE7F31AB75",
+            "data" : {
+              "itemContainer" : {
+                "containerType" : {
+                  "spaceItems" : {
+                    "_0" : "929E6E74-577D-5A83-B0C6-46C533B9FC99"
+                  }
+                }
+              }
+            }
+          },
+          "7E0A582D-93A1-5E7D-87F4-830C3D4F64E8",
+          {
+            "id" : "7E0A582D-93A1-5E7D-87F4-830C3D4F64E8",
+            "title" : null,
+            "parentID" : "339058D3-5065-5472-A283-D6B8DFB33280",
+            "childrenIds" : [],
+            "createdAt" : 780093889.561999,
+            "isUnread" : false,
+            "originatingDevice" : "39D435CB-B2C9-5006-B12A-79EE7F31AB75",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Borealis ticket (closed)",
+                "savedURL" : "https://tracker.example.com/borealis/640",
+                "timeLastActiveAt" : 780090278.424999,
+                "savedMuteStatus" : "allowAudio"
+              }
+            }
+          },
+          "BB485A40-F715-5FDA-8410-8289D6F7C45E",
+          {
+            "id" : "BB485A40-F715-5FDA-8410-8289D6F7C45E",
+            "title" : null,
+            "parentID" : null,
+            "childrenIds" : [
+              "7D92A333-368A-5E5F-B0EC-968AF71397AE"
+            ],
+            "createdAt" : 780097500.698999,
+            "isUnread" : false,
+            "originatingDevice" : "39D435CB-B2C9-5006-B12A-79EE7F31AB75",
+            "data" : {
+              "itemContainer" : {
+                "containerType" : {
+                  "spaceItems" : {
+                    "_0" : "649BF7F0-9E28-53E6-B455-79AF3FB9C760"
+                  }
+                }
+              }
+            }
+          },
+          "7D92A333-368A-5E5F-B0EC-968AF71397AE",
+          {
+            "id" : "7D92A333-368A-5E5F-B0EC-968AF71397AE",
+            "title" : null,
+            "parentID" : "BB485A40-F715-5FDA-8410-8289D6F7C45E",
+            "childrenIds" : [],
+            "createdAt" : 780104722.972999,
+            "isUnread" : false,
+            "originatingDevice" : "39D435CB-B2C9-5006-B12A-79EE7F31AB75",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Cirrus status",
+                "savedURL" : "https://status.example.net/cirrus",
+                "timeLastActiveAt" : 780101111.835999,
+                "savedMuteStatus" : "allowAudio"
+              }
+            }
+          },
+          "23830179-76BB-5446-92AE-0C4FE43707CA",
+          {
+            "id" : "23830179-76BB-5446-92AE-0C4FE43707CA",
+            "title" : null,
+            "parentID" : null,
+            "childrenIds" : [
+              "CBD87E41-C315-5144-ABF6-7676657477EA"
+            ],
+            "createdAt" : 780108334.109999,
+            "isUnread" : false,
+            "originatingDevice" : "39D435CB-B2C9-5006-B12A-79EE7F31AB75",
+            "data" : {
+              "itemContainer" : {
+                "containerType" : {
+                  "spaceItems" : {
+                    "_0" : "649BF7F0-9E28-53E6-B455-79AF3FB9C760"
+                  }
+                }
+              }
+            }
+          },
+          "CBD87E41-C315-5144-ABF6-7676657477EA",
+          {
+            "id" : "CBD87E41-C315-5144-ABF6-7676657477EA",
+            "title" : null,
+            "parentID" : "23830179-76BB-5446-92AE-0C4FE43707CA",
+            "childrenIds" : [],
+            "createdAt" : 780115556.383999,
+            "isUnread" : false,
+            "originatingDevice" : "39D435CB-B2C9-5006-B12A-79EE7F31AB75",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Cirrus logs",
+                "savedURL" : "https://logs.example.net/cirrus",
+                "timeLastActiveAt" : 780111945.246999,
+                "savedMuteStatus" : "allowAudio"
+              }
+            }
+          },
+          "BBF65AD5-44C6-5BB8-A199-347296ABFEBA",
+          {
+            "id" : "BBF65AD5-44C6-5BB8-A199-347296ABFEBA",
+            "title" : null,
+            "parentID" : null,
+            "childrenIds" : [
+              "B45B8DD8-102E-57A2-99DF-C735889B647E"
+            ],
+            "createdAt" : 780119167.520999,
+            "isUnread" : false,
+            "originatingDevice" : "39D435CB-B2C9-5006-B12A-79EE7F31AB75",
+            "data" : {
+              "itemContainer" : {
+                "containerType" : {
+                  "spaceItems" : {
+                    "_0" : "16DBFED3-01A0-5EFB-8FBC-75A7116EB3F9"
+                  }
+                }
+              }
+            }
+          },
+          "B45B8DD8-102E-57A2-99DF-C735889B647E",
+          {
+            "id" : "B45B8DD8-102E-57A2-99DF-C735889B647E",
+            "title" : null,
+            "parentID" : "BBF65AD5-44C6-5BB8-A199-347296ABFEBA",
+            "childrenIds" : [],
+            "createdAt" : 780126389.794999,
+            "isUnread" : false,
+            "originatingDevice" : "39D435CB-B2C9-5006-B12A-79EE7F31AB75",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Dune notes (old)",
+                "savedURL" : "https://notes.example.org/dune-2024",
+                "timeLastActiveAt" : 780122778.657999,
+                "savedMuteStatus" : "allowAudio"
+              }
+            }
+          },
+          "9C0B754C-BA6D-5122-A097-2A87ABAF7316",
+          {
+            "id" : "9C0B754C-BA6D-5122-A097-2A87ABAF7316",
+            "title" : null,
+            "parentID" : null,
+            "childrenIds" : [],
+            "createdAt" : 780130000.931999,
+            "isUnread" : false,
+            "originatingDevice" : "39D435CB-B2C9-5006-B12A-79EE7F31AB75",
+            "data" : {
+              "itemContainer" : {
+                "containerType" : {
+                  "spaceItems" : {
+                    "_0" : "16DBFED3-01A0-5EFB-8FBC-75A7116EB3F9"
+                  }
+                }
+              }
+            }
+          },
+          "CB79E71C-E5D1-5D1C-B32C-1F59A1D2DAC1",
+          {
+            "id" : "CB79E71C-E5D1-5D1C-B32C-1F59A1D2DAC1",
+            "title" : null,
+            "parentID" : "36E96037-1694-58F1-9E06-26BEB0FA0D45",
+            "childrenIds" : [],
+            "createdAt" : 780133612.068999,
+            "isUnread" : false,
+            "originatingDevice" : "39D435CB-B2C9-5006-B12A-79EE7F31AB75",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Dune plan",
+                "savedURL" : "https://docs.example.com/dune/plan"
+              }
+            }
+          },
+          "8FF2F393-B5B5-500C-A429-744A50931D03",
+          {
+            "id" : "8FF2F393-B5B5-500C-A429-744A50931D03",
+            "title" : null,
+            "parentID" : "36E96037-1694-58F1-9E06-26BEB0FA0D45",
+            "childrenIds" : [],
+            "createdAt" : 780137223.205999,
+            "isUnread" : false,
+            "originatingDevice" : "39D435CB-B2C9-5006-B12A-79EE7F31AB75",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Dune budget",
+                "savedURL" : "https://sheets.example.com/d/dune-budget"
+              }
+            }
+          }
+        ],
+        "topAppsContainerIDs" : [
+          {
+            "default" : true
+          },
+          "E396F2C6-D308-5F86-9260-F602DBABBE72"
+        ]
+      }
+    ]
+  },
+  "sidebarSyncState" : {},
+  "firebaseSyncState" : {}
+}

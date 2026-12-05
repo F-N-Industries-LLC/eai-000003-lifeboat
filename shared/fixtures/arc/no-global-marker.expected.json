@@ -1,0 +1,86 @@
+{
+  "description": "sidebar.containers has no {\"global\": {}} marker. The sidebar is then the container object holding the most Spaces: the last of three here (2 Spaces), not the first object with a 'spaces' key (a window's, with none) and not the second (1 Space). Nothing from the other two is imported or counted.",
+  "boostsFolder": null,
+  "counts": {
+    "spaces": 2,
+    "folders": 1,
+    "pinnedTabs": 3,
+    "favorites": 1
+  },
+  "skipped": {
+    "unpinnedTabs": 1,
+    "easels": 0,
+    "boosts": 0,
+    "splitViews": 0,
+    "duplicates": 0,
+    "orphans": 0,
+    "other": 0
+  },
+  "spaces": [
+    {
+      "name": "Home",
+      "color": "#3B82F6",
+      "icon": "🏡",
+      "arcProfile": "Default",
+      "arcId": "thebrowser.company.defaultPersonalSpaceID",
+      "note": null
+    },
+    {
+      "name": "Work",
+      "color": "#EF4444",
+      "icon": null,
+      "arcProfile": "Default",
+      "arcId": "40E75BC3-3C64-5B3E-B69F-A58C6C2A7921",
+      "note": null
+    }
+  ],
+  "items": [
+    {
+      "space": null,
+      "kind": "favorite",
+      "title": "Music",
+      "customTitle": null,
+      "url": "https://music.example.net/player",
+      "folderPath": [],
+      "arcId": "EC380880-07E1-5040-933A-8C1A32A51100"
+    },
+    {
+      "space": "Home",
+      "kind": "pin",
+      "title": "Example News",
+      "customTitle": null,
+      "url": "https://news.example.org/",
+      "folderPath": [],
+      "arcId": "7E952A43-4033-56CE-8835-6472FE025CF7"
+    },
+    {
+      "space": "Home",
+      "kind": "folder",
+      "title": "Trips",
+      "customTitle": null,
+      "url": null,
+      "folderPath": [],
+      "arcId": "75CD9D59-5AC2-58A4-9AD0-788F7E25EA4F"
+    },
+    {
+      "space": "Home",
+      "kind": "pin",
+      "title": "Flight search",
+      "customTitle": null,
+      "url": "https://flights.example.net/search",
+      "folderPath": [
+        "Trips"
+      ],
+      "arcId": "23CA5757-48C9-5898-9569-C4BC380F65DF"
+    },
+    {
+      "space": "Work",
+      "kind": "pin",
+      "title": "Issue tracker",
+      "customTitle": null,
+      "url": "https://tracker.example.com/board",
+      "folderPath": [],
+      "arcId": "8555BDD2-2F3E-5171-BA6B-A404D23D2E17"
+    }
+  ]
+}

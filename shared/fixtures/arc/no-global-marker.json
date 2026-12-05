@@ -1,0 +1,482 @@
+{
+  "version" : 1,
+  "sidebar" : {
+    "containers" : [
+      {
+        "standalone" : {
+          "_0" : "F8C381B8-7AC3-5961-9965-B1B23A61B493"
+        }
+      },
+      {
+        "spaces" : [],
+        "items" : [
+          "8F9D0195-5D4D-5942-B2BF-08DC9C2C0240",
+          {
+            "id" : "8F9D0195-5D4D-5942-B2BF-08DC9C2C0240",
+            "title" : null,
+            "parentID" : null,
+            "childrenIds" : [
+              "6BA57B27-5499-5A2B-B514-E1F29799D5FE"
+            ],
+            "createdAt" : 780003611.137,
+            "isUnread" : false,
+            "originatingDevice" : "066D53BE-3F5F-5730-912F-4A43DCAA03A7",
+            "data" : {
+              "itemContainer" : {
+                "containerType" : {
+                  "spaceItems" : {
+                    "_0" : "7BDDD5DA-54D4-54CB-9D8D-27A0E772EAF0"
+                  }
+                }
+              }
+            }
+          },
+          "6BA57B27-5499-5A2B-B514-E1F29799D5FE",
+          {
+            "id" : "6BA57B27-5499-5A2B-B514-E1F29799D5FE",
+            "title" : null,
+            "parentID" : "8F9D0195-5D4D-5942-B2BF-08DC9C2C0240",
+            "childrenIds" : [],
+            "createdAt" : 780010833.411,
+            "isUnread" : false,
+            "originatingDevice" : "066D53BE-3F5F-5730-912F-4A43DCAA03A7",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Receipt",
+                "savedURL" : "https://shop.example.com/orders/5521",
+                "timeLastActiveAt" : 780007222.274,
+                "savedMuteStatus" : "allowAudio"
+              }
+            }
+          }
+        ],
+        "topAppsContainerIDs" : []
+      },
+      {
+        "spaces" : [
+          "3E11C3E2-0109-5356-86FF-B8AB33C5DF6F",
+          {
+            "id" : "3E11C3E2-0109-5356-86FF-B8AB33C5DF6F",
+            "title" : "Leftover",
+            "profile" : {
+              "default" : true
+            },
+            "containerIDs" : [
+              "pinned",
+              "47514897-70D2-588A-9F3D-356A48081E5B",
+              "unpinned",
+              "19E48434-BABA-5F6D-88D9-F1C3FF103EB4"
+            ],
+            "newContainerIDs" : [
+              {
+                "pinned" : {}
+              },
+              "47514897-70D2-588A-9F3D-356A48081E5B",
+              {
+                "unpinned" : {
+                  "_0" : {
+                    "shared" : {}
+                  }
+                }
+              },
+              "19E48434-BABA-5F6D-88D9-F1C3FF103EB4"
+            ]
+          }
+        ],
+        "items" : [
+          "27A0BA5E-2058-59DC-9556-FAD464C49B9A",
+          {
+            "id" : "27A0BA5E-2058-59DC-9556-FAD464C49B9A",
+            "title" : null,
+            "parentID" : null,
+            "childrenIds" : [
+              "5C1AF4D7-D89D-53CC-9977-89736B799883"
+            ],
+            "createdAt" : 780003611.137,
+            "isUnread" : false,
+            "originatingDevice" : "DD9423E5-2AA4-5738-9F15-0A791179E1EB",
+            "data" : {
+              "itemContainer" : {
+                "containerType" : {
+                  "topApps" : {
+                    "_0" : {
+                      "default" : true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "5C1AF4D7-D89D-53CC-9977-89736B799883",
+          {
+            "id" : "5C1AF4D7-D89D-53CC-9977-89736B799883",
+            "title" : null,
+            "parentID" : "27A0BA5E-2058-59DC-9556-FAD464C49B9A",
+            "childrenIds" : [],
+            "createdAt" : 780010833.411,
+            "isUnread" : false,
+            "originatingDevice" : "DD9423E5-2AA4-5738-9F15-0A791179E1EB",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Leftover favorite",
+                "savedURL" : "https://example.net/leftover-favorite",
+                "timeLastActiveAt" : 780007222.274,
+                "savedMuteStatus" : "allowAudio"
+              }
+            }
+          },
+          "47514897-70D2-588A-9F3D-356A48081E5B",
+          {
+            "id" : "47514897-70D2-588A-9F3D-356A48081E5B",
+            "title" : null,
+            "parentID" : null,
+            "childrenIds" : [
+              "0E48D574-2A06-5253-8454-7E97E45D89CB"
+            ],
+            "createdAt" : 780014444.548,
+            "isUnread" : false,
+            "originatingDevice" : "DD9423E5-2AA4-5738-9F15-0A791179E1EB",
+            "data" : {
+              "itemContainer" : {
+                "containerType" : {
+                  "spaceItems" : {
+                    "_0" : "3E11C3E2-0109-5356-86FF-B8AB33C5DF6F"
+                  }
+                }
+              }
+            }
+          },
+          "0E48D574-2A06-5253-8454-7E97E45D89CB",
+          {
+            "id" : "0E48D574-2A06-5253-8454-7E97E45D89CB",
+            "title" : null,
+            "parentID" : "47514897-70D2-588A-9F3D-356A48081E5B",
+            "childrenIds" : [],
+            "createdAt" : 780021666.822,
+            "isUnread" : false,
+            "originatingDevice" : "DD9423E5-2AA4-5738-9F15-0A791179E1EB",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Leftover pin",
+                "savedURL" : "https://example.net/leftover-pin",
+                "timeLastActiveAt" : 780018055.685,
+                "savedMuteStatus" : "allowAudio"
+              }
+            }
+          },
+          "19E48434-BABA-5F6D-88D9-F1C3FF103EB4",
+          {
+            "id" : "19E48434-BABA-5F6D-88D9-F1C3FF103EB4",
+            "title" : null,
+            "parentID" : null,
+            "childrenIds" : [],
+            "createdAt" : 780025277.959,
+            "isUnread" : false,
+            "originatingDevice" : "DD9423E5-2AA4-5738-9F15-0A791179E1EB",
+            "data" : {
+              "itemContainer" : {
+                "containerType" : {
+                  "spaceItems" : {
+                    "_0" : "3E11C3E2-0109-5356-86FF-B8AB33C5DF6F"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "topAppsContainerIDs" : [
+          {
+            "default" : true
+          },
+          "27A0BA5E-2058-59DC-9556-FAD464C49B9A"
+        ]
+      },
+      {
+        "spaces" : [
+          "thebrowser.company.defaultPersonalSpaceID",
+          {
+            "id" : "thebrowser.company.defaultPersonalSpaceID",
+            "title" : "Home",
+            "profile" : {
+              "default" : true
+            },
+            "customInfo" : {
+              "iconType" : {
+                "emoji_v2" : "🏡"
+              }
+            },
+            "containerIDs" : [
+              "pinned",
+              "thebrowser.company.defaultPersonalSpacePinnedContainerID",
+              "unpinned",
+              "thebrowser.company.defaultPersonalSpaceUnpinnedContainerID"
+            ],
+            "newContainerIDs" : [
+              {
+                "pinned" : {}
+              },
+              "thebrowser.company.defaultPersonalSpacePinnedContainerID",
+              {
+                "unpinned" : {
+                  "_0" : {
+                    "shared" : {}
+                  }
+                }
+              },
+              "thebrowser.company.defaultPersonalSpaceUnpinnedContainerID"
+            ]
+          },
+          "40E75BC3-3C64-5B3E-B69F-A58C6C2A7921",
+          {
+            "id" : "40E75BC3-3C64-5B3E-B69F-A58C6C2A7921",
+            "title" : "Work",
+            "profile" : {
+              "default" : true
+            },
+            "containerIDs" : [
+              "pinned",
+              "107F118E-B28F-5681-8E18-F0453D1E6884",
+              "unpinned",
+              "22D688FF-B504-59C3-A09C-8F9D47BEE7BA"
+            ],
+            "newContainerIDs" : [
+              {
+                "pinned" : {}
+              },
+              "107F118E-B28F-5681-8E18-F0453D1E6884",
+              {
+                "unpinned" : {
+                  "_0" : {
+                    "shared" : {}
+                  }
+                }
+              },
+              "22D688FF-B504-59C3-A09C-8F9D47BEE7BA"
+            ]
+          }
+        ],
+        "items" : [
+          "CC8997AF-29B7-505B-A808-55689B94A42C",
+          {
+            "id" : "CC8997AF-29B7-505B-A808-55689B94A42C",
+            "title" : null,
+            "parentID" : null,
+            "childrenIds" : [
+              "EC380880-07E1-5040-933A-8C1A32A51100"
+            ],
+            "createdAt" : 780003611.137,
+            "isUnread" : false,
+            "originatingDevice" : "CD270C1E-E908-52A4-964F-19E157040F21",
+            "data" : {
+              "itemContainer" : {
+                "containerType" : {
+                  "topApps" : {
+                    "_0" : {
+                      "default" : true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "EC380880-07E1-5040-933A-8C1A32A51100",
+          {
+            "id" : "EC380880-07E1-5040-933A-8C1A32A51100",
+            "title" : null,
+            "parentID" : "CC8997AF-29B7-505B-A808-55689B94A42C",
+            "childrenIds" : [],
+            "createdAt" : 780010833.411,
+            "isUnread" : false,
+            "originatingDevice" : "CD270C1E-E908-52A4-964F-19E157040F21",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Music",
+                "savedURL" : "https://music.example.net/player",
+                "timeLastActiveAt" : 780007222.274,
+                "savedMuteStatus" : "allowAudio"
+              }
+            }
+          },
+          "thebrowser.company.defaultPersonalSpacePinnedContainerID",
+          {
+            "id" : "thebrowser.company.defaultPersonalSpacePinnedContainerID",
+            "title" : null,
+            "parentID" : null,
+            "childrenIds" : [
+              "7E952A43-4033-56CE-8835-6472FE025CF7",
+              "75CD9D59-5AC2-58A4-9AD0-788F7E25EA4F"
+            ],
+            "createdAt" : 780014444.548,
+            "isUnread" : false,
+            "originatingDevice" : "CD270C1E-E908-52A4-964F-19E157040F21",
+            "data" : {
+              "itemContainer" : {
+                "containerType" : {
+                  "spaceItems" : {
+                    "_0" : "thebrowser.company.defaultPersonalSpaceID"
+                  }
+                }
+              }
+            }
+          },
+          "7E952A43-4033-56CE-8835-6472FE025CF7",
+          {
+            "id" : "7E952A43-4033-56CE-8835-6472FE025CF7",
+            "title" : null,
+            "parentID" : "thebrowser.company.defaultPersonalSpacePinnedContainerID",
+            "childrenIds" : [],
+            "createdAt" : 780021666.822,
+            "isUnread" : false,
+            "originatingDevice" : "CD270C1E-E908-52A4-964F-19E157040F21",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Example News",
+                "savedURL" : "https://news.example.org/",
+                "timeLastActiveAt" : 780018055.685,
+                "savedMuteStatus" : "allowAudio"
+              }
+            }
+          },
+          "75CD9D59-5AC2-58A4-9AD0-788F7E25EA4F",
+          {
+            "id" : "75CD9D59-5AC2-58A4-9AD0-788F7E25EA4F",
+            "title" : "Trips",
+            "parentID" : "thebrowser.company.defaultPersonalSpacePinnedContainerID",
+            "childrenIds" : [
+              "23CA5757-48C9-5898-9569-C4BC380F65DF"
+            ],
+            "createdAt" : 780025277.959,
+            "isUnread" : false,
+            "originatingDevice" : "CD270C1E-E908-52A4-964F-19E157040F21",
+            "data" : {
+              "list" : {}
+            }
+          },
+          "23CA5757-48C9-5898-9569-C4BC380F65DF",
+          {
+            "id" : "23CA5757-48C9-5898-9569-C4BC380F65DF",
+            "title" : null,
+            "parentID" : "75CD9D59-5AC2-58A4-9AD0-788F7E25EA4F",
+            "childrenIds" : [],
+            "createdAt" : 780032500.233,
+            "isUnread" : false,
+            "originatingDevice" : "CD270C1E-E908-52A4-964F-19E157040F21",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Flight search",
+                "savedURL" : "https://flights.example.net/search",
+                "timeLastActiveAt" : 780028889.096,
+                "savedMuteStatus" : "allowAudio"
+              }
+            }
+          },
+          "thebrowser.company.defaultPersonalSpaceUnpinnedContainerID",
+          {
+            "id" : "thebrowser.company.defaultPersonalSpaceUnpinnedContainerID",
+            "title" : null,
+            "parentID" : null,
+            "childrenIds" : [
+              "15B90CC1-4CFF-50CB-B1BE-3424799A7652"
+            ],
+            "createdAt" : 780036111.37,
+            "isUnread" : false,
+            "originatingDevice" : "CD270C1E-E908-52A4-964F-19E157040F21",
+            "data" : {
+              "itemContainer" : {
+                "containerType" : {
+                  "spaceItems" : {
+                    "_0" : "thebrowser.company.defaultPersonalSpaceID"
+                  }
+                }
+              }
+            }
+          },
+          "15B90CC1-4CFF-50CB-B1BE-3424799A7652",
+          {
+            "id" : "15B90CC1-4CFF-50CB-B1BE-3424799A7652",
+            "title" : null,
+            "parentID" : "thebrowser.company.defaultPersonalSpaceUnpinnedContainerID",
+            "childrenIds" : [],
+            "createdAt" : 780043333.644,
+            "isUnread" : false,
+            "originatingDevice" : "CD270C1E-E908-52A4-964F-19E157040F21",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Film listings",
+                "savedURL" : "https://cinema.example.org/tonight",
+                "timeLastActiveAt" : 780039722.507,
+                "savedMuteStatus" : "allowAudio"
+              }
+            }
+          },
+          "107F118E-B28F-5681-8E18-F0453D1E6884",
+          {
+            "id" : "107F118E-B28F-5681-8E18-F0453D1E6884",
+            "title" : null,
+            "parentID" : null,
+            "childrenIds" : [
+              "8555BDD2-2F3E-5171-BA6B-A404D23D2E17"
+            ],
+            "createdAt" : 780046944.781,
+            "isUnread" : false,
+            "originatingDevice" : "CD270C1E-E908-52A4-964F-19E157040F21",
+            "data" : {
+              "itemContainer" : {
+                "containerType" : {
+                  "spaceItems" : {
+                    "_0" : "40E75BC3-3C64-5B3E-B69F-A58C6C2A7921"
+                  }
+                }
+              }
+            }
+          },
+          "8555BDD2-2F3E-5171-BA6B-A404D23D2E17",
+          {
+            "id" : "8555BDD2-2F3E-5171-BA6B-A404D23D2E17",
+            "title" : null,
+            "parentID" : "107F118E-B28F-5681-8E18-F0453D1E6884",
+            "childrenIds" : [],
+            "createdAt" : 780054167.054999,
+            "isUnread" : false,
+            "originatingDevice" : "CD270C1E-E908-52A4-964F-19E157040F21",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Issue tracker",
+                "savedURL" : "https://tracker.example.com/board",
+                "timeLastActiveAt" : 780050555.918,
+                "savedMuteStatus" : "allowAudio"
+              }
+            }
+          },
+          "22D688FF-B504-59C3-A09C-8F9D47BEE7BA",
+          {
+            "id" : "22D688FF-B504-59C3-A09C-8F9D47BEE7BA",
+            "title" : null,
+            "parentID" : null,
+            "childrenIds" : [],
+            "createdAt" : 780057778.191999,
+            "isUnread" : false,
+            "originatingDevice" : "CD270C1E-E908-52A4-964F-19E157040F21",
+            "data" : {
+              "itemContainer" : {
+                "containerType" : {
+                  "spaceItems" : {
+                    "_0" : "40E75BC3-3C64-5B3E-B69F-A58C6C2A7921"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "topAppsContainerIDs" : [
+          {
+            "default" : true
+          },
+          "CC8997AF-29B7-505B-A808-55689B94A42C"
+        ]
+      }
+    ]
+  },
+  "sidebarSyncState" : {},
+  "firebaseSyncState" : {}
+}

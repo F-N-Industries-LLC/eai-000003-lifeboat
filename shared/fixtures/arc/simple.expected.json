@@ -13,13 +13,17 @@
     "boosts": 0,
     "splitViews": 0,
     "duplicates": 0,
+    "orphans": 0,
     "other": 0
   },
   "spaces": [
     {
       "name": "Personal",
       "color": "#339966",
-      "icon": "🏡"
+      "icon": "🏡",
+      "arcProfile": "Default",
+      "arcId": "thebrowser.company.defaultPersonalSpaceID",
+      "note": null
     }
   ],
   "items": [
@@ -29,7 +33,8 @@
       "title": "Example Chat",
       "customTitle": null,
       "url": "https://chat.example.com/",
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "B4B0105B-8693-5426-AEA6-878AF8DF3848"
     },
     {
       "space": null,
@@ -37,7 +42,8 @@
       "title": "Music",
       "customTitle": null,
       "url": "https://music.example.net/player",
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "7E0DFB76-F6F7-53F4-ADE2-152CCE02BC30"
     },
     {
       "space": "Personal",
@@ -45,7 +51,8 @@
       "title": "Inbox – Example Mail",
       "customTitle": null,
       "url": "https://mail.example.com/inbox",
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "741ADE56-8BFE-5E15-AA4D-98864C663834"
     },
     {
       "space": "Personal",
@@ -53,7 +60,8 @@
       "title": "Team Calendar",
       "customTitle": null,
       "url": "https://calendar.example.com/week",
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "2F954399-20CE-513C-9E9E-DD95453A35E2"
     },
     {
       "space": "Personal",
@@ -61,7 +69,8 @@
       "title": "Reading",
       "customTitle": null,
       "url": null,
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "8B27AA80-F79D-5D18-A97C-BB462BC57C43"
     },
     {
       "space": "Personal",
@@ -71,7 +80,8 @@
       "url": "https://docs.example.org/start",
       "folderPath": [
         "Reading"
-      ]
+      ],
+      "arcId": "7F6A4901-20DC-559B-A72D-FC39E343992A"
     },
     {
       "space": "Personal",
@@ -79,7 +89,8 @@
       "title": "Weather",
       "customTitle": null,
       "url": "https://weather.example.net/today?city=lisbon",
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "7A538125-160E-5A41-8118-7D331DD3EFBE"
     }
   ]
 }

@@ -1,10 +1,10 @@
 {
-  "description": "16 favorites across two Arc profiles (10 on the default profile, 6 on 'Profile 1'). One repeats an earlier favorite once addresses are normalised, leaving 15. Lifeboat shows at most 12, so the first 12 stay favorites and the other 3 become pinned tabs at the end of the first Space, 'Home'. One of those 3 is already pinned in Home and is dropped, so 2 pins are added. A pinned tab with the same address as a favorite (Work > Example Mail) is not a duplicate.",
+  "description": "17 favorites across three Arc profiles: 10 on the default profile, 6 on 'Profile 1' and 1 on 'Profile 2'. They are taken profile by profile, the default profile first. One of Profile 1's repeats an earlier favorite once addresses are normalised and is dropped. Lifeboat shows at most 12, so the default profile's 10 and Profile 1's first 2 stay favorites. Every extra becomes a pinned tab at the end of the first Space of its own profile: Profile 1's three go to 'Work' (where one is already pinned and is dropped), and Profile 2's one, whose profile has no Space, goes to the first Space of all, 'Home'. A pinned tab with the same address as a favorite (Work > Example Mail) is not a duplicate.",
   "boostsFolder": null,
   "counts": {
     "spaces": 2,
     "folders": 0,
-    "pinnedTabs": 7,
+    "pinnedTabs": 8,
     "favorites": 12
   },
   "skipped": {
@@ -13,18 +13,25 @@
     "boosts": 0,
     "splitViews": 0,
     "duplicates": 2,
+    "orphans": 0,
     "other": 0
   },
   "spaces": [
     {
       "name": "Home",
       "color": "#3B82F6",
-      "icon": "🏠"
+      "icon": "🏠",
+      "arcProfile": "Default",
+      "arcId": "thebrowser.company.defaultPersonalSpaceID",
+      "note": null
     },
     {
       "name": "Work",
       "color": "#EF4444",
-      "icon": "symbol:briefcase"
+      "icon": "symbol:briefcase",
+      "arcProfile": "Profile 1",
+      "arcId": "ABFBF759-0AE8-5AD4-B954-73DB23B6C295",
+      "note": null
     }
   ],
   "items": [
@@ -34,7 +41,8 @@
       "title": "Example Mail",
       "customTitle": null,
       "url": "https://mail.example.com/",
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "9D33E137-0D70-59FC-BF78-4CFA4BD1F338"
     },
     {
       "space": null,
@@ -42,7 +50,8 @@
       "title": "Calendar",
       "customTitle": null,
       "url": "https://calendar.example.com/",
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "1148F33E-7D3E-5CFD-A869-A697301AAC51"
     },
     {
       "space": null,
@@ -50,7 +59,8 @@
       "title": "Example Chat",
       "customTitle": null,
       "url": "https://example.com/chat",
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "AC14F4B2-2915-523E-A779-7B37D26399BD"
     },
     {
       "space": null,
@@ -58,7 +68,8 @@
       "title": "Drive",
       "customTitle": null,
       "url": "https://drive.example.com/my-files",
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "987059B0-752E-54A1-86E9-5DC1065B784B"
     },
     {
       "space": null,
@@ -66,7 +77,8 @@
       "title": "Maps",
       "customTitle": null,
       "url": "https://maps.example.org/",
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "41852F9D-050A-596C-9B72-D43BA02B14E5"
     },
     {
       "space": null,
@@ -74,7 +86,8 @@
       "title": "Music",
       "customTitle": null,
       "url": "https://music.example.net/player",
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "E7B609D7-0743-55DA-B7B1-85C62F0C25A7"
     },
     {
       "space": null,
@@ -82,7 +95,8 @@
       "title": "Video",
       "customTitle": null,
       "url": "https://video.example.net/",
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "F421236F-63B3-5659-83FF-EAD21B4F7B9E"
     },
     {
       "space": null,
@@ -90,7 +104,8 @@
       "title": "Translate",
       "customTitle": null,
       "url": "https://translate.example.org/?sl=pt&tl=en",
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "147DB226-D65A-549D-870E-AE6E382B7F40"
     },
     {
       "space": null,
@@ -98,7 +113,8 @@
       "title": "Notes",
       "customTitle": null,
       "url": "https://notes.example.org/",
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "48F9F299-F7EF-5164-9DD0-9B84D96FF287"
     },
     {
       "space": null,
@@ -106,7 +122,8 @@
       "title": "Tasks",
       "customTitle": null,
       "url": "https://tasks.example.com/today",
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "B1A422BE-9432-5413-B8CE-03138E29B1BE"
     },
     {
       "space": null,
@@ -114,7 +131,8 @@
       "title": "Work Mail",
       "customTitle": null,
       "url": "https://mail.example.com/?account=work",
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "FE267634-9069-5BAF-88C5-5A48DA5E52B3"
     },
     {
       "space": null,
@@ -122,7 +140,8 @@
       "title": "Issue tracker",
       "customTitle": null,
       "url": "https://tracker.example.com/board",
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "9B3990A1-EB88-5DA6-8BA3-E98D439D8E55"
     },
     {
       "space": "Home",
@@ -130,7 +149,8 @@
       "title": "Example News",
       "customTitle": null,
       "url": "https://news.example.org/",
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "D1106647-1B9C-59FE-8406-0200238ADD83"
     },
     {
       "space": "Home",
@@ -138,7 +158,8 @@
       "title": "Meal plan",
       "customTitle": null,
       "url": "https://recipes.example.net/week",
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "4DCFE8DD-AB40-59A2-A6FB-69689D6602C3"
     },
     {
       "space": "Home",
@@ -146,23 +167,17 @@
       "title": "Photos",
       "customTitle": null,
       "url": "https://photos.example.com/albums",
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "D90F4CA2-E86A-5712-A221-AC13C66178E2"
     },
     {
       "space": "Home",
       "kind": "pin",
-      "title": "Wiki",
+      "title": "Old intranet",
       "customTitle": null,
-      "url": "https://wiki.example.com/home",
-      "folderPath": []
-    },
-    {
-      "space": "Home",
-      "kind": "pin",
-      "title": "Time tracking",
-      "customTitle": null,
-      "url": "https://time.example.com/week",
-      "folderPath": []
+      "url": "https://intranet.example.com/",
+      "folderPath": [],
+      "arcId": "48069C46-4373-5668-A118-B92064E57296"
     },
     {
       "space": "Work",
@@ -170,7 +185,8 @@
       "title": "Example Mail",
       "customTitle": null,
       "url": "https://mail.example.com/",
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "FBCCCA4A-0DF5-5150-9C86-B8D25C28ADE8"
     },
     {
       "space": "Work",
@@ -178,7 +194,26 @@
       "title": "Sprint board",
       "customTitle": null,
       "url": "https://tracker.example.com/sprints/current",
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "5A63D952-613C-5FEE-A655-45E853F17449"
+    },
+    {
+      "space": "Work",
+      "kind": "pin",
+      "title": "Wiki",
+      "customTitle": null,
+      "url": "https://wiki.example.com/home",
+      "folderPath": [],
+      "arcId": "1D67DCAD-4910-5F75-A1DD-946672FA8256"
+    },
+    {
+      "space": "Work",
+      "kind": "pin",
+      "title": "Time tracking",
+      "customTitle": null,
+      "url": "https://time.example.com/week",
+      "folderPath": [],
+      "arcId": "7D5915F3-D6CA-5643-89B0-661727928410"
     }
   ]
 }

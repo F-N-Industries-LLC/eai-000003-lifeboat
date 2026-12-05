@@ -1,0 +1,120 @@
+{
+  "description": "A Space's two section lists disagree. newContainerIDs is read first and containerIDs fills in only what it lacks, label by label. Atlas: both name a pinned section and newContainerIDs wins. Borealis: newContainerIDs has only the unpinned pair, so the pinned id comes from containerIDs, while its unpinned id still wins. Cirrus: newContainerIDs is empty, so both ids come from containerIDs. Dune: the section newContainerIDs names has no root item and its two tabs are found by parentID. Whatever sits in a section that lost is neither imported nor counted: it is not an orphan, because a Space still names its section.",
+  "boostsFolder": null,
+  "counts": {
+    "spaces": 4,
+    "folders": 1,
+    "pinnedTabs": 6,
+    "favorites": 0
+  },
+  "skipped": {
+    "unpinnedTabs": 4,
+    "easels": 0,
+    "boosts": 0,
+    "splitViews": 0,
+    "duplicates": 0,
+    "orphans": 0,
+    "other": 0
+  },
+  "spaces": [
+    {
+      "name": "Atlas",
+      "color": "#3B82F6",
+      "icon": null,
+      "arcProfile": "Default",
+      "arcId": "0D50B156-F697-59B8-A81C-87AF8F2EABC7",
+      "note": null
+    },
+    {
+      "name": "Borealis",
+      "color": "#EF4444",
+      "icon": null,
+      "arcProfile": "Default",
+      "arcId": "929E6E74-577D-5A83-B0C6-46C533B9FC99",
+      "note": null
+    },
+    {
+      "name": "Cirrus",
+      "color": "#F59E0B",
+      "icon": null,
+      "arcProfile": "Default",
+      "arcId": "649BF7F0-9E28-53E6-B455-79AF3FB9C760",
+      "note": null
+    },
+    {
+      "name": "Dune",
+      "color": "#10B981",
+      "icon": null,
+      "arcProfile": "Default",
+      "arcId": "16DBFED3-01A0-5EFB-8FBC-75A7116EB3F9",
+      "note": null
+    }
+  ],
+  "items": [
+    {
+      "space": "Atlas",
+      "kind": "pin",
+      "title": "Atlas board",
+      "customTitle": null,
+      "url": "https://boards.example.com/b/atlas",
+      "folderPath": [],
+      "arcId": "408EDFE7-EF97-5C8B-A9FD-C5FAD4597C26"
+    },
+    {
+      "space": "Atlas",
+      "kind": "folder",
+      "title": "Atlas docs",
+      "customTitle": null,
+      "url": null,
+      "folderPath": [],
+      "arcId": "13307478-6FDD-58E6-88BB-4D4297C9DA9A"
+    },
+    {
+      "space": "Atlas",
+      "kind": "pin",
+      "title": "Atlas spec",
+      "customTitle": null,
+      "url": "https://docs.example.com/atlas/spec",
+      "folderPath": [
+        "Atlas docs"
+      ],
+      "arcId": "DF5771CB-A19A-5EE2-A090-7C1010467A55"
+    },
+    {
+      "space": "Borealis",
+      "kind": "pin",
+      "title": "Borealis roadmap",
+      "customTitle": null,
+      "url": "https://docs.example.com/borealis/roadmap",
+      "folderPath": [],
+      "arcId": "42C4362E-EDD9-5FCA-88A5-201C7EB6E505"
+    },
+    {
+      "space": "Cirrus",
+      "kind": "pin",
+      "title": "Cirrus status",
+      "customTitle": null,
+      "url": "https://status.example.net/cirrus",
+      "folderPath": [],
+      "arcId": "7D92A333-368A-5E5F-B0EC-968AF71397AE"
+    },
+    {
+      "space": "Dune",
+      "kind": "pin",
+      "title": "Dune plan",
+      "customTitle": null,
+      "url": "https://docs.example.com/dune/plan",
+      "folderPath": [],
+      "arcId": "CB79E71C-E5D1-5D1C-B32C-1F59A1D2DAC1"
+    },
+    {
+      "space": "Dune",
+      "kind": "pin",
+      "title": "Dune budget",
+      "customTitle": null,
+      "url": "https://sheets.example.com/d/dune-budget",
+      "folderPath": [],
+      "arcId": "8FF2F393-B5B5-500C-A429-744A50931D03"
+    }
+  ]
+}

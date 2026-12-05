@@ -13,18 +13,25 @@
     "boosts": 0,
     "splitViews": 0,
     "duplicates": 0,
+    "orphans": 0,
     "other": 0
   },
   "spaces": [
     {
       "name": "Work",
       "color": "#3366CC",
-      "icon": "symbol:briefcase"
+      "icon": "symbol:briefcase",
+      "arcProfile": "Default",
+      "arcId": "64838BEE-DBB8-5CC7-9C47-9BCAB034C6DC",
+      "note": null
     },
     {
       "name": "Home",
       "color": "#EF4444",
-      "icon": "🏡"
+      "icon": "🏡",
+      "arcProfile": "Default",
+      "arcId": "87AF7F7A-8F0F-5B64-B5E5-2B0DD2D33B76",
+      "note": null
     }
   ],
   "items": [
@@ -34,7 +41,8 @@
       "title": "Example Mail",
       "customTitle": null,
       "url": "https://mail.example.com/",
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "BF79F6B9-94A7-57DA-AB02-5F570921302D"
     },
     {
       "space": "Work",
@@ -42,7 +50,8 @@
       "title": "Issue tracker",
       "customTitle": null,
       "url": "https://tracker.example.com/board",
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "A7ECA190-6C6E-52EB-B63A-6CC407D23C34"
     },
     {
       "space": "Work",
@@ -50,7 +59,8 @@
       "title": "Roadmap",
       "customTitle": "Plan",
       "url": "https://docs.example.com/planning/roadmap",
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "6B99ADCD-DF6F-57BD-8E0F-E7D8E7F40E64"
     },
     {
       "space": "Work",
@@ -58,7 +68,8 @@
       "title": "Docs",
       "customTitle": null,
       "url": null,
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "84CBE5D5-9055-53A0-98F7-908681904866"
     },
     {
       "space": "Work",
@@ -68,7 +79,8 @@
       "url": "https://developer.example.org/api/v2",
       "folderPath": [
         "Docs"
-      ]
+      ],
+      "arcId": "F50D63CC-5952-53A1-B824-CB5A22989796"
     },
     {
       "space": "Home",
@@ -76,7 +88,8 @@
       "title": "Example News",
       "customTitle": null,
       "url": "https://news.example.org/",
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "71201762-2FEF-5C34-92C8-6F7DD28DA27A"
     },
     {
       "space": "Home",
@@ -84,7 +97,8 @@
       "title": "Photos",
       "customTitle": null,
       "url": "https://photos.example.com/albums",
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "C1E0ADD7-2419-5520-A3CB-6782FBFFF4B9"
     }
   ]
 }

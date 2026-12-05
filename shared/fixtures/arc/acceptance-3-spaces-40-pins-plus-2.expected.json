@@ -13,23 +13,33 @@
     "boosts": 0,
     "splitViews": 0,
     "duplicates": 0,
+    "orphans": 0,
     "other": 0
   },
   "spaces": [
     {
       "name": "Work",
       "color": "#3366CC",
-      "icon": "symbol:briefcase"
+      "icon": "symbol:briefcase",
+      "arcProfile": "Profile 1",
+      "arcId": "A9210CC3-D433-5D9E-90B9-D631AC0B2389",
+      "note": null
     },
     {
       "name": "Personal",
       "color": "#339966",
-      "icon": "🏡"
+      "icon": "🏡",
+      "arcProfile": "Default",
+      "arcId": "thebrowser.company.defaultPersonalSpaceID",
+      "note": null
     },
     {
       "name": "Side Projects",
       "color": "#F59E0B",
-      "icon": "🚀"
+      "icon": "🚀",
+      "arcProfile": "Default",
+      "arcId": "13C04F22-7E40-5439-BCF1-4461202277CD",
+      "note": null
     }
   ],
   "items": [
@@ -39,7 +49,8 @@
       "title": "Inbox – Example Mail",
       "customTitle": null,
       "url": "https://mail.example.com/inbox",
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "6627A990-BE36-5FC6-9F2E-B22610849E13"
     },
     {
       "space": "Work",
@@ -47,7 +58,8 @@
       "title": "Team Calendar",
       "customTitle": null,
       "url": "https://calendar.example.com/team/week",
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "80AF99E6-0CB3-5CEF-8B3F-F3A5BE8C25A3"
     },
     {
       "space": "Work",
@@ -55,7 +67,8 @@
       "title": "Planning",
       "customTitle": null,
       "url": null,
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "FB712F6F-A993-5A64-A440-ADDB2D2A61E7"
     },
     {
       "space": "Work",
@@ -65,7 +78,8 @@
       "url": "https://docs.example.com/planning/roadmap",
       "folderPath": [
         "Planning"
-      ]
+      ],
+      "arcId": "1B62DFCA-38F0-5A8B-8450-56A69AE6BBF9"
     },
     {
       "space": "Work",
@@ -75,7 +89,8 @@
       "url": "https://docs.example.com/planning/okrs",
       "folderPath": [
         "Planning"
-      ]
+      ],
+      "arcId": "B3380AD3-ADBB-53FC-9F8F-563F99A15808"
     },
     {
       "space": "Work",
@@ -85,7 +100,8 @@
       "url": null,
       "folderPath": [
         "Planning"
-      ]
+      ],
+      "arcId": "2AA71C6A-D837-52C0-AE07-A763A1723F1F"
     },
     {
       "space": "Work",
@@ -96,7 +112,8 @@
       "folderPath": [
         "Planning",
         "Q3"
-      ]
+      ],
+      "arcId": "B95EAA35-5374-56C6-A025-EC301A3F20C9"
     },
     {
       "space": "Work",
@@ -107,7 +124,8 @@
       "folderPath": [
         "Planning",
         "Q3"
-      ]
+      ],
+      "arcId": "A4E05698-6A62-5E43-8673-71A9A3456A5B"
     },
     {
       "space": "Work",
@@ -119,7 +137,8 @@
         "Planning",
         "Q3",
         "Budget"
-      ]
+      ],
+      "arcId": "D565C93B-02C8-52ED-8CBA-1E8EEF51ED13"
     },
     {
       "space": "Work",
@@ -131,7 +150,8 @@
         "Planning",
         "Q3",
         "Budget"
-      ]
+      ],
+      "arcId": "DC1F72B9-FAEC-58A4-B5DC-9177AB03AF73"
     },
     {
       "space": "Work",
@@ -142,7 +162,8 @@
       "folderPath": [
         "Planning",
         "Q3"
-      ]
+      ],
+      "arcId": "EFD00008-429D-582A-A686-64A1B5E0D1D9"
     },
     {
       "space": "Work",
@@ -153,7 +174,8 @@
       "folderPath": [
         "Planning",
         "Q3"
-      ]
+      ],
+      "arcId": "14E8FA07-7605-5073-901F-D82AF927412B"
     },
     {
       "space": "Work",
@@ -163,7 +185,8 @@
       "url": "https://docs.example.com/planning/hiring",
       "folderPath": [
         "Planning"
-      ]
+      ],
+      "arcId": "BCF99572-F773-5511-A301-B0AE5F7625EF"
     },
     {
       "space": "Work",
@@ -171,7 +194,8 @@
       "title": "Issue tracker",
       "customTitle": null,
       "url": "https://tracker.example.com/projects/harbour/board",
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "8B9A6798-D405-5FBA-B005-BDCF4BD55685"
     },
     {
       "space": "Work",
@@ -179,7 +203,8 @@
       "title": "Code review queue",
       "customTitle": null,
       "url": "https://code.example.com/reviews?assigned=me",
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "9EFE7C5D-A360-50D2-BD85-B75CE0C33078"
     },
     {
       "space": "Work",
@@ -187,7 +212,8 @@
       "title": "Docs",
       "customTitle": null,
       "url": null,
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "D5C33487-F3A2-5895-919F-A7C710F5B549"
     },
     {
       "space": "Work",
@@ -197,7 +223,8 @@
       "url": "https://developer.example.org/api/v2",
       "folderPath": [
         "Docs"
-      ]
+      ],
+      "arcId": "CAE6C6F2-2D25-5538-9DD0-FB5AA203A8E7"
     },
     {
       "space": "Work",
@@ -207,7 +234,8 @@
       "url": "https://design.example.org/system",
       "folderPath": [
         "Docs"
-      ]
+      ],
+      "arcId": "038024E5-8806-5DBE-9A92-22B336D1EF7F"
     },
     {
       "space": "Work",
@@ -217,7 +245,8 @@
       "url": "https://wiki.example.com/ops/runbook#paging",
       "folderPath": [
         "Docs"
-      ]
+      ],
+      "arcId": "C5CC5A6F-FC71-5131-86A7-09FD2183A38D"
     },
     {
       "space": "Work",
@@ -225,7 +254,8 @@
       "title": "CI dashboard",
       "customTitle": null,
       "url": "https://ci.example.com/pipelines",
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "95F8AE9D-53F8-5486-A7CC-57CA393ED83D"
     },
     {
       "space": "Work",
@@ -233,7 +263,8 @@
       "title": "Team chat",
       "customTitle": null,
       "url": "https://chat.example.com/channels/general",
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "0CFC3670-739A-5CC4-BC24-6CBA58F9A0CC"
     },
     {
       "space": "Work",
@@ -241,7 +272,8 @@
       "title": "Video meetings",
       "customTitle": null,
       "url": "https://meet.example.com/",
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "0E7DE761-78D1-5C26-98E4-9CB049384C90"
     },
     {
       "space": "Work",
@@ -249,7 +281,8 @@
       "title": "Expenses",
       "customTitle": null,
       "url": "https://finance.example.com/expenses/new",
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "40514527-19AE-5E4B-B01A-FBFB0544F1FC"
     },
     {
       "space": "Personal",
@@ -257,7 +290,8 @@
       "title": "Example News",
       "customTitle": null,
       "url": "https://news.example.org/",
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "EDBD551F-B588-5A05-8F21-F227A7E52160"
     },
     {
       "space": "Personal",
@@ -265,7 +299,8 @@
       "title": "Recipes",
       "customTitle": null,
       "url": null,
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "506666F2-5D20-5C34-82D9-F9C9EEF19854"
     },
     {
       "space": "Personal",
@@ -275,7 +310,8 @@
       "url": "https://recipes.example.net/collections/weeknight",
       "folderPath": [
         "Recipes"
-      ]
+      ],
+      "arcId": "398DE8AB-A8F0-5DC8-9928-25A12EF475C9"
     },
     {
       "space": "Personal",
@@ -285,7 +321,8 @@
       "url": "https://recipes.example.net/bread/sourdough-starter",
       "folderPath": [
         "Recipes"
-      ]
+      ],
+      "arcId": "5954E133-679B-5447-8468-C10553300A87"
     },
     {
       "space": "Personal",
@@ -295,7 +332,8 @@
       "url": "https://recipes.example.net/planner?week=current",
       "folderPath": [
         "Recipes"
-      ]
+      ],
+      "arcId": "5F6C79BF-ACDA-5508-A94F-1C4DAAC25D63"
     },
     {
       "space": "Personal",
@@ -305,7 +343,8 @@
       "url": "https://lists.example.com/shopping",
       "folderPath": [
         "Recipes"
-      ]
+      ],
+      "arcId": "545F93EC-FDD2-5579-8C14-778801609931"
     },
     {
       "space": "Personal",
@@ -313,7 +352,8 @@
       "title": "Online banking",
       "customTitle": null,
       "url": "https://bank.example.com/accounts",
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "82D01171-1BE1-541D-BBB8-C672442E862E"
     },
     {
       "space": "Personal",
@@ -321,7 +361,8 @@
       "title": "Photos",
       "customTitle": null,
       "url": "https://photos.example.com/albums",
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "C388A7D8-38F0-5181-B61C-541DA1D12178"
     },
     {
       "space": "Personal",
@@ -329,7 +370,8 @@
       "title": "Travel",
       "customTitle": null,
       "url": null,
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "7749626C-52FD-5806-8512-2764EC5BF44B"
     },
     {
       "space": "Personal",
@@ -339,7 +381,8 @@
       "url": "https://flights.example.net/search",
       "folderPath": [
         "Travel"
-      ]
+      ],
+      "arcId": "E802946E-7A29-5E94-A28E-992DD0BAC11C"
     },
     {
       "space": "Personal",
@@ -349,7 +392,8 @@
       "url": null,
       "folderPath": [
         "Travel"
-      ]
+      ],
+      "arcId": "E92783F0-2245-57CF-81A7-13B0369B2D87"
     },
     {
       "space": "Personal",
@@ -360,7 +404,8 @@
       "folderPath": [
         "Travel",
         "Lisbon"
-      ]
+      ],
+      "arcId": "78CF6970-1CFA-5F3B-B59E-82DACF477470"
     },
     {
       "space": "Personal",
@@ -371,7 +416,8 @@
       "folderPath": [
         "Travel",
         "Lisbon"
-      ]
+      ],
+      "arcId": "AB20D7B2-37D2-5928-B7F0-6449C04CCD92"
     },
     {
       "space": "Personal",
@@ -381,7 +427,8 @@
       "url": "https://lists.example.com/packing",
       "folderPath": [
         "Travel"
-      ]
+      ],
+      "arcId": "E9A96E47-5917-57BA-BE43-8F36BCCA56F2"
     },
     {
       "space": "Personal",
@@ -389,7 +436,8 @@
       "title": "Weather",
       "customTitle": null,
       "url": "https://weather.example.net/today?city=lisbon",
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "D0CCA2F9-812F-53FA-A263-14457F8B7925"
     },
     {
       "space": "Personal",
@@ -397,7 +445,8 @@
       "title": "Music",
       "customTitle": null,
       "url": "https://music.example.net/player",
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "45F2FC40-8EF0-5BFD-A901-B3302D3146B0"
     },
     {
       "space": "Personal",
@@ -405,7 +454,8 @@
       "title": "Library holds",
       "customTitle": null,
       "url": "https://library.example.org/account/holds",
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "53EFAF1D-5EE4-54FC-9435-ADCDFA7886F9"
     },
     {
       "space": "Personal",
@@ -413,7 +463,8 @@
       "title": "Portuguese course",
       "customTitle": null,
       "url": "https://learn.example.org/courses/portuguese-a1",
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "843AF6F1-677C-58C8-94F4-C70741F4EE34"
     },
     {
       "space": "Side Projects",
@@ -421,7 +472,8 @@
       "title": "Weekend project repo",
       "customTitle": null,
       "url": "https://code.example.com/sam/weekend-project",
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "57B6EE31-FFD1-52E5-A83E-69A8E6DC8995"
     },
     {
       "space": "Side Projects",
@@ -429,7 +481,8 @@
       "title": "Hosting console",
       "customTitle": null,
       "url": "https://console.example.net/projects",
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "A9AAFE7D-E724-5EDC-B500-93B745407C1F"
     },
     {
       "space": "Side Projects",
@@ -437,7 +490,8 @@
       "title": "Ideas",
       "customTitle": null,
       "url": null,
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "6627BB4E-A898-53E4-A997-FB16B870B38A"
     },
     {
       "space": "Side Projects",
@@ -447,7 +501,8 @@
       "url": "https://boards.example.com/b/ideas",
       "folderPath": [
         "Ideas"
-      ]
+      ],
+      "arcId": "7C1C55B1-C31A-55E2-A7C4-92689B009B1D"
     },
     {
       "space": "Side Projects",
@@ -457,7 +512,8 @@
       "url": "https://tools.example.org/names",
       "folderPath": [
         "Ideas"
-      ]
+      ],
+      "arcId": "9ED583AC-4677-5E68-A4B4-143B845677FF"
     },
     {
       "space": "Side Projects",
@@ -467,7 +523,8 @@
       "url": "https://domains.example.net/search?q=",
       "folderPath": [
         "Ideas"
-      ]
+      ],
+      "arcId": "7A5547ED-14DD-5CD4-BCB8-8541533E3188"
     },
     {
       "space": "Side Projects",
@@ -475,7 +532,8 @@
       "title": "Analytics",
       "customTitle": null,
       "url": "https://analytics.example.com/sites/weekend",
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "C097E916-48A2-5012-832B-A4DBF0985E89"
     },
     {
       "space": "Side Projects",
@@ -483,7 +541,8 @@
       "title": "Font library",
       "customTitle": null,
       "url": "https://fonts.example.org/browse",
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "EBE8CEE0-1732-5122-BEBE-B5C97818A097"
     },
     {
       "space": "Side Projects",
@@ -491,7 +550,8 @@
       "title": "Colour palettes",
       "customTitle": null,
       "url": "https://design.example.org/palettes",
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "9E001F06-0EFD-5608-AC6E-685B67AAF06A"
     }
   ]
 }

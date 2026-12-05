@@ -154,8 +154,13 @@ others. Settings state each browser's limits beside the feature.
 - **Pairing** (`pairing`). `shared/schema/pairing-protocol.md`, version 1, to the letter:
   `connectNative('com.lifeboat.host')`, `hello`, the token, `tabs.snapshot` within 50 ms of a change,
   `media.state`, `data.changed` and `data.replace` merged record by record with tombstones,
-  `data.chunk` for anything over 900 kB, every command of the protocol's table, and a 30 second alarm
-  that reconnects. Without the app, or with pairing off, nothing else changes. The Safari build
+  settings merged key by key by the stamps in `settings.settingsUpdatedAt` (every local write of
+  the document stamps the settings it changed, in `updateDocument`), `data.chunk` for anything
+  over 900 kB, every command of the protocol's table, and a 30 second alarm that reconnects. A
+  command that is not carried out is answered in the protocol's words: `unsupported`, `notFound`,
+  `denied`, or `failed` with a `detail`; a message of an unknown type with an id gets `unknown`.
+  `bookmarks.search` and `history.search` answer `unsupported`: the extension has no bookmarks or
+  history source to turn on. Without the app, or with pairing off, nothing else changes. The Safari build
   uses `browser.runtime.sendNativeMessage` and asks the app for news once a second while one of its
   pages is open.
 

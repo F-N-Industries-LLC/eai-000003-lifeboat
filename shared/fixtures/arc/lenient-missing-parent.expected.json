@@ -1,0 +1,58 @@
+{
+  "description": "Formerly damaged-missing-ids.json, which was refused. The folder 'Clients' is gone from the items list, but its two pinned tabs still name it as their parent and the pinned section's childrenIds still lists it. A second folder, 'Lost folder', names a parent that was never in the file. Nothing is refused: the two tabs and the folder cannot be placed, so they are skipped and counted as 3 orphans, and everything else is imported. The tab inside the lost folder is not counted (its own parent exists), and neither is an Easel with a missing parent (only tabs and folders are counted as orphans).",
+  "boostsFolder": null,
+  "counts": {
+    "spaces": 1,
+    "folders": 0,
+    "pinnedTabs": 2,
+    "favorites": 1
+  },
+  "skipped": {
+    "unpinnedTabs": 0,
+    "easels": 0,
+    "boosts": 0,
+    "splitViews": 0,
+    "duplicates": 0,
+    "orphans": 3,
+    "other": 0
+  },
+  "spaces": [
+    {
+      "name": "Work",
+      "color": "#3B82F6",
+      "icon": null,
+      "arcProfile": "Default",
+      "arcId": "C8237872-B3FB-54E2-B024-AF17722A3EF8",
+      "note": null
+    }
+  ],
+  "items": [
+    {
+      "space": null,
+      "kind": "favorite",
+      "title": "Example Mail",
+      "customTitle": null,
+      "url": "https://mail.example.com/",
+      "folderPath": [],
+      "arcId": "30269843-1A3E-5F6F-8B2F-EC9049F3F2AE"
+    },
+    {
+      "space": "Work",
+      "kind": "pin",
+      "title": "Issue tracker",
+      "customTitle": null,
+      "url": "https://tracker.example.com/board",
+      "folderPath": [],
+      "arcId": "0137FAA8-EC82-526A-9CE3-A44402BEA66B"
+    },
+    {
+      "space": "Work",
+      "kind": "pin",
+      "title": "Team chat",
+      "customTitle": null,
+      "url": "https://chat.example.com/channels/general",
+      "folderPath": [],
+      "arcId": "CAC59F0F-7E05-536C-9A7C-019174AF3D64"
+    }
+  ]
+}

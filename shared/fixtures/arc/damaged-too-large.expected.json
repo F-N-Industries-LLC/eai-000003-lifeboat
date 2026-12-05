@@ -1,0 +1,14 @@
+{
+  "description": "A file over 64 MB is refused before it is parsed, and the part named is the size. No sample is kept for this: each product's test makes the file. Take 'from', and append the byte 'padByte' (a space, which JSON allows after the document) until the file is 'refusedAtBytes' long: that must be refused with part 'size'. Padded to exactly 'limitBytes' instead, it must import and equal 'acceptedExpected', which proves the limit is the only thing being tested.",
+  "error": {
+    "part": "size"
+  },
+  "limitBytes": 67108864,
+  "generate": {
+    "from": "simple.json",
+    "padByte": 32,
+    "refusedAtBytes": 67108865,
+    "acceptedAtBytes": 67108864,
+    "acceptedExpected": "simple.expected.json"
+  }
+}

@@ -1,14 +1,30 @@
 /** The pairing protocol's wire format and its merge rules (E6), with no browser involved. */
 import { describe, expect, it } from 'vitest';
-import type { Boost, Item, LifeboatDocument, Space } from '../../src/core/model';
+import type { Boost, Item, LifeboatDocument, Settings, Space } from '../../src/core/model';
 import { emptyDocument } from '../../src/core/model';
-import { adoptDocument, canonical, mergeFromApp } from '../../src/core/pairing-merge';
+import { LifeboatError } from '../../src/core/errors';
+import { adoptDocument, canonical, mergeFromApp, mergeSettingsFromApp, stampSettings } from '../../src/core/pairing-merge';
 import type { PendingChunks } from '../../src/core/pairing-protocol';
-import { acceptChunk, byteLength, envelope, fingerprint, MAX_MESSAGE_BYTES, readEnvelope, splitMessage } from '../../src/core/pairing-protocol';
+import { acceptChunk, byteLength, envelope, fingerprint, MAX_MESSAGE_BYTES, readEnvelope, refusal, splitMessage } from '../../src/core/pairing-protocol';
 import { toTime } from '../../src/core/util';
 
 const T = Date.UTC(2026, 11, 4, 9, 0, 0);
 const at = (seconds: number): string => toTime(T + seconds * 1000);
+
+describe('why a command was not carried out, in the protocol’s words', () => {
+  it('names what cannot be done, what is not there, and what was refused; anything else is "failed" with the reason', () => {
+    expect(refusal(new LifeboatError('unsupported', 'This browser cannot do that.'))).toEqual({ ok: false, error: 'unsupported' });
+    for (const code of ['noTab', 'noWindow', 'noSpace', 'noItem', 'noBoost']) expect(refusal(new LifeboatError(code, 'Gone.')), code).toEqual({ ok: false, error: 'notFound' });
+    for (const code of ['needsAccess', 'noAccess', 'pipRefused']) expect(refusal(new LifeboatError(code, 'No.')), code).toEqual({ ok: false, error: 'denied' });
+    expect(refusal(new LifeboatError('badArguments', '"url" must be a web address.'))).toEqual({ ok: false, error: 'failed', detail: '"url" must be a web address.' });
+    // The browser's own words for a tab or window that is gone.
+    expect(refusal(new Error('No tab with id: 12.'))).toEqual({ ok: false, error: 'notFound' });
+    expect(refusal(new Error('No window with id: 3.'))).toEqual({ ok: false, error: 'notFound' });
+    // A bug says nothing about itself to the other side.
+    expect(refusal(new TypeError('x is undefined'))).toEqual({ ok: false, error: 'failed' });
+    expect(refusal('text')).toEqual({ ok: false, error: 'failed' });
+  });
+});
 
 describe('the envelope', () => {
   it('carries v, type, and id, replyTo and payload only when there are any', () => {
@@ -154,12 +170,88 @@ describe('merging the app’s document by id', () => {
     expect(doc.items[0]).toMatchObject({ id: 'i1', parentId: null });
   });
 
-  it('settings come from the app, except whether this browser pairs at all', () => {
+  it('with no stamps on either side settings come from the app, except whether this browser pairs at all', () => {
     const local = makeDoc({ spaces: [space('s1', 'Personal', 10)], settings: { compactSidebar: false, modules: { pairing: true, media: true } } });
     const incoming = makeDoc({ spaces: [space('s1', 'Personal', 10)], settings: { compactSidebar: true, modules: { pairing: false, media: false } }, routingFallback: { kind: 'activeSpace' } });
     const { doc } = mergeFromApp(local, incoming, T);
-    expect(doc.settings).toMatchObject({ compactSidebar: true, modules: { pairing: true, media: false } });
+    expect(doc.settings).toEqual({ compactSidebar: true, modules: { pairing: true, media: false } });
     expect(doc.routingFallback).toEqual({ kind: 'activeSpace' });
+  });
+
+  it('settings merge key by key, the later change winning by settingsUpdatedAt; shortcuts and modules entry by entry', () => {
+    const local = {
+      appearance: 'dark',
+      archiveRetentionDays: 7,
+      searchEngine: 'https://duckduckgo.com/?q=%s',
+      shortcuts: { 'tab.pin': 'Alt+P', 'tab.close': 'Alt+W' },
+      modules: { media: false, boosts: false, pairing: true },
+      settingsUpdatedAt: { appearance: at(50), archiveRetentionDays: at(10), 'shortcuts.tab.pin': at(50), 'shortcuts.tab.close': at(10), 'modules.media': at(50), 'modules.boosts': at(10), 'modules.pairing': at(5) },
+    } as const;
+    const theirs = {
+      appearance: 'light',
+      archiveRetentionDays: 90,
+      searchEngine: 'https://www.google.com/search?q=%s',
+      shortcuts: { 'tab.pin': 'Alt+1', 'tab.close': 'Alt+2' },
+      modules: { media: true, boosts: true, pairing: false },
+      settingsUpdatedAt: { appearance: at(20), archiveRetentionDays: at(20), 'shortcuts.tab.pin': at(20), 'shortcuts.tab.close': at(20), 'modules.media': at(20), 'modules.boosts': at(20), 'modules.pairing': at(99) },
+    } as const;
+    expect(mergeSettingsFromApp(local, theirs)).toEqual({
+      appearance: 'dark', // changed here later
+      archiveRetentionDays: 90, // changed in the app later
+      searchEngine: 'https://www.google.com/search?q=%s', // no stamp on either side: the app's
+      shortcuts: { 'tab.pin': 'Alt+P', 'tab.close': 'Alt+2' },
+      modules: { media: false, boosts: true, pairing: true }, // pairing is this browser's own, whatever the stamps say
+      settingsUpdatedAt: { appearance: at(50), archiveRetentionDays: at(20), 'shortcuts.tab.pin': at(50), 'shortcuts.tab.close': at(20), 'modules.media': at(50), 'modules.boosts': at(20), 'modules.pairing': at(5) },
+    });
+  });
+
+  it('a key missing from the map counts as oldest, and equal stamps take the app’s copy', () => {
+    expect(mergeSettingsFromApp({ appearance: 'dark', settingsUpdatedAt: { appearance: at(1) } }, { appearance: 'light' }).appearance).toBe('dark');
+    expect(mergeSettingsFromApp({ appearance: 'dark' }, { appearance: 'light', settingsUpdatedAt: { appearance: at(1) } }).appearance).toBe('light');
+    expect(mergeSettingsFromApp({ appearance: 'dark', settingsUpdatedAt: { appearance: at(5) } }, { appearance: 'light', settingsUpdatedAt: { appearance: at(5) } }).appearance).toBe('light');
+    // A stamp that is not a time is no stamp.
+    expect(mergeSettingsFromApp({ appearance: 'dark', settingsUpdatedAt: { appearance: 'yesterday' } }, { appearance: 'light' }).appearance).toBe('light');
+  });
+
+  it('a setting or shortcut one side removed is gone only when that side stamped the removal later', () => {
+    // Removed in the app, later than this side's value.
+    expect(mergeSettingsFromApp({ shortcuts: { 'tab.pin': 'Alt+P' }, settingsUpdatedAt: { 'shortcuts.tab.pin': at(10) } }, { shortcuts: {}, settingsUpdatedAt: { 'shortcuts.tab.pin': at(20) } })).toEqual({
+      shortcuts: {},
+      settingsUpdatedAt: { 'shortcuts.tab.pin': at(20) },
+    });
+    // Removed here, later than the app's value: it stays removed, and the stamp says since when.
+    expect(mergeSettingsFromApp({ shortcuts: {}, settingsUpdatedAt: { 'shortcuts.tab.pin': at(30) } }, { shortcuts: { 'tab.pin': 'Alt+1' }, settingsUpdatedAt: { 'shortcuts.tab.pin': at(20) } })).toEqual({
+      shortcuts: {},
+      settingsUpdatedAt: { 'shortcuts.tab.pin': at(30) },
+    });
+    // The app never heard of the key and stamped nothing: that is not a removal.
+    expect(mergeSettingsFromApp({ shortcuts: { 'tab.pin': 'Alt+P' }, futureSetting: 3 }, {})).toEqual({ shortcuts: { 'tab.pin': 'Alt+P' }, futureSetting: 3 });
+    // A key only the app has is taken.
+    expect(mergeSettingsFromApp({}, { sidebarTextSize: 14, shortcuts: { 'help.guide': 'F1' } })).toEqual({ sidebarTextSize: 14, shortcuts: { 'help.guide': 'F1' } });
+  });
+
+  it('a change made here stamps exactly the settings it changed', () => {
+    const before = { appearance: 'dark', shortcuts: { 'tab.pin': 'Alt+P', 'tab.close': 'Alt+W' }, modules: { media: true }, settingsUpdatedAt: { appearance: at(1) } } as const;
+    const after: Settings = { appearance: 'dark', compactSidebar: true, shortcuts: { 'tab.pin': 'Alt+1' }, modules: { media: true, peek: false }, settingsUpdatedAt: { appearance: at(900), compactSidebar: at(900) } };
+    stampSettings(before, after, T + 60_000);
+    expect(after.settingsUpdatedAt).toEqual({
+      appearance: at(1), // untouched: a stamp brought along from elsewhere (a backup file) is not believed
+      compactSidebar: at(60),
+      'shortcuts.tab.pin': at(60),
+      'shortcuts.tab.close': at(60), // removed, and the stamp says when
+      'modules.peek': at(60),
+    });
+    // Nothing changed: nothing stamped, and no empty map appears.
+    const same: Record<string, unknown> = { appearance: 'dark' };
+    stampSettings({ appearance: 'dark' }, same, T);
+    expect(same).toEqual({ appearance: 'dark' });
+  });
+
+  it('the first document after pairing brings the app’s settings whole, stamps included', () => {
+    const local = makeDoc({ spaces: [space('s1', 'Personal', 10)], settings: { appearance: 'dark', modules: { pairing: true }, settingsUpdatedAt: { appearance: at(50), 'modules.pairing': at(50) } } });
+    const incoming = makeDoc({ spaces: [space('s1', 'Personal', 10)], settings: { appearance: 'light', modules: { pairing: false }, settingsUpdatedAt: { appearance: at(20), 'modules.pairing': at(20) } } });
+    const { doc } = adoptDocument(local, incoming, T, null);
+    expect(doc.settings).toEqual({ appearance: 'light', modules: { pairing: true }, settingsUpdatedAt: { appearance: at(20), 'modules.pairing': at(50) } });
   });
 
   it('never starts a Boost’s JavaScript, or swaps code that is running, on the app’s word', () => {

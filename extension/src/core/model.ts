@@ -155,6 +155,12 @@ export interface Settings {
   searchEngine?: string;
   shortcuts?: Record<string, string>;
   modules?: Record<string, boolean>;
+  /**
+   * When each setting last changed, for merging with the paired app key by key (pairing protocol,
+   * "Loose ends, decided"). Keys are setting names; an entry of `shortcuts` or `modules` is
+   * `shortcuts.<id>` or `modules.<id>`. A key missing here counts as oldest.
+   */
+  settingsUpdatedAt?: Record<string, string>;
   [unknown: string]: unknown;
 }
 

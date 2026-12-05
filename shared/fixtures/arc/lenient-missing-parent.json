@@ -37,22 +37,38 @@
           }
         ],
         "items" : [
-          "0137FAA8-EC82-526A-9CE3-A44402BEA66B",
+          "7C8D4223-9DD0-5432-B095-8DC663A6F7A8",
           {
-            "id" : "0137FAA8-EC82-526A-9CE3-A44402BEA66B",
+            "id" : "7C8D4223-9DD0-5432-B095-8DC663A6F7A8",
             "title" : null,
-            "parentID" : "6A4126EE-52B1-5526-8025-2896DD4ADC31",
+            "parentID" : null,
             "childrenIds" : [],
-            "createdAt" : 780021666.822,
+            "createdAt" : 780050555.918,
             "isUnread" : false,
             "originatingDevice" : "6674268D-F956-5FFD-B24A-1FF511C80D47",
             "data" : {
-              "tab" : {
-                "savedTitle" : "Issue tracker",
-                "savedURL" : "https://tracker.example.com/board",
-                "timeLastActiveAt" : 780018055.685,
-                "savedMuteStatus" : "allowAudio"
+              "itemContainer" : {
+                "containerType" : {
+                  "spaceItems" : {
+                    "_0" : "C8237872-B3FB-54E2-B024-AF17722A3EF8"
+                  }
+                }
               }
+            }
+          },
+          "AECA6644-E192-5622-9708-514F803553D4",
+          {
+            "id" : "AECA6644-E192-5622-9708-514F803553D4",
+            "title" : "Lost folder",
+            "parentID" : "A552D406-A7A1-5CB6-9EFE-30A007034442",
+            "childrenIds" : [
+              "B3B2998C-7E66-5AB9-8237-2E8A36B5BADE"
+            ],
+            "createdAt" : 780054167.054999,
+            "isUnread" : false,
+            "originatingDevice" : "6674268D-F956-5FFD-B24A-1FF511C80D47",
+            "data" : {
+              "list" : {}
             }
           },
           "111CF390-CCE7-503C-95A0-49792AD698F3",
@@ -78,6 +94,22 @@
               }
             }
           },
+          "B3B2998C-7E66-5AB9-8237-2E8A36B5BADE",
+          {
+            "id" : "B3B2998C-7E66-5AB9-8237-2E8A36B5BADE",
+            "title" : null,
+            "parentID" : "AECA6644-E192-5622-9708-514F803553D4",
+            "childrenIds" : [],
+            "createdAt" : 780057778.191999,
+            "isUnread" : false,
+            "originatingDevice" : "6674268D-F956-5FFD-B24A-1FF511C80D47",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Inside the lost folder",
+                "savedURL" : "https://example.org/inside"
+              }
+            }
+          },
           "CAC59F0F-7E05-536C-9A7C-019174AF3D64",
           {
             "id" : "CAC59F0F-7E05-536C-9A7C-019174AF3D64",
@@ -93,25 +125,6 @@
                 "savedURL" : "https://chat.example.com/channels/general",
                 "timeLastActiveAt" : 780043333.644,
                 "savedMuteStatus" : "allowAudio"
-              }
-            }
-          },
-          "7C8D4223-9DD0-5432-B095-8DC663A6F7A8",
-          {
-            "id" : "7C8D4223-9DD0-5432-B095-8DC663A6F7A8",
-            "title" : null,
-            "parentID" : null,
-            "childrenIds" : [],
-            "createdAt" : 780050555.918,
-            "isUnread" : false,
-            "originatingDevice" : "6674268D-F956-5FFD-B24A-1FF511C80D47",
-            "data" : {
-              "itemContainer" : {
-                "containerType" : {
-                  "spaceItems" : {
-                    "_0" : "C8237872-B3FB-54E2-B024-AF17722A3EF8"
-                  }
-                }
               }
             }
           },
@@ -151,6 +164,24 @@
               }
             }
           },
+          "0137FAA8-EC82-526A-9CE3-A44402BEA66B",
+          {
+            "id" : "0137FAA8-EC82-526A-9CE3-A44402BEA66B",
+            "title" : null,
+            "parentID" : "6A4126EE-52B1-5526-8025-2896DD4ADC31",
+            "childrenIds" : [],
+            "createdAt" : 780021666.822,
+            "isUnread" : false,
+            "originatingDevice" : "6674268D-F956-5FFD-B24A-1FF511C80D47",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Issue tracker",
+                "savedURL" : "https://tracker.example.com/board",
+                "timeLastActiveAt" : 780018055.685,
+                "savedMuteStatus" : "allowAudio"
+              }
+            }
+          },
           "6A4126EE-52B1-5526-8025-2896DD4ADC31",
           {
             "id" : "6A4126EE-52B1-5526-8025-2896DD4ADC31",
@@ -171,6 +202,22 @@
                     "_0" : "C8237872-B3FB-54E2-B024-AF17722A3EF8"
                   }
                 }
+              }
+            }
+          },
+          "50E159EA-6F0B-5962-AF87-4EDCF612097A",
+          {
+            "id" : "50E159EA-6F0B-5962-AF87-4EDCF612097A",
+            "title" : "Lost easel",
+            "parentID" : "6A51A4AF-6BD5-525E-B3B2-168B39E173D4",
+            "childrenIds" : [],
+            "createdAt" : 780061389.328999,
+            "isUnread" : false,
+            "originatingDevice" : "6674268D-F956-5FFD-B24A-1FF511C80D47",
+            "data" : {
+              "easel" : {
+                "easelID" : "3AF81532-00BB-5DCD-B656-E75A1ABCFA70",
+                "title" : "Lost easel"
               }
             }
           },

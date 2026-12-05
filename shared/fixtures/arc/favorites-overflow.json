@@ -80,42 +80,6 @@
           }
         ],
         "items" : [
-          "1148F33E-7D3E-5CFD-A869-A697301AAC51",
-          {
-            "id" : "1148F33E-7D3E-5CFD-A869-A697301AAC51",
-            "title" : null,
-            "parentID" : "1E1C97B0-C1A3-546A-86C7-773F5827E226",
-            "childrenIds" : [],
-            "createdAt" : 780018055.685,
-            "isUnread" : false,
-            "originatingDevice" : "D616A09A-3331-5DA6-917F-DD8DCC242638",
-            "data" : {
-              "tab" : {
-                "savedTitle" : "Calendar",
-                "savedURL" : "https://calendar.example.com/",
-                "timeLastActiveAt" : 780014444.548,
-                "savedMuteStatus" : "allowAudio"
-              }
-            }
-          },
-          "9B3990A1-EB88-5DA6-8BA3-E98D439D8E55",
-          {
-            "id" : "9B3990A1-EB88-5DA6-8BA3-E98D439D8E55",
-            "title" : null,
-            "parentID" : "FCBA650A-B705-58B6-A045-68C168C60CF8",
-            "childrenIds" : [],
-            "createdAt" : 780093889.561999,
-            "isUnread" : false,
-            "originatingDevice" : "D616A09A-3331-5DA6-917F-DD8DCC242638",
-            "data" : {
-              "tab" : {
-                "savedTitle" : "Issue tracker",
-                "savedURL" : "https://tracker.example.com/board",
-                "timeLastActiveAt" : 780090278.424999,
-                "savedMuteStatus" : "allowAudio"
-              }
-            }
-          },
           "E7B609D7-0743-55DA-B7B1-85C62F0C25A7",
           {
             "id" : "E7B609D7-0743-55DA-B7B1-85C62F0C25A7",
@@ -134,20 +98,78 @@
               }
             }
           },
-          "DE2B93DB-E74C-5737-8885-FA6B55B1D01A",
+          "AC14F4B2-2915-523E-A779-7B37D26399BD",
           {
-            "id" : "DE2B93DB-E74C-5737-8885-FA6B55B1D01A",
+            "id" : "AC14F4B2-2915-523E-A779-7B37D26399BD",
             "title" : null,
-            "parentID" : "FCBA650A-B705-58B6-A045-68C168C60CF8",
+            "parentID" : "1E1C97B0-C1A3-546A-86C7-773F5827E226",
             "childrenIds" : [],
-            "createdAt" : 780101111.835999,
+            "createdAt" : 780025277.959,
             "isUnread" : false,
             "originatingDevice" : "D616A09A-3331-5DA6-917F-DD8DCC242638",
             "data" : {
               "tab" : {
-                "savedTitle" : "Chat",
-                "savedURL" : "HTTPS://WWW.Example.com/chat/#general",
-                "timeLastActiveAt" : 780097500.698999,
+                "savedTitle" : "Example Chat",
+                "savedURL" : "https://example.com/chat",
+                "timeLastActiveAt" : 780021666.822,
+                "savedMuteStatus" : "allowAudio"
+              }
+            }
+          },
+          "4DCFE8DD-AB40-59A2-A6FB-69689D6602C3",
+          {
+            "id" : "4DCFE8DD-AB40-59A2-A6FB-69689D6602C3",
+            "title" : null,
+            "parentID" : "thebrowser.company.defaultPersonalSpacePinnedContainerID",
+            "childrenIds" : [],
+            "createdAt" : 780151667.753999,
+            "isUnread" : false,
+            "originatingDevice" : "D616A09A-3331-5DA6-917F-DD8DCC242638",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Meal plan",
+                "savedURL" : "https://recipes.example.net/week",
+                "timeLastActiveAt" : 780148056.616999,
+                "savedMuteStatus" : "allowAudio"
+              }
+            }
+          },
+          "D5572BF8-AB72-598C-B960-59E7E4EB28FD",
+          {
+            "id" : "D5572BF8-AB72-598C-B960-59E7E4EB28FD",
+            "title" : null,
+            "parentID" : null,
+            "childrenIds" : [
+              "FBCCCA4A-0DF5-5150-9C86-B8D25C28ADE8",
+              "5A63D952-613C-5FEE-A655-45E853F17449"
+            ],
+            "createdAt" : 780166112.301998,
+            "isUnread" : false,
+            "originatingDevice" : "D616A09A-3331-5DA6-917F-DD8DCC242638",
+            "data" : {
+              "itemContainer" : {
+                "containerType" : {
+                  "spaceItems" : {
+                    "_0" : "ABFBF759-0AE8-5AD4-B954-73DB23B6C295"
+                  }
+                }
+              }
+            }
+          },
+          "9B3990A1-EB88-5DA6-8BA3-E98D439D8E55",
+          {
+            "id" : "9B3990A1-EB88-5DA6-8BA3-E98D439D8E55",
+            "title" : null,
+            "parentID" : "FCBA650A-B705-58B6-A045-68C168C60CF8",
+            "childrenIds" : [],
+            "createdAt" : 780093889.561999,
+            "isUnread" : false,
+            "originatingDevice" : "D616A09A-3331-5DA6-917F-DD8DCC242638",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Issue tracker",
+                "savedURL" : "https://tracker.example.com/board",
+                "timeLastActiveAt" : 780090278.424999,
                 "savedMuteStatus" : "allowAudio"
               }
             }
@@ -170,21 +192,40 @@
               }
             }
           },
-          "4DCFE8DD-AB40-59A2-A6FB-69689D6602C3",
+          "48069C46-4373-5668-A118-B92064E57296",
           {
-            "id" : "4DCFE8DD-AB40-59A2-A6FB-69689D6602C3",
+            "id" : "48069C46-4373-5668-A118-B92064E57296",
             "title" : null,
-            "parentID" : "thebrowser.company.defaultPersonalSpacePinnedContainerID",
+            "parentID" : "5B873CFA-41D0-5CA5-8D26-7D896D2E7F3A",
             "childrenIds" : [],
-            "createdAt" : 780140834.342999,
+            "createdAt" : 780133612.068999,
             "isUnread" : false,
             "originatingDevice" : "D616A09A-3331-5DA6-917F-DD8DCC242638",
             "data" : {
               "tab" : {
-                "savedTitle" : "Meal plan",
-                "savedURL" : "https://recipes.example.net/week",
-                "timeLastActiveAt" : 780137223.205999,
+                "savedTitle" : "Old intranet",
+                "savedURL" : "https://intranet.example.com/",
+                "timeLastActiveAt" : 780130000.931999,
                 "savedMuteStatus" : "allowAudio"
+              }
+            }
+          },
+          "thebrowser.company.defaultPersonalSpaceUnpinnedContainerID",
+          {
+            "id" : "thebrowser.company.defaultPersonalSpaceUnpinnedContainerID",
+            "title" : null,
+            "parentID" : null,
+            "childrenIds" : [],
+            "createdAt" : 780162501.164998,
+            "isUnread" : false,
+            "originatingDevice" : "D616A09A-3331-5DA6-917F-DD8DCC242638",
+            "data" : {
+              "itemContainer" : {
+                "containerType" : {
+                  "spaceItems" : {
+                    "_0" : "thebrowser.company.defaultPersonalSpaceID"
+                  }
+                }
               }
             }
           },
@@ -206,15 +247,13 @@
               }
             }
           },
-          "thebrowser.company.defaultPersonalSpacePinnedContainerID",
+          "5B873CFA-41D0-5CA5-8D26-7D896D2E7F3A",
           {
-            "id" : "thebrowser.company.defaultPersonalSpacePinnedContainerID",
+            "id" : "5B873CFA-41D0-5CA5-8D26-7D896D2E7F3A",
             "title" : null,
             "parentID" : null,
             "childrenIds" : [
-              "D1106647-1B9C-59FE-8406-0200238ADD83",
-              "4DCFE8DD-AB40-59A2-A6FB-69689D6602C3",
-              "D90F4CA2-E86A-5712-A221-AC13C66178E2"
+              "48069C46-4373-5668-A118-B92064E57296"
             ],
             "createdAt" : 780126389.794999,
             "isUnread" : false,
@@ -222,49 +261,34 @@
             "data" : {
               "itemContainer" : {
                 "containerType" : {
-                  "spaceItems" : {
-                    "_0" : "thebrowser.company.defaultPersonalSpaceID"
+                  "topApps" : {
+                    "_0" : {
+                      "custom" : {
+                        "_0" : {
+                          "directoryBasename" : "Profile 2",
+                          "machineID" : "31AC18F2-1399-5CD0-B382-6BE1BC83566B"
+                        }
+                      }
+                    }
                   }
                 }
               }
             }
           },
-          "D5572BF8-AB72-598C-B960-59E7E4EB28FD",
+          "1148F33E-7D3E-5CFD-A869-A697301AAC51",
           {
-            "id" : "D5572BF8-AB72-598C-B960-59E7E4EB28FD",
-            "title" : null,
-            "parentID" : null,
-            "childrenIds" : [
-              "FBCCCA4A-0DF5-5150-9C86-B8D25C28ADE8",
-              "5A63D952-613C-5FEE-A655-45E853F17449"
-            ],
-            "createdAt" : 780155278.890998,
-            "isUnread" : false,
-            "originatingDevice" : "D616A09A-3331-5DA6-917F-DD8DCC242638",
-            "data" : {
-              "itemContainer" : {
-                "containerType" : {
-                  "spaceItems" : {
-                    "_0" : "ABFBF759-0AE8-5AD4-B954-73DB23B6C295"
-                  }
-                }
-              }
-            }
-          },
-          "AC14F4B2-2915-523E-A779-7B37D26399BD",
-          {
-            "id" : "AC14F4B2-2915-523E-A779-7B37D26399BD",
+            "id" : "1148F33E-7D3E-5CFD-A869-A697301AAC51",
             "title" : null,
             "parentID" : "1E1C97B0-C1A3-546A-86C7-773F5827E226",
             "childrenIds" : [],
-            "createdAt" : 780025277.959,
+            "createdAt" : 780018055.685,
             "isUnread" : false,
             "originatingDevice" : "D616A09A-3331-5DA6-917F-DD8DCC242638",
             "data" : {
               "tab" : {
-                "savedTitle" : "Example Chat",
-                "savedURL" : "https://example.com/chat",
-                "timeLastActiveAt" : 780021666.822,
+                "savedTitle" : "Calendar",
+                "savedURL" : "https://calendar.example.com/",
+                "timeLastActiveAt" : 780014444.548,
                 "savedMuteStatus" : "allowAudio"
               }
             }
@@ -284,6 +308,47 @@
                 "savedURL" : "https://notes.example.org/",
                 "timeLastActiveAt" : 780065000.465999,
                 "savedMuteStatus" : "allowAudio"
+              }
+            }
+          },
+          "B1A422BE-9432-5413-B8CE-03138E29B1BE",
+          {
+            "id" : "B1A422BE-9432-5413-B8CE-03138E29B1BE",
+            "title" : null,
+            "parentID" : "1E1C97B0-C1A3-546A-86C7-773F5827E226",
+            "childrenIds" : [],
+            "createdAt" : 780075833.876999,
+            "isUnread" : false,
+            "originatingDevice" : "D616A09A-3331-5DA6-917F-DD8DCC242638",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Tasks",
+                "savedURL" : "https://tasks.example.com/today",
+                "timeLastActiveAt" : 780072222.739999,
+                "savedMuteStatus" : "allowAudio"
+              }
+            }
+          },
+          "thebrowser.company.defaultPersonalSpacePinnedContainerID",
+          {
+            "id" : "thebrowser.company.defaultPersonalSpacePinnedContainerID",
+            "title" : null,
+            "parentID" : null,
+            "childrenIds" : [
+              "D1106647-1B9C-59FE-8406-0200238ADD83",
+              "4DCFE8DD-AB40-59A2-A6FB-69689D6602C3",
+              "D90F4CA2-E86A-5712-A221-AC13C66178E2"
+            ],
+            "createdAt" : 780137223.205999,
+            "isUnread" : false,
+            "originatingDevice" : "D616A09A-3331-5DA6-917F-DD8DCC242638",
+            "data" : {
+              "itemContainer" : {
+                "containerType" : {
+                  "spaceItems" : {
+                    "_0" : "thebrowser.company.defaultPersonalSpaceID"
+                  }
+                }
               }
             }
           },
@@ -323,38 +388,20 @@
               }
             }
           },
-          "D1106647-1B9C-59FE-8406-0200238ADD83",
+          "DE2B93DB-E74C-5737-8885-FA6B55B1D01A",
           {
-            "id" : "D1106647-1B9C-59FE-8406-0200238ADD83",
+            "id" : "DE2B93DB-E74C-5737-8885-FA6B55B1D01A",
             "title" : null,
-            "parentID" : "thebrowser.company.defaultPersonalSpacePinnedContainerID",
+            "parentID" : "FCBA650A-B705-58B6-A045-68C168C60CF8",
             "childrenIds" : [],
-            "createdAt" : 780133612.068999,
+            "createdAt" : 780101111.835999,
             "isUnread" : false,
             "originatingDevice" : "D616A09A-3331-5DA6-917F-DD8DCC242638",
             "data" : {
               "tab" : {
-                "savedTitle" : "Example News",
-                "savedURL" : "https://news.example.org/",
-                "timeLastActiveAt" : 780130000.931999,
-                "savedMuteStatus" : "allowAudio"
-              }
-            }
-          },
-          "B1A422BE-9432-5413-B8CE-03138E29B1BE",
-          {
-            "id" : "B1A422BE-9432-5413-B8CE-03138E29B1BE",
-            "title" : null,
-            "parentID" : "1E1C97B0-C1A3-546A-86C7-773F5827E226",
-            "childrenIds" : [],
-            "createdAt" : 780075833.876999,
-            "isUnread" : false,
-            "originatingDevice" : "D616A09A-3331-5DA6-917F-DD8DCC242638",
-            "data" : {
-              "tab" : {
-                "savedTitle" : "Tasks",
-                "savedURL" : "https://tasks.example.com/today",
-                "timeLastActiveAt" : 780072222.739999,
+                "savedTitle" : "Chat",
+                "savedURL" : "HTTPS://WWW.Example.com/chat/#general",
+                "timeLastActiveAt" : 780097500.698999,
                 "savedMuteStatus" : "allowAudio"
               }
             }
@@ -365,14 +412,14 @@
             "title" : null,
             "parentID" : "D5572BF8-AB72-598C-B960-59E7E4EB28FD",
             "childrenIds" : [],
-            "createdAt" : 780169723.438998,
+            "createdAt" : 780180556.849998,
             "isUnread" : false,
             "originatingDevice" : "D616A09A-3331-5DA6-917F-DD8DCC242638",
             "data" : {
               "tab" : {
                 "savedTitle" : "Sprint board",
                 "savedURL" : "https://tracker.example.com/sprints/current",
-                "timeLastActiveAt" : 780166112.301998,
+                "timeLastActiveAt" : 780176945.712998,
                 "savedMuteStatus" : "allowAudio"
               }
             }
@@ -383,7 +430,7 @@
             "title" : null,
             "parentID" : null,
             "childrenIds" : [],
-            "createdAt" : 780173334.575998,
+            "createdAt" : 780184167.986998,
             "isUnread" : false,
             "originatingDevice" : "D616A09A-3331-5DA6-917F-DD8DCC242638",
             "data" : {
@@ -396,22 +443,21 @@
               }
             }
           },
-          "thebrowser.company.defaultPersonalSpaceUnpinnedContainerID",
+          "D90F4CA2-E86A-5712-A221-AC13C66178E2",
           {
-            "id" : "thebrowser.company.defaultPersonalSpaceUnpinnedContainerID",
+            "id" : "D90F4CA2-E86A-5712-A221-AC13C66178E2",
             "title" : null,
-            "parentID" : null,
+            "parentID" : "thebrowser.company.defaultPersonalSpacePinnedContainerID",
             "childrenIds" : [],
-            "createdAt" : 780151667.753999,
+            "createdAt" : 780158890.027998,
             "isUnread" : false,
             "originatingDevice" : "D616A09A-3331-5DA6-917F-DD8DCC242638",
             "data" : {
-              "itemContainer" : {
-                "containerType" : {
-                  "spaceItems" : {
-                    "_0" : "thebrowser.company.defaultPersonalSpaceID"
-                  }
-                }
+              "tab" : {
+                "savedTitle" : "Photos",
+                "savedURL" : "https://photos.example.com/albums",
+                "timeLastActiveAt" : 780155278.890998,
+                "savedMuteStatus" : "allowAudio"
               }
             }
           },
@@ -522,14 +568,14 @@
             "title" : null,
             "parentID" : "D5572BF8-AB72-598C-B960-59E7E4EB28FD",
             "childrenIds" : [],
-            "createdAt" : 780162501.164998,
+            "createdAt" : 780173334.575998,
             "isUnread" : false,
             "originatingDevice" : "D616A09A-3331-5DA6-917F-DD8DCC242638",
             "data" : {
               "tab" : {
                 "savedTitle" : "Example Mail",
                 "savedURL" : "https://mail.example.com/",
-                "timeLastActiveAt" : 780158890.027998,
+                "timeLastActiveAt" : 780169723.438998,
                 "savedMuteStatus" : "allowAudio"
               }
             }
@@ -545,27 +591,27 @@
             "originatingDevice" : "D616A09A-3331-5DA6-917F-DD8DCC242638",
             "data" : {
               "tab" : {
-                "savedTitle" : "Example News – Front page",
-                "savedURL" : "https://news.example.org",
+                "savedTitle" : "Current sprint",
+                "savedURL" : "https://tracker.example.com/sprints/current/",
                 "timeLastActiveAt" : 780111945.246999,
                 "savedMuteStatus" : "allowAudio"
               }
             }
           },
-          "D90F4CA2-E86A-5712-A221-AC13C66178E2",
+          "D1106647-1B9C-59FE-8406-0200238ADD83",
           {
-            "id" : "D90F4CA2-E86A-5712-A221-AC13C66178E2",
+            "id" : "D1106647-1B9C-59FE-8406-0200238ADD83",
             "title" : null,
             "parentID" : "thebrowser.company.defaultPersonalSpacePinnedContainerID",
             "childrenIds" : [],
-            "createdAt" : 780148056.616999,
+            "createdAt" : 780144445.479999,
             "isUnread" : false,
             "originatingDevice" : "D616A09A-3331-5DA6-917F-DD8DCC242638",
             "data" : {
               "tab" : {
-                "savedTitle" : "Photos",
-                "savedURL" : "https://photos.example.com/albums",
-                "timeLastActiveAt" : 780144445.479999,
+                "savedTitle" : "Example News",
+                "savedURL" : "https://news.example.org/",
+                "timeLastActiveAt" : 780140834.342999,
                 "savedMuteStatus" : "allowAudio"
               }
             }
@@ -620,7 +666,16 @@
               }
             }
           },
-          "FCBA650A-B705-58B6-A045-68C168C60CF8"
+          "FCBA650A-B705-58B6-A045-68C168C60CF8",
+          {
+            "custom" : {
+              "_0" : {
+                "directoryBasename" : "Profile 2",
+                "machineID" : "31AC18F2-1399-5CD0-B382-6BE1BC83566B"
+              }
+            }
+          },
+          "5B873CFA-41D0-5CA5-8D26-7D896D2E7F3A"
         ]
       }
     ]

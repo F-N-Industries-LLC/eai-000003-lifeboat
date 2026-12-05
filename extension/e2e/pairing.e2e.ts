@@ -59,6 +59,7 @@ interface DocShape {
   items: { id: string; title: string; kind: string; updatedAt: string }[];
   boosts: { id: string; site: string; enabled: boolean; css?: string; updatedAt: string }[];
   tombstones: { id: string; deletedAt: string }[];
+  settings: { modules?: Record<string, boolean>; shortcuts?: Record<string, string>; settingsUpdatedAt?: Record<string, string> };
   archive?: unknown[];
 }
 interface PairingShape {
@@ -270,10 +271,19 @@ describe('pairing with the Lifeboat app, in Chrome for Testing', () => {
     await waitFor(() => snapshots().length > before, 'the requested snapshot');
     harness.app.send('ping', {}, 'ping-1');
     await waitFor(() => harness.app.of('pong').some((entry) => entry.message.replyTo === 'ping-1'), 'pong');
-    // A message of a kind this version does not know is ignored, and the link stays up.
+    // A message of a kind this version does not know is ignored when it has no id and answered "unknown"
+    // when it has one, and the link stays up.
+    const results = harness.app.of('result').length;
     harness.app.send('something.new', { from: 'a later app' });
+    harness.app.send('something.new', { from: 'a later app' }, 'new-1');
     harness.app.send('ping', {}, 'ping-2');
     await waitFor(() => harness.app.of('pong').some((entry) => entry.message.replyTo === 'ping-2'), 'pong after an unknown message');
+    expect(
+      harness.app
+        .of('result')
+        .slice(results)
+        .map((entry) => [entry.message.replyTo, entry.message.payload]),
+    ).toEqual([['new-1', { ok: false, error: 'unknown' }]]);
     expect((await pairing()).status).toBe('paired');
   });
 
@@ -350,7 +360,7 @@ describe('pairing with the Lifeboat app, in Chrome for Testing', () => {
       expect(await command('spaces.activate', { spaceId: work.id })).toEqual({ ok: true, data: {} });
       const active = (): Promise<string | null> => inWorker(async (id) => ((await chrome.storage.local.get('lifeboat.live'))['lifeboat.live'] as { windows: Record<string, { activeSpaceId: string | null }> }).windows[id]?.activeSpaceId ?? null, windowId);
       await waitFor(async () => (await active()) === work.id, 'the Space to be shown');
-      expect(await command('spaces.activate', { spaceId: 'no-such-space' })).toEqual({ ok: false, error: 'That Space does not exist.' });
+      expect(await command('spaces.activate', { spaceId: 'no-such-space' })).toEqual({ ok: false, error: 'notFound' });
       expect(await command('spaces.activate', { spaceId: home })).toEqual({ ok: true, data: {} });
       await waitFor(async () => (await active()) === home, 'the first Space to be shown again');
     });
@@ -456,11 +466,19 @@ describe('pairing with the Lifeboat app, in Chrome for Testing', () => {
       await waitFor(() => mine() === undefined, 'the app to hear the player is gone');
     });
 
-    it('what cannot be done is answered in words, and an unknown command with "unsupported"', async () => {
-      expect(await command('tabs.focus', { tabId: 99_999_999 })).toEqual({ ok: false, error: 'That tab is no longer open.' });
-      expect(await command('tabs.navigate', { tabId: first, url: 'javascript:alert(1)' })).toEqual({ ok: false, error: '"url" must be a web address.' });
-      expect(await command('tabs.open', { url: 'file:///etc/passwd' })).toEqual({ ok: false, error: '"url" must be a web address.' });
+    it('what cannot be done is answered in the protocol’s words: notFound, failed with the reason, unsupported', async () => {
+      // A tab or window that is not there, whether Lifeboat notices or the browser says so itself.
+      expect(await command('tabs.focus', { tabId: 99_999_999 })).toEqual({ ok: false, error: 'notFound' });
+      expect(await command('tabs.navigate', { tabId: 99_999_999, url: harness.site('/gone') })).toEqual({ ok: false, error: 'notFound' });
+      expect(await command('windows.focus', { windowId: 99_999_999 })).toEqual({ ok: false, error: 'notFound' });
+      expect(await command('windows.setFrame', { windowId: 99_999_999, frame: { x: 0, y: 0, width: 800, height: 600 } })).toEqual({ ok: false, error: 'notFound' });
+      expect(await command('boosts.setEnabled', { id: 'no-such-boost', enabled: true })).toEqual({ ok: false, error: 'notFound' });
+      expect(await command('tabs.navigate', { tabId: first, url: 'javascript:alert(1)' })).toEqual({ ok: false, error: 'failed', detail: '"url" must be a web address.' });
+      expect(await command('tabs.open', { url: 'file:///etc/passwd' })).toEqual({ ok: false, error: 'failed', detail: '"url" must be a web address.' });
       expect(await command('teleport.tab', { tabId: first })).toEqual({ ok: false, error: 'unsupported' });
+      // The bookmarks and history sources are not part of this extension, so they are never switched on.
+      expect(await command('bookmarks.search', { query: 'lifeboat', limit: 20 })).toEqual({ ok: false, error: 'unsupported' });
+      expect(await command('history.search', { query: 'lifeboat', limit: 20 })).toEqual({ ok: false, error: 'unsupported' });
       // A feature switched off in the extension is "unsupported" to the app, which then hides its control.
       await ask(panel, 'settings.setModule', { id: 'splitView', on: false });
       await waitFor(async () => (await command('split.create', { tabId: first, withTabId: second })).error === 'unsupported', 'Split View to be reported unsupported');
@@ -511,6 +529,31 @@ describe('pairing with the Lifeboat app, in Chrome for Testing', () => {
       }, 'the extension to say what it holds');
       await ask(panel, 'space.update', { id: work.id, patch: { name: 'Work' } });
       await settled((value) => value.spaces.map((space) => space.name).sort());
+    });
+
+    it('settings merge key by key by their own stamps: a switch flipped here outlives an older copy from the app, a later change in the app wins', async () => {
+      await ask(panel, 'settings.setModule', { id: 'media', on: false });
+      await settled((value) => [value.settings.modules?.media, value.settings.settingsUpdatedAt?.['modules.media']]);
+      const doc = structuredClone(appDocument());
+      const stamp = doc.settings.settingsUpdatedAt?.['modules.media'];
+      expect(stamp).toMatch(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/);
+      expect(doc.settings.modules?.media).toBe(false);
+
+      // The app's copy: the media switch as it was long ago, and a shortcut set just now.
+      const set = later();
+      doc.settings.modules = { ...doc.settings.modules, media: true };
+      doc.settings.shortcuts = { ...doc.settings.shortcuts, 'tab.pin': 'Alt+P' };
+      doc.settings.settingsUpdatedAt = { ...doc.settings.settingsUpdatedAt, 'modules.media': '2020-01-01T00:00:00Z', 'shortcuts.tab.pin': set };
+      harness.app.send('data.replace', { document: doc });
+      await waitFor(async () => ((await storedDocument(harness)) as unknown as DocShape).settings.shortcuts?.['tab.pin'] === 'Alt+P', 'the app’s shortcut to arrive');
+      const mine = ((await storedDocument(harness)) as unknown as DocShape).settings;
+      expect(mine.modules?.media).toBe(false);
+      expect(mine.settingsUpdatedAt).toMatchObject({ 'modules.media': stamp, 'shortcuts.tab.pin': set });
+      // The extension says what it holds, and the two settle on it.
+      expect(await settled((value) => [value.settings.modules?.media, value.settings.shortcuts?.['tab.pin'], value.settings.settingsUpdatedAt])).toEqual([false, 'Alt+P', mine.settingsUpdatedAt]);
+
+      await ask(panel, 'settings.setModule', { id: 'media', on: true });
+      await settled((value) => value.settings.modules?.media);
     });
 
     it('a deletion made in the app arrives as a tombstone, and its open tabs are archived first', async () => {
@@ -634,7 +677,7 @@ describe('pairing with the Lifeboat app, in Chrome for Testing', () => {
       await openSettings();
       expect(await statusText()).toContain('The Lifeboat app is newer than this extension');
       // Unpaired from here on: a command in the version it does know is refused, and nothing more is reported.
-      expect(await command('tabs.close', { tabIds: [tabId] })).toEqual({ ok: false, error: 'unpaired' });
+      expect(await command('tabs.close', { tabIds: [tabId] })).toEqual({ ok: false, error: 'denied' });
       const quiet = snapshots().length;
       await inWorker((id) => chrome.tabs.remove(id), tabId);
       await new Promise((resolve) => setTimeout(resolve, 400));

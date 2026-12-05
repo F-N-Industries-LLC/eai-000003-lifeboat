@@ -445,41 +445,175 @@
               },
               "D37CEA5A-736C-5FA1-BE08-1C74892DA46A"
             ]
+          },
+          "0F2B3983-9453-5C47-8DE2-6FBC0E83A99F",
+          {
+            "id" : "0F2B3983-9453-5C47-8DE2-6FBC0E83A99F",
+            "title" : "Heart",
+            "profile" : {
+              "default" : true
+            },
+            "customInfo" : {
+              "iconType" : {
+                "emoji_v2" : "❤️"
+              }
+            },
+            "containerIDs" : [
+              "pinned",
+              "B1FBA4BF-6EEE-5936-802E-5170E4EA779B",
+              "unpinned",
+              "91109E4E-D90F-50FA-A1AE-04D5F4AC9640"
+            ],
+            "newContainerIDs" : [
+              {
+                "pinned" : {}
+              },
+              "B1FBA4BF-6EEE-5936-802E-5170E4EA779B",
+              {
+                "unpinned" : {
+                  "_0" : {
+                    "shared" : {}
+                  }
+                }
+              },
+              "91109E4E-D90F-50FA-A1AE-04D5F4AC9640"
+            ]
+          },
+          "EB0FFCEC-CB3F-5794-8E43-837095FD4DA9",
+          {
+            "id" : "EB0FFCEC-CB3F-5794-8E43-837095FD4DA9",
+            "title" : "Old heart",
+            "profile" : {
+              "default" : true
+            },
+            "customInfo" : {
+              "iconType" : {
+                "emoji" : 10084
+              }
+            },
+            "containerIDs" : [
+              "pinned",
+              "F78B3A42-4BB8-5A2A-B2BC-71CE2B007229",
+              "unpinned",
+              "40BF1142-94EA-5033-BA19-88EE8124B03F"
+            ],
+            "newContainerIDs" : [
+              {
+                "pinned" : {}
+              },
+              "F78B3A42-4BB8-5A2A-B2BC-71CE2B007229",
+              {
+                "unpinned" : {
+                  "_0" : {
+                    "shared" : {}
+                  }
+                }
+              },
+              "40BF1142-94EA-5033-BA19-88EE8124B03F"
+            ]
+          },
+          "2E14BFC4-09BC-5148-A851-612C5E37D624",
+          {
+            "id" : "2E14BFC4-09BC-5148-A851-612C5E37D624",
+            "title" : "Both",
+            "profile" : {
+              "default" : true
+            },
+            "customInfo" : {
+              "iconType" : {
+                "emoji_v2" : "🚲",
+                "icon" : "planet"
+              }
+            },
+            "containerIDs" : [
+              "pinned",
+              "D71E0B28-0B0D-5345-B1E3-4B2EA2CF23D1",
+              "unpinned",
+              "4AE0C724-67C5-59EE-B8CE-2526AB6CED42"
+            ],
+            "newContainerIDs" : [
+              {
+                "pinned" : {}
+              },
+              "D71E0B28-0B0D-5345-B1E3-4B2EA2CF23D1",
+              {
+                "unpinned" : {
+                  "_0" : {
+                    "shared" : {}
+                  }
+                }
+              },
+              "4AE0C724-67C5-59EE-B8CE-2526AB6CED42"
+            ]
+          },
+          "D8244859-5F34-56D7-A40F-C21594CB8F43",
+          {
+            "id" : "D8244859-5F34-56D7-A40F-C21594CB8F43",
+            "title" : "Flag",
+            "profile" : {
+              "default" : true
+            },
+            "customInfo" : {
+              "iconType" : {
+                "emoji_v2" : "🏳️‍🌈"
+              }
+            },
+            "containerIDs" : [
+              "pinned",
+              "9F40C0BC-1087-5409-B522-EA5BEEEB027E",
+              "unpinned",
+              "222586FC-3A45-5458-9BF9-0B1AB1C7D287"
+            ],
+            "newContainerIDs" : [
+              {
+                "pinned" : {}
+              },
+              "9F40C0BC-1087-5409-B522-EA5BEEEB027E",
+              {
+                "unpinned" : {
+                  "_0" : {
+                    "shared" : {}
+                  }
+                }
+              },
+              "222586FC-3A45-5458-9BF9-0B1AB1C7D287"
+            ]
           }
         ],
         "items" : [
-          "2702D278-5080-5F3A-A085-A99273F6DBF3",
+          "222586FC-3A45-5458-9BF9-0B1AB1C7D287",
           {
-            "id" : "2702D278-5080-5F3A-A085-A99273F6DBF3",
-            "title" : null,
-            "parentID" : "396FC41B-5CCC-5BAA-882C-D933D8697893",
-            "childrenIds" : [],
-            "createdAt" : 780101111.835999,
-            "isUnread" : false,
-            "originatingDevice" : "0492E19D-A918-56AC-B9F2-D195A6AF1AFE",
-            "data" : {
-              "tab" : {
-                "savedTitle" : "Colour maths",
-                "savedURL" : "https://maths.example.org/colour",
-                "timeLastActiveAt" : 780097500.698999,
-                "savedMuteStatus" : "allowAudio"
-              }
-            }
-          },
-          "CE2D9E02-9140-5182-ABA1-45FB3138BBED",
-          {
-            "id" : "CE2D9E02-9140-5182-ABA1-45FB3138BBED",
+            "id" : "222586FC-3A45-5458-9BF9-0B1AB1C7D287",
             "title" : null,
             "parentID" : null,
             "childrenIds" : [],
-            "createdAt" : 780065000.465999,
+            "createdAt" : 780162501.164998,
             "isUnread" : false,
             "originatingDevice" : "0492E19D-A918-56AC-B9F2-D195A6AF1AFE",
             "data" : {
               "itemContainer" : {
                 "containerType" : {
                   "spaceItems" : {
-                    "_0" : "50E60760-1D21-5200-B6E2-5E7720902F2B"
+                    "_0" : "D8244859-5F34-56D7-A40F-C21594CB8F43"
+                  }
+                }
+              }
+            }
+          },
+          "40BF1142-94EA-5033-BA19-88EE8124B03F",
+          {
+            "id" : "40BF1142-94EA-5033-BA19-88EE8124B03F",
+            "title" : null,
+            "parentID" : null,
+            "childrenIds" : [],
+            "createdAt" : 780133612.068999,
+            "isUnread" : false,
+            "originatingDevice" : "0492E19D-A918-56AC-B9F2-D195A6AF1AFE",
+            "data" : {
+              "itemContainer" : {
+                "containerType" : {
+                  "spaceItems" : {
+                    "_0" : "EB0FFCEC-CB3F-5794-8E43-837095FD4DA9"
                   }
                 }
               }
@@ -499,123 +633,6 @@
                 "containerType" : {
                   "spaceItems" : {
                     "_0" : "568BAB3B-E139-5EEC-90AC-DF3F217A613F"
-                  }
-                }
-              }
-            }
-          },
-          "D37CEA5A-736C-5FA1-BE08-1C74892DA46A",
-          {
-            "id" : "D37CEA5A-736C-5FA1-BE08-1C74892DA46A",
-            "title" : null,
-            "parentID" : null,
-            "childrenIds" : [],
-            "createdAt" : 780104722.972999,
-            "isUnread" : false,
-            "originatingDevice" : "0492E19D-A918-56AC-B9F2-D195A6AF1AFE",
-            "data" : {
-              "itemContainer" : {
-                "containerType" : {
-                  "spaceItems" : {
-                    "_0" : "F39759CC-8ED8-5150-8C76-5F3836911290"
-                  }
-                }
-              }
-            }
-          },
-          "90F1CF25-D1AB-5922-B02E-822A87433352",
-          {
-            "id" : "90F1CF25-D1AB-5922-B02E-822A87433352",
-            "title" : null,
-            "parentID" : null,
-            "childrenIds" : [],
-            "createdAt" : 780032500.233,
-            "isUnread" : false,
-            "originatingDevice" : "0492E19D-A918-56AC-B9F2-D195A6AF1AFE",
-            "data" : {
-              "itemContainer" : {
-                "containerType" : {
-                  "spaceItems" : {
-                    "_0" : "3C90AB8C-9342-555A-8B0A-B5DB17780D0B"
-                  }
-                }
-              }
-            }
-          },
-          "12835C4D-EC01-58DE-9A31-7FE64531D18B",
-          {
-            "id" : "12835C4D-EC01-58DE-9A31-7FE64531D18B",
-            "title" : null,
-            "parentID" : "78E9C98C-3A1E-5043-9DDA-65380B525335",
-            "childrenIds" : [],
-            "createdAt" : 780086667.287999,
-            "isUnread" : false,
-            "originatingDevice" : "0492E19D-A918-56AC-B9F2-D195A6AF1AFE",
-            "data" : {
-              "tab" : {
-                "savedTitle" : "Second canvas",
-                "savedURL" : "https://canvas.example.com/second",
-                "timeLastActiveAt" : 780083056.150999,
-                "savedMuteStatus" : "allowAudio"
-              }
-            }
-          },
-          "FC7C13BE-5A64-5DA7-AFCE-B989882CEE77",
-          {
-            "id" : "FC7C13BE-5A64-5DA7-AFCE-B989882CEE77",
-            "title" : null,
-            "parentID" : null,
-            "childrenIds" : [],
-            "createdAt" : 780018055.685,
-            "isUnread" : false,
-            "originatingDevice" : "0492E19D-A918-56AC-B9F2-D195A6AF1AFE",
-            "data" : {
-              "itemContainer" : {
-                "containerType" : {
-                  "spaceItems" : {
-                    "_0" : "02851009-8A9B-5F39-AE52-29B38D05BFA0"
-                  }
-                }
-              }
-            }
-          },
-          "396FC41B-5CCC-5BAA-882C-D933D8697893",
-          {
-            "id" : "396FC41B-5CCC-5BAA-882C-D933D8697893",
-            "title" : null,
-            "parentID" : null,
-            "childrenIds" : [
-              "2702D278-5080-5F3A-A085-A99273F6DBF3"
-            ],
-            "createdAt" : 780093889.561999,
-            "isUnread" : false,
-            "originatingDevice" : "0492E19D-A918-56AC-B9F2-D195A6AF1AFE",
-            "data" : {
-              "itemContainer" : {
-                "containerType" : {
-                  "spaceItems" : {
-                    "_0" : "F39759CC-8ED8-5150-8C76-5F3836911290"
-                  }
-                }
-              }
-            }
-          },
-          "78E9C98C-3A1E-5043-9DDA-65380B525335",
-          {
-            "id" : "78E9C98C-3A1E-5043-9DDA-65380B525335",
-            "title" : null,
-            "parentID" : null,
-            "childrenIds" : [
-              "12835C4D-EC01-58DE-9A31-7FE64531D18B"
-            ],
-            "createdAt" : 780079445.013999,
-            "isUnread" : false,
-            "originatingDevice" : "0492E19D-A918-56AC-B9F2-D195A6AF1AFE",
-            "data" : {
-              "itemContainer" : {
-                "containerType" : {
-                  "spaceItems" : {
-                    "_0" : "9853C115-F47C-52D4-96DB-C9ECAE81EFB1"
                   }
                 }
               }
@@ -642,42 +659,6 @@
               }
             }
           },
-          "CB3155BD-4C4A-54AE-AA4F-7BA1F49B654B",
-          {
-            "id" : "CB3155BD-4C4A-54AE-AA4F-7BA1F49B654B",
-            "title" : null,
-            "parentID" : "E0BE42F0-6068-5B06-A4D5-4477FE0FBC05",
-            "childrenIds" : [],
-            "createdAt" : 780028889.096,
-            "isUnread" : false,
-            "originatingDevice" : "0492E19D-A918-56AC-B9F2-D195A6AF1AFE",
-            "data" : {
-              "tab" : {
-                "savedTitle" : "Experiments",
-                "savedURL" : "https://lab.example.org/experiments",
-                "timeLastActiveAt" : 780025277.959,
-                "savedMuteStatus" : "allowAudio"
-              }
-            }
-          },
-          "4C30AC1B-9594-56B1-BE71-E73E4FB5DFD5",
-          {
-            "id" : "4C30AC1B-9594-56B1-BE71-E73E4FB5DFD5",
-            "title" : null,
-            "parentID" : "344AFF36-B9C3-5082-A188-7BB32E5C05D2",
-            "childrenIds" : [],
-            "createdAt" : 780057778.191999,
-            "isUnread" : false,
-            "originatingDevice" : "0492E19D-A918-56AC-B9F2-D195A6AF1AFE",
-            "data" : {
-              "tab" : {
-                "savedTitle" : "Sign maker",
-                "savedURL" : "https://signs.example.com/maker",
-                "timeLastActiveAt" : 780054167.054999,
-                "savedMuteStatus" : "allowAudio"
-              }
-            }
-          },
           "4B04451B-167F-5676-96D1-1E252B06ACFF",
           {
             "id" : "4B04451B-167F-5676-96D1-1E252B06ACFF",
@@ -694,6 +675,160 @@
                 "containerType" : {
                   "spaceItems" : {
                     "_0" : "7B18025B-B1A1-5170-97FA-92157B271618"
+                  }
+                }
+              }
+            }
+          },
+          "2702D278-5080-5F3A-A085-A99273F6DBF3",
+          {
+            "id" : "2702D278-5080-5F3A-A085-A99273F6DBF3",
+            "title" : null,
+            "parentID" : "396FC41B-5CCC-5BAA-882C-D933D8697893",
+            "childrenIds" : [],
+            "createdAt" : 780101111.835999,
+            "isUnread" : false,
+            "originatingDevice" : "0492E19D-A918-56AC-B9F2-D195A6AF1AFE",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Colour maths",
+                "savedURL" : "https://maths.example.org/colour",
+                "timeLastActiveAt" : 780097500.698999,
+                "savedMuteStatus" : "allowAudio"
+              }
+            }
+          },
+          "8A641FB9-808F-52D7-B2B1-A777841117AF",
+          {
+            "id" : "8A641FB9-808F-52D7-B2B1-A777841117AF",
+            "title" : null,
+            "parentID" : "7A937810-012A-5F7E-B0E5-194E2F4FB4AA",
+            "childrenIds" : [],
+            "createdAt" : 780014444.548,
+            "isUnread" : false,
+            "originatingDevice" : "0492E19D-A918-56AC-B9F2-D195A6AF1AFE",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Canvas",
+                "savedURL" : "https://canvas.example.com/",
+                "timeLastActiveAt" : 780010833.411,
+                "savedMuteStatus" : "allowAudio"
+              }
+            }
+          },
+          "12835C4D-EC01-58DE-9A31-7FE64531D18B",
+          {
+            "id" : "12835C4D-EC01-58DE-9A31-7FE64531D18B",
+            "title" : null,
+            "parentID" : "78E9C98C-3A1E-5043-9DDA-65380B525335",
+            "childrenIds" : [],
+            "createdAt" : 780086667.287999,
+            "isUnread" : false,
+            "originatingDevice" : "0492E19D-A918-56AC-B9F2-D195A6AF1AFE",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Second canvas",
+                "savedURL" : "https://canvas.example.com/second",
+                "timeLastActiveAt" : 780083056.150999,
+                "savedMuteStatus" : "allowAudio"
+              }
+            }
+          },
+          "4AE0C724-67C5-59EE-B8CE-2526AB6CED42",
+          {
+            "id" : "4AE0C724-67C5-59EE-B8CE-2526AB6CED42",
+            "title" : null,
+            "parentID" : null,
+            "childrenIds" : [],
+            "createdAt" : 780148056.616999,
+            "isUnread" : false,
+            "originatingDevice" : "0492E19D-A918-56AC-B9F2-D195A6AF1AFE",
+            "data" : {
+              "itemContainer" : {
+                "containerType" : {
+                  "spaceItems" : {
+                    "_0" : "2E14BFC4-09BC-5148-A851-612C5E37D624"
+                  }
+                }
+              }
+            }
+          },
+          "D6FCDA5F-710C-5C64-8E4A-1CA9D6F75F85",
+          {
+            "id" : "D6FCDA5F-710C-5C64-8E4A-1CA9D6F75F85",
+            "title" : null,
+            "parentID" : "9F40C0BC-1087-5409-B522-EA5BEEEB027E",
+            "childrenIds" : [],
+            "createdAt" : 780158890.027998,
+            "isUnread" : false,
+            "originatingDevice" : "0492E19D-A918-56AC-B9F2-D195A6AF1AFE",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Events",
+                "savedURL" : "https://events.example.org/",
+                "timeLastActiveAt" : 780155278.890998,
+                "savedMuteStatus" : "allowAudio"
+              }
+            }
+          },
+          "D71E0B28-0B0D-5345-B1E3-4B2EA2CF23D1",
+          {
+            "id" : "D71E0B28-0B0D-5345-B1E3-4B2EA2CF23D1",
+            "title" : null,
+            "parentID" : null,
+            "childrenIds" : [
+              "6AE27DE5-8C3A-5B0F-AB28-8911B2C76E1A"
+            ],
+            "createdAt" : 780137223.205999,
+            "isUnread" : false,
+            "originatingDevice" : "0492E19D-A918-56AC-B9F2-D195A6AF1AFE",
+            "data" : {
+              "itemContainer" : {
+                "containerType" : {
+                  "spaceItems" : {
+                    "_0" : "2E14BFC4-09BC-5148-A851-612C5E37D624"
+                  }
+                }
+              }
+            }
+          },
+          "B1FBA4BF-6EEE-5936-802E-5170E4EA779B",
+          {
+            "id" : "B1FBA4BF-6EEE-5936-802E-5170E4EA779B",
+            "title" : null,
+            "parentID" : null,
+            "childrenIds" : [
+              "29A54DD2-B43F-5822-8AFB-C5B271136E04"
+            ],
+            "createdAt" : 780108334.109999,
+            "isUnread" : false,
+            "originatingDevice" : "0492E19D-A918-56AC-B9F2-D195A6AF1AFE",
+            "data" : {
+              "itemContainer" : {
+                "containerType" : {
+                  "spaceItems" : {
+                    "_0" : "0F2B3983-9453-5C47-8DE2-6FBC0E83A99F"
+                  }
+                }
+              }
+            }
+          },
+          "396FC41B-5CCC-5BAA-882C-D933D8697893",
+          {
+            "id" : "396FC41B-5CCC-5BAA-882C-D933D8697893",
+            "title" : null,
+            "parentID" : null,
+            "childrenIds" : [
+              "2702D278-5080-5F3A-A085-A99273F6DBF3"
+            ],
+            "createdAt" : 780093889.561999,
+            "isUnread" : false,
+            "originatingDevice" : "0492E19D-A918-56AC-B9F2-D195A6AF1AFE",
+            "data" : {
+              "itemContainer" : {
+                "containerType" : {
+                  "spaceItems" : {
+                    "_0" : "F39759CC-8ED8-5150-8C76-5F3836911290"
                   }
                 }
               }
@@ -718,6 +853,138 @@
               }
             }
           },
+          "8F475A9E-EC42-5B84-A543-68E217706863",
+          {
+            "id" : "8F475A9E-EC42-5B84-A543-68E217706863",
+            "title" : null,
+            "parentID" : "F78B3A42-4BB8-5A2A-B2BC-71CE2B007229",
+            "childrenIds" : [],
+            "createdAt" : 780130000.931999,
+            "isUnread" : false,
+            "originatingDevice" : "0492E19D-A918-56AC-B9F2-D195A6AF1AFE",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Keepsakes",
+                "savedURL" : "https://lists.example.com/keepsakes",
+                "timeLastActiveAt" : 780126389.794999,
+                "savedMuteStatus" : "allowAudio"
+              }
+            }
+          },
+          "FC7C13BE-5A64-5DA7-AFCE-B989882CEE77",
+          {
+            "id" : "FC7C13BE-5A64-5DA7-AFCE-B989882CEE77",
+            "title" : null,
+            "parentID" : null,
+            "childrenIds" : [],
+            "createdAt" : 780018055.685,
+            "isUnread" : false,
+            "originatingDevice" : "0492E19D-A918-56AC-B9F2-D195A6AF1AFE",
+            "data" : {
+              "itemContainer" : {
+                "containerType" : {
+                  "spaceItems" : {
+                    "_0" : "02851009-8A9B-5F39-AE52-29B38D05BFA0"
+                  }
+                }
+              }
+            }
+          },
+          "CE2D9E02-9140-5182-ABA1-45FB3138BBED",
+          {
+            "id" : "CE2D9E02-9140-5182-ABA1-45FB3138BBED",
+            "title" : null,
+            "parentID" : null,
+            "childrenIds" : [],
+            "createdAt" : 780065000.465999,
+            "isUnread" : false,
+            "originatingDevice" : "0492E19D-A918-56AC-B9F2-D195A6AF1AFE",
+            "data" : {
+              "itemContainer" : {
+                "containerType" : {
+                  "spaceItems" : {
+                    "_0" : "50E60760-1D21-5200-B6E2-5E7720902F2B"
+                  }
+                }
+              }
+            }
+          },
+          "90F1CF25-D1AB-5922-B02E-822A87433352",
+          {
+            "id" : "90F1CF25-D1AB-5922-B02E-822A87433352",
+            "title" : null,
+            "parentID" : null,
+            "childrenIds" : [],
+            "createdAt" : 780032500.233,
+            "isUnread" : false,
+            "originatingDevice" : "0492E19D-A918-56AC-B9F2-D195A6AF1AFE",
+            "data" : {
+              "itemContainer" : {
+                "containerType" : {
+                  "spaceItems" : {
+                    "_0" : "3C90AB8C-9342-555A-8B0A-B5DB17780D0B"
+                  }
+                }
+              }
+            }
+          },
+          "F78B3A42-4BB8-5A2A-B2BC-71CE2B007229",
+          {
+            "id" : "F78B3A42-4BB8-5A2A-B2BC-71CE2B007229",
+            "title" : null,
+            "parentID" : null,
+            "childrenIds" : [
+              "8F475A9E-EC42-5B84-A543-68E217706863"
+            ],
+            "createdAt" : 780122778.657999,
+            "isUnread" : false,
+            "originatingDevice" : "0492E19D-A918-56AC-B9F2-D195A6AF1AFE",
+            "data" : {
+              "itemContainer" : {
+                "containerType" : {
+                  "spaceItems" : {
+                    "_0" : "EB0FFCEC-CB3F-5794-8E43-837095FD4DA9"
+                  }
+                }
+              }
+            }
+          },
+          "FDDC53DB-9F8A-56EE-8761-C5C40EA73F2E",
+          {
+            "id" : "FDDC53DB-9F8A-56EE-8761-C5C40EA73F2E",
+            "title" : null,
+            "parentID" : "4B04451B-167F-5676-96D1-1E252B06ACFF",
+            "childrenIds" : [],
+            "createdAt" : 780043333.644,
+            "isUnread" : false,
+            "originatingDevice" : "0492E19D-A918-56AC-B9F2-D195A6AF1AFE",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Seed catalogue",
+                "savedURL" : "https://seeds.example.net/catalogue",
+                "timeLastActiveAt" : 780039722.507,
+                "savedMuteStatus" : "allowAudio"
+              }
+            }
+          },
+          "6AE27DE5-8C3A-5B0F-AB28-8911B2C76E1A",
+          {
+            "id" : "6AE27DE5-8C3A-5B0F-AB28-8911B2C76E1A",
+            "title" : null,
+            "parentID" : "D71E0B28-0B0D-5345-B1E3-4B2EA2CF23D1",
+            "childrenIds" : [],
+            "createdAt" : 780144445.479999,
+            "isUnread" : false,
+            "originatingDevice" : "0492E19D-A918-56AC-B9F2-D195A6AF1AFE",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Cycle routes",
+                "savedURL" : "https://maps.example.org/cycling",
+                "timeLastActiveAt" : 780140834.342999,
+                "savedMuteStatus" : "allowAudio"
+              }
+            }
+          },
           "344AFF36-B9C3-5082-A188-7BB32E5C05D2",
           {
             "id" : "344AFF36-B9C3-5082-A188-7BB32E5C05D2",
@@ -734,6 +1001,117 @@
                 "containerType" : {
                   "spaceItems" : {
                     "_0" : "568BAB3B-E139-5EEC-90AC-DF3F217A613F"
+                  }
+                }
+              }
+            }
+          },
+          "4C30AC1B-9594-56B1-BE71-E73E4FB5DFD5",
+          {
+            "id" : "4C30AC1B-9594-56B1-BE71-E73E4FB5DFD5",
+            "title" : null,
+            "parentID" : "344AFF36-B9C3-5082-A188-7BB32E5C05D2",
+            "childrenIds" : [],
+            "createdAt" : 780057778.191999,
+            "isUnread" : false,
+            "originatingDevice" : "0492E19D-A918-56AC-B9F2-D195A6AF1AFE",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Sign maker",
+                "savedURL" : "https://signs.example.com/maker",
+                "timeLastActiveAt" : 780054167.054999,
+                "savedMuteStatus" : "allowAudio"
+              }
+            }
+          },
+          "29A54DD2-B43F-5822-8AFB-C5B271136E04",
+          {
+            "id" : "29A54DD2-B43F-5822-8AFB-C5B271136E04",
+            "title" : null,
+            "parentID" : "B1FBA4BF-6EEE-5936-802E-5170E4EA779B",
+            "childrenIds" : [],
+            "createdAt" : 780115556.383999,
+            "isUnread" : false,
+            "originatingDevice" : "0492E19D-A918-56AC-B9F2-D195A6AF1AFE",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Favourites list",
+                "savedURL" : "https://lists.example.com/favourites",
+                "timeLastActiveAt" : 780111945.246999,
+                "savedMuteStatus" : "allowAudio"
+              }
+            }
+          },
+          "91109E4E-D90F-50FA-A1AE-04D5F4AC9640",
+          {
+            "id" : "91109E4E-D90F-50FA-A1AE-04D5F4AC9640",
+            "title" : null,
+            "parentID" : null,
+            "childrenIds" : [],
+            "createdAt" : 780119167.520999,
+            "isUnread" : false,
+            "originatingDevice" : "0492E19D-A918-56AC-B9F2-D195A6AF1AFE",
+            "data" : {
+              "itemContainer" : {
+                "containerType" : {
+                  "spaceItems" : {
+                    "_0" : "0F2B3983-9453-5C47-8DE2-6FBC0E83A99F"
+                  }
+                }
+              }
+            }
+          },
+          "3B7CBA53-0853-5BA6-B260-5180A8B968AC",
+          {
+            "id" : "3B7CBA53-0853-5BA6-B260-5180A8B968AC",
+            "title" : null,
+            "parentID" : "A260863F-FB0B-598C-9D62-6B9CAD6F25E0",
+            "childrenIds" : [],
+            "createdAt" : 780075833.876999,
+            "isUnread" : false,
+            "originatingDevice" : "0492E19D-A918-56AC-B9F2-D195A6AF1AFE",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Blank search",
+                "savedURL" : "https://search.example.com/",
+                "timeLastActiveAt" : 780072222.739999,
+                "savedMuteStatus" : "allowAudio"
+              }
+            }
+          },
+          "41F1AFC3-C7C7-5AC7-BFE3-01ECDC8DAEC4",
+          {
+            "id" : "41F1AFC3-C7C7-5AC7-BFE3-01ECDC8DAEC4",
+            "title" : null,
+            "parentID" : null,
+            "childrenIds" : [],
+            "createdAt" : 780090278.424999,
+            "isUnread" : false,
+            "originatingDevice" : "0492E19D-A918-56AC-B9F2-D195A6AF1AFE",
+            "data" : {
+              "itemContainer" : {
+                "containerType" : {
+                  "spaceItems" : {
+                    "_0" : "9853C115-F47C-52D4-96DB-C9ECAE81EFB1"
+                  }
+                }
+              }
+            }
+          },
+          "D37CEA5A-736C-5FA1-BE08-1C74892DA46A",
+          {
+            "id" : "D37CEA5A-736C-5FA1-BE08-1C74892DA46A",
+            "title" : null,
+            "parentID" : null,
+            "childrenIds" : [],
+            "createdAt" : 780104722.972999,
+            "isUnread" : false,
+            "originatingDevice" : "0492E19D-A918-56AC-B9F2-D195A6AF1AFE",
+            "data" : {
+              "itemContainer" : {
+                "containerType" : {
+                  "spaceItems" : {
+                    "_0" : "F39759CC-8ED8-5150-8C76-5F3836911290"
                   }
                 }
               }
@@ -802,67 +1180,15 @@
               }
             }
           },
-          "FDDC53DB-9F8A-56EE-8761-C5C40EA73F2E",
+          "78E9C98C-3A1E-5043-9DDA-65380B525335",
           {
-            "id" : "FDDC53DB-9F8A-56EE-8761-C5C40EA73F2E",
-            "title" : null,
-            "parentID" : "4B04451B-167F-5676-96D1-1E252B06ACFF",
-            "childrenIds" : [],
-            "createdAt" : 780043333.644,
-            "isUnread" : false,
-            "originatingDevice" : "0492E19D-A918-56AC-B9F2-D195A6AF1AFE",
-            "data" : {
-              "tab" : {
-                "savedTitle" : "Seed catalogue",
-                "savedURL" : "https://seeds.example.net/catalogue",
-                "timeLastActiveAt" : 780039722.507,
-                "savedMuteStatus" : "allowAudio"
-              }
-            }
-          },
-          "3B7CBA53-0853-5BA6-B260-5180A8B968AC",
-          {
-            "id" : "3B7CBA53-0853-5BA6-B260-5180A8B968AC",
-            "title" : null,
-            "parentID" : "A260863F-FB0B-598C-9D62-6B9CAD6F25E0",
-            "childrenIds" : [],
-            "createdAt" : 780075833.876999,
-            "isUnread" : false,
-            "originatingDevice" : "0492E19D-A918-56AC-B9F2-D195A6AF1AFE",
-            "data" : {
-              "tab" : {
-                "savedTitle" : "Blank search",
-                "savedURL" : "https://search.example.com/",
-                "timeLastActiveAt" : 780072222.739999,
-                "savedMuteStatus" : "allowAudio"
-              }
-            }
-          },
-          "8A641FB9-808F-52D7-B2B1-A777841117AF",
-          {
-            "id" : "8A641FB9-808F-52D7-B2B1-A777841117AF",
-            "title" : null,
-            "parentID" : "7A937810-012A-5F7E-B0E5-194E2F4FB4AA",
-            "childrenIds" : [],
-            "createdAt" : 780014444.548,
-            "isUnread" : false,
-            "originatingDevice" : "0492E19D-A918-56AC-B9F2-D195A6AF1AFE",
-            "data" : {
-              "tab" : {
-                "savedTitle" : "Canvas",
-                "savedURL" : "https://canvas.example.com/",
-                "timeLastActiveAt" : 780010833.411,
-                "savedMuteStatus" : "allowAudio"
-              }
-            }
-          },
-          "41F1AFC3-C7C7-5AC7-BFE3-01ECDC8DAEC4",
-          {
-            "id" : "41F1AFC3-C7C7-5AC7-BFE3-01ECDC8DAEC4",
+            "id" : "78E9C98C-3A1E-5043-9DDA-65380B525335",
             "title" : null,
             "parentID" : null,
-            "childrenIds" : [],
-            "createdAt" : 780090278.424999,
+            "childrenIds" : [
+              "12835C4D-EC01-58DE-9A31-7FE64531D18B"
+            ],
+            "createdAt" : 780079445.013999,
             "isUnread" : false,
             "originatingDevice" : "0492E19D-A918-56AC-B9F2-D195A6AF1AFE",
             "data" : {
@@ -872,6 +1198,45 @@
                     "_0" : "9853C115-F47C-52D4-96DB-C9ECAE81EFB1"
                   }
                 }
+              }
+            }
+          },
+          "9F40C0BC-1087-5409-B522-EA5BEEEB027E",
+          {
+            "id" : "9F40C0BC-1087-5409-B522-EA5BEEEB027E",
+            "title" : null,
+            "parentID" : null,
+            "childrenIds" : [
+              "D6FCDA5F-710C-5C64-8E4A-1CA9D6F75F85"
+            ],
+            "createdAt" : 780151667.753999,
+            "isUnread" : false,
+            "originatingDevice" : "0492E19D-A918-56AC-B9F2-D195A6AF1AFE",
+            "data" : {
+              "itemContainer" : {
+                "containerType" : {
+                  "spaceItems" : {
+                    "_0" : "D8244859-5F34-56D7-A40F-C21594CB8F43"
+                  }
+                }
+              }
+            }
+          },
+          "CB3155BD-4C4A-54AE-AA4F-7BA1F49B654B",
+          {
+            "id" : "CB3155BD-4C4A-54AE-AA4F-7BA1F49B654B",
+            "title" : null,
+            "parentID" : "E0BE42F0-6068-5B06-A4D5-4477FE0FBC05",
+            "childrenIds" : [],
+            "createdAt" : 780028889.096,
+            "isUnread" : false,
+            "originatingDevice" : "0492E19D-A918-56AC-B9F2-D195A6AF1AFE",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Experiments",
+                "savedURL" : "https://lab.example.org/experiments",
+                "timeLastActiveAt" : 780025277.959,
+                "savedMuteStatus" : "allowAudio"
               }
             }
           }

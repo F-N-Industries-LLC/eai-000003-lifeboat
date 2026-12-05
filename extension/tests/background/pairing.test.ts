@@ -386,6 +386,45 @@ describe('the document', () => {
     expect((app.last('data.changed')?.payload as { document: BackupFile }).document.spaces[0]?.name).toBe('Home');
   });
 
+  it('settings merge key by key: a setting changed here is stamped and outlives an older copy from the app, a later one from the app wins', async () => {
+    const { worker, app } = await paired();
+    await worker.ask('settings.setModule', { id: 'media', on: false });
+    const mine = (app.last('data.changed')?.payload as { document: BackupFile }).document;
+    const stamp = mine.settings.settingsUpdatedAt?.['modules.media'];
+    expect(stamp).toMatch(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/);
+    expect(mine.settings.modules?.media).toBe(false);
+
+    const count = app.of('data.changed').length;
+    const earlier = toTime(Date.now() - 60_000);
+    const later = toTime(Date.now() + 60_000);
+    await app.send('data.replace', {
+      document: {
+        ...mine,
+        settings: {
+          ...mine.settings,
+          appearance: 'dark',
+          modules: { ...mine.settings.modules, media: true, boosts: false },
+          shortcuts: { 'tab.pin': 'Alt+P' },
+          settingsUpdatedAt: { appearance: later, 'modules.media': earlier, 'modules.boosts': later, 'shortcuts.tab.pin': later },
+        },
+      },
+    });
+    const { settings } = await worker.doc();
+    expect(settings.modules).toMatchObject({ media: false, boosts: false });
+    expect(settings.appearance).toBe('dark');
+    expect(settings.shortcuts).toEqual({ 'tab.pin': 'Alt+P' });
+    expect(settings.settingsUpdatedAt).toEqual({ appearance: later, 'modules.media': stamp, 'modules.boosts': later, 'shortcuts.tab.pin': later });
+    // The app's copy of the media switch was the older one: it is told, once.
+    expect(app.of('data.changed')).toHaveLength(count + 1);
+    const told = (app.last('data.changed')?.payload as { document: BackupFile }).document;
+    expect(told.settings.modules?.media).toBe(false);
+    // The app agrees: nothing more is said.
+    await app.send('data.replace', { document: told });
+    expect(app.of('data.changed')).toHaveLength(count + 1);
+    // What the app's copy brought is not stamped again as if it had been changed here.
+    expect((await worker.doc()).settings.settingsUpdatedAt).toEqual({ appearance: later, 'modules.media': stamp, 'modules.boosts': later, 'shortcuts.tab.pin': later });
+  });
+
   it('a Space the app deleted has its open tabs archived first (nothing is deleted without an archive entry)', async () => {
     const { worker, app, windowId } = await paired();
     const work = await worker.ask('space.create', { name: 'Work' });
@@ -492,7 +531,7 @@ describe('commands from the app', () => {
     expect(inWindow.data?.windowId).not.toBe(windowId);
     expect(worker.fake.tabs.get(inWindow.data?.tabId as number)?.url).toBe('https://window.example.com/');
 
-    expect(await app.command('tabs.open', { url: 'file:///etc/passwd' })).toEqual({ ok: false, error: '"url" must be a web address.' });
+    expect(await app.command('tabs.open', { url: 'file:///etc/passwd' })).toEqual({ ok: false, error: 'failed', detail: '"url" must be a web address.' });
   });
 
   it('tabs.open with an item opens the item’s one tab, and focuses it the second time', async () => {
@@ -511,7 +550,7 @@ describe('commands from the app', () => {
     const [first, second] = worker.fake.tabsIn(windowId).map((tab) => tab.id) as [number, number];
     expect(await app.command('tabs.focus', { tabId: first })).toEqual({ ok: true, data: {} });
     expect(worker.fake.activeTab(windowId)?.id).toBe(first);
-    expect(await app.command('tabs.focus', { tabId: 99999 })).toEqual({ ok: false, error: 'That tab is no longer open.' });
+    expect(await app.command('tabs.focus', { tabId: 99999 })).toEqual({ ok: false, error: 'notFound' });
 
     await app.command('tabs.navigate', { tabId: second, url: 'https://navigated.example.com/' });
     expect(worker.fake.tabs.get(second)?.url).toBe('https://navigated.example.com/');
@@ -519,7 +558,7 @@ describe('commands from the app', () => {
     const work = await worker.ask('space.create', { name: 'Work' });
     expect(await app.command('tabs.move', { tabId: second, windowId, index: -1, spaceId: work.id })).toEqual({ ok: true, data: {} });
     expect((await worker.live()).tabs[second]?.spaceId).toBe(work.id);
-    expect(await app.command('tabs.move', { tabId: second, spaceId: 'no-such-space' })).toEqual({ ok: false, error: 'That Space does not exist.' });
+    expect(await app.command('tabs.move', { tabId: second, spaceId: 'no-such-space' })).toEqual({ ok: false, error: 'notFound' });
 
     expect(await app.command('tabs.close', { tabIds: [second] })).toEqual({ ok: true, data: {} });
     expect(worker.fake.tabs.has(second)).toBe(false);
@@ -538,12 +577,12 @@ describe('commands from the app', () => {
 
     expect(await app.command('windows.setFrame', { windowId, frame: { x: 40.4, y: 60, width: 900, height: 700 } })).toEqual({ ok: true, data: {} });
     expect(worker.fake.windows.get(windowId)).toMatchObject({ left: 40, top: 60, width: 900, height: 700 });
-    expect(await app.command('windows.setFrame', { windowId: 424242, frame: {} })).toEqual({ ok: false, error: 'That window is no longer open.' });
+    expect(await app.command('windows.setFrame', { windowId: 424242, frame: {} })).toEqual({ ok: false, error: 'notFound' });
 
     const work = await worker.ask('space.create', { name: 'Work', activate: false });
     await app.command('spaces.activate', { spaceId: work.id });
     expect((await worker.live()).windows[windowId]?.activeSpaceId).toBe(work.id);
-    expect(await app.command('spaces.activate', { spaceId: 'nope' })).toEqual({ ok: false, error: 'That Space does not exist.' });
+    expect(await app.command('spaces.activate', { spaceId: 'nope' })).toEqual({ ok: false, error: 'notFound' });
   });
 
   it('media.control, peek.open and the Boost commands reach their modules', async () => {
@@ -568,14 +607,17 @@ describe('commands from the app', () => {
       ['split.remove', { tabId: a }],
       ['split.swap', { tabId: a }],
       ['made.up', {}],
+      // The bookmarks and history sources (build document X9.2) are not in this extension, so they are never on.
+      ['bookmarks.search', { query: 'lifeboat', limit: 20 }],
+      ['history.search', { query: 'lifeboat', limit: 20 }],
     ] as const) {
       expect(await app.command(name, args), name).toEqual({ ok: false, error: 'unsupported' });
     }
     await worker.ask('settings.setModule', { id: 'media', on: false });
     expect(await app.command('media.control', { tabId: a, action: 'mute' })).toEqual({ ok: false, error: 'unsupported' });
-    // Page controls without access to the site are also something the app should label, not retry.
+    // Page controls without access to the site: the user has not allowed it, which is `denied`.
     await worker.ask('settings.setModule', { id: 'media', on: true });
-    expect(await app.command('media.control', { tabId: a, action: 'next' })).toEqual({ ok: false, error: 'unsupported' });
+    expect(await app.command('media.control', { tabId: a, action: 'next' })).toEqual({ ok: false, error: 'denied' });
   });
 
   it('with Split View, the split commands work over the link', async () => {
@@ -588,11 +630,32 @@ describe('commands from the app', () => {
     expect(worker.fake.tabs.get(a)?.splitViewId ?? -1).toBe(-1);
   });
 
+  it('a tab the browser no longer has is "notFound", whoever notices', async () => {
+    const { app } = await paired();
+    // The browser's own refusal, in the browser's words, is given the protocol's word.
+    expect(await app.command('tabs.navigate', { tabId: 424242, url: 'https://example.com/' })).toEqual({ ok: false, error: 'notFound' });
+    expect(await app.command('windows.focus', { windowId: 424242 })).toEqual({ ok: false, error: 'notFound' });
+    expect(await app.command('boosts.setEnabled', { id: 'no-such-boost', enabled: true })).toEqual({ ok: false, error: 'notFound' });
+  });
+
+  it('a message of an unknown type is answered "unknown" when it carries an id, and ignored when it does not', async () => {
+    const { app } = await paired();
+    const count = app.sent.length;
+    await app.send('tabs.teleport', { tabId: 1 });
+    expect(app.sent).toHaveLength(count);
+    await app.send('tabs.teleport', { tabId: 1 }, 'q1');
+    expect(app.sent.slice(count)).toEqual([{ v: 1, type: 'result', replyTo: 'q1', payload: { ok: false, error: 'unknown' } }]);
+    // An answer is never answered, even one with an id of its own.
+    await app.send('result', { ok: true, data: {} }, 'q2');
+    await app.send('pong', {}, 'q3');
+    expect(app.sent).toHaveLength(count + 1);
+  });
+
   it('a command before the app’s user has said yes is refused', async () => {
     const { worker, app, windowId } = await turnOn('asks');
     await app.welcome(false);
     const tabs = worker.fake.tabsIn(windowId).length;
-    expect(await app.command('tabs.open', { url: 'https://early.example.com/' })).toEqual({ ok: false, error: 'unpaired' });
+    expect(await app.command('tabs.open', { url: 'https://early.example.com/' })).toEqual({ ok: false, error: 'denied' });
     expect(worker.fake.tabsIn(windowId)).toHaveLength(tabs);
   });
 });

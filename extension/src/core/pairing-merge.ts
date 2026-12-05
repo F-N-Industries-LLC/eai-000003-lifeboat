@@ -12,7 +12,11 @@
  *     deleted folder's contents move up one level;
  *   - a record only this side has, with no tombstone for it, was made here
  *     since the last exchange and is kept;
- *   - settings and the routing fallback are the app's.
+ *   - settings merge key by key, the later change winning by the stamps in
+ *     `settings.settingsUpdatedAt` (an entry of `shortcuts` or `modules` is a
+ *     key of its own); a key with no stamp counts as oldest, and equal stamps
+ *     take the app's copy;
+ *   - the routing fallback is the app's.
  *
  * The first document after pairing is different: the app has just merged the
  * two copies by the full Merge rules, matching by name and address and
@@ -26,7 +30,7 @@
  */
 import type { BackupFile, Boost, Id, Item, LifeboatDocument, Rule, Settings, Space, Tombstone } from './model';
 import { normalizeUrl } from './url';
-import { clone, timeOrOldest, toTime } from './util';
+import { clone, isRecord, timeOrOldest, toTime } from './util';
 
 type Stamped = { id: Id; updatedAt?: string };
 
@@ -105,13 +109,110 @@ function tidy(doc: LifeboatDocument, tombstones: Map<Id, Tombstone>): void {
   doc.tombstones = [...tombstones.values()].filter((tombstone) => !living.has(tombstone.id));
 }
 
-/** The app's settings, except whether this browser pairs at all, which is this browser's own business. */
-function takeSettings(theirs: Settings, local: Settings): Settings {
-  const settings = clone(theirs);
-  const pairing = local.modules?.pairing;
-  if (pairing !== undefined) settings.modules = { ...(settings.modules ?? {}), pairing };
-  else if (settings.modules && 'pairing' in settings.modules) delete settings.modules.pairing;
+// ───────────────────────────── settings ─────────────────────────────
+
+const STAMPS = 'settingsUpdatedAt';
+/** Settings that are lists of entries, each merged and stamped on its own. */
+const PER_ENTRY = ['shortcuts', 'modules'] as const;
+/** Whether this browser pairs at all is this browser's own business: never taken from the app. */
+const OWN_KEY = 'modules.pairing';
+
+const isPerEntry = (key: string): key is (typeof PER_ENTRY)[number] => (PER_ENTRY as readonly string[]).includes(key);
+
+function stampsOf(settings: Settings): Record<string, string> {
+  const stamps = settings[STAMPS];
+  return isRecord(stamps) ? (Object.fromEntries(Object.entries(stamps).filter(([, time]) => typeof time === 'string')) as Record<string, string>) : {};
+}
+
+/** Every setting under the key its stamp has: `appearance`, `shortcuts.<id>`, `modules.<id>`. */
+function flatten(settings: Settings): Map<string, unknown> {
+  const flat = new Map<string, unknown>();
+  for (const [key, value] of Object.entries(settings)) {
+    if (key === STAMPS || value === undefined) continue;
+    if (isPerEntry(key) && isRecord(value)) {
+      for (const [id, entry] of Object.entries(value)) if (entry !== undefined) flat.set(`${key}.${id}`, entry);
+    } else flat.set(key, value);
+  }
+  return flat;
+}
+
+function unflatten(flat: Map<string, unknown>, stamps: Record<string, string>, keep: readonly string[]): Settings {
+  const settings: Settings = {};
+  // An empty list the app sent stays an empty list, so the two copies can be told to be the same.
+  for (const key of keep) settings[key] = {};
+  for (const [key, value] of flat) {
+    const list = PER_ENTRY.find((name) => key.startsWith(`${name}.`));
+    if (list) (settings[list] ??= {})[key.slice(list.length + 1)] = value as never;
+    else settings[key] = value;
+  }
+  if (Object.keys(stamps).length > 0) settings[STAMPS] = stamps;
   return settings;
+}
+
+/**
+ * Marks what a change made on this device changed: every setting whose value
+ * is not what it was is stamped with `now`. Called for every local write of
+ * the document, an import included; the stamps a writer brought along (a
+ * backup file's) are not believed, because the change is being made here, now.
+ */
+export function stampSettings(before: Settings, after: Settings, now: number): void {
+  const was = flatten(before);
+  const is = flatten(after);
+  const stamps = stampsOf(before);
+  for (const key of new Set([...was.keys(), ...is.keys()])) {
+    if (JSON.stringify(was.get(key)) !== JSON.stringify(is.get(key))) stamps[key] = toTime(now);
+  }
+  if (Object.keys(stamps).length > 0) after[STAMPS] = stamps;
+  else delete after[STAMPS];
+}
+
+/**
+ * Settings from the app merged into this side's, key by key. A key one side
+ * does not have is only a deletion when that side stamped it; otherwise it
+ * simply never knew the key, and the other side's value stays.
+ */
+export function mergeSettingsFromApp(local: Settings, theirs: Settings): Settings {
+  const mine = flatten(local);
+  const app = flatten(theirs);
+  const myStamps = stampsOf(local);
+  const appStamps = stampsOf(theirs);
+  const flat = new Map<string, unknown>();
+  const stamps: Record<string, string> = {};
+  for (const key of new Set([...app.keys(), ...mine.keys(), ...Object.keys(appStamps), ...Object.keys(myStamps)])) {
+    const myTime = timeOrOldest(myStamps[key]);
+    const appTime = timeOrOldest(appStamps[key]);
+    let fromHere: boolean;
+    if (key === OWN_KEY) fromHere = true;
+    else if (mine.has(key) && app.has(key)) fromHere = myTime > appTime;
+    else if (mine.has(key)) fromHere = !(appStamps[key] !== undefined && appTime >= myTime);
+    else if (app.has(key)) fromHere = myStamps[key] !== undefined && myTime > appTime;
+    else fromHere = myTime > appTime;
+    const [values, times] = fromHere ? [mine, myStamps] : [app, appStamps];
+    if (values.has(key)) flat.set(key, clone(values.get(key)));
+    if (times[key] !== undefined) stamps[key] = times[key];
+  }
+  return unflatten(
+    flat,
+    stamps,
+    PER_ENTRY.filter((name) => isRecord(theirs[name])),
+  );
+}
+
+/** The app's settings whole, as at first pairing, except whether this browser pairs at all. */
+function takeSettings(theirs: Settings, local: Settings): Settings {
+  const flat = flatten(theirs);
+  const stamps = stampsOf(theirs);
+  flat.delete(OWN_KEY);
+  delete stamps[OWN_KEY];
+  const pairing = flatten(local).get(OWN_KEY);
+  if (pairing !== undefined) flat.set(OWN_KEY, pairing);
+  const stamped = stampsOf(local)[OWN_KEY];
+  if (stamped !== undefined) stamps[OWN_KEY] = stamped;
+  return unflatten(
+    clone(flat),
+    stamps,
+    PER_ENTRY.filter((name) => isRecord(theirs[name])),
+  );
 }
 
 /** Merges the app's document into this one by id. Neither argument is changed. */
@@ -126,7 +227,7 @@ export function mergeFromApp(local: LifeboatDocument, incoming: BackupFile | Lif
   doc.boosts = mergeRecords<Boost>(local.boosts, theirs.boosts ?? [], tombstones).map((boost) => clone(boost));
   const disarmedBoostIds = guardJavascript(doc.boosts, local.boosts, now);
 
-  if (theirs.settings) doc.settings = takeSettings(theirs.settings, local.settings);
+  if (theirs.settings) doc.settings = mergeSettingsFromApp(local.settings, theirs.settings);
   if (theirs.routingFallback) doc.routingFallback = clone(theirs.routingFallback);
   tidy(doc, tombstones);
 

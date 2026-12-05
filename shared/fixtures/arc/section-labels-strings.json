@@ -1,0 +1,229 @@
+{
+  "version" : 1,
+  "sidebar" : {
+    "containers" : [
+      {
+        "global" : {}
+      },
+      {
+        "spaces" : [
+          "7E5ED8B3-174F-5EA4-A1C4-02ADF3712781",
+          {
+            "id" : "7E5ED8B3-174F-5EA4-A1C4-02ADF3712781",
+            "title" : "Only the old list",
+            "profile" : {
+              "default" : true
+            },
+            "containerIDs" : [
+              "pinned",
+              "406D20CA-3D84-5B50-A154-A59701EA9770",
+              "unpinned",
+              "313F9E2C-9FAA-5708-998F-4AE177084D73"
+            ]
+          },
+          "65CCE1FF-7DC8-552F-A8B5-6B53926AB236",
+          {
+            "id" : "65CCE1FF-7DC8-552F-A8B5-6B53926AB236",
+            "title" : "Strings in the new list",
+            "profile" : {
+              "default" : true
+            },
+            "newContainerIDs" : [
+              "unpinned",
+              "A347D830-B1AE-5594-AD32-ED264E52D01F",
+              "pinned",
+              "D4B6855B-E32A-5F8A-9051-CCB29874D6A5"
+            ]
+          }
+        ],
+        "items" : [
+          "421B8933-3A8C-573E-B79B-F4F83A6608BA",
+          {
+            "id" : "421B8933-3A8C-573E-B79B-F4F83A6608BA",
+            "title" : null,
+            "parentID" : null,
+            "childrenIds" : [],
+            "createdAt" : 780003611.137,
+            "isUnread" : false,
+            "originatingDevice" : "A97586AC-BE2F-5FFB-9DAD-02ADD1151B87",
+            "data" : {
+              "itemContainer" : {
+                "containerType" : {
+                  "topApps" : {
+                    "_0" : {
+                      "default" : true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "406D20CA-3D84-5B50-A154-A59701EA9770",
+          {
+            "id" : "406D20CA-3D84-5B50-A154-A59701EA9770",
+            "title" : null,
+            "parentID" : null,
+            "childrenIds" : [
+              "0999B0E8-9E66-51B9-9212-9233DEA330F8"
+            ],
+            "createdAt" : 780007222.274,
+            "isUnread" : false,
+            "originatingDevice" : "A97586AC-BE2F-5FFB-9DAD-02ADD1151B87",
+            "data" : {
+              "itemContainer" : {
+                "containerType" : {
+                  "spaceItems" : {
+                    "_0" : "7E5ED8B3-174F-5EA4-A1C4-02ADF3712781"
+                  }
+                }
+              }
+            }
+          },
+          "0999B0E8-9E66-51B9-9212-9233DEA330F8",
+          {
+            "id" : "0999B0E8-9E66-51B9-9212-9233DEA330F8",
+            "title" : null,
+            "parentID" : "406D20CA-3D84-5B50-A154-A59701EA9770",
+            "childrenIds" : [],
+            "createdAt" : 780014444.548,
+            "isUnread" : false,
+            "originatingDevice" : "A97586AC-BE2F-5FFB-9DAD-02ADD1151B87",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Old list pin",
+                "savedURL" : "https://example.com/old-list",
+                "timeLastActiveAt" : 780010833.411,
+                "savedMuteStatus" : "allowAudio"
+              }
+            }
+          },
+          "313F9E2C-9FAA-5708-998F-4AE177084D73",
+          {
+            "id" : "313F9E2C-9FAA-5708-998F-4AE177084D73",
+            "title" : null,
+            "parentID" : null,
+            "childrenIds" : [
+              "8C0BF7BC-9920-52A7-BA74-629B4B341569"
+            ],
+            "createdAt" : 780018055.685,
+            "isUnread" : false,
+            "originatingDevice" : "A97586AC-BE2F-5FFB-9DAD-02ADD1151B87",
+            "data" : {
+              "itemContainer" : {
+                "containerType" : {
+                  "spaceItems" : {
+                    "_0" : "7E5ED8B3-174F-5EA4-A1C4-02ADF3712781"
+                  }
+                }
+              }
+            }
+          },
+          "8C0BF7BC-9920-52A7-BA74-629B4B341569",
+          {
+            "id" : "8C0BF7BC-9920-52A7-BA74-629B4B341569",
+            "title" : null,
+            "parentID" : "313F9E2C-9FAA-5708-998F-4AE177084D73",
+            "childrenIds" : [],
+            "createdAt" : 780025277.959,
+            "isUnread" : false,
+            "originatingDevice" : "A97586AC-BE2F-5FFB-9DAD-02ADD1151B87",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "Old list tab",
+                "savedURL" : "https://example.org/old-list-tab",
+                "timeLastActiveAt" : 780021666.822,
+                "savedMuteStatus" : "allowAudio"
+              }
+            }
+          },
+          "D4B6855B-E32A-5F8A-9051-CCB29874D6A5",
+          {
+            "id" : "D4B6855B-E32A-5F8A-9051-CCB29874D6A5",
+            "title" : null,
+            "parentID" : null,
+            "childrenIds" : [
+              "1A6E059A-598A-5390-85B1-24CC7889CA34"
+            ],
+            "createdAt" : 780028889.096,
+            "isUnread" : false,
+            "originatingDevice" : "A97586AC-BE2F-5FFB-9DAD-02ADD1151B87",
+            "data" : {
+              "itemContainer" : {
+                "containerType" : {
+                  "spaceItems" : {
+                    "_0" : "65CCE1FF-7DC8-552F-A8B5-6B53926AB236"
+                  }
+                }
+              }
+            }
+          },
+          "1A6E059A-598A-5390-85B1-24CC7889CA34",
+          {
+            "id" : "1A6E059A-598A-5390-85B1-24CC7889CA34",
+            "title" : null,
+            "parentID" : "D4B6855B-E32A-5F8A-9051-CCB29874D6A5",
+            "childrenIds" : [],
+            "createdAt" : 780036111.37,
+            "isUnread" : false,
+            "originatingDevice" : "A97586AC-BE2F-5FFB-9DAD-02ADD1151B87",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "New list pin",
+                "savedURL" : "https://example.com/new-list",
+                "timeLastActiveAt" : 780032500.233,
+                "savedMuteStatus" : "allowAudio"
+              }
+            }
+          },
+          "A347D830-B1AE-5594-AD32-ED264E52D01F",
+          {
+            "id" : "A347D830-B1AE-5594-AD32-ED264E52D01F",
+            "title" : null,
+            "parentID" : null,
+            "childrenIds" : [
+              "3603C69C-0990-5781-9911-8E65C64B0A10"
+            ],
+            "createdAt" : 780039722.507,
+            "isUnread" : false,
+            "originatingDevice" : "A97586AC-BE2F-5FFB-9DAD-02ADD1151B87",
+            "data" : {
+              "itemContainer" : {
+                "containerType" : {
+                  "spaceItems" : {
+                    "_0" : "65CCE1FF-7DC8-552F-A8B5-6B53926AB236"
+                  }
+                }
+              }
+            }
+          },
+          "3603C69C-0990-5781-9911-8E65C64B0A10",
+          {
+            "id" : "3603C69C-0990-5781-9911-8E65C64B0A10",
+            "title" : null,
+            "parentID" : "A347D830-B1AE-5594-AD32-ED264E52D01F",
+            "childrenIds" : [],
+            "createdAt" : 780046944.781,
+            "isUnread" : false,
+            "originatingDevice" : "A97586AC-BE2F-5FFB-9DAD-02ADD1151B87",
+            "data" : {
+              "tab" : {
+                "savedTitle" : "New list tab",
+                "savedURL" : "https://example.org/new-list-tab",
+                "timeLastActiveAt" : 780043333.644,
+                "savedMuteStatus" : "allowAudio"
+              }
+            }
+          }
+        ],
+        "topAppsContainerIDs" : [
+          {
+            "default" : true
+          },
+          "421B8933-3A8C-573E-B79B-F4F83A6608BA"
+        ]
+      }
+    ]
+  },
+  "sidebarSyncState" : {},
+  "firebaseSyncState" : {}
+}

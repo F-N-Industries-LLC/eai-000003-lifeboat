@@ -13,13 +13,17 @@
     "boosts": 0,
     "splitViews": 0,
     "duplicates": 0,
+    "orphans": 0,
     "other": 1
   },
   "spaces": [
     {
       "name": "Studio",
       "color": "#3B82F6",
-      "icon": "symbol:layers"
+      "icon": "symbol:layers",
+      "arcProfile": "Default",
+      "arcId": "2138C71A-C0C8-51F3-AFCF-E377143183EC",
+      "note": null
     }
   ],
   "items": [
@@ -29,7 +33,8 @@
       "title": "Project overview",
       "customTitle": null,
       "url": "https://docs.example.com/projects/overview",
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "89A068C0-0695-5BDF-B072-AF6344A447C3"
     },
     {
       "space": "Studio",
@@ -37,7 +42,8 @@
       "title": "Clients",
       "customTitle": null,
       "url": null,
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "81A2262C-30E9-5264-B20F-9AB5FEC08511"
     },
     {
       "space": "Studio",
@@ -47,7 +53,8 @@
       "url": "https://crm.example.com/clients",
       "folderPath": [
         "Clients"
-      ]
+      ],
+      "arcId": "F70998C1-BF13-5C36-BFD5-8647DCFC0409"
     },
     {
       "space": "Studio",
@@ -57,7 +64,8 @@
       "url": null,
       "folderPath": [
         "Clients"
-      ]
+      ],
+      "arcId": "D5865CB2-B7D5-531F-8E1C-A84516B492C5"
     },
     {
       "space": "Studio",
@@ -68,7 +76,8 @@
       "folderPath": [
         "Clients",
         "Northwind"
-      ]
+      ],
+      "arcId": "3E59C217-0D53-5826-BB19-5A80F7F066B3"
     },
     {
       "space": "Studio",
@@ -79,7 +88,8 @@
       "folderPath": [
         "Clients",
         "Northwind"
-      ]
+      ],
+      "arcId": "FA449332-A68F-5C5C-B3AC-2AB4B7EDE896"
     },
     {
       "space": "Studio",
@@ -91,7 +101,8 @@
         "Clients",
         "Northwind",
         "Design"
-      ]
+      ],
+      "arcId": "C6A669CC-64DC-59F5-84B7-508E9C3F5807"
     },
     {
       "space": "Studio",
@@ -103,7 +114,8 @@
         "Clients",
         "Northwind",
         "Design"
-      ]
+      ],
+      "arcId": "A10D26A1-FF44-59B6-8C9E-84F4C907142E"
     },
     {
       "space": "Studio",
@@ -115,7 +127,8 @@
         "Clients",
         "Northwind",
         "Design"
-      ]
+      ],
+      "arcId": "152873EE-CAFE-54E1-BB2E-BAFB8DF53BED"
     },
     {
       "space": "Studio",
@@ -127,7 +140,8 @@
         "Clients",
         "Northwind",
         "Design"
-      ]
+      ],
+      "arcId": "81A0DEEA-F1D2-52DC-AFA5-766B009442F8"
     },
     {
       "space": "Studio",
@@ -139,7 +153,8 @@
         "Clients",
         "Northwind",
         "Design"
-      ]
+      ],
+      "arcId": "397E0B5D-4065-55DF-8220-76BDA739D16A"
     },
     {
       "space": "Studio",
@@ -150,7 +165,8 @@
       "folderPath": [
         "Clients",
         "Northwind"
-      ]
+      ],
+      "arcId": "7C1473BD-8FD4-5F24-90A1-B99FA42B1677"
     },
     {
       "space": "Studio",
@@ -158,7 +174,8 @@
       "title": "Empty for now",
       "customTitle": null,
       "url": null,
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "FE96A82A-4858-57D3-B2A9-1E6EB848FB90"
     },
     {
       "space": "Studio",
@@ -166,7 +183,8 @@
       "title": "Untitled Folder",
       "customTitle": null,
       "url": null,
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "3E2F119A-EB39-51DA-9B23-F6EE22C45869"
     },
     {
       "space": "Studio",
@@ -176,7 +194,8 @@
       "url": "https://notes.example.org/n/loose",
       "folderPath": [
         "Untitled Folder"
-      ]
+      ],
+      "arcId": "EA90339E-E1F0-5ABB-9AD4-7CEA9DC26BB4"
     },
     {
       "space": "Studio",
@@ -184,7 +203,8 @@
       "title": "Reference",
       "customTitle": null,
       "url": null,
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "2E8318B6-E6F3-5A33-B9BE-1D6EF4B5134D"
     },
     {
       "space": "Studio",
@@ -194,7 +214,8 @@
       "url": null,
       "folderPath": [
         "Reference"
-      ]
+      ],
+      "arcId": "82D1DA30-3ECF-5A9A-A2A7-F587B0DE174C"
     },
     {
       "space": "Studio",
@@ -205,7 +226,8 @@
       "folderPath": [
         "Reference",
         "Standards"
-      ]
+      ],
+      "arcId": "17EE11B7-BD77-5E2D-85AF-F8E9F0AC4857"
     },
     {
       "space": "Studio",
@@ -217,7 +239,8 @@
         "Reference",
         "Standards",
         "Web"
-      ]
+      ],
+      "arcId": "6F0F39FE-C8E4-592F-A7AC-68239B73BC27"
     }
   ]
 }

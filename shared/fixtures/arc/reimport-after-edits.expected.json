@@ -1,0 +1,72 @@
+{
+  "description": "Each imported Space and item remembers its Arc id, so a second import matches it exactly even after the user edits it in Lifeboat. Import 'first' into an empty Lifeboat. Apply 'edits' to the records with those Arc ids: a Space is renamed, a folder is renamed, a pin gets a new address, a pin gets a custom title, and a pin is moved to another Space. Then import 'second'. Matching by name and address alone would bring back a second 'Work' Space with a 'Q3' folder, a second 'Q3 goals' and a second 'Music'. Matching by Arc id first adds exactly the 2 items in 'added' (given with the names as they are after the edits), and every edit still holds afterwards.",
+  "first": "acceptance-3-spaces-40-pins.json",
+  "edits": [
+    {
+      "what": "space",
+      "arcId": "A9210CC3-D433-5D9E-90B9-D631AC0B2389",
+      "set": {
+        "name": "Job"
+      }
+    },
+    {
+      "what": "item",
+      "arcId": "2AA71C6A-D837-52C0-AE07-A763A1723F1F",
+      "set": {
+        "title": "Third quarter"
+      }
+    },
+    {
+      "what": "item",
+      "arcId": "B95EAA35-5374-56C6-A025-EC301A3F20C9",
+      "set": {
+        "url": "https://docs.example.com/planning/q3/goals-final"
+      }
+    },
+    {
+      "what": "item",
+      "arcId": "C388A7D8-38F0-5181-B61C-541DA1D12178",
+      "set": {
+        "customTitle": "Family photos"
+      }
+    },
+    {
+      "what": "item",
+      "arcId": "45F2FC40-8EF0-5BFD-A901-B3302D3146B0",
+      "moveTo": {
+        "space": "Side Projects",
+        "folderPath": []
+      }
+    }
+  ],
+  "second": "acceptance-3-spaces-40-pins-plus-2.json",
+  "addedCounts": {
+    "spaces": 0,
+    "folders": 0,
+    "pinnedTabs": 2,
+    "favorites": 0
+  },
+  "added": [
+    {
+      "space": "Job",
+      "kind": "pin",
+      "title": "Q3 hiring plan",
+      "customTitle": null,
+      "url": "https://docs.example.com/planning/q3/hiring",
+      "folderPath": [
+        "Planning",
+        "Third quarter"
+      ],
+      "arcId": "14E8FA07-7605-5073-901F-D82AF927412B"
+    },
+    {
+      "space": "Personal",
+      "kind": "pin",
+      "title": "Portuguese course",
+      "customTitle": null,
+      "url": "https://learn.example.org/courses/portuguese-a1",
+      "folderPath": [],
+      "arcId": "843AF6F1-677C-58C8-94F4-C70741F4EE34"
+    }
+  ]
+}

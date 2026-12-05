@@ -1,0 +1,217 @@
+{
+  "description": "Two Arc profiles. Each Space's profile is read: {\"default\": {}} and a missing 'profile' are 'Default'; the custom form gives its directory, with or without the \"_0\" wrapper. Favorites are taken profile by profile with the default profile first, although the file lists Profile 3's root first: the default profile's 10 (one of them under a root that has no profile object before it, which counts as the default profile), then Profile 3's first 2. Profile 3's other 2 become pinned tabs at the end of the first Space on Profile 3, 'Client', which is the second Space of the file.",
+  "boostsFolder": null,
+  "counts": {
+    "spaces": 4,
+    "folders": 0,
+    "pinnedTabs": 6,
+    "favorites": 12
+  },
+  "skipped": {
+    "unpinnedTabs": 0,
+    "easels": 0,
+    "boosts": 0,
+    "splitViews": 0,
+    "duplicates": 0,
+    "orphans": 0,
+    "other": 0
+  },
+  "spaces": [
+    {
+      "name": "Home",
+      "color": "#3B82F6",
+      "icon": "🏠",
+      "arcProfile": "Default",
+      "arcId": "thebrowser.company.defaultPersonalSpaceID",
+      "note": null
+    },
+    {
+      "name": "Client",
+      "color": "#EF4444",
+      "icon": "symbol:people",
+      "arcProfile": "Profile 3",
+      "arcId": "78B5D36A-6898-5486-8782-7C2B2902E655",
+      "note": null
+    },
+    {
+      "name": "Client archive",
+      "color": "#F59E0B",
+      "icon": null,
+      "arcProfile": "Profile 3",
+      "arcId": "74D2A735-5DC0-52F4-9BE6-3E9D333E3132",
+      "note": null
+    },
+    {
+      "name": "Scratch",
+      "color": "#10B981",
+      "icon": null,
+      "arcProfile": "Default",
+      "arcId": "03B78434-9149-5D81-BC63-A282F7CB4E80",
+      "note": null
+    }
+  ],
+  "items": [
+    {
+      "space": null,
+      "kind": "favorite",
+      "title": "Start page",
+      "customTitle": null,
+      "url": "https://start.example.org/",
+      "folderPath": [],
+      "arcId": "5F4665F8-02F7-544B-8CDA-1E079A6AE835"
+    },
+    {
+      "space": null,
+      "kind": "favorite",
+      "title": "Example Mail",
+      "customTitle": null,
+      "url": "https://mail.example.com/",
+      "folderPath": [],
+      "arcId": "58AD0CDD-50F8-5ACE-8C4E-91B516EFFD0A"
+    },
+    {
+      "space": null,
+      "kind": "favorite",
+      "title": "Calendar",
+      "customTitle": null,
+      "url": "https://calendar.example.com/",
+      "folderPath": [],
+      "arcId": "4B98BCB0-9613-57A0-803F-8D4731CD3DDF"
+    },
+    {
+      "space": null,
+      "kind": "favorite",
+      "title": "Example Chat",
+      "customTitle": null,
+      "url": "https://chat.example.com/",
+      "folderPath": [],
+      "arcId": "EC0802EB-3503-515D-9EF7-2FE2EBAC34B5"
+    },
+    {
+      "space": null,
+      "kind": "favorite",
+      "title": "Drive",
+      "customTitle": null,
+      "url": "https://drive.example.com/my-files",
+      "folderPath": [],
+      "arcId": "5CD35F82-8D2B-566C-ACE5-640B73FD46DC"
+    },
+    {
+      "space": null,
+      "kind": "favorite",
+      "title": "Maps",
+      "customTitle": null,
+      "url": "https://maps.example.org/",
+      "folderPath": [],
+      "arcId": "041F0188-446F-50FD-B2D4-8B6899FBBB70"
+    },
+    {
+      "space": null,
+      "kind": "favorite",
+      "title": "Music",
+      "customTitle": null,
+      "url": "https://music.example.net/player",
+      "folderPath": [],
+      "arcId": "457DC8FF-BBA8-5599-948E-F3DE943754CB"
+    },
+    {
+      "space": null,
+      "kind": "favorite",
+      "title": "Video",
+      "customTitle": null,
+      "url": "https://video.example.net/",
+      "folderPath": [],
+      "arcId": "A8537C10-18CA-5AEC-9FEC-BD547ABED57C"
+    },
+    {
+      "space": null,
+      "kind": "favorite",
+      "title": "Notes",
+      "customTitle": null,
+      "url": "https://notes.example.org/",
+      "folderPath": [],
+      "arcId": "51229797-31AD-5535-9875-47979D821F29"
+    },
+    {
+      "space": null,
+      "kind": "favorite",
+      "title": "Tasks",
+      "customTitle": null,
+      "url": "https://tasks.example.com/today",
+      "folderPath": [],
+      "arcId": "330FEA94-0F86-52B0-BC58-90B8ADB59826"
+    },
+    {
+      "space": null,
+      "kind": "favorite",
+      "title": "Client portal",
+      "customTitle": null,
+      "url": "https://portal.example.com/acme",
+      "folderPath": [],
+      "arcId": "BA4C8722-0180-515E-ABB5-CE247D820BD4"
+    },
+    {
+      "space": null,
+      "kind": "favorite",
+      "title": "Client tracker",
+      "customTitle": null,
+      "url": "https://tracker.example.com/acme/board",
+      "folderPath": [],
+      "arcId": "6FDAFA51-0D3A-5686-A05E-55311CBF5B75"
+    },
+    {
+      "space": "Home",
+      "kind": "pin",
+      "title": "Example News",
+      "customTitle": null,
+      "url": "https://news.example.org/",
+      "folderPath": [],
+      "arcId": "B1BA571F-58B7-5334-B78C-2CE6EAA32F99"
+    },
+    {
+      "space": "Client",
+      "kind": "pin",
+      "title": "Statement of work",
+      "customTitle": null,
+      "url": "https://docs.example.com/acme/sow",
+      "folderPath": [],
+      "arcId": "CE782622-C28E-56D1-8C30-9A6D16B6AB1B"
+    },
+    {
+      "space": "Client",
+      "kind": "pin",
+      "title": "Client drive",
+      "customTitle": null,
+      "url": "https://drive.example.com/acme",
+      "folderPath": [],
+      "arcId": "BE9F345C-7FC7-534C-8345-0B9422988737"
+    },
+    {
+      "space": "Client",
+      "kind": "pin",
+      "title": "Client invoices",
+      "customTitle": null,
+      "url": "https://billing.example.com/acme",
+      "folderPath": [],
+      "arcId": "0D430500-0AB2-5C71-AA55-39124D92F6C3"
+    },
+    {
+      "space": "Client archive",
+      "kind": "pin",
+      "title": "2025 handover",
+      "customTitle": null,
+      "url": "https://docs.example.com/acme/handover",
+      "folderPath": [],
+      "arcId": "99A07D16-D932-56F0-9EFE-7B4FA98EDBF1"
+    },
+    {
+      "space": "Scratch",
+      "kind": "pin",
+      "title": "Scratchpad",
+      "customTitle": null,
+      "url": "https://notes.example.org/scratch",
+      "folderPath": [],
+      "arcId": "79E59DCF-BDF3-50EB-8E63-D232171208E2"
+    }
+  ]
+}

@@ -13,13 +13,17 @@
     "boosts": 0,
     "splitViews": 0,
     "duplicates": 0,
+    "orphans": 0,
     "other": 0
   },
   "spaces": [
     {
       "name": "Ops",
       "color": "#3B82F6",
-      "icon": "symbol:terminal"
+      "icon": "symbol:terminal",
+      "arcProfile": "Default",
+      "arcId": "85B61781-EFF2-5636-9A82-DC58273F5A30",
+      "note": null
     }
   ],
   "items": [
@@ -29,7 +33,8 @@
       "title": "Alerts",
       "customTitle": null,
       "url": "https://ops.example.com/alerts",
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "370835FD-55F6-5F43-ACFF-430B0A44C7DF"
     },
     {
       "space": "Ops",
@@ -37,7 +42,8 @@
       "title": "Billing",
       "customTitle": null,
       "url": "https://ops.example.com/billing",
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "795547E7-BAA7-5381-9509-5A3EAC05F1D8"
     },
     {
       "space": "Ops",
@@ -45,7 +51,8 @@
       "title": "Runbooks",
       "customTitle": null,
       "url": null,
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "879E6638-D94D-50DA-B285-5C4D26E5008C"
     },
     {
       "space": "Ops",
@@ -55,7 +62,8 @@
       "url": "https://wiki.example.com/ops/restart",
       "folderPath": [
         "Runbooks"
-      ]
+      ],
+      "arcId": "45B50400-93E3-5272-9EF2-0763B43E98B1"
     },
     {
       "space": "Ops",
@@ -65,7 +73,8 @@
       "url": "https://wiki.example.com/ops/rota",
       "folderPath": [
         "Runbooks"
-      ]
+      ],
+      "arcId": "A0D3677D-1357-523E-81C0-15534B51F6B0"
     },
     {
       "space": "Ops",
@@ -75,7 +84,8 @@
       "url": "https://wiki.example.com/ops/failover",
       "folderPath": [
         "Runbooks"
-      ]
+      ],
+      "arcId": "2C2FE6AD-2325-5C49-819A-21F06692D19B"
     },
     {
       "space": "Ops",
@@ -83,7 +93,8 @@
       "title": "Zone map",
       "customTitle": null,
       "url": "https://ops.example.com/zones",
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "295E3FB6-B7E9-5BCE-ABB9-365643575ABC"
     },
     {
       "space": "Ops",
@@ -91,7 +102,8 @@
       "title": "Deploys",
       "customTitle": null,
       "url": "https://ops.example.com/deploys",
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "7B811193-98A7-5758-A3B1-F35E67EF2CA4"
     },
     {
       "space": "Ops",
@@ -99,7 +111,8 @@
       "title": "Capacity",
       "customTitle": null,
       "url": "https://ops.example.com/capacity",
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "65E9FAB4-EB15-53C2-AC1A-E10DE09604F0"
     }
   ]
 }

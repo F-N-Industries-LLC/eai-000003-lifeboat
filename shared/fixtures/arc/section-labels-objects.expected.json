@@ -1,0 +1,74 @@
+{
+  "description": "Section labels written as objects keyed by the label: [{\"pinned\": {}}, <id>, {\"unpinned\": {\"_0\": {\"shared\": {}}}}, <id>]. The first Space has them in newContainerIDs and has no containerIDs. The second has them in containerIDs, unpinned first, and has no newContainerIDs. The third mixes an object label and a string label in one list.",
+  "boostsFolder": null,
+  "counts": {
+    "spaces": 3,
+    "folders": 0,
+    "pinnedTabs": 3,
+    "favorites": 0
+  },
+  "skipped": {
+    "unpinnedTabs": 3,
+    "easels": 0,
+    "boosts": 0,
+    "splitViews": 0,
+    "duplicates": 0,
+    "orphans": 0,
+    "other": 0
+  },
+  "spaces": [
+    {
+      "name": "Only the new list",
+      "color": "#3B82F6",
+      "icon": null,
+      "arcProfile": "Default",
+      "arcId": "90F2910A-99A8-5FD4-A9F7-8E8B60A2882A",
+      "note": null
+    },
+    {
+      "name": "Objects in the old list",
+      "color": "#EF4444",
+      "icon": null,
+      "arcProfile": "Default",
+      "arcId": "572E4606-3B43-5507-9437-4608A86913A0",
+      "note": null
+    },
+    {
+      "name": "One of each",
+      "color": "#F59E0B",
+      "icon": null,
+      "arcProfile": "Default",
+      "arcId": "1E05036E-53AB-5D01-BCDE-0F5BC5416FFA",
+      "note": null
+    }
+  ],
+  "items": [
+    {
+      "space": "Only the new list",
+      "kind": "pin",
+      "title": "New list pin",
+      "customTitle": null,
+      "url": "https://example.com/new-list",
+      "folderPath": [],
+      "arcId": "30E0CAD2-FC46-5268-9D80-B4F2BB5EA9DC"
+    },
+    {
+      "space": "Objects in the old list",
+      "kind": "pin",
+      "title": "Old list pin",
+      "customTitle": null,
+      "url": "https://example.com/old-list",
+      "folderPath": [],
+      "arcId": "1464F4E9-E427-5ACD-852F-BFE846A907E2"
+    },
+    {
+      "space": "One of each",
+      "kind": "pin",
+      "title": "Mixed pin",
+      "customTitle": null,
+      "url": "https://example.com/mixed",
+      "folderPath": [],
+      "arcId": "7D400943-F53F-5E21-AFAD-EF954C2C2F48"
+    }
+  ]
+}

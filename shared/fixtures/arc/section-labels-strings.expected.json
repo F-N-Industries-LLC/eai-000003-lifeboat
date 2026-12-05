@@ -1,0 +1,57 @@
+{
+  "description": "Section labels written as plain strings: [\"pinned\", <id>, \"unpinned\", <id>]. The first Space has them in containerIDs and has no newContainerIDs. The second has them in newContainerIDs, unpinned first, and has no containerIDs.",
+  "boostsFolder": null,
+  "counts": {
+    "spaces": 2,
+    "folders": 0,
+    "pinnedTabs": 2,
+    "favorites": 0
+  },
+  "skipped": {
+    "unpinnedTabs": 2,
+    "easels": 0,
+    "boosts": 0,
+    "splitViews": 0,
+    "duplicates": 0,
+    "orphans": 0,
+    "other": 0
+  },
+  "spaces": [
+    {
+      "name": "Only the old list",
+      "color": "#3B82F6",
+      "icon": null,
+      "arcProfile": "Default",
+      "arcId": "7E5ED8B3-174F-5EA4-A1C4-02ADF3712781",
+      "note": null
+    },
+    {
+      "name": "Strings in the new list",
+      "color": "#EF4444",
+      "icon": null,
+      "arcProfile": "Default",
+      "arcId": "65CCE1FF-7DC8-552F-A8B5-6B53926AB236",
+      "note": null
+    }
+  ],
+  "items": [
+    {
+      "space": "Only the old list",
+      "kind": "pin",
+      "title": "Old list pin",
+      "customTitle": null,
+      "url": "https://example.com/old-list",
+      "folderPath": [],
+      "arcId": "0999B0E8-9E66-51B9-9212-9233DEA330F8"
+    },
+    {
+      "space": "Strings in the new list",
+      "kind": "pin",
+      "title": "New list pin",
+      "customTitle": null,
+      "url": "https://example.com/new-list",
+      "folderPath": [],
+      "arcId": "1A6E059A-598A-5390-85B1-24CC7889CA34"
+    }
+  ]
+}

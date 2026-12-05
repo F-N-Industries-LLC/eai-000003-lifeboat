@@ -23,7 +23,7 @@ import type { ArchiveEntry, BackupFile, LifeboatDocument } from '../core/model';
 import { isModuleOn } from '../core/model';
 import { adoptDocument, canonical, mergeFromApp } from '../core/pairing-merge';
 import type { Envelope, PendingChunks } from '../core/pairing-protocol';
-import { acceptChunk, envelope, fingerprint, NATIVE_HOST, PROTOCOL_VERSION, readEnvelope, splitMessage } from '../core/pairing-protocol';
+import { acceptChunk, envelope, fingerprint, NATIVE_HOST, PROTOCOL_VERSION, readEnvelope, refusal, splitMessage } from '../core/pairing-protocol';
 import { siteOf } from '../core/url';
 import { isRecord, toTime } from '../core/util';
 import { browserId } from '../platform/browser-id';
@@ -492,14 +492,14 @@ async function command(message: Envelope): Promise<void> {
     const data = await runRemote(name, args);
     post(envelope('result', { ok: true, data: isRecord(data) ? data : {} }, reply));
   } catch (error) {
-    // `unsupported` is the protocol's own word; any other refusal is given in plain words.
-    const text = isLifeboatError(error) ? (error.code === 'unsupported' ? 'unsupported' : error.message) : 'failed';
-    if (!isLifeboatError(error)) console.error('[lifeboat] pairing command', name, error);
-    post(envelope('result', { ok: false, error: text }, reply));
+    // One of the protocol's own words: unsupported, notFound, denied, or failed with the reason beside it.
+    const answer = refusal(error);
+    if (answer.error === 'failed' && !isLifeboatError(error)) console.error('[lifeboat] pairing command', name, error);
+    post(envelope('result', answer, reply));
   }
 }
 
-/** Handles one message from the app or the host. Unknown types are ignored. */
+/** Handles one message from the app or the host. An unknown type is answered `unknown` when it carries an id, and ignored otherwise. */
 export async function receive(raw: unknown): Promise<void> {
   const message = readEnvelope(raw);
   if (!message || !link) return;
@@ -567,7 +567,8 @@ export async function receive(raw: unknown): Promise<void> {
       return;
     case 'command':
       if (link.live) await command(message);
-      else post(envelope('result', { ok: false, error: 'unpaired' }, message.id ? { replyTo: message.id } : {}));
+      // Not paired (yet): the user has not agreed to this app acting here.
+      else post(envelope('result', { ok: false, error: 'denied' }, message.id ? { replyTo: message.id } : {}));
       return;
     case 'snapshot.request':
       await sendSnapshot();
@@ -575,7 +576,13 @@ export async function receive(raw: unknown): Promise<void> {
     case 'ping':
       post(envelope('pong', {}, message.id ? { replyTo: message.id } : {}));
       return;
+    case 'result':
+    case 'pong':
+      // Answers to something this side sent. Nothing waits for them, and an answer is never answered.
+      return;
     default:
+      // An unknown type that carries an id is told so; without an id it is ignored.
+      if (message.id) post(envelope('result', { ok: false, error: 'unknown' }, { replyTo: message.id }));
       return;
   }
 }

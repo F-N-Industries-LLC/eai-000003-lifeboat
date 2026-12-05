@@ -283,13 +283,8 @@ export const mediaFeature: FeatureModule = {
   remote: {
     'media.control': async (args) => {
       if (typeof args.tabId !== 'number' || typeof args.action !== 'string') throw new LifeboatError('badArguments', '"tabId" and "action" are required.');
-      try {
-        await controlMedia(args.tabId, args.action as MediaAction);
-      } catch (error) {
-        // The app is told in the protocol's own word, and hides or labels the control.
-        if (error instanceof LifeboatError && (error.code === 'needsAccess' || error.code === 'pipRefused')) throw new LifeboatError('unsupported', error.message);
-        throw error;
-      }
+      // No access to the site, or the page saying no, reaches the app as `denied`; a tab that is gone as `notFound`.
+      await controlMedia(args.tabId, args.action as MediaAction);
       return {};
     },
   },

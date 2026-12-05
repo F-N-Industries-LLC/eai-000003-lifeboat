@@ -180,7 +180,7 @@ export const pairingFeature: FeatureModule = {
       if (typeof args.spaceId === 'string') {
         const doc = await loadDocument();
         const spaceId = validSpaceId(doc, args.spaceId);
-        if (!spaceId) throw new LifeboatError('badArguments', 'That Space does not exist.');
+        if (!spaceId) throw new LifeboatError('noSpace', 'That Space does not exist.');
         await moveTabToSpace(tabId, spaceId);
       }
       return {};
@@ -203,7 +203,7 @@ export const pairingFeature: FeatureModule = {
     'spaces.activate': async (args) => {
       const doc = await loadDocument();
       const spaceId = validSpaceId(doc, typeof args.spaceId === 'string' ? args.spaceId : null);
-      if (!spaceId) throw new LifeboatError('badArguments', 'That Space does not exist.');
+      if (!spaceId) throw new LifeboatError('noSpace', 'That Space does not exist.');
       await activateSpace(spaceId);
       return {};
     },

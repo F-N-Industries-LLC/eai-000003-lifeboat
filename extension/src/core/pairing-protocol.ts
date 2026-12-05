@@ -4,6 +4,7 @@
  * so the same code is tested without a browser and reused by the fake app in
  * the end-to-end tests.
  */
+import { isLifeboatError } from './errors';
 import { isRecord, newId } from './util';
 
 export const PROTOCOL_VERSION = 1;
@@ -122,3 +123,35 @@ export function fingerprint(text: string): string {
   }
   return `${text.length.toString(36)}-${(a >>> 0).toString(36)}-${(b >>> 0).toString(36)}`;
 }
+
+// ───────────────────────────── refusals ─────────────────────────────
+
+/** The error strings a receiver may rely on ("Loose ends, decided"). */
+export type ProtocolError = 'unsupported' | 'unknown' | 'version' | 'notFound' | 'denied' | 'failed';
+
+export interface Refusal {
+  ok: false;
+  error: ProtocolError;
+  /** Human-readable, and only ever beside `failed`. */
+  detail?: string;
+}
+
+/** The tab, window, Space, item or Boost named does not exist. */
+const NOT_FOUND = new Set(['noTab', 'noWindow', 'noSpace', 'noItem', 'noBoost']);
+/** The browser or the user refused: no access to the site, or the page said no. */
+const DENIED = new Set(['needsAccess', 'noAccess', 'pipRefused']);
+/** What the browser itself says when the tab, window or group named is gone. */
+const BROWSER_NOT_FOUND = /^No (tab|window|group) with id\b/i;
+
+/** Why a command was not carried out, in the protocol's words. */
+export function refusal(error: unknown): Refusal {
+  if (isLifeboatError(error)) {
+    if (error.code === 'unsupported') return { ok: false, error: 'unsupported' };
+    if (NOT_FOUND.has(error.code)) return { ok: false, error: 'notFound' };
+    if (DENIED.has(error.code)) return { ok: false, error: 'denied' };
+    return { ok: false, error: 'failed', detail: error.message };
+  }
+  if (error instanceof Error && BROWSER_NOT_FOUND.test(error.message)) return { ok: false, error: 'notFound' };
+  return { ok: false, error: 'failed' };
+}
+

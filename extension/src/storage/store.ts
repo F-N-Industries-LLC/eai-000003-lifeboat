@@ -10,6 +10,7 @@ import { ensureSpace } from '../core/backup';
 import { pruneTombstones } from '../core/document';
 import type { LifeboatDocument } from '../core/model';
 import { BACKUP_FORMAT, emptyDocument, SCHEMA_VERSION } from '../core/model';
+import { stampSettings } from '../core/pairing-merge';
 import { clone, isRecord } from '../core/util';
 import { browserId } from '../platform/browser-id';
 import { KEYS } from './keys';
@@ -129,7 +130,11 @@ export function updateDocument<R>(mutate: (doc: LifeboatDocument, now: number) =
     const stored = await readKey<unknown>(KEYS.doc, () => undefined);
     const doc = normalizeDocument(clone(stored));
     const before = JSON.stringify(stored);
-    const result = await mutate(doc, Date.now());
+    const settings = clone(doc.settings);
+    const now = Date.now();
+    const result = await mutate(doc, now);
+    // A setting changed here is stamped, so the paired app can tell the later change (pairing protocol).
+    stampSettings(settings, doc.settings, now);
     if (JSON.stringify(doc) !== before) await writeKey(KEYS.doc, doc);
     return result;
   });

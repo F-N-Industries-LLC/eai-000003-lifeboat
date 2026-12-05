@@ -1,0 +1,901 @@
+{
+  "description": "Folder recursion is bounded. 70 folders sit one inside the other, each holding one tab and the next folder. Folders are followed down to level 64. The folder at level 65 is not entered: it is skipped whole and counted once under other, so the 6 tabs in it and below it are neither imported nor counted. Of the 64 folders that are followed, only the first 3 exist in Lifeboat; the tabs of the other 61 land in 'Level 03', in order.",
+  "boostsFolder": null,
+  "counts": {
+    "spaces": 1,
+    "folders": 3,
+    "pinnedTabs": 65,
+    "favorites": 0
+  },
+  "skipped": {
+    "unpinnedTabs": 0,
+    "easels": 0,
+    "boosts": 0,
+    "splitViews": 0,
+    "duplicates": 0,
+    "orphans": 0,
+    "other": 1
+  },
+  "spaces": [
+    {
+      "name": "Deep",
+      "color": "#3B82F6",
+      "icon": null,
+      "arcProfile": "Default",
+      "arcId": "7EB52238-3211-5C2F-A654-D9BB345943F0",
+      "note": null
+    }
+  ],
+  "items": [
+    {
+      "space": "Deep",
+      "kind": "pin",
+      "title": "Top page",
+      "customTitle": null,
+      "url": "https://deep.example.com/",
+      "folderPath": [],
+      "arcId": "18C84AF4-6D76-5F42-AE41-2210C5F2D8D2"
+    },
+    {
+      "space": "Deep",
+      "kind": "folder",
+      "title": "Level 01",
+      "customTitle": null,
+      "url": null,
+      "folderPath": [],
+      "arcId": "33AF5146-9D16-5FBD-A2B3-67A53E374D5F"
+    },
+    {
+      "space": "Deep",
+      "kind": "pin",
+      "title": "Page 01",
+      "customTitle": null,
+      "url": "https://deep.example.com/level/01",
+      "folderPath": [
+        "Level 01"
+      ],
+      "arcId": "D285AC53-8904-577C-BB39-A163D3E902C9"
+    },
+    {
+      "space": "Deep",
+      "kind": "folder",
+      "title": "Level 02",
+      "customTitle": null,
+      "url": null,
+      "folderPath": [
+        "Level 01"
+      ],
+      "arcId": "DBB26B0E-C4CF-5556-A33F-0E40E4E6DE78"
+    },
+    {
+      "space": "Deep",
+      "kind": "pin",
+      "title": "Page 02",
+      "customTitle": null,
+      "url": "https://deep.example.com/level/02",
+      "folderPath": [
+        "Level 01",
+        "Level 02"
+      ],
+      "arcId": "3FEA29DA-C850-5AD0-BA31-B50A28D2580E"
+    },
+    {
+      "space": "Deep",
+      "kind": "folder",
+      "title": "Level 03",
+      "customTitle": null,
+      "url": null,
+      "folderPath": [
+        "Level 01",
+        "Level 02"
+      ],
+      "arcId": "7B2F9A19-544D-5119-8400-3802EE3DC10F"
+    },
+    {
+      "space": "Deep",
+      "kind": "pin",
+      "title": "Page 03",
+      "customTitle": null,
+      "url": "https://deep.example.com/level/03",
+      "folderPath": [
+        "Level 01",
+        "Level 02",
+        "Level 03"
+      ],
+      "arcId": "48B279EB-58D2-5BE9-8064-70ABD8A59B1A"
+    },
+    {
+      "space": "Deep",
+      "kind": "pin",
+      "title": "Page 04",
+      "customTitle": null,
+      "url": "https://deep.example.com/level/04",
+      "folderPath": [
+        "Level 01",
+        "Level 02",
+        "Level 03"
+      ],
+      "arcId": "1C306E98-878D-527A-A543-93EC8AF6C046"
+    },
+    {
+      "space": "Deep",
+      "kind": "pin",
+      "title": "Page 05",
+      "customTitle": null,
+      "url": "https://deep.example.com/level/05",
+      "folderPath": [
+        "Level 01",
+        "Level 02",
+        "Level 03"
+      ],
+      "arcId": "69578F5C-8044-548C-8E0A-D510549C5C89"
+    },
+    {
+      "space": "Deep",
+      "kind": "pin",
+      "title": "Page 06",
+      "customTitle": null,
+      "url": "https://deep.example.com/level/06",
+      "folderPath": [
+        "Level 01",
+        "Level 02",
+        "Level 03"
+      ],
+      "arcId": "075CD4D1-D060-5F9A-8AD8-C3C9E8B938CE"
+    },
+    {
+      "space": "Deep",
+      "kind": "pin",
+      "title": "Page 07",
+      "customTitle": null,
+      "url": "https://deep.example.com/level/07",
+      "folderPath": [
+        "Level 01",
+        "Level 02",
+        "Level 03"
+      ],
+      "arcId": "39C27032-FC6A-5F49-89A8-BB73084A30F8"
+    },
+    {
+      "space": "Deep",
+      "kind": "pin",
+      "title": "Page 08",
+      "customTitle": null,
+      "url": "https://deep.example.com/level/08",
+      "folderPath": [
+        "Level 01",
+        "Level 02",
+        "Level 03"
+      ],
+      "arcId": "B1B7A078-F867-54C3-A2B7-86544055A0C1"
+    },
+    {
+      "space": "Deep",
+      "kind": "pin",
+      "title": "Page 09",
+      "customTitle": null,
+      "url": "https://deep.example.com/level/09",
+      "folderPath": [
+        "Level 01",
+        "Level 02",
+        "Level 03"
+      ],
+      "arcId": "C77ABA3E-40ED-5E64-B6A2-9FA83E7E4EAF"
+    },
+    {
+      "space": "Deep",
+      "kind": "pin",
+      "title": "Page 10",
+      "customTitle": null,
+      "url": "https://deep.example.com/level/10",
+      "folderPath": [
+        "Level 01",
+        "Level 02",
+        "Level 03"
+      ],
+      "arcId": "94121BD5-EA1B-51EA-AF34-D24317A0EEB3"
+    },
+    {
+      "space": "Deep",
+      "kind": "pin",
+      "title": "Page 11",
+      "customTitle": null,
+      "url": "https://deep.example.com/level/11",
+      "folderPath": [
+        "Level 01",
+        "Level 02",
+        "Level 03"
+      ],
+      "arcId": "0BBBB758-5861-5FCF-8354-B7970613E598"
+    },
+    {
+      "space": "Deep",
+      "kind": "pin",
+      "title": "Page 12",
+      "customTitle": null,
+      "url": "https://deep.example.com/level/12",
+      "folderPath": [
+        "Level 01",
+        "Level 02",
+        "Level 03"
+      ],
+      "arcId": "7B1F0938-BA5B-5DDF-BC49-C9004ED974EA"
+    },
+    {
+      "space": "Deep",
+      "kind": "pin",
+      "title": "Page 13",
+      "customTitle": null,
+      "url": "https://deep.example.com/level/13",
+      "folderPath": [
+        "Level 01",
+        "Level 02",
+        "Level 03"
+      ],
+      "arcId": "ED20767A-82CB-5394-AB2A-A6597CE106D4"
+    },
+    {
+      "space": "Deep",
+      "kind": "pin",
+      "title": "Page 14",
+      "customTitle": null,
+      "url": "https://deep.example.com/level/14",
+      "folderPath": [
+        "Level 01",
+        "Level 02",
+        "Level 03"
+      ],
+      "arcId": "D9265022-3EB9-56A9-AB54-369BC2A24109"
+    },
+    {
+      "space": "Deep",
+      "kind": "pin",
+      "title": "Page 15",
+      "customTitle": null,
+      "url": "https://deep.example.com/level/15",
+      "folderPath": [
+        "Level 01",
+        "Level 02",
+        "Level 03"
+      ],
+      "arcId": "D0055711-F37C-5204-BB3E-D569F0078A85"
+    },
+    {
+      "space": "Deep",
+      "kind": "pin",
+      "title": "Page 16",
+      "customTitle": null,
+      "url": "https://deep.example.com/level/16",
+      "folderPath": [
+        "Level 01",
+        "Level 02",
+        "Level 03"
+      ],
+      "arcId": "05D749F2-2FBD-59BA-B0A6-527212701706"
+    },
+    {
+      "space": "Deep",
+      "kind": "pin",
+      "title": "Page 17",
+      "customTitle": null,
+      "url": "https://deep.example.com/level/17",
+      "folderPath": [
+        "Level 01",
+        "Level 02",
+        "Level 03"
+      ],
+      "arcId": "610E1CA6-71EA-51A5-B70D-D9ED8FB786F7"
+    },
+    {
+      "space": "Deep",
+      "kind": "pin",
+      "title": "Page 18",
+      "customTitle": null,
+      "url": "https://deep.example.com/level/18",
+      "folderPath": [
+        "Level 01",
+        "Level 02",
+        "Level 03"
+      ],
+      "arcId": "353B8045-C0D7-539E-B1D3-94E97DBA604D"
+    },
+    {
+      "space": "Deep",
+      "kind": "pin",
+      "title": "Page 19",
+      "customTitle": null,
+      "url": "https://deep.example.com/level/19",
+      "folderPath": [
+        "Level 01",
+        "Level 02",
+        "Level 03"
+      ],
+      "arcId": "463DDF8E-542A-54B7-8615-2C44F33B9270"
+    },
+    {
+      "space": "Deep",
+      "kind": "pin",
+      "title": "Page 20",
+      "customTitle": null,
+      "url": "https://deep.example.com/level/20",
+      "folderPath": [
+        "Level 01",
+        "Level 02",
+        "Level 03"
+      ],
+      "arcId": "FC341768-E1B1-5D37-97CC-97CBA9E79FC5"
+    },
+    {
+      "space": "Deep",
+      "kind": "pin",
+      "title": "Page 21",
+      "customTitle": null,
+      "url": "https://deep.example.com/level/21",
+      "folderPath": [
+        "Level 01",
+        "Level 02",
+        "Level 03"
+      ],
+      "arcId": "A66C7CEE-D602-54AB-BF1D-DA8EE3751C79"
+    },
+    {
+      "space": "Deep",
+      "kind": "pin",
+      "title": "Page 22",
+      "customTitle": null,
+      "url": "https://deep.example.com/level/22",
+      "folderPath": [
+        "Level 01",
+        "Level 02",
+        "Level 03"
+      ],
+      "arcId": "928B8BCE-6E02-5651-B99E-F9411C6B7BB2"
+    },
+    {
+      "space": "Deep",
+      "kind": "pin",
+      "title": "Page 23",
+      "customTitle": null,
+      "url": "https://deep.example.com/level/23",
+      "folderPath": [
+        "Level 01",
+        "Level 02",
+        "Level 03"
+      ],
+      "arcId": "4B1A97F5-EE3C-51D6-8A57-FDD54CA2B7E0"
+    },
+    {
+      "space": "Deep",
+      "kind": "pin",
+      "title": "Page 24",
+      "customTitle": null,
+      "url": "https://deep.example.com/level/24",
+      "folderPath": [
+        "Level 01",
+        "Level 02",
+        "Level 03"
+      ],
+      "arcId": "3CE152CA-027B-5BC2-A69B-12AE63E64B48"
+    },
+    {
+      "space": "Deep",
+      "kind": "pin",
+      "title": "Page 25",
+      "customTitle": null,
+      "url": "https://deep.example.com/level/25",
+      "folderPath": [
+        "Level 01",
+        "Level 02",
+        "Level 03"
+      ],
+      "arcId": "5A5FBD4C-E463-5DCB-97F7-F943ABE4448E"
+    },
+    {
+      "space": "Deep",
+      "kind": "pin",
+      "title": "Page 26",
+      "customTitle": null,
+      "url": "https://deep.example.com/level/26",
+      "folderPath": [
+        "Level 01",
+        "Level 02",
+        "Level 03"
+      ],
+      "arcId": "C119D99C-726F-57B3-90B1-668CDEE3C8FE"
+    },
+    {
+      "space": "Deep",
+      "kind": "pin",
+      "title": "Page 27",
+      "customTitle": null,
+      "url": "https://deep.example.com/level/27",
+      "folderPath": [
+        "Level 01",
+        "Level 02",
+        "Level 03"
+      ],
+      "arcId": "67031B3B-9940-5328-827B-E91484E20D69"
+    },
+    {
+      "space": "Deep",
+      "kind": "pin",
+      "title": "Page 28",
+      "customTitle": null,
+      "url": "https://deep.example.com/level/28",
+      "folderPath": [
+        "Level 01",
+        "Level 02",
+        "Level 03"
+      ],
+      "arcId": "1728190E-5CAB-5EA1-A77D-6F12CA4F4535"
+    },
+    {
+      "space": "Deep",
+      "kind": "pin",
+      "title": "Page 29",
+      "customTitle": null,
+      "url": "https://deep.example.com/level/29",
+      "folderPath": [
+        "Level 01",
+        "Level 02",
+        "Level 03"
+      ],
+      "arcId": "6117025C-8685-5CEB-A22A-BDDF42CABFE7"
+    },
+    {
+      "space": "Deep",
+      "kind": "pin",
+      "title": "Page 30",
+      "customTitle": null,
+      "url": "https://deep.example.com/level/30",
+      "folderPath": [
+        "Level 01",
+        "Level 02",
+        "Level 03"
+      ],
+      "arcId": "4B85D585-8FB8-56A8-A8FA-EED4D6F3A3AC"
+    },
+    {
+      "space": "Deep",
+      "kind": "pin",
+      "title": "Page 31",
+      "customTitle": null,
+      "url": "https://deep.example.com/level/31",
+      "folderPath": [
+        "Level 01",
+        "Level 02",
+        "Level 03"
+      ],
+      "arcId": "5962729B-A35D-5783-9274-439BA2D9258A"
+    },
+    {
+      "space": "Deep",
+      "kind": "pin",
+      "title": "Page 32",
+      "customTitle": null,
+      "url": "https://deep.example.com/level/32",
+      "folderPath": [
+        "Level 01",
+        "Level 02",
+        "Level 03"
+      ],
+      "arcId": "0B6A09C3-3C29-5026-84F4-CB43BCE80BC9"
+    },
+    {
+      "space": "Deep",
+      "kind": "pin",
+      "title": "Page 33",
+      "customTitle": null,
+      "url": "https://deep.example.com/level/33",
+      "folderPath": [
+        "Level 01",
+        "Level 02",
+        "Level 03"
+      ],
+      "arcId": "6F1AD5CE-B186-5AFE-8746-FF73E79D11B8"
+    },
+    {
+      "space": "Deep",
+      "kind": "pin",
+      "title": "Page 34",
+      "customTitle": null,
+      "url": "https://deep.example.com/level/34",
+      "folderPath": [
+        "Level 01",
+        "Level 02",
+        "Level 03"
+      ],
+      "arcId": "EAE8B136-3ABA-54E8-9954-F80C8F4DAC87"
+    },
+    {
+      "space": "Deep",
+      "kind": "pin",
+      "title": "Page 35",
+      "customTitle": null,
+      "url": "https://deep.example.com/level/35",
+      "folderPath": [
+        "Level 01",
+        "Level 02",
+        "Level 03"
+      ],
+      "arcId": "2773FD12-26D9-566E-87AD-F1FA64AA0EAB"
+    },
+    {
+      "space": "Deep",
+      "kind": "pin",
+      "title": "Page 36",
+      "customTitle": null,
+      "url": "https://deep.example.com/level/36",
+      "folderPath": [
+        "Level 01",
+        "Level 02",
+        "Level 03"
+      ],
+      "arcId": "A53A3F40-9074-5F12-9CFE-A7ECBC7D7C2C"
+    },
+    {
+      "space": "Deep",
+      "kind": "pin",
+      "title": "Page 37",
+      "customTitle": null,
+      "url": "https://deep.example.com/level/37",
+      "folderPath": [
+        "Level 01",
+        "Level 02",
+        "Level 03"
+      ],
+      "arcId": "38D87A3E-3344-5CA2-A640-8188F529A19F"
+    },
+    {
+      "space": "Deep",
+      "kind": "pin",
+      "title": "Page 38",
+      "customTitle": null,
+      "url": "https://deep.example.com/level/38",
+      "folderPath": [
+        "Level 01",
+        "Level 02",
+        "Level 03"
+      ],
+      "arcId": "44EAD5E3-1EA8-52FD-90E6-F6835562861D"
+    },
+    {
+      "space": "Deep",
+      "kind": "pin",
+      "title": "Page 39",
+      "customTitle": null,
+      "url": "https://deep.example.com/level/39",
+      "folderPath": [
+        "Level 01",
+        "Level 02",
+        "Level 03"
+      ],
+      "arcId": "9306DA48-680C-5B7A-831F-6C852414D854"
+    },
+    {
+      "space": "Deep",
+      "kind": "pin",
+      "title": "Page 40",
+      "customTitle": null,
+      "url": "https://deep.example.com/level/40",
+      "folderPath": [
+        "Level 01",
+        "Level 02",
+        "Level 03"
+      ],
+      "arcId": "DD0AEA85-C336-55B8-8520-9DCC4D185A3F"
+    },
+    {
+      "space": "Deep",
+      "kind": "pin",
+      "title": "Page 41",
+      "customTitle": null,
+      "url": "https://deep.example.com/level/41",
+      "folderPath": [
+        "Level 01",
+        "Level 02",
+        "Level 03"
+      ],
+      "arcId": "4ABAF282-9E35-53AD-984D-0BCFDE6530B2"
+    },
+    {
+      "space": "Deep",
+      "kind": "pin",
+      "title": "Page 42",
+      "customTitle": null,
+      "url": "https://deep.example.com/level/42",
+      "folderPath": [
+        "Level 01",
+        "Level 02",
+        "Level 03"
+      ],
+      "arcId": "984309EA-11A6-5EE4-BCAC-205DDF0CBA46"
+    },
+    {
+      "space": "Deep",
+      "kind": "pin",
+      "title": "Page 43",
+      "customTitle": null,
+      "url": "https://deep.example.com/level/43",
+      "folderPath": [
+        "Level 01",
+        "Level 02",
+        "Level 03"
+      ],
+      "arcId": "F38DE0C1-0FF2-5C3B-8734-6554EEC80FCA"
+    },
+    {
+      "space": "Deep",
+      "kind": "pin",
+      "title": "Page 44",
+      "customTitle": null,
+      "url": "https://deep.example.com/level/44",
+      "folderPath": [
+        "Level 01",
+        "Level 02",
+        "Level 03"
+      ],
+      "arcId": "0D716D59-853D-5F29-BCE3-12F01A66AF2E"
+    },
+    {
+      "space": "Deep",
+      "kind": "pin",
+      "title": "Page 45",
+      "customTitle": null,
+      "url": "https://deep.example.com/level/45",
+      "folderPath": [
+        "Level 01",
+        "Level 02",
+        "Level 03"
+      ],
+      "arcId": "1FD39BE0-9BCC-5673-9945-9BB1B1AA6593"
+    },
+    {
+      "space": "Deep",
+      "kind": "pin",
+      "title": "Page 46",
+      "customTitle": null,
+      "url": "https://deep.example.com/level/46",
+      "folderPath": [
+        "Level 01",
+        "Level 02",
+        "Level 03"
+      ],
+      "arcId": "BC5A11EC-1601-514D-AD36-25A52B9FE569"
+    },
+    {
+      "space": "Deep",
+      "kind": "pin",
+      "title": "Page 47",
+      "customTitle": null,
+      "url": "https://deep.example.com/level/47",
+      "folderPath": [
+        "Level 01",
+        "Level 02",
+        "Level 03"
+      ],
+      "arcId": "153EA2CA-975E-597C-AAF8-76DC6A1C38B4"
+    },
+    {
+      "space": "Deep",
+      "kind": "pin",
+      "title": "Page 48",
+      "customTitle": null,
+      "url": "https://deep.example.com/level/48",
+      "folderPath": [
+        "Level 01",
+        "Level 02",
+        "Level 03"
+      ],
+      "arcId": "223E0B49-2A4C-539F-A837-21B78D4A3F63"
+    },
+    {
+      "space": "Deep",
+      "kind": "pin",
+      "title": "Page 49",
+      "customTitle": null,
+      "url": "https://deep.example.com/level/49",
+      "folderPath": [
+        "Level 01",
+        "Level 02",
+        "Level 03"
+      ],
+      "arcId": "9A4BA0F3-D66F-5346-B369-D405579D7E2B"
+    },
+    {
+      "space": "Deep",
+      "kind": "pin",
+      "title": "Page 50",
+      "customTitle": null,
+      "url": "https://deep.example.com/level/50",
+      "folderPath": [
+        "Level 01",
+        "Level 02",
+        "Level 03"
+      ],
+      "arcId": "FA96ED60-0639-54D7-BE34-51A3D60ED072"
+    },
+    {
+      "space": "Deep",
+      "kind": "pin",
+      "title": "Page 51",
+      "customTitle": null,
+      "url": "https://deep.example.com/level/51",
+      "folderPath": [
+        "Level 01",
+        "Level 02",
+        "Level 03"
+      ],
+      "arcId": "1F4E30AD-B995-5D67-8380-43AE4F48C71E"
+    },
+    {
+      "space": "Deep",
+      "kind": "pin",
+      "title": "Page 52",
+      "customTitle": null,
+      "url": "https://deep.example.com/level/52",
+      "folderPath": [
+        "Level 01",
+        "Level 02",
+        "Level 03"
+      ],
+      "arcId": "5CF20EC0-C66B-58F0-BAA5-A0276B89DD85"
+    },
+    {
+      "space": "Deep",
+      "kind": "pin",
+      "title": "Page 53",
+      "customTitle": null,
+      "url": "https://deep.example.com/level/53",
+      "folderPath": [
+        "Level 01",
+        "Level 02",
+        "Level 03"
+      ],
+      "arcId": "7E82A1ED-7218-5BE1-BA1A-6C1DABF217A5"
+    },
+    {
+      "space": "Deep",
+      "kind": "pin",
+      "title": "Page 54",
+      "customTitle": null,
+      "url": "https://deep.example.com/level/54",
+      "folderPath": [
+        "Level 01",
+        "Level 02",
+        "Level 03"
+      ],
+      "arcId": "046FD0E8-332A-52A3-850F-91B14B5CFD96"
+    },
+    {
+      "space": "Deep",
+      "kind": "pin",
+      "title": "Page 55",
+      "customTitle": null,
+      "url": "https://deep.example.com/level/55",
+      "folderPath": [
+        "Level 01",
+        "Level 02",
+        "Level 03"
+      ],
+      "arcId": "5E87767D-450A-59D7-91C3-5B4B4BA99786"
+    },
+    {
+      "space": "Deep",
+      "kind": "pin",
+      "title": "Page 56",
+      "customTitle": null,
+      "url": "https://deep.example.com/level/56",
+      "folderPath": [
+        "Level 01",
+        "Level 02",
+        "Level 03"
+      ],
+      "arcId": "B7F49428-747A-5087-A756-ADF27AD63B2C"
+    },
+    {
+      "space": "Deep",
+      "kind": "pin",
+      "title": "Page 57",
+      "customTitle": null,
+      "url": "https://deep.example.com/level/57",
+      "folderPath": [
+        "Level 01",
+        "Level 02",
+        "Level 03"
+      ],
+      "arcId": "CC17118D-B32E-51C9-B313-39364EDAD9DF"
+    },
+    {
+      "space": "Deep",
+      "kind": "pin",
+      "title": "Page 58",
+      "customTitle": null,
+      "url": "https://deep.example.com/level/58",
+      "folderPath": [
+        "Level 01",
+        "Level 02",
+        "Level 03"
+      ],
+      "arcId": "0076A45B-A4E3-555E-8BEB-126214B8B362"
+    },
+    {
+      "space": "Deep",
+      "kind": "pin",
+      "title": "Page 59",
+      "customTitle": null,
+      "url": "https://deep.example.com/level/59",
+      "folderPath": [
+        "Level 01",
+        "Level 02",
+        "Level 03"
+      ],
+      "arcId": "B7B3486F-82DC-568A-A852-A5EA6EF7502E"
+    },
+    {
+      "space": "Deep",
+      "kind": "pin",
+      "title": "Page 60",
+      "customTitle": null,
+      "url": "https://deep.example.com/level/60",
+      "folderPath": [
+        "Level 01",
+        "Level 02",
+        "Level 03"
+      ],
+      "arcId": "C3513A84-CC7E-5D40-A94C-9DAD1AAE6E6D"
+    },
+    {
+      "space": "Deep",
+      "kind": "pin",
+      "title": "Page 61",
+      "customTitle": null,
+      "url": "https://deep.example.com/level/61",
+      "folderPath": [
+        "Level 01",
+        "Level 02",
+        "Level 03"
+      ],
+      "arcId": "DF8FDDC2-8169-5093-BD31-52799B6968F2"
+    },
+    {
+      "space": "Deep",
+      "kind": "pin",
+      "title": "Page 62",
+      "customTitle": null,
+      "url": "https://deep.example.com/level/62",
+      "folderPath": [
+        "Level 01",
+        "Level 02",
+        "Level 03"
+      ],
+      "arcId": "30BA8424-AFDB-5FA8-B19F-C0887C9F545D"
+    },
+    {
+      "space": "Deep",
+      "kind": "pin",
+      "title": "Page 63",
+      "customTitle": null,
+      "url": "https://deep.example.com/level/63",
+      "folderPath": [
+        "Level 01",
+        "Level 02",
+        "Level 03"
+      ],
+      "arcId": "30B8E377-FFD5-5ADD-9B5B-4D6C24F0B042"
+    },
+    {
+      "space": "Deep",
+      "kind": "pin",
+      "title": "Page 64",
+      "customTitle": null,
+      "url": "https://deep.example.com/level/64",
+      "folderPath": [
+        "Level 01",
+        "Level 02",
+        "Level 03"
+      ],
+      "arcId": "9AD1E0F4-DA37-5FF7-9670-E7D5B72A5696"
+    }
+  ]
+}

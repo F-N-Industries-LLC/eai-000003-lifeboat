@@ -1,0 +1,121 @@
+{
+  "description": "Addresses. Only http and https are imported, whatever the case of the scheme; everything else (ftp, javascript, data, mailto, chrome, about, blob, view-source, no scheme at all) is counted under other. A user name and password inside an address are removed before it is stored: everything from the end of '://' up to and including the last '@' that comes before the first '/', '?' or '#'. Nothing else in the address changes, and an '@' in the path or the query is left alone. Duplicates are found after the credentials are gone, and a missing title falls back to the cleaned address.",
+  "boostsFolder": null,
+  "counts": {
+    "spaces": 1,
+    "folders": 0,
+    "pinnedTabs": 9,
+    "favorites": 1
+  },
+  "skipped": {
+    "unpinnedTabs": 0,
+    "easels": 0,
+    "boosts": 0,
+    "splitViews": 0,
+    "duplicates": 1,
+    "orphans": 0,
+    "other": 9
+  },
+  "spaces": [
+    {
+      "name": "Links",
+      "color": "#3B82F6",
+      "icon": "symbol:bookmark",
+      "arcProfile": "Default",
+      "arcId": "D511EE85-11AD-540C-B375-25601FA9F1AD",
+      "note": null
+    }
+  ],
+  "items": [
+    {
+      "space": null,
+      "kind": "favorite",
+      "title": "Admin console",
+      "customTitle": null,
+      "url": "https://admin.example.com/",
+      "folderPath": [],
+      "arcId": "BDBC72B0-DC70-5A97-BA73-3FC95EDDD1B5"
+    },
+    {
+      "space": "Links",
+      "kind": "pin",
+      "title": "Wiki",
+      "customTitle": null,
+      "url": "https://intranet.example.com/wiki/Home",
+      "folderPath": [],
+      "arcId": "90AC849B-7C77-5597-AC03-51B38B72269C"
+    },
+    {
+      "space": "Links",
+      "kind": "pin",
+      "title": "Shared files",
+      "customTitle": null,
+      "url": "https://files.example.net/shared",
+      "folderPath": [],
+      "arcId": "C68E0CEA-A5B9-5057-806B-AA6B7089D0BF"
+    },
+    {
+      "space": "Links",
+      "kind": "pin",
+      "title": "Profile page",
+      "customTitle": null,
+      "url": "https://social.example.org/@sam",
+      "folderPath": [],
+      "arcId": "D2CDD52A-0495-5A23-A488-98ECC3EC3B62"
+    },
+    {
+      "space": "Links",
+      "kind": "pin",
+      "title": "Compose",
+      "customTitle": null,
+      "url": "https://mail.example.com/compose?to=sam@example.org",
+      "folderPath": [],
+      "arcId": "1A8B313E-7C39-55F3-B062-B064067FA14E"
+    },
+    {
+      "space": "Links",
+      "kind": "pin",
+      "title": "Staging",
+      "customTitle": null,
+      "url": "http://staging.example.com:8080/status#top",
+      "folderPath": [],
+      "arcId": "509B6B92-D683-5D0A-8DD0-0A37232F19FC"
+    },
+    {
+      "space": "Links",
+      "kind": "pin",
+      "title": "Vault",
+      "customTitle": null,
+      "url": "https://vault.example.com/",
+      "folderPath": [],
+      "arcId": "9912BBD6-4CBC-5139-830C-43E07C200677"
+    },
+    {
+      "space": "Links",
+      "kind": "pin",
+      "title": "https://untitled.example.com/x",
+      "customTitle": null,
+      "url": "https://untitled.example.com/x",
+      "folderPath": [],
+      "arcId": "B4D96B84-DE09-5418-848E-A7D094290A4E"
+    },
+    {
+      "space": "Links",
+      "kind": "pin",
+      "title": "Shouting",
+      "customTitle": null,
+      "url": "HTTPS://Example.COM/Path",
+      "folderPath": [],
+      "arcId": "2450D86D-E417-5FD7-8EEB-091CA5F9F962"
+    },
+    {
+      "space": "Links",
+      "kind": "pin",
+      "title": "Padded",
+      "customTitle": null,
+      "url": "https://padded.example.com/a",
+      "folderPath": [],
+      "arcId": "8BB71E5A-E865-5A30-A6E9-1480ABA826DC"
+    }
+  ]
+}

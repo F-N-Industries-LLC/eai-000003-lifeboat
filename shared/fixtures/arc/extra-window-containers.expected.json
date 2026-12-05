@@ -13,18 +13,25 @@
     "boosts": 0,
     "splitViews": 0,
     "duplicates": 0,
+    "orphans": 0,
     "other": 0
   },
   "spaces": [
     {
       "name": "Home",
       "color": "#3B82F6",
-      "icon": "🏡"
+      "icon": "🏡",
+      "arcProfile": "Default",
+      "arcId": "thebrowser.company.defaultPersonalSpaceID",
+      "note": null
     },
     {
       "name": "Work",
       "color": "#EF4444",
-      "icon": null
+      "icon": null,
+      "arcProfile": "Default",
+      "arcId": "C422507D-6C15-56D8-8CD5-D27475A0411E",
+      "note": null
     }
   ],
   "items": [
@@ -34,7 +41,8 @@
       "title": "Music",
       "customTitle": null,
       "url": "https://music.example.net/player",
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "F8409EC5-AEED-53DA-8517-39494C0CC112"
     },
     {
       "space": "Home",
@@ -42,7 +50,8 @@
       "title": "Example News",
       "customTitle": null,
       "url": "https://news.example.org/",
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "84D2F0D6-E6D4-5C2F-BC9F-BB0AE20D28D0"
     },
     {
       "space": "Home",
@@ -50,7 +59,8 @@
       "title": "Weather",
       "customTitle": null,
       "url": "https://weather.example.net/today?city=lisbon",
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "CB5324BC-B631-570D-892D-4C56F21F3534"
     },
     {
       "space": "Work",
@@ -58,7 +68,8 @@
       "title": "Issue tracker",
       "customTitle": null,
       "url": "https://tracker.example.com/board",
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "B911DABD-56C3-5976-B81C-A8D2DD65C13F"
     }
   ]
 }

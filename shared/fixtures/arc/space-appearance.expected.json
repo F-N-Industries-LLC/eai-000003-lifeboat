@@ -1,10 +1,10 @@
 {
-  "description": "Seven Spaces covering every way a Space's colour and icon are stored: emoji_v2, the older emoji code point, a built-in icon name, and no icon; colour from primaryColorPalette.midTone, from a single background colour, from a gradient, clamped from extended sRGB, rounded, and absent (fallback palette by position). Also a Space with no title and two Spaces with the same name.",
+  "description": "Eleven Spaces covering every way a Space's colour and icon are stored: emoji_v2, the older emoji code point, a built-in icon name, and no icon; colour from primaryColorPalette.midTone, from a single background colour, from a gradient, clamped from extended sRGB, rounded, and absent (fallback palette by position). Also a Space with no title and two Spaces with the same name. The last four are about icons: 'Heart' and 'Flag' are written in the sample with the variation selector U+FE0F and listed here without it, because icons are compared with U+FE0F removed; 'Old heart' is the same emoji stored as a code point; 'Both' has an emoji_v2 and a built-in icon name at once, and the emoji is used.",
   "boostsFolder": null,
   "counts": {
-    "spaces": 7,
+    "spaces": 11,
     "folders": 0,
-    "pinnedTabs": 6,
+    "pinnedTabs": 10,
     "favorites": 0
   },
   "skipped": {
@@ -13,43 +13,97 @@
     "boosts": 0,
     "splitViews": 0,
     "duplicates": 0,
+    "orphans": 0,
     "other": 0
   },
   "spaces": [
     {
       "name": "Studio",
       "color": "#CC6633",
-      "icon": "🎨"
+      "icon": "🎨",
+      "arcProfile": "Default",
+      "arcId": "02851009-8A9B-5F39-AE52-29B38D05BFA0",
+      "note": null
     },
     {
       "name": "Lab",
       "color": "#3366CC",
-      "icon": "symbol:flash"
+      "icon": "symbol:flash",
+      "arcProfile": "Profile 1",
+      "arcId": "3C90AB8C-9342-555A-8B0A-B5DB17780D0B",
+      "note": null
     },
     {
       "name": "Garden",
       "color": "#66CC33",
-      "icon": "🌱"
+      "icon": "🌱",
+      "arcProfile": "Default",
+      "arcId": "7B18025B-B1A1-5170-97FA-92157B271618",
+      "note": null
     },
     {
       "name": "Neon",
       "color": "#FF0080",
-      "icon": null
+      "icon": null,
+      "arcProfile": "Default",
+      "arcId": "568BAB3B-E139-5EEC-90AC-DF3F217A613F",
+      "note": null
     },
     {
       "name": "Space 5",
       "color": "#8B5CF6",
-      "icon": null
+      "icon": null,
+      "arcProfile": "Default",
+      "arcId": "50E60760-1D21-5200-B6E2-5E7720902F2B",
+      "note": null
     },
     {
       "name": "studio 2",
       "color": "#EC4899",
-      "icon": "symbol:planet"
+      "icon": "symbol:planet",
+      "arcProfile": "Default",
+      "arcId": "9853C115-F47C-52D4-96DB-C9ECAE81EFB1",
+      "note": null
     },
     {
       "name": "Rounding",
       "color": "#80FF00",
-      "icon": "🧮"
+      "icon": "🧮",
+      "arcProfile": "Default",
+      "arcId": "F39759CC-8ED8-5150-8C76-5F3836911290",
+      "note": null
+    },
+    {
+      "name": "Heart",
+      "color": "#64748B",
+      "icon": "❤",
+      "arcProfile": "Default",
+      "arcId": "0F2B3983-9453-5C47-8DE2-6FBC0E83A99F",
+      "note": null
+    },
+    {
+      "name": "Old heart",
+      "color": "#3B82F6",
+      "icon": "❤",
+      "arcProfile": "Default",
+      "arcId": "EB0FFCEC-CB3F-5794-8E43-837095FD4DA9",
+      "note": null
+    },
+    {
+      "name": "Both",
+      "color": "#EF4444",
+      "icon": "🚲",
+      "arcProfile": "Default",
+      "arcId": "2E14BFC4-09BC-5148-A851-612C5E37D624",
+      "note": null
+    },
+    {
+      "name": "Flag",
+      "color": "#F59E0B",
+      "icon": "🏳‍🌈",
+      "arcProfile": "Default",
+      "arcId": "D8244859-5F34-56D7-A40F-C21594CB8F43",
+      "note": null
     }
   ],
   "items": [
@@ -59,7 +113,8 @@
       "title": "Canvas",
       "customTitle": null,
       "url": "https://canvas.example.com/",
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "8A641FB9-808F-52D7-B2B1-A777841117AF"
     },
     {
       "space": "Lab",
@@ -67,7 +122,8 @@
       "title": "Experiments",
       "customTitle": null,
       "url": "https://lab.example.org/experiments",
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "CB3155BD-4C4A-54AE-AA4F-7BA1F49B654B"
     },
     {
       "space": "Garden",
@@ -75,7 +131,8 @@
       "title": "Seed catalogue",
       "customTitle": null,
       "url": "https://seeds.example.net/catalogue",
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "FDDC53DB-9F8A-56EE-8761-C5C40EA73F2E"
     },
     {
       "space": "Neon",
@@ -83,7 +140,8 @@
       "title": "Sign maker",
       "customTitle": null,
       "url": "https://signs.example.com/maker",
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "4C30AC1B-9594-56B1-BE71-E73E4FB5DFD5"
     },
     {
       "space": "studio 2",
@@ -91,7 +149,8 @@
       "title": "Second canvas",
       "customTitle": null,
       "url": "https://canvas.example.com/second",
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "12835C4D-EC01-58DE-9A31-7FE64531D18B"
     },
     {
       "space": "Rounding",
@@ -99,7 +158,44 @@
       "title": "Colour maths",
       "customTitle": null,
       "url": "https://maths.example.org/colour",
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "2702D278-5080-5F3A-A085-A99273F6DBF3"
+    },
+    {
+      "space": "Heart",
+      "kind": "pin",
+      "title": "Favourites list",
+      "customTitle": null,
+      "url": "https://lists.example.com/favourites",
+      "folderPath": [],
+      "arcId": "29A54DD2-B43F-5822-8AFB-C5B271136E04"
+    },
+    {
+      "space": "Old heart",
+      "kind": "pin",
+      "title": "Keepsakes",
+      "customTitle": null,
+      "url": "https://lists.example.com/keepsakes",
+      "folderPath": [],
+      "arcId": "8F475A9E-EC42-5B84-A543-68E217706863"
+    },
+    {
+      "space": "Both",
+      "kind": "pin",
+      "title": "Cycle routes",
+      "customTitle": null,
+      "url": "https://maps.example.org/cycling",
+      "folderPath": [],
+      "arcId": "6AE27DE5-8C3A-5B0F-AB28-8911B2C76E1A"
+    },
+    {
+      "space": "Flag",
+      "kind": "pin",
+      "title": "Events",
+      "customTitle": null,
+      "url": "https://events.example.org/",
+      "folderPath": [],
+      "arcId": "D6FCDA5F-710C-5C64-8E4A-1CA9D6F75F85"
     }
   ]
 }

@@ -241,14 +241,14 @@ describe('commands, restarts and switching off', () => {
     expect((await worker.live()).tabs[music]).toBeDefined();
   });
 
-  it('the app’s media command is carried out, and refused as unsupported where the page controls have no access', async () => {
+  it('the app’s media command is carried out, and refused where the page controls have no access to the site', async () => {
     const { worker, music } = await setUp();
     worker.fake.setAudible(music, true);
     await worker.settle();
     const { runRemoteCommand } = await import('../../src/background/runtime');
     expect(await runRemoteCommand('media.control', { tabId: music, action: 'mute' })).toEqual({});
     expect(worker.fake.tabs.get(music)?.muted).toBe(true);
-    await expect(runRemoteCommand('media.control', { tabId: music, action: 'next' })).rejects.toMatchObject({ code: 'unsupported' });
+    await expect(runRemoteCommand('media.control', { tabId: music, action: 'next' })).rejects.toMatchObject({ code: 'needsAccess' });
     await expect(runRemoteCommand('media.control', { tabId: music, action: 'explode' })).rejects.toThrow('That is not a media action.');
   });
 });

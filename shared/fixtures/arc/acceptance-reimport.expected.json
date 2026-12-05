@@ -18,7 +18,8 @@
       "folderPath": [
         "Planning",
         "Q3"
-      ]
+      ],
+      "arcId": "14E8FA07-7605-5073-901F-D82AF927412B"
     },
     {
       "space": "Personal",
@@ -26,7 +27,8 @@
       "title": "Portuguese course",
       "customTitle": null,
       "url": "https://learn.example.org/courses/portuguese-a1",
-      "folderPath": []
+      "folderPath": [],
+      "arcId": "843AF6F1-677C-58C8-94F4-C70741F4EE34"
     }
   ],
   "afterSecondImport": "acceptance-3-spaces-40-pins-plus-2.expected.json"

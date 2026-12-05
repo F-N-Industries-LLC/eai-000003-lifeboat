@@ -1,5 +1,5 @@
 {
-  "description": "Valid JSON, but not a sidebar file: this is the shape of Arc's StorableArchiveItems.json, an easy file to pick by mistake. There is no sidebar.containers, so the part named is the sidebar.",
+  "description": "JSON with no sidebar in it: this is the shape of Arc's StorableArchiveItems.json, an easy file to pick by mistake. There is no sidebar.containers, so the part named is the sidebar.",
   "error": {
     "part": "sidebar"
   }

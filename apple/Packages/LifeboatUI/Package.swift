@@ -1,8 +1,9 @@
 // swift-tools-version: 6.0
 import PackageDescription
 
-// Sidebar, command bar, setup and settings views, plus the AppKit panels that host them.
-// Views hold no logic: everything goes through LifeboatCore's facade.
+// The design system, the sidebar, the command bar, the archive view, the AppKit panels that host
+// them, the app shell (menus, hot keys, links, composition root), demo mode and the snapshot
+// harness. Views hold no logic: everything goes through LifeboatCore's facade.
 let package = Package(
     name: "LifeboatUI",
     platforms: [.macOS(.v14)],
@@ -21,8 +22,17 @@ let package = Package(
                 .product(name: "BrowserDriverKit", package: "BrowserDrivers"),
                 .product(name: "BrowserDrivers", package: "BrowserDrivers"),
             ],
-            resources: [.process("Resources")]
+            resources: [.process("Resources")],
+            linkerSettings: [.linkedFramework("Carbon")]
         ),
-        .testTarget(name: "LifeboatUITests", dependencies: ["LifeboatUI"]),
+        .testTarget(
+            name: "LifeboatUITests",
+            dependencies: [
+                "LifeboatUI",
+                .product(name: "LifeboatCore", package: "LifeboatCore"),
+                .product(name: "BrowserDriverKit", package: "BrowserDrivers"),
+                .product(name: "BrowserDrivers", package: "BrowserDrivers"),
+            ]
+        ),
     ]
 )
