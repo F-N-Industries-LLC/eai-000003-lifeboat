@@ -280,6 +280,47 @@ public class ArchiveStoreTests
     private static readonly DateTimeOffset T0 = new(2026, 11, 20, 9, 0, 0, TimeSpan.Zero);
 
     [Fact]
+    public void The_cached_list_stays_what_reading_the_file_gives_through_adds_removes_pruning_and_clearing()
+    {
+        using var temp = new TempDirectory();
+        using var archive = new ArchiveStore(temp.File("archive.sqlite"));
+        string Shape(IEnumerable<ArchiveEntry> entries) => string.Join("\n", entries.Select(e =>
+            $"{e.Id}|{e.Title}|{e.Url}|{e.SpaceId}|{e.SpaceName}|{e.Browser}|{e.ClosedAt.ToUnixTimeMilliseconds()}|{e.ClosedAt.Offset}|{e.Reason}|{e.Extra?.Count}"));
+        void SameAsTheFile()
+        {
+            using var fresh = new ArchiveStore(temp.File("archive.sqlite"));
+            Assert.Equal(Shape(fresh.All()), Shape(archive.All()));
+        }
+
+        archive.AddRange(Enumerable.Range(0, 20).Select(i => Entry($"Old {i}", $"https://old.example.com/{i}", T0.AddMinutes(i % 7))));
+        Assert.Equal(20, archive.All().Count); // Cached from here on.
+        var before = archive.All();
+
+        // Same moments as entries already there, an older one, a sub-millisecond time in another offset, one with extra fields.
+        var odd = Entry("Odd", "https://odd.example.com/", new DateTimeOffset(2026, 11, 20, 11, 3, 0, TimeSpan.FromHours(2)).AddTicks(12345));
+        odd.Extra = new Dictionary<string, System.Text.Json.JsonElement> { ["x"] = System.Text.Json.JsonDocument.Parse("1").RootElement.Clone() };
+        var same = Entry("Same moment", "https://same.example.com/", T0.AddMinutes(3));
+        Assert.Equal(4, archive.AddRange([same, Entry("Older", "https://older.example.com/", T0.AddDays(-1)), odd, Entry("Same moment 2", "https://same2.example.com/", T0.AddMinutes(3)), same]));
+        same.Title = "Changed by the caller afterwards";
+        SameAsTheFile();
+        Assert.Equal(20, before.Count); // A list already handed out does not change under its holder.
+
+        Assert.Equal(1, archive.Add(Entry("Newest", "https://new.example.com/", T0.AddDays(1))) ? 1 : 0);
+        Assert.Equal(2, archive.RemoveRange([archive.All()[3].Id, archive.All()[10].Id, "not-there"]));
+        SameAsTheFile();
+
+        Assert.True(archive.Prune(T0.AddDays(1), retentionDays: 1 - 4.0 / (24 * 60)) > 0);
+        SameAsTheFile();
+        Assert.NotEmpty(archive.All());
+
+        archive.Clear();
+        SameAsTheFile();
+        Assert.Empty(archive.All());
+        archive.Add(Entry("After clearing", "https://after.example.com/", T0));
+        SameAsTheFile();
+    }
+
+    [Fact]
     public void An_entry_holds_title_address_Space_browser_and_time_closed_and_survives_reopening_the_file()
     {
         using var temp = new TempDirectory();

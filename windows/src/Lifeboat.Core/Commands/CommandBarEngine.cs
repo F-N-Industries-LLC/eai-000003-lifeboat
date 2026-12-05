@@ -46,6 +46,7 @@ public sealed class CommandBarEngine(LifeboatSession session, CommandRegistry re
     private readonly Lock _lock = new();
     private long _archiveVersion = -1;
     private Candidate[] _archive = [];
+    private IReadOnlyList<ArchiveEntry> _archiveEntries = [];
 
     private readonly record struct Candidate(string TitleLower, string UrlLower, int Index);
 
@@ -268,10 +269,19 @@ public sealed class CommandBarEngine(LifeboatSession session, CommandRegistry re
         {
             var version = session.Archive.Version;
             if (version == _archiveVersion && _archive.Length == entries.Count) return _archive;
+            // The archive keeps its entries when it changes, so only entries not seen before are lowercased again.
+            var known = new Dictionary<ArchiveEntry, int>(_archiveEntries.Count, ReferenceEqualityComparer.Instance);
+            for (var i = 0; i < _archiveEntries.Count && i < _archive.Length; i++) known.TryAdd(_archiveEntries[i], i);
             var built = new Candidate[entries.Count];
             for (var i = 0; i < built.Length; i++)
-                built[i] = new Candidate(entries[i].Title.ToLowerInvariant(), entries[i].Url.ToLowerInvariant(), i);
+            {
+                var entry = entries[i];
+                built[i] = known.TryGetValue(entry, out var before)
+                    ? _archive[before] with { Index = i }
+                    : new Candidate(entry.Title.ToLowerInvariant(), entry.Url.ToLowerInvariant(), i);
+            }
             _archive = built;
+            _archiveEntries = entries;
             _archiveVersion = version;
             return built;
         }

@@ -67,7 +67,7 @@ public sealed class ArchiveStore : IDisposable
     /// <summary>Write entries, skipping ids already present. Returns how many were written.</summary>
     public int AddRange(IEnumerable<ArchiveEntry> entries)
     {
-        var added = 0;
+        var inserted = new List<ArchiveEntry>();
         lock (_lock)
         {
             using var transaction = _connection.BeginTransaction();
@@ -97,13 +97,13 @@ public sealed class ArchiveStore : IDisposable
                 closedAt.Value = entry.ClosedAt.ToUnixTimeMilliseconds();
                 reason.Value = ReasonText(entry.Reason);
                 extra.Value = entry.Extra is { Count: > 0 } ? JsonSerializer.Serialize(entry.Extra, LifeboatJson.Options) : DBNull.Value;
-                added += command.ExecuteNonQuery();
+                if (command.ExecuteNonQuery() == 1) inserted.Add(AsStored(entry));
             }
             transaction.Commit();
-            if (added > 0) Touch();
+            if (inserted.Count > 0) Touch(_newestFirst is { } cached ? Merge(cached, inserted) : null);
         }
-        if (added > 0) Changed?.Invoke();
-        return added;
+        if (inserted.Count > 0) Changed?.Invoke();
+        return inserted.Count;
     }
 
     /// <summary>Remove one entry (the tab could not be closed after all, or the page was restored).</summary>
@@ -112,6 +112,7 @@ public sealed class ArchiveStore : IDisposable
     public int RemoveRange(IEnumerable<string> ids)
     {
         var removed = 0;
+        var gone = new HashSet<string>(StringComparer.Ordinal);
         lock (_lock)
         {
             using var transaction = _connection.BeginTransaction();
@@ -122,10 +123,12 @@ public sealed class ArchiveStore : IDisposable
             foreach (var id in ids)
             {
                 parameter.Value = id;
-                removed += command.ExecuteNonQuery();
+                var deleted = command.ExecuteNonQuery();
+                removed += deleted;
+                if (deleted > 0) gone.Add(id);
             }
             transaction.Commit();
-            if (removed > 0) Touch();
+            if (removed > 0) Touch(_newestFirst?.Where(e => !gone.Contains(e.Id)).ToList());
         }
         if (removed > 0) Changed?.Invoke();
         return removed;
@@ -212,10 +215,11 @@ public sealed class ArchiveStore : IDisposable
         lock (_lock)
         {
             using var command = _connection.CreateCommand();
+            var cutoff = (now - TimeSpan.FromDays(days)).ToUnixTimeMilliseconds();
             command.CommandText = "DELETE FROM archive WHERE closed_at < $cutoff";
-            command.Parameters.AddWithValue("$cutoff", (now - TimeSpan.FromDays(days)).ToUnixTimeMilliseconds());
+            command.Parameters.AddWithValue("$cutoff", cutoff);
             removed = command.ExecuteNonQuery();
-            if (removed > 0) Touch();
+            if (removed > 0) Touch(_newestFirst?.Where(e => e.ClosedAt.ToUnixTimeMilliseconds() >= cutoff).ToList());
         }
         if (removed > 0) Changed?.Invoke();
         return removed;
@@ -229,7 +233,7 @@ public sealed class ArchiveStore : IDisposable
         {
             removed = All();
             Execute("DELETE FROM archive;");
-            Touch();
+            Touch([]);
         }
         if (removed.Count > 0) Changed?.Invoke();
         return removed;
@@ -242,10 +246,46 @@ public sealed class ArchiveStore : IDisposable
 
     private const string Select = "SELECT id, title, url, space_id, space_name, browser, closed_at, reason, extra FROM archive";
 
-    private void Touch()
+    /// <summary>
+    /// The archive changed. <paramref name="newestFirst"/> is the cached list brought up to date, so that
+    /// the first keystroke after a tab was archived does not read every entry again; null drops the cache.
+    /// </summary>
+    private void Touch(IReadOnlyList<ArchiveEntry>? newestFirst)
     {
-        _newestFirst = null;
+        _newestFirst = newestFirst;
         Interlocked.Increment(ref _version);
+    }
+
+    /// <summary>An entry exactly as reading it back from the database would give it, and not shared with the caller.</summary>
+    private static ArchiveEntry AsStored(ArchiveEntry entry) => new()
+    {
+        Id = entry.Id,
+        Title = entry.Title,
+        Url = entry.Url,
+        SpaceId = entry.SpaceId,
+        SpaceName = entry.SpaceName,
+        Browser = entry.Browser,
+        ClosedAt = DateTimeOffset.FromUnixTimeMilliseconds(entry.ClosedAt.ToUnixTimeMilliseconds()),
+        Reason = ParseReason(ReasonText(entry.Reason)),
+        Extra = entry.Extra is { Count: > 0 } extra ? new Dictionary<string, JsonElement>(extra.Select(p => KeyValuePair.Create(p.Key, p.Value.Clone()))) : null,
+    };
+
+    /// <summary>
+    /// New entries put into a newest-first list where the database's order (closed_at DESC, rowid DESC)
+    /// puts them. A row written later has a larger rowid, so it goes before an older row closed at the same moment.
+    /// </summary>
+    private static List<ArchiveEntry> Merge(IReadOnlyList<ArchiveEntry> existing, List<ArchiveEntry> inserted)
+    {
+        var fresh = inserted.Select((entry, order) => (Entry: entry, Order: order))
+            .OrderByDescending(x => x.Entry.ClosedAt).ThenByDescending(x => x.Order).Select(x => x.Entry).ToList();
+        var merged = new List<ArchiveEntry>(existing.Count + fresh.Count);
+        int a = 0, b = 0;
+        while (a < existing.Count || b < fresh.Count)
+        {
+            if (b < fresh.Count && (a >= existing.Count || fresh[b].ClosedAt >= existing[a].ClosedAt)) merged.Add(fresh[b++]);
+            else merged.Add(existing[a++]);
+        }
+        return merged;
     }
 
     private void Execute(string sql)
