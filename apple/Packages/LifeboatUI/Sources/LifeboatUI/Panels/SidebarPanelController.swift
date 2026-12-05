@@ -219,10 +219,33 @@ public final class SidebarPanelController: NSObject, NSWindowDelegate {
             if !attaches || attachedMode != mode { restoreAttachedWindows() }
             if followedBrowser != browser || following == nil {
                 follow(browser: browser, pid: pid)
-            } else if let frame = lastBrowserFrame {
+            } else if let frame = lastBrowserFrame ?? currentFollowedFrame() {
                 place(beside: frame, settled: true)
+            } else {
+                // No frame to place against (for example the browser window is in full screen and
+                // reports none). Still honour a width change, such as leaving the icons-only
+                // sidebar, keeping the edge that touches the browser where it is.
+                resizeInPlace(to: width, mode: mode)
             }
         }
+    }
+
+    /// The followed window's frame read now, for when no event has delivered one.
+    private func currentFollowedFrame() -> WindowFrame? {
+        guard let following, let number = following.windowNumber else { return nil }
+        return following.frame(ofWindow: number)
+    }
+
+    /// Changes the docked panel's width without a browser frame to place it against.
+    private func resizeInPlace(to width: CGFloat, mode: SidebarMode) {
+        var frame = panel.frame
+        guard abs(frame.width - width) >= 0.5, panel.isVisible || docking == .docked else { return }
+        // Docked left, the sidebar's right edge touches the browser; docked right, its left edge.
+        if mode == .dockedLeft { frame.origin.x = frame.maxX - width }
+        frame.size.width = width
+        isApplyingFrame = true
+        panel.setFrame(frame, display: true)
+        isApplyingFrame = false
     }
 
     /// The sidebar's width now: the user's, or the narrow column of the icons-only sidebar.
@@ -485,6 +508,9 @@ public final class SidebarPanelController: NSObject, NSWindowDelegate {
         var wroteAt: Double
         /// The user has moved or resized it since: it is left where it is on undocking.
         var userMoved = false
+        /// The room it was given, in points: the sidebar's width in use then, plus the gap. When the
+        /// sidebar changes width (icons only and back), the window is fitted to the new width.
+        var need: Double = 0
     }
 
     /// Makes room for the sidebar in the browser window at rest, if it should: the frame the window
@@ -492,18 +518,32 @@ public final class SidebarPanelController: NSObject, NSWindowDelegate {
     private func attachIfWanted(_ browser: WindowFrame) -> WindowFrame? {
         let mode = model.settings.sidebarMode
         guard mode != .floating, model.settings.sidebarAttach, let following, let number = following.windowNumber else { return nil }
-        // Already where it was put: nothing to ask the browser (this runs on every model change).
-        if let record = attachments[number], Self.isNear(browser, record.applied, tolerance: 1) { return nil }
+        let need = widthInUse + attachGap
+        // Already where it was put, for the width in use: nothing to ask the browser (this runs on
+        // every model change).
+        if let record = attachments[number], Self.isNear(browser, record.applied, tolerance: 1),
+           abs(record.need - need) < 0.5 { return nil }
         guard let traits = following.traits(ofWindow: number), traits.isStandard, !traits.isFullScreen,
               let display = screens.display(for: screens.appKitRect(from: browser)) else { return nil }
         let visible = display.visibleFrame
         // x is the same number in AppKit's coordinates and the drivers'.
         let room = (minX: Double(visible.minX), maxX: Double(visible.maxX))
         let side = DockPlanner.Side(mode)
-        let need = widthInUse + attachGap
 
         if var record = attachments[number] {
-            if Self.isNear(browser, record.applied, tolerance: 1) { return nil }
+            if Self.isNear(browser, record.applied, tolerance: 1) {
+                // Still where it was put, but the sidebar's width changed (icons only and back, or a
+                // new width): the pair keeps the room it had and the window takes the rest.
+                let pair = DockPlanner.pair(of: browser, side: side, need: record.need)
+                guard let planned = DockPlanner.plan(browser: pair, side: side, need: need,
+                                                     minimumBrowserWidth: Self.minimumBrowserWidth, room: room),
+                      let result = following.setFrame(planned, ofWindow: number) else { return nil }
+                record.applied = result
+                record.need = need
+                record.wroteAt = now()
+                attachments[number] = record
+                return result
+            }
             if now() - record.wroteAt < Self.adjustmentWindow {
                 // The browser settled somewhere a little different from where it was put (its
                 // minimum width, its own rounding): taken as it is, once, so nothing oscillates.
@@ -526,6 +566,7 @@ public final class SidebarPanelController: NSObject, NSWindowDelegate {
         guard let result = following.setFrame(planned, ofWindow: number) else { return nil }
         var record = attachments[number] ?? Attachment(original: browser, applied: result, wroteAt: 0)
         record.applied = result
+        record.need = need
         record.wroteAt = now()
         attachments[number] = record
         attachedMode = mode
@@ -780,6 +821,15 @@ enum DockPlanner {
     /// narrower than `minimumBrowserWidth` (or than it already is, if less) takes room beside it
     /// on the display instead. Nil when the display is too narrow for both: then the window is
     /// left alone and the sidebar overlaps its edge.
+    /// The room a window and the sidebar beside it take together: the window widened by `need`
+    /// on the sidebar's side.
+    static func pair(of browser: WindowFrame, side: Side, need: Double) -> WindowFrame {
+        var pair = browser
+        pair.width += need
+        if side == .left { pair.x -= need }
+        return pair
+    }
+
     static func plan(browser: WindowFrame, side: Side, need: Double, minimumBrowserWidth: Double,
                      room: (minX: Double, maxX: Double)) -> WindowFrame? {
         var low = max(browser.x, room.minX)

@@ -361,6 +361,39 @@ struct DockingTests {
         }
     }
 
+    @Test("switching between icons only and the full sidebar refits the attached window, also after full screen",
+          arguments: [SidebarMode.dockedLeft, .dockedRight])
+    func iconsOnlyRefitsTheWindow(mode: SidebarMode) async throws {
+        let visible = ThreeDisplays.main.visibleFrame
+        let browser = WindowFrame(x: 0, y: ThreeDisplays.mainTop, width: Double(visible.width), height: Double(visible.height))
+        try await withDock(mode: mode, frame: browser) { rig in
+            let full = rig.model.sidebarWidth
+            let compact = Double(CompactSidebarBody.width)
+            /// The window's frame now, and that it and the sidebar fill the display exactly.
+            @MainActor func fillsDisplay(sidebar width: Double) -> Bool {
+                guard let window = rig.follower.window(1)?.frame else { return false }
+                return abs(window.width - (browser.width - width)) < 0.5
+                    && rig.isAttached(to: window, side: mode)
+                    && abs(rig.panel.frame.width - CGFloat(width)) < 0.5
+            }
+            #expect(await eventually { fillsDisplay(sidebar: full) }, "never attached at full width")
+
+            try rig.model.updateSettings { $0.compactSidebar = true }
+            #expect(await eventually { fillsDisplay(sidebar: compact) }, "the window kept the full sidebar's room")
+
+            // Full screen and back: macOS puts the window back where it was (the icons-only fit).
+            let fitted = try #require(rig.follower.window(1)?.frame)
+            rig.follower.setWindow(1, .init(frame: browser, traits: WindowTraits(isStandard: true, isFullScreen: true)))
+            rig.controller.handle(.resized(browser))
+            rig.follower.setWindow(1, .init(frame: fitted))
+            rig.controller.handle(.restored(fitted))
+
+            try rig.model.updateSettings { $0.compactSidebar = false }
+            #expect(await eventually { fillsDisplay(sidebar: full) },
+                    "stuck at the icons-only fit: window \(String(describing: rig.follower.window(1)?.frame))")
+        }
+    }
+
     @Test("with making room switched off the window is never moved")
     func attachOff() async throws {
         let browser = WindowFrame(x: 300, y: 90, width: 1120, height: 780)
