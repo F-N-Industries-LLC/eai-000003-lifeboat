@@ -5,8 +5,8 @@ already installed on a PC (Chrome, Edge, Brave, Vivaldi, Chromium, Opera). Lifeb
 web page itself: it drives the browsers the user has.
 
 **State of this build.** Everything here was written, built and tested on macOS. The class
-libraries and view models are covered by 915 automated tests that run on any machine (619 in
-`Lifeboat.Core.Tests`, 296 in `Lifeboat.App.Tests`), including the additions X1 to X9 of the build
+libraries and view models are covered by 1010 automated tests that run on any machine (713 in
+`Lifeboat.Core.Tests`, 297 in `Lifeboat.App.Tests`), including the additions X1 to X9 of the build
 document (section 7, "Additions adopted on December 5, 2026"). The WPF app
 (`Lifeboat.App`) and the installer **have been compiled but never executed**: there is no Windows
 machine in this environment, and Wine could not be used (Homebrew has disabled its Wine packages

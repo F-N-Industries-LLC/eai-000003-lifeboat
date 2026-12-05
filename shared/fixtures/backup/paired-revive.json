@@ -455,6 +455,106 @@
         ],
         "spaceUpdatedAt": "2026-12-01T00:50:00Z"
       }
+    },
+    {
+      "name": "tombstone on the device; the incoming Space has a pin changed after the deletion and an older one: the Space comes back with the newer pin, the older one stays out and is tombstoned",
+      "device": {
+        "format": "lifeboat-backup",
+        "version": 1,
+        "exportedAt": "2026-12-01T01:00:00Z",
+        "app": {
+          "product": "mac",
+          "version": "1.0.0"
+        },
+        "spaces": [],
+        "items": [],
+        "rules": [],
+        "routingFallback": {
+          "kind": "miniWindow"
+        },
+        "boosts": [],
+        "settings": {
+          "connectedBrowsers": [
+            "chrome"
+          ]
+        },
+        "tombstones": [
+          {
+            "id": "eeeeeeee-0001-4000-8000-000000000001",
+            "deletedAt": "2026-12-01T00:33:20Z"
+          }
+        ]
+      },
+      "incoming": {
+        "format": "lifeboat-backup",
+        "version": 1,
+        "exportedAt": "2026-12-01T01:00:00Z",
+        "app": {
+          "product": "mac",
+          "version": "1.0.0"
+        },
+        "spaces": [
+          {
+            "id": "eeeeeeee-0001-4000-8000-000000000001",
+            "name": "Work",
+            "color": "#3366CC",
+            "icon": null,
+            "homeBrowser": "chrome",
+            "profile": null,
+            "profileName": null,
+            "archivePeriod": "12h",
+            "order": 1,
+            "updatedAt": "2026-12-01T00:16:40Z"
+          }
+        ],
+        "items": [
+          {
+            "id": "eeeeeeee-0002-4000-8000-000000000001",
+            "spaceId": "eeeeeeee-0001-4000-8000-000000000001",
+            "parentId": null,
+            "kind": "pin",
+            "title": "Roadmap",
+            "customTitle": null,
+            "url": "https://roadmap.example.com/",
+            "order": 1,
+            "updatedAt": "2026-12-01T00:50:00Z"
+          },
+          {
+            "id": "eeeeeeee-0002-4000-8000-000000000002",
+            "spaceId": "eeeeeeee-0001-4000-8000-000000000001",
+            "parentId": null,
+            "kind": "pin",
+            "title": "Old board",
+            "customTitle": null,
+            "url": "https://board.example.com/",
+            "order": 2,
+            "updatedAt": "2026-12-01T00:25:00Z"
+          }
+        ],
+        "rules": [],
+        "routingFallback": {
+          "kind": "miniWindow"
+        },
+        "boosts": [],
+        "settings": {
+          "connectedBrowsers": [
+            "chrome"
+          ]
+        },
+        "tombstones": []
+      },
+      "expect": {
+        "spaces": [
+          "eeeeeeee-0001-4000-8000-000000000001"
+        ],
+        "items": [
+          "eeeeeeee-0002-4000-8000-000000000001"
+        ],
+        "tombstones": [
+          "eeeeeeee-0002-4000-8000-000000000002"
+        ],
+        "spaceUpdatedAt": "2026-12-01T00:50:00Z"
+      }
     }
   ]
 }

@@ -4,6 +4,7 @@ using Lifeboat.Core.Routing;
 using Lifeboat.Core.Session;
 using Lifeboat.Core.Sidebar;
 using Lifeboat.Drivers;
+using Lifeboat.Pairing;
 
 namespace Lifeboat.Tests;
 
@@ -144,6 +145,66 @@ public class Import_undo
         Assert.Null(second.Session.Undo.Latest);
         Assert.False(await second.Session.Undo.UndoAsync(undo.Id));
         Assert.NotNull(second.Session.Document.Space(workId));
+    }
+
+    /// <summary>
+    /// Review finding 13. Undoing an import while paired is a new change (pairing-protocol.md, Data):
+    /// what it restores is stamped now and what it removes is tombstoned now, so the extension's
+    /// copy, which still holds the import, cannot bring the import back through the paired merge.
+    /// </summary>
+    [Fact]
+    public async Task Undoing_an_import_while_paired_sticks_when_the_extension_sends_back_its_copy_of_the_import()
+    {
+        await using var paired = new PairedWorld();
+        await paired.Session.CompleteSetupAsync([BrowserId.Chrome]);
+        var work = paired.World.AddSpace("Work", "chrome");
+        var p1 = paired.World.AddPin(work, "Tracker", "https://tracker.example.com/");
+        await using var extension = await paired.PairedExtensionAsync();
+        await extension.SendDocumentAsync(paired.Session.Document); // First exchange: both descend from the same document.
+        await extension.WaitForAsync(MessageTypes.DataReplace);
+
+        // A file, made later elsewhere, in which P1 was deleted and P2 added.
+        paired.World.Clock.Advance(TimeSpan.FromMinutes(5));
+        var fileDocument = paired.Session.Document.Clone();
+        fileDocument.Items.RemoveAll(i => i.Id == p1.Id);
+        fileDocument.Tombstones = [.. fileDocument.Tombstones ?? [], new Tombstone { Id = p1.Id, DeletedAt = paired.World.Clock.GetUtcNow() }];
+        var p2 = new Item
+        {
+            Id = LifeboatJson.NewId(), Kind = ItemKind.Pin, SpaceId = work.Id, Title = "Roadmap", Url = "https://roadmap.example.com/",
+            Order = 50, UpdatedAt = paired.World.Clock.GetUtcNow(),
+        };
+        fileDocument.Items.Add(p2);
+        var file = BackupExporter.ToBytes(BackupExporter.Build(fileDocument, paired.World.Clock.GetUtcNow(), null));
+
+        paired.World.Clock.Advance(TimeSpan.FromMinutes(1));
+        var replaces = extension.Of(MessageTypes.DataReplace).Count();
+        await paired.Session.ApplyImportAsync(paired.Session.PreviewImport(file, merge: true).Plan!);
+        await extension.WaitForAsync(MessageTypes.DataReplace, replaces + 1);
+        // What the extension now holds: the import, P1 tombstoned and P2 there.
+        var extensionCopy = extension.LatestDocument!;
+        Assert.Null(extensionCopy.Item(p1.Id));
+        Assert.Contains(extensionCopy.Tombstones ?? [], t => t.Id == p1.Id);
+        Assert.NotNull(extensionCopy.Item(p2.Id));
+
+        paired.World.Clock.Advance(TimeSpan.FromMinutes(1));
+        Assert.True(await paired.Session.Undo.UndoAsync());
+        Assert.NotNull(paired.Session.Document.Item(p1.Id));
+        Assert.Null(paired.Session.Document.Item(p2.Id));
+
+        // The extension's merge keeps its own copy (its tombstone for P1, its P2), older than the Undo, and sends it back.
+        paired.World.Clock.Advance(TimeSpan.FromMinutes(1));
+        replaces = extension.Of(MessageTypes.DataReplace).Count();
+        await extension.SendDocumentAsync(extensionCopy);
+        await extension.WaitForAsync(MessageTypes.DataReplace, replaces + 1);
+
+        var document = paired.Session.Document;
+        Assert.NotNull(document.Item(p1.Id));
+        Assert.DoesNotContain(document.Tombstones ?? [], t => t.Id == p1.Id);
+        Assert.Null(document.Item(p2.Id));
+        Assert.Contains(document.Tombstones ?? [], t => t.Id == p2.Id);
+        var merged = extension.LatestDocument!;
+        Assert.NotNull(merged.Item(p1.Id));
+        Assert.Null(merged.Item(p2.Id));
     }
 
     // ---- ImportChanges on its own ----

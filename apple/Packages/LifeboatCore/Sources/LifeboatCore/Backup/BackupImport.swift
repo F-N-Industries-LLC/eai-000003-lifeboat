@@ -286,6 +286,8 @@ public enum BackupImporter {
         }
         for item in device.items { nextOrder[zoneKey(item)] = max(nextOrder[zoneKey(item)] ?? 1, item.order + 1) }
 
+        /// Children of a tombstoned Space that go with it; they are tombstoned so the other side drops them too.
+        var childTombstones: [Tombstone] = []
         var childrenByParent: [ItemID?: [Item]] = [:]
         let fileItemIDs = Set(file.items.map(\.id))
         for item in file.items.sorted(by: LifeboatDocument.byOrder) {
@@ -304,8 +306,10 @@ public enum BackupImporter {
 
             let isFavorite = incoming.kind == .favorite
             if !isFavorite, let space = incoming.spaceId, let keep = revivalKeep[space], !keep.contains(incoming.id) {
-                // In a Space that was deleted here and came back, but itself older than the deletion.
+                // In a Space that was deleted here and came back, but itself older than the deletion:
+                // it went with the Space, so it is tombstoned and the other side drops it as well.
                 replacementParent[incoming.id] = .some(nil)
+                if let deletedAt = deviceTombstones[space] { childTombstones.append(Tombstone(id: incoming.id, deletedAt: deletedAt)) }
                 continue
             }
             var mappedSpace: SpaceID?
@@ -447,7 +451,6 @@ public enum BackupImporter {
         // record's last change.
         let deviceIDs = Set(device.spaces.map(\.id)).union(device.items.map(\.id)).union(device.rules.map(\.id))
             .union(device.boosts.map(\.id))
-        var childTombstones: [Tombstone] = []
         for tombstone in file.tombstones where deviceIDs.contains(tombstone.id) {
             let id = tombstone.id
             func isOlder(_ updatedAt: Date?) -> Bool { (updatedAt ?? .distantPast) < tombstone.deletedAt }

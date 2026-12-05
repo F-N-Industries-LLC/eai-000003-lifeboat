@@ -73,7 +73,7 @@ describe('a host typed into a rule (X8, shared/schema/README.md routing rule 9)'
     for (const typed of ['https://www.Example.com/x', 'example.com', '*.example.com', ' EXAMPLE.com/ ', 'http://example.com', 'www.example.com/path?q=1#top', 'https://user:secret@www.example.com/']) {
       expect(normalizeRuleHost(typed), typed).toBe('example.com');
     }
-    expect(normalizeRuleHost('docs.example.com:8443/a')).toBe('docs.example.com:8443');
+    expect(normalizeRuleHost('docs.example.com:8443/a')).toBe('docs.example.com');
     expect(normalizeRuleHost('')).toBe('');
   });
 

@@ -1,5 +1,5 @@
 {
-  "description": "Host rule values (shared/schema/README.md, routing rules 5 and 9). 'normalize': what a value typed into a hostIs or hostEndsWith rule is saved as: no scheme, path, user info, port, leading '*.' or 'www.', lowercased, in ASCII (IDNA ToASCII, IPv6 in brackets). 'matches': the typed value is saved that way, then the address is routed; 'expect' says whether the rule matches. Hosts are compared in ASCII form, without a port.",
+  "description": "Host rule values (shared/schema/README.md, routing rules 5 and 9). 'normalize': what a value typed into a hostIs or hostEndsWith rule is saved as: no scheme, path, user info, port, leading '*.' or 'www.', lowercased, in ASCII (IDNA ToASCII, IPv6 in brackets); a trailing dot is kept, as the URL standard keeps it. 'matches': the typed value is saved that way, then the address is routed; 'expect' says whether the rule matches. Hosts are compared in ASCII form, lowercased, without user info or a port. 'stored': a value as an earlier version saved it (not normalised) is used as it is; matching still compares it in ASCII form without a port (rule 5: 'whenever it was saved').",
   "normalize": [
     { "input": "https://intranet.example.com:8443/", "saved": "intranet.example.com" },
     { "input": "localhost:3000", "saved": "localhost" },
@@ -9,7 +9,11 @@
     { "input": "WWW.Example.COM", "saved": "example.com" },
     { "input": "café.example", "saved": "xn--caf-dma.example" },
     { "input": "https://www.Bücher.example/", "saved": "xn--bcher-kva.example" },
-    { "input": "xn--caf-dma.example", "saved": "xn--caf-dma.example" }
+    { "input": "xn--caf-dma.example", "saved": "xn--caf-dma.example" },
+    { "input": "Example.COM.", "saved": "example.com." },
+    { "input": "CAFÉ.example", "saved": "xn--caf-dma.example" },
+    { "input": "[2001:DB8::1]:443", "saved": "[2001:db8::1]" },
+    { "input": "someone@localhost", "saved": "localhost" }
   ],
   "matches": [
     { "matchType": "hostIs", "typed": "localhost:3000", "url": "http://localhost:3000/x", "expect": true },
@@ -21,6 +25,25 @@
     { "matchType": "hostEndsWith", "typed": "bücher.example", "url": "https://shop.xn--bcher-kva.example/", "expect": true },
     { "matchType": "hostIs", "typed": "[::1]", "url": "https://[::1]:8080/", "expect": true },
     { "matchType": "hostIs", "typed": "cafe.example", "url": "https://café.example/", "expect": false },
-    { "matchType": "hostIs", "typed": "localhost", "url": "http://localhost.example:3000/", "expect": false }
+    { "matchType": "hostIs", "typed": "localhost", "url": "http://localhost.example:3000/", "expect": false },
+    { "matchType": "hostIs", "typed": "example.com", "url": "https://user:secret@example.com/path", "expect": true },
+    { "matchType": "hostIs", "typed": "EXAMPLE.com", "url": "HTTPS://WWW.Example.COM/x", "expect": true },
+    { "matchType": "hostIs", "typed": "example.com", "url": "https://example.com./", "expect": false },
+    { "matchType": "hostIs", "typed": "example.com.", "url": "https://example.com./", "expect": true },
+    { "matchType": "hostIs", "typed": "café.example", "url": "https://XN--CAF-DMA.EXAMPLE/", "expect": true },
+    { "matchType": "hostIs", "typed": "CAFÉ.example", "url": "https://café.example/", "expect": true },
+    { "matchType": "hostEndsWith", "typed": "café.example", "url": "https://shop.café.example:8443/", "expect": true },
+    { "matchType": "hostIs", "typed": "[2001:db8::1]", "url": "http://[2001:DB8::1]:8080/", "expect": true },
+    { "matchType": "hostEndsWith", "typed": "example.com", "url": "https://user@notexample.com/", "expect": false }
+  ],
+  "stored": [
+    { "matchType": "hostIs", "value": "localhost:3000", "url": "http://localhost:3000/x", "expect": true },
+    { "matchType": "hostIs", "value": "café.example", "url": "https://xn--caf-dma.example/", "expect": true },
+    { "matchType": "hostIs", "value": "xn--caf-dma.example", "url": "https://café.example/path", "expect": true },
+    { "matchType": "hostEndsWith", "value": "example.com:8080", "url": "https://sub.example.com/tickets/abc", "expect": true },
+    { "matchType": "hostIs", "value": "example.com:8080", "url": "ftp://www.example.com/j/123456", "expect": true },
+    { "matchType": "hostIs", "value": "Example.COM", "url": "https://example.com/", "expect": true },
+    { "matchType": "hostIs", "value": "[::1]:8080", "url": "http://[::1]/", "expect": true },
+    { "matchType": "hostIs", "value": "example.com:8080", "url": "https://example.org/", "expect": false }
   ]
 }

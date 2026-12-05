@@ -580,6 +580,19 @@ describe('settings for the additions', () => {
     expect(byText(page.root, 'h2', 'Archive')?.closest('section')?.textContent).toContain('A tab that is playing sound is never archived');
   });
 
+  it('a regex rule that uses \\w, \\d or \\b is shown with the portability warning, and still saved', async () => {
+    const { worker, page } = await inSettings();
+    const warning = '\\w, \\d and \\b match only ASCII letters and digits in the browser extension but letters and digits of every language on Mac and Windows. Use [A-Za-z0-9_] or [0-9] for a rule that works the same everywhere.';
+    await worker.ask('rule.create', { matchType: 'regex', matchValue: '[\\w-]+\\.example', destinationKind: 'miniWindow', destinationValue: null });
+    await worker.ask('rule.create', { matchType: 'regex', matchValue: '[A-Za-z0-9_-]+\\.example', destinationKind: 'miniWindow', destinationValue: null });
+    await page.settle();
+    const rules = [...page.root.querySelectorAll('ol.rules > li')];
+    expect(rules).toHaveLength(2);
+    expect(rules[0]?.textContent).toContain(warning);
+    expect(rules[1]?.textContent).not.toContain(warning);
+    expect((await worker.doc()).rules.map((rule) => rule.matchValue)).toEqual(['[\\w-]+\\.example', '[A-Za-z0-9_-]+\\.example']);
+  });
+
   it('the recent-tab picker section is exact about what the browser’s shortcuts allow', async () => {
     const { page } = await inSettings();
     const text = byText(page.root, 'h2', 'Recent-tab picker')?.closest('section')?.textContent ?? '';

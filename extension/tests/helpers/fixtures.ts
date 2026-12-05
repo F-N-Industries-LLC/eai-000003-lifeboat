@@ -9,6 +9,9 @@ export const BACKUP_DIR = `${SHARED_DIR}fixtures/backup/`;
 export const BOOKMARKS_DIR = `${SHARED_DIR}fixtures/bookmarks-html/`;
 export const SEARCH_DIR = `${SHARED_DIR}fixtures/search-spaces/`;
 export const ROUTING_TABLE = `${SHARED_DIR}fixtures/routing/routing-table.json`;
+export const RULE_HOSTS = `${SHARED_DIR}fixtures/routing/rule-hosts.json`;
+export const REGEX_PORTABILITY = `${SHARED_DIR}fixtures/routing/regex-portability.json`;
+export const PAIRED_REVIVE = `${SHARED_DIR}fixtures/backup/paired-revive.json`;
 
 export function readBytes(path: string): Uint8Array {
   return new Uint8Array(readFileSync(path));

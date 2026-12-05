@@ -38,6 +38,7 @@ There is nothing to build.
 | `merge-device.lifeboat.json` | What the device holds before the Merge. |
 | `merge-incoming.lifeboat.json` | The file imported with Merge. |
 | `merge.expected.json` | What the device holds afterwards. |
+| `paired-revive.json` | Paired sync (Merge matching by id) where one side deleted a Space and the other later changed something in it: six cases, both directions, with the ids that must exist and be tombstoned afterwards. Not a backup file: each case holds a `device` and an `incoming` document. |
 | `expected-results.json` | The verdict for every backup file above. |
 
 The schema's lowest version is 1, so there is no file from an older version here. The first product

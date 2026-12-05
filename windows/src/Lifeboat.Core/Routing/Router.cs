@@ -45,6 +45,12 @@ public enum RuleProblem
     SafariProfile,
     /// <summary>The rule names a browser that is not on this device.</summary>
     BrowserNotInstalled,
+    /// <summary>
+    /// A warning only: the pattern uses \w, \W, \d, \D, \b or \B, which match only ASCII in the
+    /// browser extension but letters and digits of every language here and on the Mac
+    /// (shared/schema/README.md, routing rule 5). The rule is saved and matches all the same.
+    /// </summary>
+    UnportablePattern,
 }
 
 /// <summary>Link routing (F6), exactly as shared/schema/README.md fixes it. Pure: no state, no browser.</summary>
@@ -101,18 +107,19 @@ public static class Router
 
             case MatchType.HostIs:
             {
-                var host = Address.Host(address);
-                return host is not null && string.Equals(StripWww(host), StripWww(value), StringComparison.OrdinalIgnoreCase);
+                var host = Address.RoutingHost(address);
+                return host is not null && string.Equals(StripWww(host), StripWww(ComparedHost(value)), StringComparison.Ordinal);
             }
 
             case MatchType.HostEndsWith:
             {
-                var host = Address.Host(address);
+                var host = Address.RoutingHost(address);
                 if (host is null) return false;
-                var suffix = value.StartsWith('.') ? value[1..] : value;
+                var compared = ComparedHost(value);
+                var suffix = compared.StartsWith('.') ? compared[1..] : compared;
                 if (suffix.Length == 0) return false;
-                return string.Equals(host, suffix, StringComparison.OrdinalIgnoreCase) ||
-                       host.EndsWith("." + suffix, StringComparison.OrdinalIgnoreCase);
+                return string.Equals(host, suffix, StringComparison.Ordinal) ||
+                       host.EndsWith("." + suffix, StringComparison.Ordinal);
             }
 
             case MatchType.Regex:
@@ -137,7 +144,25 @@ public static class Router
     /// <summary>True when a regular expression compiles. A pattern that does not is flagged in settings and never matches.</summary>
     public static bool IsValidPattern(string pattern) => Compile(pattern) is not null;
 
-    /// <summary>What settings should flag about a rule, or null when it is in order.</summary>
+    /// <summary>
+    /// True when the pattern uses \w, \W, \d, \D, \b or \B. Read left to right, a backslash and the
+    /// character after it are one escape, so in <c>\\w</c> the w is a plain letter
+    /// (shared/fixtures/routing/regex-portability.json).
+    /// </summary>
+    public static bool UsesUnicodeSensitiveClass(string pattern)
+    {
+        for (var i = 0; i < pattern.Length; i++)
+        {
+            if (pattern[i] != '\\') continue;
+            if (++i < pattern.Length && pattern[i] is 'w' or 'W' or 'd' or 'D' or 'b' or 'B') return true;
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// What settings should flag about a rule, or null when it is in order. The most serious comes
+    /// first; <see cref="RuleProblem.UnportablePattern"/>, a warning, only when nothing else is wrong.
+    /// </summary>
     public static RuleProblem? Diagnose(Rule rule, IReadOnlySet<string> spaceIds, Func<string, bool>? isBrowserInstalled = null)
     {
         if (rule.MatchValue.Length == 0 && string.IsNullOrEmpty(rule.SourceApp)) return RuleProblem.Empty;
@@ -155,6 +180,8 @@ public static class Router
                 if (isBrowserInstalled is not null && !isBrowserInstalled(target.Value.Browser)) return RuleProblem.BrowserNotInstalled;
                 break;
         }
+        // Last: a warning only, shown when nothing stops the rule.
+        if (rule.MatchType == MatchType.Regex && UsesUnicodeSensitiveClass(rule.MatchValue)) return RuleProblem.UnportablePattern;
         return null;
     }
 
@@ -176,6 +203,13 @@ public static class Router
             return Patterns[pattern] = compiled;
         }
     }
+
+    /// <summary>
+    /// A hostIs or hostEndsWith rule's value the way it is compared (routing rule 5): lowercased,
+    /// without a port, in ASCII form, whatever an earlier version stored ("Example.COM",
+    /// "localhost:3000", "café.example").
+    /// </summary>
+    private static string ComparedHost(string value) => Address.AsciiHost(Address.WithoutPort(value.ToLowerInvariant()));
 
     private static string StripWww(string text) =>
         text.StartsWith("www.", StringComparison.OrdinalIgnoreCase) ? text[4..] : text;

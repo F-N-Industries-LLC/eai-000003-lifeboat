@@ -491,8 +491,10 @@ public static class RuleEditing
 
     /// <summary>
     /// What a host typed into a hostIs or hostEndsWith rule is saved as (shared/schema/README.md,
-    /// routing rule 9): a scheme, a path, a trailing slash, a leading "*." and a leading "www." are
-    /// removed and the rest is lowercased. Matching itself is unchanged.
+    /// routing rules 5 and 9), as the Mac app's RuleHost.normalize does it: a scheme, a path, query or
+    /// fragment, user info (up to the last '@'), a port, a leading "*." and a leading "www." are
+    /// removed, the rest is lowercased and written in ASCII form ("café.example" is
+    /// "xn--caf-dma.example", an IPv6 literal keeps its brackets). A trailing dot is kept.
     /// </summary>
     public static string NormalizeHost(string typed)
     {
@@ -503,10 +505,10 @@ public static class RuleEditing
         if (end >= 0) host = host[..end];
         var at = host.LastIndexOf('@');
         if (at >= 0) host = host[(at + 1)..];
-        host = host.ToLowerInvariant();
+        host = Address.WithoutPort(host).ToLowerInvariant();
         if (host.StartsWith("*.", StringComparison.Ordinal)) host = host[2..];
         if (host.StartsWith("www.", StringComparison.Ordinal)) host = host[4..];
-        return host;
+        return Address.AsciiHost(host);
     }
 
     private static Rule Find(DocumentEditor editor, string ruleId) =>

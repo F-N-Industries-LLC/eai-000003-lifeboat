@@ -8,8 +8,11 @@
  *   - on both sides, the copy with the later `updatedAt` wins; equal times
  *     take the app's copy;
  *   - a tombstone later than a record's `updatedAt` deletes it, whichever
- *     side either came from; a deleted Space takes its items with it and a
- *     deleted folder's contents move up one level;
+ *     side either came from; a deleted Space takes with it only its items not
+ *     changed after the deletion, and tombstones them; an item changed after
+ *     it brings the Space back (its tombstone goes, its `updatedAt` becomes
+ *     that item's), with the folders holding the item; a deleted folder's
+ *     contents move up one level;
  *   - a record only this side has, with no tombstone for it, was made here
  *     since the last exchange and is kept;
  *   - settings merge key by key, the later change winning by the stamps in
@@ -95,6 +98,62 @@ function guardJavascript(boosts: Boost[], local: readonly Boost[], now: number):
   return disarmed;
 }
 
+/**
+ * The ids among a Space's items that outlive its deletion: every item changed after
+ * `deletedAt`, and the folders holding it (as the Mac's BackupImporter.survivors).
+ */
+function survivors(items: readonly Item[], deletedAt: number): Set<Id> {
+  const byId = new Map(items.map((item) => [item.id, item]));
+  const keep = new Set<Id>();
+  for (const item of items) {
+    if (timeOrOldest(item.updatedAt) <= deletedAt) continue;
+    let current: Item | undefined = item;
+    while (current && !keep.has(current.id)) {
+      keep.add(current.id);
+      current = current.parentId != null ? byId.get(current.parentId) : undefined;
+    }
+  }
+  return keep;
+}
+
+/**
+ * Applies the deletion of every tombstoned Space that is not in the merged document
+ * (pairing-protocol.md, Data). Its items changed after the deletion, and the folders holding
+ * them, bring it back: restored from the newer of the copies given, stamped with the newest such
+ * item's `updatedAt` (never older than its own), its tombstone gone. Its other items go and are
+ * tombstoned at the Space's deletion time. Changes `doc` and `tombstones`.
+ */
+function applySpaceDeletions(doc: LifeboatDocument, copies: readonly (readonly Space[])[], tombstones: Map<Id, Tombstone>): void {
+  const present = new Set(doc.spaces.map((space) => space.id));
+  const newestCopy = new Map<Id, Space>();
+  for (const list of copies) {
+    for (const space of list) {
+      const known = newestCopy.get(space.id);
+      if (!known || timeOrOldest(space.updatedAt) > timeOrOldest(known.updatedAt)) newestCopy.set(space.id, space);
+    }
+  }
+  const orphaned = new Set(doc.items.filter((item) => item.kind !== 'favorite' && item.spaceId != null && !present.has(item.spaceId)).map((item) => item.spaceId as Id));
+  for (const spaceId of orphaned) {
+    const tombstone = tombstones.get(spaceId);
+    if (!tombstone) continue;
+    const deletedAt = timeOrOldest(tombstone.deletedAt);
+    const children = doc.items.filter((item) => item.kind !== 'favorite' && item.spaceId === spaceId);
+    const copy = newestCopy.get(spaceId);
+    const keep = copy ? survivors(children, deletedAt) : new Set<Id>();
+    if (copy && keep.size > 0) {
+      const newest = Math.max(timeOrOldest(copy.updatedAt), ...children.filter((item) => keep.has(item.id)).map((item) => timeOrOldest(item.updatedAt)));
+      doc.spaces.push({ ...clone(copy), updatedAt: toTime(newest) });
+      tombstones.delete(spaceId);
+    }
+    const gone = new Set(children.filter((item) => !keep.has(item.id)).map((item) => item.id));
+    doc.items = doc.items.filter((item) => !gone.has(item.id));
+    for (const id of gone) {
+      const existing = tombstones.get(id);
+      if (!existing || timeOrOldest(existing.deletedAt) < deletedAt) tombstones.set(id, { id, deletedAt: tombstone.deletedAt });
+    }
+  }
+}
+
 function tidy(doc: LifeboatDocument, tombstones: Map<Id, Tombstone>): void {
   const spaces = new Set(doc.spaces.map((space) => space.id));
   // Items of a Space that is gone go with it.
@@ -152,8 +211,9 @@ function unflatten(flat: Map<string, unknown>, stamps: Record<string, string>, k
 /**
  * Marks what a change made on this device changed: every setting whose value
  * is not what it was is stamped with `now`. Called for every local write of
- * the document, an import included; the stamps a writer brought along (a
- * backup file's) are not believed, because the change is being made here, now.
+ * the document (an import's Undo included, which is a new change) except a
+ * backup import, which stamps no setting and keeps the file's stamps
+ * (shared/schema/README.md, Import: Replace).
  */
 export function stampSettings(before: Settings, after: Settings, now: number): void {
   const was = flatten(before);
@@ -229,6 +289,7 @@ export function mergeFromApp(local: LifeboatDocument, incoming: BackupFile | Lif
 
   if (theirs.settings) doc.settings = mergeSettingsFromApp(local.settings, theirs.settings);
   if (theirs.routingFallback) doc.routingFallback = clone(theirs.routingFallback);
+  applySpaceDeletions(doc, [local.spaces, theirs.spaces ?? []], tombstones);
   tidy(doc, tombstones);
 
   const kept = new Set(doc.spaces.map((space) => space.id));
@@ -266,8 +327,14 @@ export function adoptDocument(local: LifeboatDocument, incoming: BackupFile | Li
     if (match) idMap[item.id] = match.id;
   }
 
+  const tombstones = latestTombstones([theirs.tombstones ?? []]);
+  // A tombstone from the app later than the record's last change still deletes it.
+  const deleted = (record: Stamped): boolean => {
+    const tombstone = tombstones.get(record.id);
+    return tombstone !== undefined && timeOrOldest(tombstone.deletedAt) > timeOrOldest(record.updatedAt);
+  };
   // What was made here after the app was last told, and that the app does not have under any id.
-  const fresh = <T extends Stamped>(records: readonly T[]): T[] => (sentAt === null ? [] : records.filter((record) => idMap[record.id] === undefined && timeOrOldest(record.updatedAt) > sentAt));
+  const fresh = <T extends Stamped>(records: readonly T[]): T[] => (sentAt === null ? [] : records.filter((record) => idMap[record.id] === undefined && timeOrOldest(record.updatedAt) > sentAt && !deleted(record)));
   const known = <T extends Stamped>(theirList: readonly T[] | undefined, mine: readonly T[]): T[] => {
     const ids = new Set((theirList ?? []).map((record) => record.id));
     return [...(theirList ?? []), ...fresh(mine).filter((record) => !ids.has(record.id))];
@@ -290,7 +357,8 @@ export function adoptDocument(local: LifeboatDocument, incoming: BackupFile | Li
   const disarmedBoostIds = guardJavascript(merged.boosts, local.boosts, now);
   if (theirs.settings) merged.settings = takeSettings(theirs.settings, local.settings);
   if (theirs.routingFallback) merged.routingFallback = clone(theirs.routingFallback);
-  tidy(merged, latestTombstones([theirs.tombstones ?? []]));
+  applySpaceDeletions(merged, [local.spaces, theirs.spaces ?? []], tombstones);
+  tidy(merged, tombstones);
 
   const kept = new Set(merged.spaces.map((space) => space.id));
   const deletedSpaceIds = local.spaces.filter((space) => !kept.has(space.id) && idMap[space.id] === undefined).map((space) => space.id);

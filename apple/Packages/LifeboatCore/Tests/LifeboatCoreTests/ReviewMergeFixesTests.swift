@@ -16,7 +16,7 @@ struct ReviewMergeFixesTests {
     func pairedRevival() throws {
         guard case .object(let root) = try Fixtures.json("backup/paired-revive.json"), case .array(let cases) = root["cases"]
         else { throw TestFailure.missing("cases") }
-        #expect(cases.count == 5)
+        #expect(cases.count >= 6)
         let formatter = ISO8601DateFormatter()
         for value in cases {
             guard case .object(let row) = value, case .string(let name) = row["name"], let device = row["device"],

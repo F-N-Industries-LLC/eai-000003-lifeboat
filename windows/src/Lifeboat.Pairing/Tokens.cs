@@ -30,6 +30,8 @@ public interface IPairingTokenStore
     /// <summary>True when any extension in this browser has ever been paired and not forgotten.</summary>
     bool HasAny(BrowserId browser);
     void Add(BrowserId browser, string token);
+    /// <summary>Forget one token kept under this browser, for a pairing that moves to another browser id.</summary>
+    void Remove(BrowserId browser, string token);
     /// <summary>Forget every pairing with this browser. Its extensions must be confirmed again.</summary>
     void Forget(BrowserId browser);
 }
@@ -69,6 +71,14 @@ public sealed class InMemoryPairingTokenStore : IPairingTokenStore
         {
             if (!_tokens.TryGetValue(browser, out var set)) _tokens[browser] = set = [];
             set.Add(PairingTokens.Fingerprint(token));
+        }
+    }
+
+    public void Remove(BrowserId browser, string token)
+    {
+        lock (_lock)
+        {
+            if (_tokens.TryGetValue(browser, out var set) && set.Remove(PairingTokens.Fingerprint(token)) && set.Count == 0) _tokens.Remove(browser);
         }
     }
 
@@ -130,6 +140,16 @@ public sealed class FilePairingTokenStore : IPairingTokenStore
             var fingerprint = PairingTokens.Fingerprint(token);
             if (list.Contains(fingerprint)) return;
             list.Add(fingerprint);
+            Save();
+        }
+    }
+
+    public void Remove(BrowserId browser, string token)
+    {
+        lock (_lock)
+        {
+            if (!_state.Paired.TryGetValue(browser.Value, out var list) || !list.Remove(PairingTokens.Fingerprint(token))) return;
+            if (list.Count == 0) _state.Paired.Remove(browser.Value);
             Save();
         }
     }

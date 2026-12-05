@@ -79,15 +79,20 @@ export async function importBackup(text: string, mode: 'merge' | 'replace'): Pro
 
   // Apply against the document as it is now, inside the lock, so an edit made
   // while the preview was open is not overwritten by a stale copy. The copy
-  // taken just before is what Undo puts back.
-  const snapshot = await updateDocument((doc, at) => {
-    const before = structuredClone(doc);
-    const outcome = mode === 'merge' ? applyMerge(doc, file, at) : applyReplace(doc, file, at);
-    for (const key of Object.keys(doc)) delete doc[key];
-    Object.assign(doc, outcome.doc);
-    ensureSpace(doc, browserId(), at);
-    return before;
-  });
+  // taken just before is what Undo puts back. An import stamps no setting:
+  // Replace keeps the file's settingsUpdatedAt as it is, and Merge keeps the
+  // file's stamp for a setting it takes (shared/schema/README.md).
+  const snapshot = await updateDocument(
+    (doc, at) => {
+      const before = structuredClone(doc);
+      const outcome = mode === 'merge' ? applyMerge(doc, file, at) : applyReplace(doc, file, at);
+      for (const key of Object.keys(doc)) delete doc[key];
+      Object.assign(doc, outcome.doc);
+      ensureSpace(doc, browserId(), at);
+      return before;
+    },
+    { stampSettings: false },
+  );
   const archiveIds = await addNewArchiveEntries(planned.archive);
 
   // Open tabs keep their place where their Space survived, and join the first Space otherwise.

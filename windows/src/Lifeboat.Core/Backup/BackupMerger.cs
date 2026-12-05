@@ -54,6 +54,11 @@ public sealed class ImportPlan
     public required IReadOnlyList<Space> DeletedSpaces { get; init; }
     /// <summary>Archive entries from the file. Those whose id the archive already holds are skipped when applied.</summary>
     public required IReadOnlyList<ArchiveEntry> ArchiveToAdd { get; init; }
+    /// <summary>
+    /// Spaces one side had deleted that stay or come back because something in them was changed
+    /// after the deletion (pairing-protocol.md, Data), so the UI can say so.
+    /// </summary>
+    public IReadOnlyList<string> RevivedSpaceIds { get; init; } = [];
 }
 
 /// <summary>Import with Merge and with Replace, as pure functions of the device's document and the file's.</summary>
@@ -118,7 +123,9 @@ public static class BackupMerger
     ///
     /// Points the contract leaves open, decided here: a record matched by id takes the winner's
     /// position as well, a record matched by content keeps the device's position; a tombstone for a
-    /// Space removes its items with it; a tombstone for a folder moves its contents up to where the
+    /// Space removes its items with it, except those changed after the deletion, which keep the Space
+    /// (in either direction: an incoming item later than this device's tombstone brings its Space
+    /// back; pairing-protocol.md, Data); a tombstone for a folder moves its contents up to where the
     /// folder was; a tombstone on the device that is later than the file's copy keeps that copy out;
     /// <c>shortcuts</c> and <c>modules</c> merge key by key; the device's fallback is kept.
     /// </summary>
@@ -176,6 +183,33 @@ public static class BackupMerger
             spacesAdded++;
         }
 
+        // A Space this device deleted comes back when the file holds something in it changed after
+        // the deletion: only that, and the folders holding it, come back with it. Its tombstone goes,
+        // and it is stamped with the child's time so the revival wins on the other side too. The
+        // file's older children stay out and are tombstoned, so the other side drops them.
+        var revivedSpaces = new List<string>();
+        var revivalKeep = new Dictionary<string, (HashSet<string> Keep, DateTimeOffset DeletedAt)>(StringComparer.Ordinal);
+        foreach (var theirs in incoming.SpacesInOrder())
+        {
+            if (!spaceMap.TryGetValue(theirs.Id, out var mapped) || mapped is not null) continue;
+            if (!deviceTombstones.TryGetValue(theirs.Id, out var deletedAt) || result.Space(theirs.Id) is not null) continue;
+            var children = incoming.Items.Where(i => i.SpaceId == theirs.Id && i.Kind != ItemKind.Favorite).ToList();
+            var keep = Survivors(children, deletedAt);
+            if (keep.Count == 0) continue;
+            var back = LifeboatJson.Clone(theirs);
+            back.Order = NextOrder(result.Spaces.Select(s => s.Order));
+            var newest = children.Where(i => keep.Contains(i.Id)).Max(i => i.UpdatedAt);
+            back.UpdatedAt = Later(theirs.UpdatedAt, newest) ? theirs.UpdatedAt : newest;
+            result.Spaces.Add(back);
+            matchedSpaces.Add(back.Id);
+            spaceMap[theirs.Id] = back.Id;
+            revivalKeep[theirs.Id] = (keep, deletedAt);
+            revived.Add(back.Id);
+            revivedSpaces.Add(back.Id);
+            spacesAdded++;
+        }
+        var olderChildren = new List<Tombstone>();
+
         // ---- Items, parents before children ----
         var itemMap = new Dictionary<string, string?>(StringComparer.Ordinal);
         var matchedItems = new HashSet<string>(StringComparer.Ordinal);
@@ -186,6 +220,13 @@ public static class BackupMerger
             if (theirs.Kind != ItemKind.Favorite)
             {
                 if (theirs.SpaceId is null) continue;
+                if (revivalKeep.TryGetValue(theirs.SpaceId, out var revival) && !revival.Keep.Contains(theirs.Id))
+                {
+                    // In a Space deleted here that came back, but itself older than the deletion.
+                    itemMap[theirs.Id] = null;
+                    olderChildren.Add(new Tombstone { Id = theirs.Id, DeletedAt = revival.DeletedAt });
+                    continue;
+                }
                 spaceId = spaceMap.TryGetValue(theirs.SpaceId, out var mapped) ? mapped : result.Space(theirs.SpaceId)?.Id;
                 if (spaceId is null)
                 {
@@ -357,19 +398,32 @@ public static class BackupMerger
             copy.Id = id;
             tombstones[id] = copy;
         }
+        foreach (var older in olderChildren) Bury(older.Id, older);
         foreach (var tombstone in incoming.Tombstones ?? [])
         {
             if (result.Space(tombstone.Id) is { } space)
             {
                 if (!Later(tombstone.DeletedAt, space.UpdatedAt)) continue;
-                deletedSpaces.Add(space);
-                deleted.Add(space.Id);
-                foreach (var item in result.Items.Where(i => i.SpaceId == space.Id).ToList())
+                // A Space's items go with it, except what was changed after the deletion: that, and
+                // the folders holding it, stay and keep their Space, stamped with the newest such
+                // change so the revival reaches the other side.
+                var children = result.Items.Where(i => i.SpaceId == space.Id).ToList();
+                var keep = Survivors(children, tombstone.DeletedAt);
+                foreach (var item in children.Where(i => !keep.Contains(i.Id)))
                 {
                     result.Items.Remove(item);
                     deleted.Add(item.Id);
                     Bury(item.Id, tombstone);
                 }
+                if (keep.Count > 0)
+                {
+                    space.UpdatedAt = children.Where(i => keep.Contains(i.Id)).Max(i => i.UpdatedAt);
+                    revivedSpaces.Add(space.Id);
+                    spacesUpdated++;
+                    continue;
+                }
+                deletedSpaces.Add(space);
+                deleted.Add(space.Id);
                 result.Spaces.Remove(space);
             }
             else if (result.Item(tombstone.Id) is { } item)
@@ -424,6 +478,7 @@ public static class BackupMerger
             DeletedDeviceIds = deleted,
             DeletedSpaces = deletedSpaces,
             ArchiveToAdd = archive,
+            RevivedSpaceIds = revivedSpaces,
             Summary = new ImportSummary
             {
                 SpacesAdded = spacesAdded, SpacesUpdated = spacesUpdated,
@@ -446,6 +501,21 @@ public static class BackupMerger
         foreach (var top in document.Children(space.Id, null).ToList())
         foreach (var item in document.Subtree(top))
             yield return item;
+    }
+
+    /// <summary>
+    /// The items of one Space that a deletion at <paramref name="deletedAt"/> does not take: those
+    /// changed after it, and every folder holding one of them.
+    /// </summary>
+    private static HashSet<string> Survivors(IReadOnlyCollection<Item> items, DateTimeOffset deletedAt)
+    {
+        var byId = new Dictionary<string, Item>(StringComparer.Ordinal);
+        foreach (var item in items) byId.TryAdd(item.Id, item);
+        var keep = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var item in items.Where(i => Later(i.UpdatedAt, deletedAt)))
+            for (Item? node = item; node is not null && keep.Add(node.Id);)
+                node = node.ParentId is { } parent && byId.TryGetValue(parent, out var up) ? up : null;
+        return keep;
     }
 
     private static bool SameName(string a, string b) => string.Equals(a.Trim(), b.Trim(), StringComparison.OrdinalIgnoreCase);

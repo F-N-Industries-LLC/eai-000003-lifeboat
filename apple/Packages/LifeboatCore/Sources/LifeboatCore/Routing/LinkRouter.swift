@@ -181,6 +181,9 @@ public enum RuleProblem: Hashable, Sendable {
     case destinationIncomplete
     /// The destination browser is not one this Mac has a driver for.
     case browserUnknown(BrowserID)
+    /// The pattern uses `\w`, `\W`, `\d`, `\D`, `\b` or `\B`, which match only ASCII in the extension but every
+    /// language's letters and digits here and on Windows (shared/schema/README.md, routing rule 5). A warning only.
+    case unportableRegularExpression
 
     public var message: String {
         switch self {
@@ -192,6 +195,8 @@ public enum RuleProblem: Hashable, Sendable {
             return "Profiles of \(browser.rawValue) cannot be targeted, so this cannot be a destination."
         case .destinationIncomplete: return "Choose where matching links should open."
         case .browserUnknown(let browser): return "The browser “\(browser.rawValue)” is not available on this Mac."
+        case .unportableRegularExpression:
+            return "\\w, \\d and \\b match only ASCII letters and digits in the browser extension but letters and digits of every language on Mac and Windows. Use [A-Za-z0-9_] or [0-9] for a rule that works the same everywhere."
         }
     }
 
@@ -199,7 +204,7 @@ public enum RuleProblem: Hashable, Sendable {
     public var blocksSaving: Bool {
         switch self {
         case .nothingToMatch, .profileNotSupported, .destinationIncomplete: return true
-        case .invalidRegularExpression, .spaceMissing, .browserUnknown: return false
+        case .invalidRegularExpression, .spaceMissing, .browserUnknown, .unportableRegularExpression: return false
         }
     }
 }
@@ -215,6 +220,22 @@ public enum RuleValidator {
         }
     }
 
+    /// True when the pattern uses `\w`, `\W`, `\d`, `\D`, `\b` or `\B`. Read left to right, a backslash and the
+    /// character after it are one escape, so in `\\w` the `w` is a plain letter
+    /// (shared/fixtures/routing/regex-portability.json).
+    public static func usesUnicodeSensitiveClass(_ pattern: String) -> Bool {
+        var escaped = false
+        for character in pattern {
+            if escaped {
+                if "wWdDbB".contains(character) { return true }
+                escaped = false
+            } else if character == "\\" {
+                escaped = true
+            }
+        }
+        return false
+    }
+
     /// Everything wrong with a rule.
     /// - Parameter capabilities: what each known browser can do. A browser that is missing here is unknown.
     public static func problems(in rule: RoutingRule, spaceIDs: Set<SpaceID>,
@@ -224,6 +245,7 @@ public enum RuleValidator {
         if rule.matchType == .regex, !rule.matchValue.isEmpty, let error = regularExpressionError(rule.matchValue) {
             problems.append(.invalidRegularExpression(error))
         }
+        if rule.matchType == .regex, usesUnicodeSensitiveClass(rule.matchValue) { problems.append(.unportableRegularExpression) }
         switch rule.destination {
         case nil:
             problems.append(.destinationIncomplete)

@@ -1,0 +1,17 @@
+{
+  "description": "Regex rules that use \\w, \\W, \\d, \\D, \\b or \\B mean different things in the extension (ASCII) and on Mac and Windows (Unicode) (shared/schema/README.md, routing rule 5). Every product shows a warning beside such a rule; the warning never stops the rule from being saved or from matching. Read the pattern left to right: a backslash and the character after it form one escape, so in the pattern text \\\\w (two backslashes, then w) the w is a plain letter. 'warn' says whether the pattern gets the warning.",
+  "patterns": [
+    { "pattern": "[\\w-]+\\.example", "warn": true },
+    { "pattern": "\\d+", "warn": true },
+    { "pattern": "\\bjira\\b", "warn": true },
+    { "pattern": "\\W", "warn": true },
+    { "pattern": "\\D", "warn": true },
+    { "pattern": "x\\B", "warn": true },
+    { "pattern": "\\\\\\d", "warn": true },
+    { "pattern": "[A-Za-z0-9_-]+\\.example", "warn": false },
+    { "pattern": "[0-9]+", "warn": false },
+    { "pattern": "\\\\w", "warn": false },
+    { "pattern": "example\\.com/(issues|pulls)", "warn": false },
+    { "pattern": "[?&]q=", "warn": false }
+  ]
+}

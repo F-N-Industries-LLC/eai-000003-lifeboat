@@ -15,7 +15,7 @@ public struct RuleRow: Identifiable, Equatable, Sendable {
         !rule.enabled || problems.contains {
             switch $0 {
             case .invalidRegularExpression, .nothingToMatch, .spaceMissing, .destinationIncomplete: return true
-            case .profileNotSupported, .browserUnknown: return false
+            case .profileNotSupported, .browserUnknown, .unportableRegularExpression: return false
             }
         }
     }

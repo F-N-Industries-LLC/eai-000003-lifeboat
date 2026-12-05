@@ -2,26 +2,14 @@
   "description": "Differences this run has found, reported to the product owners, and not fixed here. They are listed in the run's output as 'known' and do not fail it; anything else does. Remove an entry once the product is changed.",
   "backup": [
     {
-      "id": "ext-replace-restamps-settings",
-      "products": ["extension"],
-      "path": "^settings\\.settingsUpdatedAt\\.",
-      "what": "value changed",
-      "note": "The extension stamps every setting with the time of a backup import (its README: 'a backup import is a local change stamped now'); the Mac and Windows apps keep the file's settingsUpdatedAt. The contract (shared/schema/README.md, Import: Replace) does not say which is right."
-    },
-    {
       "id": "ext-replace-tombstones-first-run-space",
-      "products": ["extension"],
+      "products": [
+        "extension"
+      ],
       "path": "^tombstones\\[",
       "what": "record added",
       "note": "A Replace import into a fresh extension removes its first-run Space 'Personal' and records a tombstone for it. The Mac and Windows test devices have no records before the import, so nothing comparable is written there. Allowed by the protocol (a tombstone for every record deleted); listed so it is visible."
     }
   ],
-  "routing": [
-    {
-      "id": "host-form-idn-ipv6",
-      "products": ["windows"],
-      "test": "an address or a hostIs/hostEndsWith value with a non-ASCII or xn-- host, or an IPv6 literal",
-      "note": "Windows compares the URL standard's ASCII (punycode) host and IPv6 without brackets; the Mac app and the extension compare the host as written. The contract does not say which form a host rule compares."
-    }
-  ]
+  "routing": []
 }

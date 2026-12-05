@@ -58,8 +58,25 @@ public static class RoutingWords
         RuleProblem.Empty => "It has neither an address part nor a source app, so it never matches.",
         RuleProblem.SafariProfile => "A Safari profile cannot be targeted.",
         RuleProblem.BrowserNotInstalled => "Its browser is not installed on this PC. Links it matches open in the nearest place that can take them.",
+        RuleProblem.UnportablePattern => UnportablePattern,
         _ => null,
     };
+
+    /// <summary>The warning beside a regex rule that uses \w, \d or \b (routing rule 5), worded the same in all three products.</summary>
+    public const string UnportablePattern =
+        @"\w, \d and \b match only ASCII letters and digits in the browser extension but letters and digits of every language on Mac and Windows. Use [A-Za-z0-9_] or [0-9] for a rule that works the same everywhere.";
+
+    /// <summary>
+    /// Everything to say beside a rule in the list: its most serious problem, and the portability
+    /// warning as well when the pattern uses \w, \d or \b and is otherwise readable.
+    /// </summary>
+    public static string? Problems(Rule rule, RuleProblem? problem)
+    {
+        var text = Problem(problem);
+        if (problem is RuleProblem.UnportablePattern or RuleProblem.InvalidPattern || rule.MatchType != MatchKind.Regex ||
+            !Router.UsesUnicodeSensitiveClass(rule.MatchValue)) return text;
+        return text is null ? UnportablePattern : $"{text} {UnportablePattern}";
+    }
 }
 
 /// <summary>A routing rule as a row of the list.</summary>
@@ -151,10 +168,12 @@ public sealed class RuleEditorViewModel : ObservableObject
         _ => null,
     };
 
+    /// <summary>What the form says under a regular expression: that it is not valid, or that it is not portable (a warning; it is saved all the same).</summary>
     public string? PatternWarning =>
-        Type == MatchKind.Regex && _matchValue.Length > 0 && !Router.IsValidPattern(_matchValue)
-            ? "This regular expression is not valid. A rule with it never matches."
-            : null;
+        Type != MatchKind.Regex || _matchValue.Length == 0 ? null
+        : !Router.IsValidPattern(_matchValue) ? "This regular expression is not valid. A rule with it never matches."
+        : Router.UsesUnicodeSensitiveClass(_matchValue) ? RoutingWords.UnportablePattern
+        : null;
 
     public string? Error { get => _error; internal set { if (Set(ref _error, value)) Raise(nameof(HasError)); } }
     public bool HasError => _error is not null;
@@ -294,7 +313,7 @@ public sealed class RoutingViewModel : ObservableObject, IDisposable
         foreach (var rule in document.RulesInOrder())
         {
             var problem = Router.Diagnose(rule, spaces, _browsers.Count == 0 ? null : installed.Contains);
-            Rules.Add(new RuleRowViewModel(rule, ++number, RoutingWords.Match(rule), RoutingWords.Destination(rule, _session), RoutingWords.Problem(problem),
+            Rules.Add(new RuleRowViewModel(rule, ++number, RoutingWords.Match(rule), RoutingWords.Destination(rule, _session), RoutingWords.Problems(rule, problem),
                 (row, enabled) => _session.Edit(e => RuleEditing.SetEnabled(e, row.Id, enabled))) { IsMatched = rule.Id == matched });
         }
         Raise(nameof(HasRules));

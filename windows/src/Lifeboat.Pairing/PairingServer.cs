@@ -235,6 +235,8 @@ public sealed class PairingConnection : IExtensionLink
     private volatile bool _merging;
     private int _closed;
     private volatile PairingState _state = PairingState.Connecting;
+    /// <summary>The browser host.hello named, or null when there was no host or it named none.</summary>
+    private BrowserId? _hostBrowser;
 
     internal PairingConnection(PairingServer server, Stream stream)
     {
@@ -242,7 +244,11 @@ public sealed class PairingConnection : IExtensionLink
         _stream = stream;
     }
 
-    /// <summary>The browser the host said it runs under. "chrome" until it has said.</summary>
+    /// <summary>
+    /// The pair's browser (pairing-protocol.md, Handshake step 1): the one host.hello named, unless
+    /// that is the host's fallback "chrome"; then the one the extension's hello names; "chrome" if
+    /// neither names one. Settled by the hello; until then, what the host said.
+    /// </summary>
     public BrowserId Browser { get; private set; } = BrowserId.Chrome;
     /// <summary>The extension origin the host was started for, or null.</summary>
     public string? Origin { get; private set; }
@@ -346,7 +352,8 @@ public sealed class PairingConnection : IExtensionLink
         switch (message.Type)
         {
             case MessageTypes.HostHello:
-                if (ExtensionPayloads.Text(message.Payload?["browser"]) is { Length: > 0 } browser) Browser = new BrowserId(browser);
+                _hostBrowser = ExtensionPayloads.Text(message.Payload?["browser"]) is { Length: > 0 } browser ? new BrowserId(browser) : (BrowserId?)null;
+                Browser = _hostBrowser ?? BrowserId.Chrome;
                 Origin = ExtensionPayloads.Text(message.Payload?["origin"]);
                 return;
 
@@ -414,8 +421,10 @@ public sealed class PairingConnection : IExtensionLink
     private async Task OnHelloAsync(PairingMessage hello, CancellationToken cancellationToken)
     {
         var payload = hello.Payload;
-        // The hello may name the browser itself (the Safari build has no host in between).
-        if (Origin is null && ExtensionPayloads.Text(payload?["browser"]) is { Length: > 0 } named) Browser = new BrowserId(named);
+        // The host knows which browser started it; when it could not tell it says "chrome", and then
+        // the extension's own word is taken (and with no host at all, as for the Safari build).
+        var helloBrowser = ExtensionPayloads.Text(payload?["browser"]) is { Length: > 0 } named ? new BrowserId(named) : (BrowserId?)null;
+        Browser = _hostBrowser is { } host && host != BrowserId.Chrome ? host : helloBrowser ?? _hostBrowser ?? BrowserId.Chrome;
         ExtensionVersion = ExtensionPayloads.Text(payload?["extensionVersion"]);
         ProfileHint = ExtensionPayloads.Text(payload?["profileHint"]);
         Capabilities = ExtensionPayloads.ParseCapabilities(payload?["capabilities"]);
@@ -432,7 +441,7 @@ public sealed class PairingConnection : IExtensionLink
             return;
         }
 
-        if (token is not null && _server.Tokens.IsKnown(Browser, token))
+        if (token is not null && IsKnownToken(token, helloBrowser))
         {
             await SendWelcomeAsync(paired: true, needsConfirmation: false, cancellationToken).ConfigureAwait(false);
             if (_state != PairingState.Paired) await BecomePairedAsync(driver!, fresh: false, cancellationToken).ConfigureAwait(false);
@@ -453,6 +462,27 @@ public sealed class PairingConnection : IExtensionLink
         await SendWelcomeAsync(paired: false, needsConfirmation: true, cancellationToken).ConfigureAwait(false);
         // The user may take a while to answer. Reading goes on meanwhile.
         Enqueue(ConfirmAsync, cancellationToken);
+    }
+
+    /// <summary>
+    /// True when the token is this pair's. A token an earlier version stored under the other browser
+    /// id this connection names (the host's fallback "chrome", where the pair is now "chromium") is
+    /// still accepted, and moves to the pair's browser so that unpairing that browser forgets it.
+    /// </summary>
+    private bool IsKnownToken(string token, BrowserId? helloBrowser)
+    {
+        var tokens = _server.Tokens;
+        if (tokens.IsKnown(Browser, token)) return true;
+        foreach (var other in new[] { _hostBrowser, helloBrowser })
+        {
+            if (other is not { } earlier || earlier == Browser || !tokens.IsKnown(earlier, token)) continue;
+            tokens.Add(Browser, token);
+            tokens.Remove(earlier, token);
+            _server.DriverFor(Browser)?.SetPreviouslyPaired(true);
+            if (_server.DriverFor(earlier) is { } was) was.SetPreviouslyPaired(tokens.HasAny(earlier));
+            return true;
+        }
+        return false;
     }
 
     private Task SendWelcomeAsync(bool paired, bool needsConfirmation, CancellationToken cancellationToken) =>

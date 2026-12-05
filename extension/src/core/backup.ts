@@ -528,15 +528,40 @@ export function applyMerge(device: LifeboatDocument, file: BackupFile, now: numb
   return { doc, archive: incoming.archive ?? [], deletedIds, deletedSpaceIds };
 }
 
+const SETTINGS_STAMPS = 'settingsUpdatedAt';
+
+function stampMap(settings: Settings): Record<string, string> {
+  const stamps = settings[SETTINGS_STAMPS];
+  return isRecord(stamps) ? (Object.fromEntries(Object.entries(stamps).filter(([, time]) => typeof time === 'string')) as Record<string, string>) : {};
+}
+
+/**
+ * Settings in the file win only for keys the device does not have; `shortcuts`
+ * and `modules` merge entry by entry. The stamps in `settingsUpdatedAt` follow
+ * the values: the device keeps its own, and a setting taken from the file keeps
+ * the file's stamp (shared/schema/README.md, Import: Replace).
+ */
 export function mergeSettings(device: Settings, file: Settings): Settings {
   const merged: Settings = { ...device };
+  const stamps = stampMap(device);
+  const fileStamps = stampMap(file);
+  const taken = (stampKey: string): void => {
+    if (fileStamps[stampKey] !== undefined) stamps[stampKey] = fileStamps[stampKey];
+  };
   for (const [key, value] of Object.entries(file)) {
+    if (key === SETTINGS_STAMPS) continue;
     if (key === 'shortcuts' || key === 'modules') {
-      if (isRecord(value)) merged[key] = { ...(value as Record<string, never>), ...(isRecord(device[key]) ? (device[key] as Record<string, never>) : {}) };
+      if (!isRecord(value)) continue;
+      const mine = isRecord(device[key]) ? (device[key] as Record<string, never>) : {};
+      merged[key] = { ...(value as Record<string, never>), ...mine };
+      for (const entry of Object.keys(value)) if (!(entry in mine)) taken(`${key}.${entry}`);
     } else if (!(key in device)) {
       merged[key] = value;
+      taken(key);
     }
   }
+  if (Object.keys(stamps).length > 0) merged[SETTINGS_STAMPS] = stamps;
+  else delete merged[SETTINGS_STAMPS];
   return merged;
 }
 

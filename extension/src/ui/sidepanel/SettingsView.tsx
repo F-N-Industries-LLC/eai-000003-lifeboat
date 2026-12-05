@@ -12,7 +12,7 @@ import { BUILT_IN_HANDOFFS, cleanHandoffPatterns } from '../../core/handoff';
 import type { MatchType, ModuleId, Rule, Settings, SidebarTextSize, Space } from '../../core/model';
 import { isModuleOn, MATCH_TYPES, settingValue } from '../../core/model';
 import type { RouteResult } from '../../core/routing';
-import { extensionRuleSupport, ruleHasBrokenPattern } from '../../core/routing';
+import { extensionRuleSupport, REGEX_PORTABILITY_WARNING, ruleHasBrokenPattern, ruleHasUnportablePattern } from '../../core/routing';
 import { sortedByOrder } from '../../core/util';
 import { browserId, browserName } from '../../platform/browser-id';
 import { capabilityNotes } from '../../platform/capabilities';
@@ -468,6 +468,7 @@ function RoutingSection({ context }: { context: PanelContext }) {
         {rules.map((rule, index) => {
           const support = extensionRuleSupport(rule);
           const broken = ruleHasBrokenPattern(rule);
+          const unportable = ruleHasUnportablePattern(rule);
           const missingSpace = rule.destinationKind === 'space' && !spaces.some((space) => space.id === rule.destinationValue);
           return (
             <li key={rule.id} class={`rule${rule.enabled === false ? ' off' : ''}`}>
@@ -535,6 +536,7 @@ function RoutingSection({ context }: { context: PanelContext }) {
                 </div>
               )}
               {broken ? <span class="limit">This pattern is not a valid regular expression, so the rule never matches.</span> : null}
+              {unportable ? <span class="limit">{REGEX_PORTABILITY_WARNING}</span> : null}
               {missingSpace && support === 'ok' ? <span class="limit">Its Space no longer exists, so the rule is skipped.</span> : null}
             </li>
           );

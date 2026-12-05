@@ -120,12 +120,22 @@ export async function loadDocument(): Promise<LifeboatDocument> {
   return normalizeDocument(await readKey<unknown>(KEYS.doc, () => undefined));
 }
 
+export interface UpdateDocumentOptions {
+  /**
+   * Whether every setting `mutate` changes is stamped with the current time in
+   * `settings.settingsUpdatedAt` (the default). A backup import passes false: it
+   * stamps no setting and keeps the file's stamps (shared/schema/README.md,
+   * Import: Replace).
+   */
+  stampSettings?: boolean;
+}
+
 /**
  * Changes the document. `mutate` receives a private copy and the current time;
  * use the functions in src/core/document.ts, which stamp `updatedAt` and leave
  * tombstones. If `mutate` throws, the stored document is untouched.
  */
-export function updateDocument<R>(mutate: (doc: LifeboatDocument, now: number) => R | Promise<R>): Promise<R> {
+export function updateDocument<R>(mutate: (doc: LifeboatDocument, now: number) => R | Promise<R>, options: UpdateDocumentOptions = {}): Promise<R> {
   return withLock(KEYS.doc, async () => {
     const stored = await readKey<unknown>(KEYS.doc, () => undefined);
     const doc = normalizeDocument(clone(stored));
@@ -134,7 +144,7 @@ export function updateDocument<R>(mutate: (doc: LifeboatDocument, now: number) =
     const now = Date.now();
     const result = await mutate(doc, now);
     // A setting changed here is stamped, so the paired app can tell the later change (pairing protocol).
-    stampSettings(settings, doc.settings, now);
+    if (options.stampSettings !== false) stampSettings(settings, doc.settings, now);
     if (JSON.stringify(doc) !== before) await writeKey(KEYS.doc, doc);
     return result;
   });

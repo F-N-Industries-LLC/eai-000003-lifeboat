@@ -1,11 +1,13 @@
 /** Arc import (F2) and the backup file (F9), through the same requests the sidebar sends. */
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { arcImportResult, parseArcSidebar } from '../../src/core/arc-import';
 import { parseBookmarksHtml } from '../../src/core/bookmarks-import';
 import { parseSearchSpaces, searchSpacesResult } from '../../src/core/search-spaces-import';
 import { pinnedTree, spacesInOrder } from '../../src/core/document';
 import { readBackup, validateBackup } from '../../src/core/backup';
+import { mergeFromApp } from '../../src/core/pairing-merge';
+import { toTime } from '../../src/core/util';
 import { ARC_DIR, BACKUP_DIR, BOOKMARKS_DIR, readBytes, readJson, SEARCH_DIR } from '../helpers/fixtures';
 import { boot, spaceIds } from '../helpers/worker';
 
@@ -256,6 +258,119 @@ describe('backup import', () => {
     exported.rules = [];
     await worker.ask('backup.apply', { text: JSON.stringify(exported), mode: 'replace' });
     expect((await worker.doc()).spaces).toHaveLength(1);
+  });
+});
+
+describe('an import stamps no setting (shared/schema/README.md, Import: Replace)', () => {
+  const FILE_STAMPS = { appearance: '2026-06-01T08:00:00Z', searchEngine: '2026-06-02T08:00:00Z', 'shortcuts.commandBar.open': '2026-06-03T08:00:00Z' };
+
+  it('a Replace keeps the file’s settingsUpdatedAt exactly', async () => {
+    const worker = await boot();
+    await worker.ask('settings.set', { patch: { searchEngine: 'https://mine.example.com/?q=%s' } });
+    expect((await worker.doc()).settings.settingsUpdatedAt).toBeDefined();
+    const file = JSON.parse(text('valid-v1.lifeboat.json'));
+    file.settings.settingsUpdatedAt = { ...FILE_STAMPS };
+    await worker.ask('backup.apply', { text: JSON.stringify(file), mode: 'replace' });
+    expect((await worker.doc()).settings.settingsUpdatedAt).toEqual(FILE_STAMPS);
+  });
+
+  it('a Replace with a file that has no settingsUpdatedAt leaves none', async () => {
+    const worker = await boot();
+    await worker.ask('settings.set', { patch: { searchEngine: 'https://mine.example.com/?q=%s' } });
+    const file = JSON.parse(text('valid-v1.lifeboat.json'));
+    expect(file.settings.settingsUpdatedAt).toBeUndefined();
+    await worker.ask('backup.apply', { text: JSON.stringify(file), mode: 'replace' });
+    const settings = (await worker.doc()).settings;
+    expect(settings.searchEngine).toBe(file.settings.searchEngine);
+    expect('settingsUpdatedAt' in settings).toBe(false);
+  });
+
+  it('a Merge that takes a setting from the file keeps the file’s stamp for it, and the device’s stamps for its own', async () => {
+    const worker = await boot();
+    await worker.ask('settings.set', { patch: { searchEngine: 'https://mine.example.com/?q=%s' } });
+    const mine = (await worker.doc()).settings;
+    const myStamp = (mine.settingsUpdatedAt as Record<string, string>)['searchEngine'];
+    expect(myStamp).toBeDefined();
+    expect('appearance' in mine).toBe(false);
+    const file = JSON.parse(text('valid-v1.lifeboat.json'));
+    file.settings.settingsUpdatedAt = { ...FILE_STAMPS };
+    await worker.ask('backup.apply', { text: JSON.stringify(file), mode: 'merge' });
+    const settings = (await worker.doc()).settings;
+    const stamps = settings.settingsUpdatedAt as Record<string, string>;
+    // Taken from the file: the file's value and the file's stamp.
+    expect(settings.appearance).toBe('dark');
+    expect(stamps['appearance']).toBe(FILE_STAMPS.appearance);
+    // Kept from the device: the device's value and the device's stamp.
+    expect(settings.searchEngine).toBe('https://mine.example.com/?q=%s');
+    expect(stamps['searchEngine']).toBe(myStamp);
+    // Nothing is stamped with the import's time.
+    for (const [key, stamp] of Object.entries(stamps)) expect([myStamp, ...Object.values(FILE_STAMPS)], key).toContain(stamp);
+  });
+
+  it('undoing a Replace is a new change: what it puts back is stamped now', async () => {
+    const worker = await boot();
+    await worker.ask('settings.set', { patch: { searchEngine: 'https://mine.example.com/?q=%s' } });
+    const file = JSON.parse(text('valid-v1.lifeboat.json'));
+    file.settings.settingsUpdatedAt = { ...FILE_STAMPS };
+    const outcome = await worker.ask('backup.apply', { text: JSON.stringify(file), mode: 'replace' });
+    const undoneAt = toTime(Date.now());
+    expect(await worker.ask('undo.run', { id: outcome.undo!.id })).toBe(true);
+    await worker.settle();
+    const settings = (await worker.doc()).settings;
+    const stamps = settings.settingsUpdatedAt as Record<string, string>;
+    expect(settings.searchEngine).toBe('https://mine.example.com/?q=%s');
+    expect(stamps['searchEngine']! >= undoneAt).toBe(true);
+    expect(stamps['appearance']! >= undoneAt).toBe(true);
+  });
+});
+
+describe('undoing an import while paired sticks (pairing-protocol.md, Data)', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('the pin the import deleted stays back and the pin it added stays gone after the app’s copy is merged in', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const T0 = Date.parse('2026-12-01T10:00:00Z');
+    const at = (seconds: number): number => T0 + seconds * 1000;
+    vi.setSystemTime(at(0));
+    const worker = await boot();
+    const personal = spaceIds(await worker.doc())['Personal'] as string;
+    const p1 = await worker.ask('item.create', { kind: 'pin', spaceId: personal, title: 'P1', url: 'https://p1.example.com/' });
+
+    // A file that deletes P1 and adds P2.
+    vi.setSystemTime(at(10));
+    const file = JSON.parse((await worker.ask('backup.export', { includeArchive: false })).text);
+    const p2 = { id: 'aaaaaaaa-0000-4000-8000-0000000000b2', kind: 'pin', spaceId: personal, parentId: null, title: 'P2', url: 'https://p2.example.com/', customTitle: null, order: 99, updatedAt: toTime(at(10)) };
+    file.items = file.items.filter((item: { id: string }) => item.id !== p1.id).concat([p2]);
+    file.tombstones = [{ id: p1.id, deletedAt: toTime(at(10)) }];
+
+    vi.setSystemTime(at(20));
+    const outcome = await worker.ask('backup.apply', { text: JSON.stringify(file), mode: 'merge' });
+    const imported = await worker.doc();
+    expect(imported.items.map((item) => item.id)).toContain(p2.id);
+    expect(imported.items.map((item) => item.id)).not.toContain(p1.id);
+    // The paired app is sent this document and keeps it: P1's tombstone and P2.
+    const appCopy = structuredClone(imported);
+
+    // Within the Undo offer's 10 seconds.
+    vi.setSystemTime(at(25));
+    expect(await worker.ask('undo.run', { id: outcome.undo!.id })).toBe(true);
+    await worker.settle();
+    const undone = await worker.doc();
+    expect(undone.items.map((item) => item.id)).toContain(p1.id);
+    expect(undone.items.map((item) => item.id)).not.toContain(p2.id);
+
+    // The app's last copy arrives again (data.replace) and is merged in: both changes of the Undo survive.
+    const merged = mergeFromApp(undone, appCopy, at(40)).doc;
+    expect(merged.items.map((item) => item.id)).toContain(p1.id);
+    expect(merged.items.map((item) => item.id)).not.toContain(p2.id);
+    expect(merged.tombstones.map((tombstone) => tombstone.id)).toContain(p2.id);
+    expect(merged.tombstones.map((tombstone) => tombstone.id)).not.toContain(p1.id);
+    // The same id-by-id rules on the app's side, given what this side sends back (data.changed), agree.
+    const back = mergeFromApp(appCopy, merged, at(50)).doc;
+    expect(back.items.map((item) => item.id)).toContain(p1.id);
+    expect(back.items.map((item) => item.id)).not.toContain(p2.id);
   });
 });
 

@@ -9,6 +9,8 @@ Everything in `shared/` is the contract between the three products: the Mac app 
 | `schema/backup.schema.json` | The backup and transfer file (build document F9), version 1 |
 | `schema/pairing-protocol.md` | Messages between an app and the extension over native messaging (E6) |
 | `fixtures/routing/routing-table.json` | Link routing: rules, cases and the expected destination of each |
+| `fixtures/routing/rule-hosts.json` | Host rules: what a typed host is saved as, and which addresses a saved or older stored value matches |
+| `fixtures/routing/regex-portability.json` | Regex rules that get the portability warning |
 | `fixtures/arc/*.json` | Arc sidebar samples, each with an `*.expected.json` import result |
 | `fixtures/backup/*.json` | Backup files: valid, older, newer and damaged |
 
@@ -56,7 +58,7 @@ Input: an address string, an optional source app (identifier and/or display name
    - `hostIs`: the address's host equals the value, case-insensitively, ignoring a leading `www.` on both.
    - Hosts (for `hostIs` and `hostEndsWith`) are compared in the URL standard's ASCII serialization: lowercased, labels beyond ASCII converted with IDNA ToASCII (Punycode, so `café.example` is `xn--caf-dma.example`), IPv6 literals in brackets, never a port. The rule's value is put through the same conversion before comparing, whenever it was saved.
    - `hostEndsWith`: after removing a leading `.` from the value, the host equals the value or ends with `.` + value, case-insensitively. `notexample.com` does not end with `example.com`.
-   - `regex`: the pattern, compiled case-insensitively, finds a match anywhere in the full address. A pattern that does not compile never matches and is flagged in settings. Stay within the syntax shared by ECMAScript, NSRegularExpression and .NET. `\w`, `\W`, `\d`, `\D`, `\b` and `\B` match only ASCII characters in the extension but Unicode characters on Mac and Windows; for portable rules use explicit ASCII classes such as `[A-Za-z0-9_]` and `[0-9]`. Special case foldings (`ſ`, the Kelvin sign) may also differ.
+   - `regex`: the pattern, compiled case-insensitively, finds a match anywhere in the full address. A pattern that does not compile never matches and is flagged in settings. Stay within the syntax shared by ECMAScript, NSRegularExpression and .NET. `\w`, `\W`, `\d`, `\D`, `\b` and `\B` match only ASCII characters in the extension but Unicode characters on Mac and Windows; for portable rules use explicit ASCII classes such as `[A-Za-z0-9_]` and `[0-9]`. Every product shows a warning beside a regex rule that uses one of these six escapes; the warning never stops the rule from being saved or from matching (cases: `shared/fixtures/routing/regex-portability.json`). Special case foldings (`ſ`, the Kelvin sign) may also differ.
 6. An address whose host cannot be parsed never matches `hostIs` or `hostEndsWith`.
 7. The first rule that matches wins. With no match the result is the fallback: `miniWindow` (default) or `activeSpace`.
 

@@ -124,6 +124,14 @@ describe('merging the app’s document by id', () => {
     expect(doc.spaces.map((s) => [s.id, s.name])).toEqual([['s1', 'Home'], ['s2', 'Work']]);
   });
 
+  it('a record from the app changed after this side’s tombstone for it comes back, and the tombstone goes', () => {
+    const local = makeDoc({ spaces: [space('s1', 'Personal', 10)], tombstones: [{ id: 'i1', deletedAt: at(20) }] });
+    const incoming = makeDoc({ spaces: [space('s1', 'Personal', 10)], items: [pin('i1', 's1', 'Restored', 'https://restored.example.com/', 30)] });
+    const { doc } = mergeFromApp(local, incoming, T);
+    expect(doc.items.map((item) => item.id)).toEqual(['i1']);
+    expect(doc.tombstones).toEqual([]);
+  });
+
   it('equal times take the app’s copy, and a record with no time is the oldest', () => {
     const local = makeDoc({ spaces: [space('s1', 'Mine', 10), { ...space('s2', 'Untimed', 0), updatedAt: undefined } as Space] });
     const incoming = makeDoc({ spaces: [space('s1', 'Theirs', 10), space('s2', 'Timed', 5)] });

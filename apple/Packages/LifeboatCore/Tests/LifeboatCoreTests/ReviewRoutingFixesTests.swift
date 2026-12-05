@@ -36,6 +36,42 @@ struct ReviewRoutingFixesTests {
         }
     }
 
+    @Test("A value stored as an earlier version saved it is compared in ASCII form without a port (fixture 'stored')")
+    func storedValues() throws {
+        guard case .array(let cases) = try Self.fixture()["stored"] else { throw TestFailure.missing("stored") }
+        #expect(cases.count >= 8)
+        for value in cases {
+            guard case .object(let row) = value, case .string(let type) = row["matchType"], case .string(let stored) = row["value"],
+                  case .string(let url) = row["url"], case .bool(let expected) = row["expect"],
+                  let matchType = RuleMatchType(rawValue: type) else { throw TestFailure.missing("row") }
+            let rule = RoutingRule(matchType: matchType, matchValue: stored, destination: .space("work"), order: 1)
+            let router = LinkRouter(rules: [rule], spaceIDs: ["work"], fallback: .miniWindow)
+            #expect((router.route(url).ruleID == rule.id) == expected, "\(type) \(stored) on \(url)")
+        }
+    }
+
+    @Test("A regex rule using \\w, \\d or \\b gets a warning that neither blocks saving nor skips the rule (shared/fixtures/routing/regex-portability.json)")
+    func regexPortability() throws {
+        guard case .object(let root) = try Fixtures.json("routing/regex-portability.json"),
+              case .array(let cases) = root["patterns"] else { throw TestFailure.missing("patterns") }
+        #expect(cases.count >= 12)
+        for value in cases {
+            guard case .object(let row) = value, case .string(let pattern) = row["pattern"], case .bool(let warn) = row["warn"]
+            else { throw TestFailure.missing("row") }
+            let rule = RoutingRule(matchType: .regex, matchValue: pattern, destination: .space("work"), order: 1)
+            let problems = RuleValidator.problems(in: rule, spaceIDs: ["work"], capabilities: [:])
+            #expect(problems.contains(.unportableRegularExpression) == warn, "\(pattern)")
+            #expect(!problems.contains { $0.blocksSaving }, "\(pattern)")
+            let listed = RuleRow(rule: rule, problems: problems, destinationTitle: "Work")
+            #expect(!listed.isSkipped, "\(pattern)")
+        }
+        #expect(RuleProblem.unportableRegularExpression.message ==
+            "\\w, \\d and \\b match only ASCII letters and digits in the browser extension but letters and digits of every language on Mac and Windows. Use [A-Za-z0-9_] or [0-9] for a rule that works the same everywhere.")
+        // Only regex rules are read as patterns.
+        let contains = RoutingRule(matchType: .contains, matchValue: "\\d", destination: .space("work"), order: 1)
+        #expect(!RuleValidator.problems(in: contains, spaceIDs: ["work"], capabilities: [:]).contains(.unportableRegularExpression))
+    }
+
     @Test("A rule saved with a port or in Unicode by an earlier version still matches")
     func legacyValues() {
         for (value, url) in [("localhost:3000", "http://localhost:3000/x"), ("café.example", "https://xn--caf-dma.example/"),

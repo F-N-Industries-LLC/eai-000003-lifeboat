@@ -152,21 +152,10 @@ export function generate(seed = 20261205) {
   return { seed, suites };
 }
 
-/**
- * known-findings.json "host-form-idn-ipv6": Windows compares the ASCII (punycode) form of a host and an
- * IPv6 host without brackets, the Mac app and the extension the host as written. A disagreement is
- * put down to it only when Windows alone differs and the address or a host rule involves such a host.
- */
-function hostFormCase(c, suite, got) {
-  const odd = (text) => /[^\x00-\x7f]|xn--|\[/.test(text ?? '');
-  const involved = odd(c.url) || suite.rules.some((r) => (r.matchType === 'hostIs' || r.matchType === 'hostEndsWith') && odd(r.matchValue));
-  return involved && same(got.mac, got.extension) && !same(got.windows, got.mac);
-}
-
 const same = (a, b) => a && b && a.ruleId === b.ruleId && a.kind === b.kind && (a.value ?? null) === (b.value ?? null);
 
 export function compare(input, outputs) {
-  const report = { table: { cases: 0, wrong: [] }, random: { cases: 0, disagreements: [], known: [] }, probes: { cases: 0, disagreements: [] } };
+  const report = { table: { cases: 0, wrong: [] }, random: { cases: 0, disagreements: [] }, probes: { cases: 0, disagreements: [] } };
   input.suites.forEach((suite, s) => {
     suite.cases.forEach((c, i) => {
       const got = Object.fromEntries(Object.entries(outputs).map(([product, out]) => [product, out.suites[s]?.results[i]]));
@@ -180,8 +169,7 @@ export function compare(input, outputs) {
       } else {
         const values = Object.values(got);
         if (values.every((v) => same(v, values[0]))) return;
-        if (suite.name === 'random' && hostFormCase(c, suite, got)) bucket.known.push({ ...detail(), known: 'host-form-idn-ipv6' });
-        else bucket.disagreements.push(detail());
+        bucket.disagreements.push(detail());
       }
     });
   });
@@ -197,7 +185,7 @@ if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).
     const read = (p) => JSON.parse(readFileSync(p, 'utf8'));
     const report = compare(read(input), { mac: read(mac), extension: read(ext), windows: read(win) });
     writeFileSync(out, JSON.stringify(report, null, 2));
-    console.log(`routing: table ${report.table.cases} cases x 3 products, ${report.table.wrong.length} wrong; random ${report.random.cases} cases, ${report.random.disagreements.length} disagreements (${report.random.known.length} more known: host-form-idn-ipv6); probes ${report.probes.cases} cases, ${report.probes.disagreements.length} disagreements (information only)`);
+    console.log(`routing: table ${report.table.cases} cases x 3 products, ${report.table.wrong.length} wrong; random ${report.random.cases} cases, ${report.random.disagreements.length} disagreements; probes ${report.probes.cases} cases, ${report.probes.disagreements.length} disagreements (information only)`);
     process.exitCode = report.table.wrong.length + report.random.disagreements.length > 0 ? 1 : 0;
   } else {
     console.error('usage: routing.mjs generate <out> [seed] | compare <in> <mac> <ext> <win> <report>');

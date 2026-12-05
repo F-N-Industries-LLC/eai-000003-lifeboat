@@ -204,10 +204,32 @@ async function main() {
     await app.ask('waitPaired', { timeoutMs: 15_000 });
     await waitFor(async () => (await pairingState()).status === 'paired', 'the extension to say paired');
     const state = await pairingState();
-    const token = await inWorker(async () => (await chrome.storage.local.get('lifeboat.device'))['lifeboat.device']?.pairingToken ?? null);
+    // The extension keeps the token in its own IndexedDB database 'lifeboat-trusted' (store 'values',
+    // key 'pairingToken'), out of content scripts' reach, and never in storage.local
+    // (pairing-protocol.md, Handshake step 3; extension/src/storage/trusted-db.ts).
+    const trustedToken = () => inWorker(() => new Promise((resolve, reject) => {
+      const request = indexedDB.open('lifeboat-trusted');
+      // Not there yet: abort rather than create an empty database the extension would then open as is.
+      let missing = false;
+      request.onupgradeneeded = () => { missing = true; request.transaction.abort(); };
+      request.onerror = () => (missing ? resolve(null) : reject(request.error));
+      request.onsuccess = () => {
+        const db = request.result;
+        if (!db.objectStoreNames.contains('values')) { db.close(); resolve(null); return; }
+        const get = db.transaction('values', 'readonly').objectStore('values').get('pairingToken');
+        get.onerror = () => { db.close(); reject(get.error); };
+        get.onsuccess = () => { db.close(); resolve(typeof get.result === 'string' ? get.result : null); };
+      };
+    }));
+    await waitFor(async () => typeof (await trustedToken()) === 'string', 'the extension to store the token').catch(() => {});
+    const token = await trustedToken();
+    const leaked = await inWorker(async () => {
+      const device = (await chrome.storage.local.get('lifeboat.device'))['lifeboat.device'];
+      return Boolean(device && typeof device === 'object' && 'pairingToken' in device && device.pairingToken);
+    });
     const status = await app.ask('status');
     report.notes.push(`pairing question: ${question.question ?? '(Windows: IPairingConfirmation)'}; the app calls the browser "${question.browser ?? status.connections?.[0]?.browser}"`);
-    scenario('the extension pairs through the real host: the app asks once, says yes, and the extension stores the token', state.status === 'paired' && typeof token === 'string' && token.length > 20 && status.isPaired === true, { summary: `extension: ${state.status}, ${state.product} ${state.appVersion}` });
+    scenario('the extension pairs through the real host: the app asks once, says yes, and the extension stores the token', state.status === 'paired' && typeof token === 'string' && token.length > 20 && !leaked && status.isPaired === true, { summary: `extension: ${state.status}, ${state.product} ${state.appVersion}; token in IndexedDB lifeboat-trusted: ${typeof token === 'string' ? 'yes' : 'no'}; token in storage.local: ${leaked ? 'yes' : 'no'}` });
 
     // The extension's first-run Space and the app's merge into one (same name).
     await waitFor(async () => {

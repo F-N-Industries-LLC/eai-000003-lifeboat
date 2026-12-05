@@ -159,6 +159,75 @@ public static class Address
         return uri.IdnHost.ToLowerInvariant();
     }
 
+    /// <summary>
+    /// The host a hostIs or hostEndsWith rule compares (shared/schema/README.md, routing rules 5 and 6):
+    /// read from the text as the Mac app's AddressNormalizer.host(of:) and the extension read it, not
+    /// through <see cref="Uri"/>, so the three products agree on odd addresses. Any scheme followed by
+    /// "://" (ftp://, chrome-extension://...); the authority ends at the first '/', '?' or '#'; user
+    /// info ends at the last '@'; an IPv6 literal keeps its brackets and holds only hex digits, ':' and
+    /// '.'; any other host ends at its last ':'. Null when there is none to read. In ASCII form (<see cref="AsciiHost"/>).
+    /// </summary>
+    public static string? RoutingHost(string? address)
+    {
+        if (address is null) return null;
+        var trimmed = address.Trim();
+        var schemeEnd = trimmed.IndexOf("://", StringComparison.Ordinal);
+        if (schemeEnd < 0) return null;
+        var rest = trimmed[(schemeEnd + 3)..];
+        var end = rest.IndexOfAny(['/', '?', '#']);
+        if (end >= 0) rest = rest[..end];
+        var at = rest.LastIndexOf('@');
+        if (at >= 0) rest = rest[(at + 1)..];
+        if (rest.StartsWith('['))
+        {
+            var close = rest.IndexOf(']');
+            if (close < 0) return null;
+            var inner = rest[1..close];
+            if (inner.Length == 0 || !inner.All(c => char.IsAsciiHexDigit(c) || c is ':' or '.')) return null;
+            return rest[..(close + 1)].ToLowerInvariant();
+        }
+        var colon = rest.LastIndexOf(':');
+        if (colon >= 0) rest = rest[..colon];
+        if (rest.Length == 0 || rest.Any(c => char.IsWhiteSpace(c) || "()[]<>\\\"{}|^`".Contains(c))) return null;
+        return AsciiHost(rest.ToLowerInvariant());
+    }
+
+    /// <summary>
+    /// The ASCII form of a host, as the URL standard serialises it and browsers report it: lowercase,
+    /// each label beyond ASCII converted with IDNA ToASCII ("café.example" is "xn--caf-dma.example"),
+    /// an IPv6 literal in brackets only lowercased. Empty labels, and so a trailing dot, are kept. A
+    /// host that cannot be converted is returned lowercased.
+    /// </summary>
+    public static string AsciiHost(string host)
+    {
+        if (host.StartsWith('[') || Ascii.IsValid(host)) return host.ToLowerInvariant();
+        // IDNA maps compatibility forms and the other full stops before encoding, label by label.
+        var mapped = host.Normalize(NormalizationForm.FormKC).ToLowerInvariant()
+            .Replace('。', '.').Replace('．', '.').Replace('｡', '.');
+        try
+        {
+            return string.Join('.', mapped.Split('.').Select(label => Ascii.IsValid(label) ? label : Idn.GetAscii(label).ToLowerInvariant()));
+        }
+        catch (ArgumentException)
+        {
+            return host.ToLowerInvariant();
+        }
+    }
+
+    private static readonly IdnMapping Idn = new();
+
+    /// <summary>A host without its port: "[::1]:8080" keeps "[::1]", "localhost:3000" keeps "localhost". Only ':' and ASCII digits are dropped.</summary>
+    public static string WithoutPort(string host)
+    {
+        if (host.StartsWith('['))
+        {
+            var close = host.IndexOf(']');
+            return close < 0 ? host : host[..(close + 1)];
+        }
+        var colon = host.LastIndexOf(':');
+        return colon >= 0 && !host.AsSpan(colon + 1).ContainsAnyExceptInRange('0', '9') ? host[..colon] : host;
+    }
+
     /// <summary>The host the way a Boost stores it: lowercase, without "www.".</summary>
     public static string? Site(string? address)
     {

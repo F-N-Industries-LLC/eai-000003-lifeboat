@@ -504,6 +504,40 @@ public class F6RoutingAcceptanceTests
         Assert.Empty(routing.Rules);
     }
 
+    /// <summary>Review finding 25 (routing rule 5, shared/fixtures/routing/regex-portability.json): a warning, never a refusal.</summary>
+    [Fact]
+    public async Task A_regex_rule_using_w_d_or_b_shows_the_portability_note_in_the_form_and_in_the_list_and_is_saved_all_the_same()
+    {
+        const string note = @"\w, \d and \b match only ASCII letters and digits in the browser extension but letters and digits of every language on Mac and Windows. Use [A-Za-z0-9_] or [0-9] for a rule that works the same everywhere.";
+        await using var world = await AppWorld.WithChromeAndEdge(out _, out _).StartAsync();
+        world.AddSpace("Work", "chrome");
+        var routing = Routing(world);
+        await routing.LoadAsync();
+        routing.AddCommand.Execute(null);
+        var editor = routing.Editor!;
+        editor.MatchType = editor.MatchTypes.Single(m => m.Label == "Regular expression");
+
+        editor.MatchValue = @"[\w-]+\.example";
+        Assert.Equal(note, editor.PatternWarning);
+        editor.MatchValue = @"\\w";
+        Assert.Null(editor.PatternWarning);
+        editor.MatchValue = @"([a-z";
+        Assert.Contains("not valid", editor.PatternWarning);
+        editor.MatchValue = @"\d+";
+        Assert.Equal(note, editor.PatternWarning);
+        editor.MatchType = editor.MatchTypes.Single(m => m.Label == "Address contains");
+        Assert.Null(editor.PatternWarning);
+        routing.CancelEditCommand.Execute(null);
+
+        await AddRuleAsync(routing, "Regular expression", @"[\w-]+\.example", null, "A Space", "Work");
+        await AddRuleAsync(routing, "Regular expression", @"[A-Za-z0-9_-]+\.example", null, "A Space", "Work");
+        Assert.Equal(2, world.Session.Document.Rules.Count);
+        Assert.True(routing.Rules[0].HasProblem);
+        Assert.Equal(note, routing.Rules[0].Problem);
+        Assert.Contains(note, routing.Rules[0].AutomationName);
+        Assert.False(routing.Rules[1].HasProblem);
+    }
+
     [Fact]
     public async Task Rules_can_be_edited_switched_off_deleted_with_undo_and_a_rule_for_a_deleted_Space_says_why_it_is_skipped()
     {

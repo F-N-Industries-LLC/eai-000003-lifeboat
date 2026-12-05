@@ -61,6 +61,62 @@ export function hostOf(raw: string | null | undefined): string | null {
   return host.toLowerCase();
 }
 
+function isAscii(text: string): boolean {
+  for (let i = 0; i < text.length; i++) if (text.charCodeAt(i) > 0x7f) return false;
+  return true;
+}
+
+/**
+ * The ASCII form of a host, as the URL standard serialises it and browsers report it
+ * (shared/schema/README.md, routing rule 5): lowercased, each label beyond ASCII written with
+ * IDNA ToASCII (`café.example` is `xn--caf-dma.example`), an IPv6 literal kept in its brackets.
+ * A host the URL parser refuses is only lowercased.
+ */
+export function asciiHost(host: string): string {
+  const lower = host.toLowerCase();
+  // An IPv6 literal and an all-ASCII host are only lowercased (the URL parser would also
+  // rewrite IPv4 shorthands and percent escapes, which the other products do not).
+  if (lower.startsWith('[') || isAscii(lower)) return lower;
+  // Characters that would make the parser read something other than a host.
+  if (/[\s/\\?#@:]/.test(lower)) return lower;
+  try {
+    return new URL(`http://${host}`).hostname || lower;
+  } catch {
+    return lower;
+  }
+}
+
+const FORBIDDEN_HOST_CHARACTERS = /[\s()[\]<>\\"{}|^`]/;
+
+/**
+ * The host a host routing rule compares (shared/schema/README.md, routing rules 5 and 6), the
+ * way the Mac's AddressNormalizer.asciiHost(of:) takes it: any scheme before `://` (`ftp://`,
+ * `chrome-extension://`), cut at the first `/`, `?` or `#`, user info up to the last `@`
+ * dropped, an IPv6 literal kept with its brackets (hex digits, `:` and `.` only), otherwise
+ * cut at the last `:`; then put in ASCII form. Null when there is no host to compare.
+ */
+export function routingHostOf(address: string): string | null {
+  const trimmed = address.trim();
+  const schemeEnd = trimmed.indexOf('://');
+  if (schemeEnd < 0) return null;
+  let rest = trimmed.slice(schemeEnd + 3);
+  const end = rest.search(/[/?#]/);
+  if (end >= 0) rest = rest.slice(0, end);
+  const at = rest.lastIndexOf('@');
+  if (at >= 0) rest = rest.slice(at + 1);
+  if (rest.startsWith('[')) {
+    const close = rest.indexOf(']');
+    if (close < 0) return null;
+    const inner = rest.slice(1, close);
+    if (!inner || !/^[0-9A-Fa-f:.]+$/.test(inner)) return null;
+    return rest.slice(0, close + 1).toLowerCase();
+  }
+  const colon = rest.lastIndexOf(':');
+  if (colon >= 0) rest = rest.slice(0, colon);
+  if (!rest || FORBIDDEN_HOST_CHARACTERS.test(rest)) return null;
+  return asciiHost(rest);
+}
+
 /** The host without a leading `www.`: what a Boost's `site` holds. */
 export function siteOf(raw: string | null | undefined): string | null {
   const host = hostOf(raw);
