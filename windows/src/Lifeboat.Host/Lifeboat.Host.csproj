@@ -3,6 +3,12 @@
     <OutputType>Exe</OutputType>
     <RootNamespace>Lifeboat.Host</RootNamespace>
     <AssemblyName>lifeboat-host</AssemblyName>
+    <!--
+      Every restore of the host covers both architectures it is published for. Otherwise each restore
+      writes only the runtime it was asked for, and whichever ran last decides whether the next
+      publish finds its runtime in the assets file (NETSDK1047, seen on Windows CI and on a Mac).
+    -->
+    <RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../Lifeboat.Pairing/Lifeboat.Pairing.csproj" />

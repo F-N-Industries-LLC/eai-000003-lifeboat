@@ -48,7 +48,10 @@ public sealed partial class PackagingTests
     public void The_installer_ships_the_app_and_the_pairing_host_side_by_side()
     {
         var files = Section("Files");
-        Assert.Equal(2, files.Count);
+        Assert.Equal(5, files.Count);
+        // WPF's C++/CLI assemblies and their loader are installed beside the app (see the app's project).
+        foreach (var besideApp in new[] { "DirectWriteForwarder.dll", "System.Printing.dll", "ijwhost.dll" })
+            Assert.Contains(files, f => f.Contains(@"{#SourceDir}\" + besideApp) && f.Contains(@"DestDir: ""{app}"""));
         Assert.Contains(files, f => f.Contains(@"{#SourceDir}\Lifeboat.exe") && f.Contains(@"DestDir: ""{app}"""));
         // The host must be beside the app: that is where the app looks for it and where the manifest points.
         Assert.Contains(files, f => f.Contains(@"{#SourceDir}\" + NativeHostInstaller.HostExecutableName) && f.Contains(@"DestDir: ""{app}"""));
@@ -117,12 +120,16 @@ public sealed partial class PackagingTests
         Assert.Equal("true", Value("SelfContained"));
         Assert.Equal("true", Value("PublishSingleFile"));
         Assert.Equal("true", Value("IncludeNativeLibrariesForSelfExtract"));
-        // A compressed bundle does not start on Windows: WPF's C++/CLI DirectWriteForwarder.dll cannot load from memory.
-        Assert.Equal("false", Value("EnableCompressionInSingleFile"));
         Assert.EndsWith($"/publish/{runtime}/", Value("PublishDir"));
 
         // The app's project publishes the host into the same folder, for the same architecture.
         var project = File.ReadAllText(Repository.Windows("src", "Lifeboat.App", "Lifeboat.App.csproj"));
+        // The C++/CLI assemblies cannot load from inside the bundle: they are published as files of their own.
+        Assert.Contains("<FilesBesideApp>DirectWriteForwarder.dll;System.Printing.dll;Ijwhost.dll</FilesBesideApp>", project);
+        Assert.Contains("<ExcludeFromSingleFile>true</ExcludeFromSingleFile>", project);
+        // The host restores for both architectures, so a publish always finds its runtime in the assets file.
+        Assert.Contains("<RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>",
+            File.ReadAllText(Repository.Windows("src", "Lifeboat.Host", "Lifeboat.Host.csproj")));
         // Restored and published in two calls: a publish in the same call as its restore sees the assets from before it.
         Assert.Contains("Targets=\"Restore\"", project);
         Assert.Contains("Targets=\"Publish\"", project);

@@ -58,6 +58,24 @@
     <Copy SourceFiles="@(HostOutput)" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
   </Target>
 
+  <!--
+    WPF's two C++/CLI assemblies cannot be loaded from inside a single-file bundle: Windows loads a
+    mixed-mode image only from a file of its own, through Ijwhost.dll found beside it. Kept in the
+    bundle, Lifeboat.exe stopped at start (BadImageFormatException for DirectWriteForwarder.dll in
+    the type initializer of System.Windows.Application). These three are published beside the app.
+  -->
+  <PropertyGroup>
+    <!-- Compared without regard to case: the runtime pack spells it ijwhost.dll. -->
+    <FilesBesideApp>DirectWriteForwarder.dll;System.Printing.dll;Ijwhost.dll</FilesBesideApp>
+  </PropertyGroup>
+  <Target Name="KeepCppCliAssembliesBesideApp" AfterTargets="ComputeResolvedFilesToPublishList" Condition="'$(PublishSingleFile)' == 'true'">
+    <ItemGroup>
+      <ResolvedFileToPublish Condition="$([System.String]::new(';$(FilesBesideApp);').ToLowerInvariant().Contains($([System.String]::new(';%(ResolvedFileToPublish.Filename)%(ResolvedFileToPublish.Extension);').ToLowerInvariant())))">
+        <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+      </ResolvedFileToPublish>
+    </ItemGroup>
+  </Target>
+
   <Target Name="PublishHostBesideApp" AfterTargets="Publish" Condition="'$(PublishHostBesideApp)' == 'true' and '$(RuntimeIdentifier)' != ''">
     <!-- The app's publish profile is the app's own: the host is told everything it needs here. -->
     <PropertyGroup>

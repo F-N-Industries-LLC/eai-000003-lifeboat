@@ -68,6 +68,11 @@ Name: "desktopicon"; Description: "Create a desktop shortcut"; Flags: unchecked
 Source: "{#SourceDir}\Lifeboat.exe"; DestDir: "{app}"; Flags: ignoreversion
 ; The native messaging host. Browsers start it from this folder: its path is written into each browser's manifest.
 Source: "{#SourceDir}\lifeboat-host.exe"; DestDir: "{app}"; Flags: ignoreversion
+; WPF's C++/CLI assemblies and the loader they need. Windows loads these only from files of their own,
+; never from inside Lifeboat.exe, so they are published and installed beside it.
+Source: "{#SourceDir}\DirectWriteForwarder.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#SourceDir}\System.Printing.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#SourceDir}\ijwhost.dll"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{userprograms}\Lifeboat"; Filename: "{app}\Lifeboat.exe"

@@ -81,7 +81,8 @@ jobs:
       - name: Check what was published
         run: |
           foreach ($arch in "win-x64", "win-arm64") {
-            foreach ($file in "Lifeboat.exe", "lifeboat-host.exe") {
+            # The C++/CLI assemblies of WPF and their loader stay beside Lifeboat.exe: they cannot load from inside it.
+            foreach ($file in "Lifeboat.exe", "lifeboat-host.exe", "DirectWriteForwarder.dll", "System.Printing.dll", "ijwhost.dll") {
               $path = "publish/$arch/$file"
               if (-not (Test-Path $path)) { throw "$path was not published." }
               "{0}  {1:N1} MB" -f $path, ((Get-Item $path).Length / 1MB)
@@ -116,7 +117,7 @@ jobs:
           $run = Start-Process $setup -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CURRENTUSER" -Wait -PassThru
           if ($run.ExitCode -ne 0) { throw "Setup exited with $($run.ExitCode)." }
           $app = "$env:LOCALAPPDATA\Programs\Lifeboat"
-          foreach ($file in "Lifeboat.exe", "lifeboat-host.exe") {
+          foreach ($file in "Lifeboat.exe", "lifeboat-host.exe", "DirectWriteForwarder.dll", "System.Printing.dll", "ijwhost.dll") {
             if (-not (Test-Path "$app\$file")) { throw "$file is missing from $app after installing." }
           }
           $capabilities = (Get-ItemProperty "HKCU:\Software\RegisteredApplications").Lifeboat
@@ -282,5 +283,7 @@ jobs:
           name: lifeboat-windows-executables
           path: |
             windows/publish/win-x64/*.exe
+            windows/publish/win-x64/*.dll
             windows/publish/win-arm64/*.exe
+            windows/publish/win-arm64/*.dll
           if-no-files-found: error
