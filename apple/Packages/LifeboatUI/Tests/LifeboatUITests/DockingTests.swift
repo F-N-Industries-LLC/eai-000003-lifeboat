@@ -417,6 +417,24 @@ struct DockingTests {
         }
     }
 
+    @Test("a small window taking the focus (a sign-in popup, a download prompt) leaves the sidebar where it is")
+    func passingWindowsAreNotFollowed() async throws {
+        let browser = WindowFrame(x: 300, y: 90, width: 1120, height: 780)
+        try await withDock(attach: false, frame: browser) { rig in
+            #expect(await eventually { rig.isAttached(to: browser, side: .dockedLeft) })
+            let before = rig.panel.frame
+            let popup = WindowFrame(x: 700, y: 300, width: 480, height: 600)
+            rig.controller.handle(.focusedWindowChanged(popup, isFollowedWindow: true))
+            rig.controller.handle(.moved(WindowFrame(x: 720, y: 300, width: 480, height: 600)))
+            #expect(rig.panel.frame == before, "the sidebar went to the popup")
+            #expect(rig.panel.isVisible)
+            // Back in the browser window: the sidebar follows it again.
+            let moved = WindowFrame(x: 400, y: 90, width: 1120, height: 780)
+            rig.controller.handle(.focusedWindowChanged(moved, isFollowedWindow: true))
+            #expect(await eventually { rig.isAttached(to: moved, side: .dockedLeft) })
+        }
+    }
+
     @Test("with making room switched off the window is never moved")
     func attachOff() async throws {
         let browser = WindowFrame(x: 300, y: 90, width: 1120, height: 780)

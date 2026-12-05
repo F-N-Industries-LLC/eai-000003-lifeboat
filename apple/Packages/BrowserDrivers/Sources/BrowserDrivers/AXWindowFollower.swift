@@ -362,6 +362,12 @@ final class WindowFollowSession: WindowFollowing {
             let focused = session.focusedWindow()
             switch target {
             case .focusedWindow:
+                // A dialog, sheet, bubble or other window that is not a standard window (a download
+                // box, a save panel, a sign-in prompt) is passing: the follower stays with the
+                // window it had, and nothing is reported.
+                if let focused, focused != followed, session.traits(of: focused).map({ !$0.isStandard }) ?? false {
+                    return
+                }
                 if focused != followed {
                     if let focused {
                         attach(focused, announce: false)

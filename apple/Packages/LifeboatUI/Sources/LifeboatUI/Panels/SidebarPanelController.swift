@@ -441,7 +441,7 @@ public final class SidebarPanelController: NSObject, NSWindowDelegate {
         case .focusedWindowChanged(let frame, _):
             // A mini window Lifeboat opened in the same browser takes the focus when it opens: the
             // sidebar stays docked beside the Space's window and keeps its place.
-            if let frame, isMiniWindow(frame) {
+            if let frame, isMiniWindow(frame) || Self.isPassingWindow(frame) {
                 followsMiniWindow = true
                 return
             }
@@ -646,6 +646,14 @@ public final class SidebarPanelController: NSObject, NSWindowDelegate {
 
     /// The browser windows this sidebar has moved, for the tests.
     var attachedWindows: [Int: Attachment] { attachments }
+
+    /// A window too small to be one the user browses in: a sign-in popup, a download or permission
+    /// prompt, an extension's popup. The sidebar stays with the window it was beside, as it does for
+    /// the mini window, until the focus goes back to an ordinary window.
+    static func isPassingWindow(_ frame: WindowFrame) -> Bool {
+        frame.width < passingWindowSize.width || frame.height < passingWindowSize.height
+    }
+    static let passingWindowSize = (width: 640.0, height: 420.0)
 
     /// How far a browser may settle from the frame it was given and still be taken as settling.
     static let settlingTolerance = 40.0

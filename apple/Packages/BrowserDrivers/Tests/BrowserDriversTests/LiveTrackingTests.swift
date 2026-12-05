@@ -265,6 +265,28 @@ struct LiveTrackingTests {
         #expect(rig.events.last == .moved(moved))
     }
 
+    @Test("a dialog, sheet or bubble taking the focus (a download box, a sign-in prompt) is passed over: the follower stays")
+    func dialogsAreNotFollowed() {
+        let rig = Rig()
+        let before = rig.events.count
+        rig.ax.traitsByWindow[Rig.w2] = WindowTraits(isStandard: false)
+        rig.ax.focused = Rig.w2
+        rig.ax.notify(.focusedWindowChanged)
+        #expect(rig.events.count == before, "a passing dialog was reported")
+        #expect(rig.session.windowNumber == 1, "the follower moved to the dialog")
+        // The followed window still reports its moves.
+        let moved = WindowFrame(x: 140, y: 100, width: 1200, height: 800)
+        rig.ax.frames[Rig.w1] = moved
+        rig.server.numbers[11] = moved
+        rig.ax.notify(.moved, Rig.w1)
+        rig.refresh()
+        #expect(rig.events.contains(.moved(moved)))
+        // A standard window taking the focus is followed as before.
+        rig.ax.traitsByWindow[Rig.w2] = WindowTraits(isStandard: true)
+        rig.ax.notify(.focusedWindowChanged)
+        #expect(rig.session.windowNumber == 2)
+    }
+
     @Test("a frame the follower gave the window is not reported back as a move")
     func ownWritesAreNotEchoed() {
         let rig = Rig()
