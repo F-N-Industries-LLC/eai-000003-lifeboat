@@ -87,7 +87,7 @@ export interface Requests {
   // Import and export (F2, F9)
   'arc.apply': { req: { result: ArcImportResult }; res: { added: ArcImportResult['counts'] } };
   'backup.preview': { req: { text: string; mode: 'merge' | 'replace' }; res: ImportPreview };
-  'backup.apply': { req: { text: string; mode: 'merge' | 'replace' }; res: ImportPreview };
+  'backup.apply': { req: { text: string; mode: 'merge' | 'replace' }; res: ImportPreview & { undo: UndoInfo } };
   'backup.export': { req: { includeArchive: boolean }; res: { fileName: string; text: string } };
   /** The text of one automatic daily backup, by its date (YYYY-MM-DD). */
   'backup.automatic': { req: { date: string }; res: { fileName: string; text: string } };

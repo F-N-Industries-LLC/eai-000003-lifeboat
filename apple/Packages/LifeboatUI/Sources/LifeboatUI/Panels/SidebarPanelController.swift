@@ -2,6 +2,8 @@ import AppKit
 import BrowserDrivers
 import BrowserDriverKit
 import LifeboatCore
+import os
+import QuartzCore
 import SwiftUI
 
 /// Where docking stands, observable.
@@ -15,6 +17,13 @@ public final class DockingStatus {
 /// the browser window and follows it as it moves, resizes, is minimised and comes back. It shows
 /// and hides with the model's `isSidebarVisible`, remembers its size and position per mode, and
 /// asks for Accessibility access only when docking is turned on, after one sentence saying why.
+///
+/// Docked, it follows the window frame by frame: the follower samples the window at the display's
+/// rate while it moves and calls back on the main thread, and each frame costs one
+/// `setFrameOrigin` (no layout) unless the size changed. It sits on the display that shows most of
+/// the browser window, inside that display's usable area. With "make room" on (the default) it
+/// attaches: the browser window is moved and narrowed by the sidebar's width so the two fill the
+/// space the browser had, and it gets its room back when the sidebar undocks.
 @MainActor
 public final class SidebarPanelController: NSObject, NSWindowDelegate {
     /// Where docking stands.
@@ -44,7 +53,7 @@ public final class SidebarPanelController: NSObject, NSWindowDelegate {
     /// The process of a browser, when it is running.
     private let processIdentifier: @MainActor (BrowserID) -> Int32?
     private var loop: ObservationLoop?
-    private var followTask: Task<Void, Never>?
+    private var following: (any WindowFollowing)?
     private var followedBrowser: BrowserID?
     private var accessPoll: Task<Void, Never>?
     private var scrollMonitor: Any?
@@ -52,22 +61,57 @@ public final class SidebarPanelController: NSObject, NSWindowDelegate {
     private var isApplyingFrame = false
     private var lastBrowserFrame: WindowFrame?
     private var increasedContrast: Bool?
+    /// Browser windows this sidebar moved to make room, by the follower's window number. Memory only.
+    private var attachments: [Int: Attachment] = [:]
+    /// The side the attachments were made for.
+    private var attachedMode: SidebarMode?
+    /// While the user drags the docked sidebar: the browser window goes with it.
+    private var sidebarDrag: SidebarDrag?
+    private var terminationObserver: (any NSObjectProtocol)?
+    private var trace = DockTrace()
+
+    /// Whether a browser window is ordinary (not Private or Incognito, which the drivers never
+    /// report): true only when the browser's last snapshot has a window at that frame.
+    private let isOrdinaryWindow: @MainActor (BrowserID, WindowFrame) -> Bool
+    /// Seconds, monotonic.
+    private let now: @MainActor () -> Double
+
+    /// Space between the sidebar and an attached browser window, in points (0 to 12).
+    var attachGap: Double = 0
+    /// The narrowest an attached browser window is made; with less room the sidebar overlaps it.
+    static let minimumBrowserWidth = 600.0
+    /// After moving a window, how long a different frame from it is taken as the browser's own
+    /// adjustment (a minimum width, a rounding) rather than the user's: adopted once, not fought.
+    static let adjustmentWindow = 1.0
 
     public static let accessExplanation =
-        "To dock beside your browser window and follow it, Lifeboat needs Accessibility access. It only reads where the window is."
+        "To dock beside your browser window and follow it, Lifeboat needs Accessibility access. It reads where the window is and, to make room for the sidebar, moves and resizes it."
+    /// The sentence under the "make room" switch.
+    public static let attachExplanation =
+        "The browser window is narrowed by the sidebar's width so the two sit side by side, and gets its room back when the sidebar undocks."
     public static let accessWaiting =
         "Switch Lifeboat on under Accessibility in System Settings. The sidebar docks as soon as you do."
     static let floatingFrameKey = "sidebar.floating"
 
     public init(model: LifeboatModel, follower: any WindowFollower, screens: ScreenGeometry = .system,
                 state: SidebarViewState? = nil,
-                processIdentifier: @escaping @MainActor (BrowserID) -> Int32? = SidebarPanelController.runningProcess) {
+                processIdentifier: @escaping @MainActor (BrowserID) -> Int32? = SidebarPanelController.runningProcess,
+                isOrdinaryWindow: (@MainActor (BrowserID, WindowFrame) -> Bool)? = nil,
+                now: @escaping @MainActor () -> Double = { CACurrentMediaTime() }) {
         self.model = model
         self.follower = follower
         self.screens = screens
         self.frames = PanelFrameStore(store: model.store)
         self.state = state ?? SidebarViewState(model: model)
         self.processIdentifier = processIdentifier
+        self.isOrdinaryWindow = isOrdinaryWindow ?? { [weak model] browser, frame in
+            guard let windows = model?.session.lastSnapshot(of: browser)?.windows else { return false }
+            return windows.contains { window in
+                guard let known = window.frame else { return false }
+                return SidebarPanelController.isNear(known, frame, tolerance: 6)
+            }
+        }
+        self.now = now
         panel = LifeboatPanel(kind: .sidebar, contentRect: NSRect(x: 0, y: 0, width: model.sidebarWidth, height: 720))
         super.init()
         panel.delegate = self
@@ -95,11 +139,20 @@ public final class SidebarPanelController: NSObject, NSWindowDelegate {
             }
         }
         loop = ObservationLoop { [weak self] in self?.sync() }
+        if terminationObserver == nil {
+            // Quitting gives the browser windows back their room, whichever way the app ends.
+            terminationObserver = NotificationCenter.default.addObserver(
+                forName: NSApplication.willTerminateNotification, object: nil, queue: .main) { [weak self] _ in
+                    MainActor.assumeIsolated { self?.stopFollowing() }
+                }
+        }
     }
 
     public func stop() {
         loop?.cancel()
         loop = nil
+        if let terminationObserver { NotificationCenter.default.removeObserver(terminationObserver) }
+        terminationObserver = nil
         stopFollowing()
         accessPoll?.cancel()
         accessPoll = nil
@@ -155,10 +208,16 @@ public final class SidebarPanelController: NSObject, NSWindowDelegate {
                 panel.orderOut(nil)
                 return
             }
-            if followedBrowser != browser || followTask == nil {
+            // Read so this runs again when they change: making room is switched on or off, and the
+            // drivers' frame of the window showing the Space (a new snapshot may show the window is
+            // an ordinary one, which may then be attached).
+            let attaches = model.settings.sidebarAttach
+            _ = model.dockedSidebarFrame
+            if !attaches || attachedMode != mode { restoreAttachedWindows() }
+            if followedBrowser != browser || following == nil {
                 follow(browser: browser, pid: pid)
             } else if let frame = lastBrowserFrame {
-                place(beside: frame)
+                place(beside: frame, settled: true)
             }
         }
     }
@@ -188,6 +247,11 @@ public final class SidebarPanelController: NSObject, NSWindowDelegate {
         case .dockedLeft: return WindowFrame(x: window.x - width, y: window.y, width: width, height: window.height)
         case .dockedRight: return WindowFrame(x: window.x + window.width, y: window.y, width: width, height: window.height)
         }
+    }
+
+    /// The sidebar's width in use, in points.
+    private var widthInUse: Double {
+        model.sidebarComfort.isCompact ? Double(CompactSidebarBody.width) : SidebarDocking.clampedWidth(model.sidebarWidth)
     }
 
     private func setDocking(_ value: Docking) {
@@ -268,34 +332,39 @@ public final class SidebarPanelController: NSObject, NSWindowDelegate {
     private func follow(browser: BrowserID, pid: Int32) {
         stopFollowing()
         followedBrowser = browser
-        let stream = follower.follow(processIdentifier: pid, target: .focusedWindow)
-        followTask = Task { [weak self] in
-            for await event in stream {
-                guard let self, !Task.isCancelled else { return }
-                self.handle(event)
-            }
+        following = follower.startFollowing(processIdentifier: pid, target: .focusedWindow) { [weak self] event in
+            self?.handle(event)
         }
     }
 
     private func stopFollowing() {
-        followTask?.cancel()
-        followTask = nil
+        restoreAttachedWindows()
+        endSidebarDrag(placing: false)
+        following?.cancel()
+        following = nil
         followedBrowser = nil
         lastBrowserFrame = nil
     }
 
-    /// One report from the window follower.
+    /// One report from the window follower, on the main thread as it happens.
     func handle(_ event: WindowFollowEvent) {
         switch event {
-        case .attached(let frame), .moved(let frame), .resized(let frame), .restored(let frame):
-            place(beside: frame)
+        case .moved(let frame), .resized(let frame):
+            // Frame by frame while the window moves: only the sidebar moves.
+            place(beside: frame, settled: false)
+            traceSample()
+        case .attached(let frame), .restored(let frame), .settled(let frame):
+            place(beside: frame, settled: true)
+            traceSettled()
         case .focusedWindowChanged(let frame, _):
-            if let frame { place(beside: frame) } else { hideWhileDocked() }
+            // Another window of the browser, perhaps on another display: the sidebar goes there.
+            if let frame { place(beside: frame, settled: true) } else { hideWhileDocked() }
         case .minimized, .closed:
             hideWhileDocked()
         case .stopped(let reason):
-            followTask = nil
+            following = nil
             lastBrowserFrame = nil
+            attachments.removeAll()
             switch reason {
             case .notTrusted:
                 setDocking(.needsAccess(asked: false))
@@ -312,29 +381,280 @@ public final class SidebarPanelController: NSObject, NSWindowDelegate {
         panel.orderOut(nil)
     }
 
-    /// Puts the sidebar against the browser window's edge.
-    private func place(beside browserFrame: WindowFrame) {
+    /// Puts the sidebar against the browser window's edge, on the display that shows the window.
+    /// - Parameter settled: the window is at rest (docking, a focus change, the end of a drag):
+    ///   the moment to make room in it. Never done frame by frame.
+    private func place(beside browserFrame: WindowFrame, settled: Bool) {
         lastBrowserFrame = browserFrame
-        guard let docked = dockedWindowFrame(beside: browserFrame) else { return }
+        // The user is dragging the sidebar, and the browser window follows it, not the other way.
+        guard sidebarDrag == nil else { return }
+        var browser = browserFrame
+        if settled, let attached = attachIfWanted(browser) {
+            browser = attached
+            lastBrowserFrame = attached
+        }
+        guard let rect = dockedRect(beside: browser) else { return }
+        apply(rect)
+    }
+
+    /// The docked sidebar's frame (AppKit coordinates) beside a browser window. Right against the
+    /// window when that is wholly inside one display's usable area (which may be the next display's,
+    /// for a window at the edge of its own). Otherwise it would hang off the displays or straddle
+    /// two (and with "Displays have separate Spaces" only one of them would show it): it is kept
+    /// inside the usable area of the display with the largest part of the window, over the window's
+    /// own edge if need be.
+    func dockedRect(beside browserFrame: WindowFrame) -> NSRect? {
+        guard let docked = dockedWindowFrame(beside: browserFrame) else { return nil }
         var rect = screens.appKitRect(from: docked)
-        // With no room beside the window (it touches the screen's edge), the sidebar sits over
-        // the window's own edge rather than off the screen.
-        let visible = screens.visibleFrames()
-        if let screen = visible.first(where: { $0.intersects(screens.appKitRect(from: browserFrame)) }) ?? visible.first {
+        let displays = screens.displays()
+        if displays.contains(where: { $0.visibleFrame.contains(rect) }) { return rect }
+        if let screen = ScreenGeometry.display(for: screens.appKitRect(from: browserFrame), among: displays)?.visibleFrame {
+            if rect.height > screen.height { rect.size.height = screen.height }
             if rect.minX < screen.minX { rect.origin.x = screen.minX }
             if rect.maxX > screen.maxX { rect.origin.x = screen.maxX - rect.width }
+            if rect.minY < screen.minY { rect.origin.y = screen.minY }
+            if rect.maxY > screen.maxY { rect.origin.y = screen.maxY - rect.height }
         }
-        setDocking(.docked)
+        return rect
+    }
+
+    /// Moves the panel. Moving alone is one `setFrameOrigin`, which lays nothing out; the size is
+    /// set only when it changed. Docking state, the content and the window order change only when
+    /// docking starts, never per frame.
+    private func apply(_ rect: NSRect) {
+        if docking != .docked { setDocking(.docked) }
+        if panel.styleMask.contains(.resizable) { panel.styleMask.remove(.resizable) }
+        let current = panel.frame
         isApplyingFrame = true
-        panel.styleMask.remove(.resizable)
-        panel.setFrame(rect, display: true)
+        if rect.size == current.size {
+            if rect.origin != current.origin { panel.setFrameOrigin(rect.origin) }
+        } else {
+            panel.setFrame(rect, display: false)
+        }
         isApplyingFrame = false
-        if model.isSidebarVisible { show() }
+        if model.isSidebarVisible, !panel.isVisible { show() }
     }
 
     /// The docked sidebar's frame for a browser frame, for tests and the snapshot harness.
     public func dockedFrame(beside browserFrame: WindowFrame) -> NSRect? {
         dockedWindowFrame(beside: browserFrame).map(screens.appKitRect(from:))
+    }
+
+    // MARK: Making room in the browser window
+
+    /// A browser window this sidebar moved.
+    struct Attachment: Equatable {
+        /// Where it was before.
+        var original: WindowFrame
+        /// Where it was put (or settled, when the browser adjusted the frame it was given).
+        var applied: WindowFrame
+        var wroteAt: Double
+        /// The user has moved or resized it since: it is left where it is on undocking.
+        var userMoved = false
+    }
+
+    /// Makes room for the sidebar in the browser window at rest, if it should: the frame the window
+    /// is at afterwards, nil when it was left alone.
+    private func attachIfWanted(_ browser: WindowFrame) -> WindowFrame? {
+        let mode = model.settings.sidebarMode
+        guard mode != .floating, model.settings.sidebarAttach, let following, let number = following.windowNumber,
+              let traits = following.traits(ofWindow: number), traits.isStandard, !traits.isFullScreen,
+              let display = screens.display(for: screens.appKitRect(from: browser)) else { return nil }
+        let visible = display.visibleFrame
+        // x is the same number in AppKit's coordinates and the drivers'.
+        let room = (minX: Double(visible.minX), maxX: Double(visible.maxX))
+        let side = DockPlanner.Side(mode)
+        let need = widthInUse + attachGap
+
+        if var record = attachments[number] {
+            if Self.isNear(browser, record.applied, tolerance: 1) { return nil }
+            if now() - record.wroteAt < Self.adjustmentWindow {
+                // The browser settled somewhere a little different from where it was put (its
+                // minimum width, its own rounding): taken as it is, once, so nothing oscillates.
+                record.applied = browser
+                attachments[number] = record
+                return nil
+            }
+            record.userMoved = true
+            attachments[number] = record
+            // Moved or resized by the user: left alone while the sidebar still fits beside it.
+            guard !DockPlanner.fits(browser: browser, side: side, need: need, room: room) else { return nil }
+        } else {
+            // The first time: only an ordinary window the drivers report (never a Private or
+            // Incognito one), and it gives up the sidebar's width from its own space.
+            guard let browserID = followedBrowser, isOrdinaryWindow(browserID, browser) else { return nil }
+        }
+        guard let planned = DockPlanner.plan(browser: browser, side: side, need: need,
+                                             minimumBrowserWidth: Self.minimumBrowserWidth, room: room),
+              !Self.isNear(planned, browser, tolerance: 0.5) else { return nil }
+        guard let result = following.setFrame(planned, ofWindow: number) else { return nil }
+        var record = attachments[number] ?? Attachment(original: browser, applied: result, wroteAt: 0)
+        record.applied = result
+        record.wroteAt = now()
+        attachments[number] = record
+        attachedMode = mode
+        return result
+    }
+
+    /// Gives every browser window this sidebar moved its room back, unless the user has moved it since.
+    private func restoreAttachedWindows() {
+        defer {
+            attachments.removeAll()
+            attachedMode = nil
+        }
+        guard let following, !attachments.isEmpty else { return }
+        for (number, record) in attachments where !record.userMoved {
+            guard let current = following.frame(ofWindow: number), Self.isNear(current, record.applied, tolerance: 1) else { continue }
+            let restored = following.setFrame(record.original, ofWindow: number)
+            if number == following.windowNumber, let restored { lastBrowserFrame = restored }
+        }
+    }
+
+    /// The browser windows this sidebar has moved, for the tests.
+    var attachedWindows: [Int: Attachment] { attachments }
+
+    static func isNear(_ a: WindowFrame, _ b: WindowFrame, tolerance: Double) -> Bool {
+        max(abs(a.x - b.x), abs(a.y - b.y), abs(a.width - b.width), abs(a.height - b.height)) <= tolerance
+    }
+
+    // MARK: Dragging the docked sidebar moves the browser window with it
+
+    private struct SidebarDrag {
+        var window: Int
+        var startPanel: NSPoint
+        var startBrowser: WindowFrame
+        var lastPanel: NSPoint
+        var lastChange: Double
+        var link: CADisplayLink?
+    }
+
+    public func windowWillMove(_ notification: Notification) {
+        beginSidebarDrag()
+    }
+
+    /// The user started dragging the docked sidebar.
+    /// - Parameter startsDisplayLink: false for the tests, which call `sidebarMoved(to:)` themselves.
+    func beginSidebarDrag(startsDisplayLink: Bool = true) {
+        guard sidebarDrag == nil, !isApplyingFrame, docking == .docked, model.settings.sidebarMode != .floating,
+              let following, let number = following.windowNumber, let browser = lastBrowserFrame else { return }
+        let origin = panel.frame.origin
+        var drag = SidebarDrag(window: number, startPanel: origin, startBrowser: browser, lastPanel: origin,
+                               lastChange: now(), link: nil)
+        if model.settings.sidebarAttach, !startsDisplayLink {
+            sidebarDrag = drag
+            return
+        }
+        if model.settings.sidebarAttach, let screen = panel.screen ?? NSScreen.main {
+            let link = screen.displayLink(target: self, selector: #selector(sidebarDragTick(_:)))
+            link.add(to: .main, forMode: .common)
+            drag.link = link
+        }
+        sidebarDrag = drag
+        if drag.link == nil {
+            // Not moving the browser: the sidebar goes back beside it once the user lets go.
+            following.beginLiveTracking()
+            sidebarDrag = nil
+        }
+    }
+
+    @objc private func sidebarDragTick(_ link: CADisplayLink) {
+        guard let drag = sidebarDrag else { return }
+        // The window server's frame of the panel is live during a drag; AppKit's may lag a little.
+        let origin = Self.liveOrigin(of: panel, screens: screens) ?? panel.frame.origin
+        if origin != drag.lastPanel {
+            sidebarMoved(to: origin)
+            return
+        }
+        let still = now() - drag.lastChange
+        guard still >= 0.25, NSEvent.pressedMouseButtons == 0 || still >= 1.5 else { return }
+        endSidebarDrag(placing: true)
+    }
+
+    /// One frame of the drag: the sidebar is at `origin` (AppKit), and the browser window goes the same way.
+    func sidebarMoved(to origin: NSPoint) {
+        guard var drag = sidebarDrag, let following else { return endSidebarDrag(placing: false) }
+        drag.lastPanel = origin
+        drag.lastChange = now()
+        sidebarDrag = drag
+        var target = drag.startBrowser
+        target.x += Double(origin.x - drag.startPanel.x)
+        // AppKit's y grows upwards, the drivers' downwards.
+        target.y -= Double(origin.y - drag.startPanel.y)
+        following.moveWindow(drag.window, toX: target.x, y: target.y)
+    }
+
+    /// The drag is over (still for a moment, the button up): the sidebar goes against the window.
+    func endSidebarDrag(placing: Bool) {
+        guard let drag = sidebarDrag else { return }
+        drag.link?.invalidate()
+        sidebarDrag = nil
+        guard placing, let following else { return }
+        if var record = attachments[drag.window] {
+            record.userMoved = true
+            attachments[drag.window] = record
+        }
+        // The pair moved as one: the sidebar goes back exactly against the window where it now is.
+        if let frame = following.frame(ofWindow: drag.window) {
+            if var record = attachments[drag.window] {
+                record.applied = frame
+                attachments[drag.window] = record
+            }
+            place(beside: frame, settled: true)
+        }
+    }
+
+    /// The panel's origin as the window server has it, in AppKit coordinates.
+    private static func liveOrigin(of panel: NSWindow, screens: ScreenGeometry) -> NSPoint? {
+        guard panel.windowNumber > 0,
+              let list = CGWindowListCopyWindowInfo(.optionIncludingWindow, CGWindowID(panel.windowNumber)) as? [[String: Any]],
+              let dictionary = list.first?[kCGWindowBounds as String] as? NSDictionary,
+              let bounds = CGRect(dictionaryRepresentation: dictionary) else { return nil }
+        let rect = screens.appKitRect(from: WindowFrame(x: bounds.minX, y: bounds.minY, width: bounds.width, height: bounds.height))
+        return rect.origin
+    }
+
+    // MARK: Measuring the lag (LIFEBOAT_DOCK_TRACE=1)
+
+    /// With `LIFEBOAT_DOCK_TRACE=1` in the environment, how long each live frame took from being
+    /// read off the window server to the sidebar having moved. One line per movement goes to the
+    /// diagnostics log; each frame goes to the unified log (subsystem `app.lifeboat.dock`). Only
+    /// numbers: no title, no address.
+    struct DockTrace {
+        static let isEnabled = ProcessInfo.processInfo.environment["LIFEBOAT_DOCK_TRACE"] == "1"
+        static let logger = Logger(subsystem: "app.lifeboat.dock", category: "trace")
+        var frames = 0
+        var slow = 0
+        var total = 0.0
+        var longest = 0.0
+        var source: String?
+    }
+
+    private func traceSample() {
+        guard DockTrace.isEnabled, let following, let sampled = following.lastSampleTime else { return }
+        let delay = max(0, CACurrentMediaTime() - sampled)
+        trace.frames += 1
+        trace.total += delay
+        trace.longest = max(trace.longest, delay)
+        if delay > 1.0 / 60 { trace.slow += 1 }
+        trace.source = following.lastSampleSource
+        let micros = Int(delay * 1_000_000)
+        let source = following.lastSampleSource ?? "-"
+        DockTrace.logger.log("sample to move \(micros, privacy: .public) us via \(source, privacy: .public)")
+    }
+
+    private func traceSettled() {
+        guard DockTrace.isEnabled, trace.frames > 0 else { return }
+        let source: DiagnosticCode = trace.source == "cg" ? "cg" : "ax"
+        let average = trace.total / Double(trace.frames)
+        model.diagnostics.record(.commandRun,
+                                 DiagnosticField(.kind, .code("dockTrace")),
+                                 DiagnosticField(.count, .count(trace.frames)),
+                                 DiagnosticField(.ms, .milliseconds(Int((trace.longest * 1000).rounded(.up)))),
+                                 DiagnosticField(.part, .count(Int((average * 1_000_000).rounded()))),
+                                 DiagnosticField(.skipped, .count(trace.slow)),
+                                 DiagnosticField(.source, .code(source)))
+        DockTrace.logger.log("settled after \(self.trace.frames, privacy: .public) frames, average \(Int(average * 1_000_000), privacy: .public) us, longest \(Int(self.trace.longest * 1_000_000), privacy: .public) us")
+        trace = DockTrace()
     }
 
     // MARK: Floating
@@ -398,5 +718,58 @@ public final class SidebarPanelController: NSObject, NSWindowDelegate {
         return state.handleScroll(phase: phase, isMomentum: !event.momentumPhase.isEmpty,
                                   deltaX: Double(event.scrollingDeltaX), deltaY: Double(event.scrollingDeltaY),
                                   isPrecise: event.hasPreciseScrollingDeltas, at: event.timestamp)
+    }
+}
+
+/// Where an attached browser window goes so the sidebar fits beside it. Pure arithmetic on x,
+/// which is the same number in AppKit's coordinates and the drivers'; y and height are left alone.
+enum DockPlanner {
+    enum Side {
+        case left, right
+
+        init(_ mode: SidebarMode) { self = mode == .dockedRight ? .right : .left }
+    }
+
+    /// True when a sidebar `need` points wide fits beside the window inside `room` (the usable
+    /// part of the window's display).
+    static func fits(browser: WindowFrame, side: Side, need: Double, room: (minX: Double, maxX: Double)) -> Bool {
+        switch side {
+        case .left: return browser.x - need >= room.minX - 0.5 && browser.x + browser.width <= room.maxX + 0.5
+        case .right: return browser.x >= room.minX - 0.5 && browser.x + browser.width + need <= room.maxX + 0.5
+        }
+    }
+
+    /// The browser frame that gives up `need` points on the sidebar's side, so window and sidebar
+    /// together fill the space the window had, kept inside `room`. A window that would end up
+    /// narrower than `minimumBrowserWidth` (or than it already is, if less) takes room beside it
+    /// on the display instead. Nil when the display is too narrow for both: then the window is
+    /// left alone and the sidebar overlaps its edge.
+    static func plan(browser: WindowFrame, side: Side, need: Double, minimumBrowserWidth: Double,
+                     room: (minX: Double, maxX: Double)) -> WindowFrame? {
+        var low = max(browser.x, room.minX)
+        var high = min(browser.x + browser.width, room.maxX)
+        let wanted = need + min(minimumBrowserWidth, browser.width)
+        if high - low < wanted {
+            guard room.maxX - room.minX >= wanted else { return nil }
+            switch side {
+            case .left:
+                // Widen towards the sidebar's side first, then the other way if the display ends.
+                low = max(room.minX, high - wanted)
+                high = min(room.maxX, low + wanted)
+            case .right:
+                high = min(room.maxX, low + wanted)
+                low = max(room.minX, high - wanted)
+            }
+        }
+        var result = browser
+        switch side {
+        case .left:
+            result.x = low + need
+            result.width = high - result.x
+        case .right:
+            result.x = low
+            result.width = high - need - low
+        }
+        return result
     }
 }

@@ -207,8 +207,10 @@ public extension LifeboatModel {
         defer { refresh() }
         let tabs = inSidebarOrder(refs).compactMap { session.tab($0) }
         guard !tabs.isEmpty else { return 0 }
-        let loose = tabs.filter { $0.itemId == nil }.map(\.ref)
-        let linked = tabs.filter { $0.itemId != nil }.map(\.ref)
+        // A tab resting on its item's address is reachable through the item; every other tab,
+        // including an item's tab that has moved away, is archived.
+        let loose = tabs.filter { !session.restsOnItem($0) }.map(\.ref)
+        let linked = tabs.filter { session.restsOnItem($0) }.map(\.ref)
         var closed: [ClosedTab] = []
         if !loose.isEmpty { closed += try await session.close(loose, archiving: .manual) }
         if !linked.isEmpty {

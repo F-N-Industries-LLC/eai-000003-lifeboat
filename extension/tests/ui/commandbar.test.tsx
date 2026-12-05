@@ -201,6 +201,67 @@ describe('the overlay ticket', () => {
     expect(ticketAllows(undefined, 7, now)).toBe(false);
   });
 
+  it('is single-use: only the first frame in that tab gets the command bar, so a second frame the page adds gets nothing', async () => {
+    const { worker, originTab } = await setUp();
+    worker.fake.granted.add('scripting');
+    worker.fake.granted.add('activeTab');
+    worker.fake.pressCommand('commandBar.open');
+    await worker.settle();
+    const { claimOverlayTicket } = await import('../../src/ui/commandbar/ticket');
+    expect(await claimOverlayTicket('overlay', originTab + 1, Date.now())).toBe(false);
+    expect(await claimOverlayTicket('overlay', originTab, Date.now())).toBe(true);
+    expect(await claimOverlayTicket('overlay', originTab, Date.now())).toBe(false);
+  });
+
+  it('a top-level copy of the page opened by a web page gets nothing, whatever tab and window its address names', async () => {
+    await setUp();
+    const { windowOrigin } = await import('../../src/ui/commandbar/ticket');
+    expect(await windowOrigin(new URLSearchParams('surface=window&tab=5&window=1'), Date.now())).toBeNull();
+    expect(await windowOrigin(new URLSearchParams('surface=window&ticket=guess&tab=5&window=1'), Date.now())).toBeNull();
+  });
+
+  it('the window the worker opens carries a one-time ticket; the tab and window come from the worker, not the address', async () => {
+    const { worker, windowId, originTab } = await setUp();
+    worker.fake.pressCommand('commandBar.open');
+    await worker.settle();
+    const bar = Object.values((await worker.live()).windows).find((w) => w.kind === 'commandBar')!;
+    const url = new URL(worker.fake.tabsIn(bar.id)[0]!.url);
+    expect(url.searchParams.has('tab')).toBe(false);
+    expect(url.searchParams.has('window')).toBe(false);
+    const ticket = url.searchParams.get('ticket');
+    expect(ticket).toMatch(/^[0-9a-f-]{36}$/);
+    const { windowOrigin } = await import('../../src/ui/commandbar/ticket');
+    // A forged tab in the address is ignored.
+    const forged = new URLSearchParams(url.search);
+    forged.set('tab', '999');
+    expect(await windowOrigin(forged, Date.now())).toEqual({ tabId: originTab, windowId });
+    // Spent: the same address works once.
+    expect(await windowOrigin(url.searchParams, Date.now())).toBeNull();
+  });
+
+  it('a window ticket goes stale', async () => {
+    const { worker } = await setUp();
+    worker.fake.pressCommand('commandBar.open');
+    await worker.settle();
+    const bar = Object.values((await worker.live()).windows).find((w) => w.kind === 'commandBar')!;
+    const url = new URL(worker.fake.tabsIn(bar.id)[0]!.url);
+    const { windowOrigin, WINDOW_TICKET_MS } = await import('../../src/ui/commandbar/ticket');
+    expect(await windowOrigin(url.searchParams, Date.now() + WINDOW_TICKET_MS + 1)).toBeNull();
+  });
+
+  it('without session storage, only a window the worker recorded as the command bar gets it', async () => {
+    const worker = await boot({ without: ['storage.session'], windows: [['chrome://extensions/']] });
+    const windowId = [...worker.fake.windows.keys()][0] as number;
+    const originTab = worker.fake.activeTab(windowId)?.id as number;
+    const { windowOrigin } = await import('../../src/ui/commandbar/ticket');
+    // The page's own window is an ordinary one: refused.
+    expect(await windowOrigin(new URLSearchParams(`surface=window&tab=${originTab}`), Date.now(), windowId, 0)).toBeNull();
+    worker.fake.pressCommand('commandBar.open');
+    await worker.settle();
+    const bar = Object.values((await worker.live()).windows).find((w) => w.kind === 'commandBar')!;
+    expect(await windowOrigin(new URLSearchParams('surface=window&tab=999'), Date.now(), bar.id, 0)).toEqual({ tabId: originTab, windowId });
+  });
+
   it('is written by the shortcut and spent when the overlay closes', async () => {
     const { worker, windowId, originTab } = await setUp();
     worker.fake.granted.add('scripting');

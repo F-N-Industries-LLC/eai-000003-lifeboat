@@ -225,7 +225,9 @@ describe('the command bar', () => {
     const url = new URL(worker.fake.tabsIn(bar.id)[0]!.url);
     expect(url.pathname).toBe('/commandbar.html');
     expect(url.searchParams.get('surface')).toBe('window');
-    expect(url.searchParams.get('window')).toBe(String(windowId));
+    // The address holds only a one-time ticket; the window it is for waits in session storage.
+    expect(url.searchParams.has('window')).toBe(false);
+    expect(worker.fake.session.data['lifeboat.handoff']).toMatchObject({ commandBarWindow: { nonce: url.searchParams.get('ticket'), windowId } });
     expect(worker.fake.injected).toHaveLength(0);
     // The bar's own tab is not one of the user's tabs.
     expect(Object.values(live.tabs).some((t) => t.windowId === bar.id)).toBe(false);

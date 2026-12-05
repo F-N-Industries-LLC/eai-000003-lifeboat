@@ -348,6 +348,12 @@ struct SidebarPane: View {
                 }
                 .pickerStyle(.radioGroup)
                 DockingAccessRow(context: context)
+                Toggle("Make room for the sidebar (moves and resizes the browser window)", isOn: Binding(
+                    get: { model.settings.sidebarAttach },
+                    set: { on in context.attempt { try model.updateSettings { $0.sidebarAttach = on } } }))
+                    .disabled(model.settings.sidebarMode == .floating)
+                Text(SidebarPanelController.attachExplanation)
+                    .font(.system(size: 12)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             } header: {
                 PaneHeader(title: "Sidebar", text: nil)
             }

@@ -16,8 +16,10 @@ import { applyMerge, applyReplace, backupFileName, ensureSpace, exportBackup, pr
 import { LifeboatError } from '../../core/errors';
 import type { BackupFile } from '../../core/model';
 import { browserId } from '../../platform/browser-id';
-import { addArchiveEntries, allArchiveEntries } from '../../storage/archive-db';
+import { addNewArchiveEntries, allArchiveEntries } from '../../storage/archive-db';
+import type { UndoInfo } from '../../bus/protocol';
 import { loadDocument, updateDocument } from '../../storage/store';
+import type { ClosedTab } from '../archive';
 import { archiveAndClose } from '../archive';
 import { automaticBackup, runDailyBackup } from '../backups';
 import { record } from '../diagnostics';
@@ -27,6 +29,8 @@ import { activateSpace, refreshGroupsOf } from '../layout';
 import { showPanel } from '../panel';
 import { activeSpaceOf, groupTitle, layoutOf, loadLive, updateLive } from '../state';
 import { syncLive } from '../tracker';
+import type { DocumentRestore } from '../undo';
+import { pushUndo } from '../undo';
 
 function read(text: string): BackupFile {
   const outcome = readBackup(text);
@@ -34,13 +38,26 @@ function read(text: string): BackupFile {
   return outcome.file;
 }
 
-/** Imports a backup. Returns the same preview the user was shown, now carried out. */
-export async function importBackup(text: string, mode: 'merge' | 'replace'): Promise<ImportPreview> {
+/** What `backup.apply` answers: the preview the user was shown, now carried out, and its Undo offer. */
+export interface ImportApplied extends ImportPreview {
+  undo: UndoInfo;
+}
+
+/**
+ * Imports a backup. Returns the same preview the user was shown, now carried
+ * out, with an Undo offer that takes the whole import back (constitution 8).
+ */
+export async function importBackup(text: string, mode: 'merge' | 'replace'): Promise<ImportApplied> {
   const file = read(text);
   const now = Date.now();
   const device = await loadDocument();
   const preview = previewImport(device, file, mode, now);
   const planned: ImportOutcome = mode === 'merge' ? applyMerge(device, file, now) : applyReplace(device, file, now);
+  const liveBefore = await loadLive();
+  const activeBefore = activeSpaceOf(liveBefore, device, liveBefore.lastFocusedWindowId);
+  let closedTabs: ClosedTab[] = [];
+  const tabSpaces: DocumentRestore['tabSpaces'] = [];
+  const groupSpaces: DocumentRestore['groupSpaces'] = [];
 
   // Spaces the import removes: their open tabs are archived first, so nothing is deleted without an archive entry.
   if (planned.deletedSpaceIds.length > 0) {
@@ -56,19 +73,22 @@ export async function importBackup(text: string, mode: 'merge' | 'replace'): Pro
       const tabIds = Object.values(live.tabs)
         .filter((tab) => tab.spaceId && gone.has(tab.spaceId))
         .map((tab) => tab.id);
-      await archiveAndClose(tabIds, 'spaceDeleted', { includeLinked: true });
+      closedTabs = await archiveAndClose(tabIds, 'spaceDeleted', { includeLinked: true });
     }
   }
 
   // Apply against the document as it is now, inside the lock, so an edit made
-  // while the preview was open is not overwritten by a stale copy.
-  await updateDocument((doc, at) => {
+  // while the preview was open is not overwritten by a stale copy. The copy
+  // taken just before is what Undo puts back.
+  const snapshot = await updateDocument((doc, at) => {
+    const before = structuredClone(doc);
     const outcome = mode === 'merge' ? applyMerge(doc, file, at) : applyReplace(doc, file, at);
     for (const key of Object.keys(doc)) delete doc[key];
     Object.assign(doc, outcome.doc);
     ensureSpace(doc, browserId(), at);
+    return before;
   });
-  await addArchiveEntries(planned.archive);
+  const archiveIds = await addNewArchiveEntries(planned.archive);
 
   // Open tabs keep their place where their Space survived, and join the first Space otherwise.
   // A tab group whose Space is gone goes with its tabs, and takes the name of the Space it joins.
@@ -79,6 +99,7 @@ export async function importBackup(text: string, mode: 'merge' | 'replace'): Pro
     for (const [groupId, owner] of Object.entries(state.groups)) {
       if (after.spaces.some((space) => space.id === owner)) continue;
       const before = device.spaces.find((space) => space.id === owner);
+      groupSpaces.push({ groupId: Number(groupId), spaceId: owner, title: before ? groupTitle(before) : '' });
       if (mode === 'replace' && heir) {
         state.groups[groupId] = heir.id;
         if (before) orphaned.add(groupTitle(before));
@@ -88,7 +109,10 @@ export async function importBackup(text: string, mode: 'merge' | 'replace'): Pro
     }
     if (mode === 'replace' && heir) {
       for (const tab of Object.values(state.tabs)) {
-        if (tab.spaceId && !after.spaces.some((space) => space.id === tab.spaceId)) tab.spaceId = heir.id;
+        if (tab.spaceId && !after.spaces.some((space) => space.id === tab.spaceId)) {
+          tabSpaces.push({ tabId: tab.id, spaceId: tab.spaceId });
+          tab.spaceId = heir.id;
+        }
       }
     }
   });
@@ -99,7 +123,13 @@ export async function importBackup(text: string, mode: 'merge' | 'replace'): Pro
     const spaceId = activeSpaceOf(live, doc, live.lastFocusedWindowId);
     if (spaceId && layoutOf(doc) === 'groups') await activateSpace(spaceId, { follow: true }).catch(() => undefined);
   }
-  return preview;
+  const undo = await pushUndo({
+    label: mode === 'replace' ? 'Replaced everything with the backup' : 'Merged the backup',
+    restoreDocument: { doc: snapshot, archiveIds, tabSpaces, groupSpaces },
+    closedTabs,
+    ...(activeBefore ? { activateSpaceId: activeBefore } : {}),
+  });
+  return { ...preview, undo };
 }
 
 export const arcImportFeature: FeatureModule = {

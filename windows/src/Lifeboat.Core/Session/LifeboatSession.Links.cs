@@ -614,19 +614,46 @@ public sealed partial class LifeboatSession
     }
 
     /// <summary>
-    /// Apply an import or a paired sync. Open tabs of a Space the plan removes are archived first and
-    /// then closed, exactly as when a Space is deleted (F3 requirement 8). Can be undone.
+    /// Apply an import. Open tabs of a Space the plan removes are archived first and then closed,
+    /// exactly as when a Space is deleted (F3 requirement 8). Can be undone for
+    /// <see cref="ImportUndoLifetime"/>: the Undo takes back what the import did and nothing else, so
+    /// whatever was changed after it stays, and the tabs it closed open again.
     /// </summary>
     public async Task<UndoEntry> ApplyImportAsync(ImportPlan plan, CancellationToken cancellationToken = default)
     {
-        var before = Document;
-        var addedToArchive = await ApplyPlanAsync(plan, cancellationToken).ConfigureAwait(false);
-        return Undo.Push(plan.IsMerge ? "Import (Merge)" : "Import (Replace)", () =>
+        var changes = ImportChanges.Between(Document, plan.Document);
+        var applied = await ApplyPlanAsync(plan, cancellationToken).ConfigureAwait(false);
+        return Undo.Push(plan.IsMerge ? "Import (Merge)" : "Import (Replace)", async () =>
         {
-            Store.Replace(before);
-            Archive.RemoveRange(addedToArchive.Select(e => e.Id));
-            return Task.CompletedTask;
-        });
+            Store.Update(changes.Revert);
+            // A tab goes back only to a Space that is back; one whose Space stays gone stays in the archive.
+            var document = Document;
+            var reopen = applied.Closed.Where(c => document.Space(c.Tab.SpaceId) is not null).ToList();
+            var waiting = applied.Waiting.Where(w => document.Space(w.Tab.SpaceId) is not null).ToList();
+            Archive.RemoveRange(applied.AddedToArchive.Select(e => e.Id)
+                .Concat(reopen.Select(c => c.EntryId))
+                .Concat(waiting.Select(w => w.EntryId)));
+            lock (_gate)
+            {
+                _dormant.AddRange(waiting.Select(w => w.Tab));
+                SaveDeviceStateLocked();
+            }
+            foreach (var (tab, _) in reopen)
+            {
+                if (Document.Space(tab.SpaceId) is not { } restored) continue;
+                try
+                {
+                    var itemId = tab.ItemId is not null && Document.Item(tab.ItemId) is not null ? tab.ItemId : null;
+                    await OpenInSpaceCoreAsync(restored, tab.Url, itemId, activate: tab.IsActive, CancellationToken.None).ConfigureAwait(false);
+                }
+                catch (Exception e) when (e is DriverException or LifeboatException)
+                {
+                    // The browser cannot open it now: keep it for when the user enters the Space.
+                    lock (_gate) _dormant.Add(ToDormant(tab, fromLastRun: false));
+                }
+            }
+            RaiseChanged();
+        }, ImportUndoLifetime);
     }
 
     /// <summary>
@@ -635,15 +662,23 @@ public sealed partial class LifeboatSession
     /// </summary>
     public Task ApplyPairedSyncAsync(ImportPlan plan, CancellationToken cancellationToken = default) => ApplyPlanAsync(plan, cancellationToken);
 
-    private async Task<List<ArchiveEntry>> ApplyPlanAsync(ImportPlan plan, CancellationToken cancellationToken)
+    /// <summary>What applying a plan did outside the document, so that an Undo can take it back.</summary>
+    /// <param name="AddedToArchive">Archive entries that came from the file.</param>
+    /// <param name="Closed">Open tabs of removed Spaces, archived and closed, with their archive entry.</param>
+    /// <param name="Waiting">Tabs that waited for a removed Space, taken out and archived, with their archive entry.</param>
+    private sealed record AppliedPlan(
+        IReadOnlyList<ArchiveEntry> AddedToArchive, IReadOnlyList<(LiveTab Tab, string EntryId)> Closed, IReadOnlyList<(DormantTab Tab, string EntryId)> Waiting);
+
+    private async Task<AppliedPlan> ApplyPlanAsync(ImportPlan plan, CancellationToken cancellationToken)
     {
-        var closed = new List<string>();
+        var closed = new List<(LiveTab Tab, string EntryId)>();
+        var waitingClosed = new List<(DormantTab Tab, string EntryId)>();
         foreach (var space in plan.DeletedSpaces)
         {
             foreach (var tab in TabsOfSpace(space.Id))
             {
                 var entryId = await ArchiveAndCloseAsync(tab, ArchiveReason.SpaceDeleted, cancellationToken).ConfigureAwait(false);
-                if (entryId is not null) closed.Add(entryId);
+                if (entryId is not null) closed.Add((tab, entryId));
             }
             List<DormantTab> waiting;
             lock (_gate)
@@ -651,19 +686,19 @@ public sealed partial class LifeboatSession
                 waiting = _dormant.Where(d => d.SpaceId == space.Id && !d.IsMiniWindow).ToList();
                 foreach (var d in waiting) _dormant.Remove(d);
             }
-            var entries = waiting.Select(d => new ArchiveEntry
+            var entries = waiting.Select(d => (Tab: d, Entry: new ArchiveEntry
             {
                 Id = LifeboatJson.NewId(), Title = d.Title, Url = d.Url, SpaceId = space.Id, SpaceName = space.Name, Browser = d.Browser,
                 ClosedAt = LifeboatJson.Stamp(Now), Reason = ArchiveReason.SpaceDeleted,
-            }).ToList();
-            Archive.AddRange(entries);
-            closed.AddRange(entries.Select(e => e.Id));
+            })).ToList();
+            Archive.AddRange(entries.Select(e => e.Entry));
+            waitingClosed.AddRange(entries.Select(e => (e.Tab, e.Entry.Id)));
         }
         var addedToArchive = plan.ArchiveToAdd.Where(e => Archive.Get(e.Id) is null).ToList();
         Archive.AddRange(addedToArchive);
         Store.Replace(plan.Document);
         RaiseChanged();
-        return addedToArchive;
+        return new AppliedPlan(addedToArchive, closed, waitingClosed);
     }
 
     // ---- Settings and modules ----

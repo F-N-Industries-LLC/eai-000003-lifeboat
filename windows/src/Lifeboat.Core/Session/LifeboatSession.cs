@@ -21,6 +21,8 @@ public sealed partial class LifeboatSession : IDisposable
     private static readonly TimeSpan UnseenGrace = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan RestoreWindow = TimeSpan.FromSeconds(15);
     public static readonly TimeSpan SpaceDeleteUndoLifetime = TimeSpan.FromSeconds(10);
+    /// <summary>How long a backup import can be undone. Its Undo only takes back what is still as the import left it, so it can stay a while.</summary>
+    public static readonly TimeSpan ImportUndoLifetime = TimeSpan.FromMinutes(10);
 
     private sealed class Pending
     {

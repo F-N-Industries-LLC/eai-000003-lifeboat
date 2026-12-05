@@ -777,6 +777,9 @@ public class F9_Backup_and_transfer_file
         Assert.True(await second.Session.Undo.UndoAsync(undo.Id));
         Assert.Equal(["Old"], second.Session.Document.Spaces.Select(s => s.Name));
         Assert.Equal(["Old pin"], second.Session.Document.Items.Select(i => i.Title));
+        // The tab the import closed is open again in the Space it came back to, and no longer in the archive.
+        Assert.Equal(["https://old.example.com/tab"], second.Session.TabsOfSpace(old.Id).Select(t => t.Url));
+        Assert.DoesNotContain(second.Archive.All(), e => e.Reason == ArchiveReason.SpaceDeleted);
     }
 
     [Fact]

@@ -56,6 +56,7 @@ public extension LifeboatModel {
             if !handOffFirstSeen.isEmpty { handOffFirstSeen = [:] }
             handOffLastChecked = nil
             assign(\.handOffTabs, [])
+            scheduleHandOffTimer()
             return
         }
         let patterns = settings.handoffPatterns
@@ -80,6 +81,46 @@ public extension LifeboatModel {
         let waiting = seen.map { HandOffTab(ref: $0.key, since: $0.value, closesAt: $0.value.addingTimeInterval(HandOffPatterns.delay)) }
             .sorted { $0.closesAt != $1.closesAt ? $0.closesAt < $1.closesAt : $0.ref.id < $1.ref.id }
         assign(\.handOffTabs, waiting)
+        scheduleHandOffTimer()
+    }
+
+    /// Keeps one timer for the earliest hand-off deadline. It looks at the clock at least once a
+    /// second while it waits, so a clock that jumps (the Mac waking from sleep) is noticed, and
+    /// it is not restarted while the deadline it waits for stays the same. Housekeeping still
+    /// closes what is due, as a fallback.
+    internal func scheduleHandOffTimer() {
+        // The tab of a favorite or pinned item is never closed this way, so it sets no deadline.
+        guard isHousekeepingRunning,
+              let deadline = handOffTabs.first(where: { session.tab($0.ref).map { $0.itemId == nil } ?? false })?.closesAt else {
+            cancelHandOffTimer()
+            return
+        }
+        if handOffTimer != nil, handOffTimerDeadline == deadline { return }
+        handOffTimer?.cancel()
+        handOffTimerDeadline = deadline
+        let retry = handOffTimerFired.map { deadline <= $0 } ?? false
+        handOffTimer = Task { @MainActor [weak self] in
+            if retry { try? await Task.sleep(for: .seconds(5)) }
+            while !Task.isCancelled {
+                guard let self else { return }
+                let remaining = deadline.timeIntervalSince(self.now)
+                if remaining <= 0 { break }
+                try? await Task.sleep(for: .seconds(min(1, max(0.01, remaining))))
+            }
+            guard !Task.isCancelled, let self else { return }
+            self.handOffTimer = nil
+            self.handOffTimerDeadline = nil
+            self.handOffTimerFired = deadline
+            // Closing refreshes, which sets the timer again for the next deadline.
+            await self.closeHandOffTabs()
+        }
+    }
+
+    internal func cancelHandOffTimer() {
+        handOffTimer?.cancel()
+        handOffTimer = nil
+        handOffTimerDeadline = nil
+        handOffTimerFired = nil
     }
 
     /// Archives and closes the hand-off tabs whose minute is up. The archive entry is written

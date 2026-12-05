@@ -5,8 +5,8 @@ already installed on a PC (Chrome, Edge, Brave, Vivaldi, Chromium, Opera). Lifeb
 web page itself: it drives the browsers the user has.
 
 **State of this build.** Everything here was written, built and tested on macOS. The class
-libraries and view models are covered by 902 automated tests that run on any machine (607 in
-`Lifeboat.Core.Tests`, 295 in `Lifeboat.App.Tests`), including the additions X1 to X9 of the build
+libraries and view models are covered by 915 automated tests that run on any machine (619 in
+`Lifeboat.Core.Tests`, 296 in `Lifeboat.App.Tests`), including the additions X1 to X9 of the build
 document (section 7, "Additions adopted on December 5, 2026"). The WPF app
 (`Lifeboat.App`) and the installer **have been compiled but never executed**: there is no Windows
 machine in this environment, and Wine could not be used (Homebrew has disabled its Wine packages
@@ -464,7 +464,9 @@ is a bug.
       with Replace: the preview says what will change, and afterwards the same 4 Spaces, items and
       rules are there.
 - [ ] *Scenario 2.* Import the same file with Merge: every item that exists on both sides appears
-      once. Undo in the sidebar takes the whole import back.
+      once. Undo in the sidebar (within 10 minutes) takes back what the import added or changed and
+      nothing else: a pin added after the import stays. After a Replace import, Undo also reopens
+      the tabs of the Spaces the import removed.
 - [ ] *Scenario 3.* Import the file in the Lifeboat extension (its settings): its side panel shows
       the same Spaces and pinned items. Import a file exported by the extension or by the Mac app
       here.
@@ -501,6 +503,8 @@ is a bug.
       `lifeboat://space/Work` switches to Work. `lifeboat://open?url=https%3A%2F%2Fexample.com&mini=1`
       opens a mini window. `lifeboat://command/sidebar.clear` and
       `lifeboat://open?url=javascript%3Aalert(1)` are refused with a notice and change nothing.
+      `lifeboat://open?url=https%3A%2F%2Fexample.com&browser=chrome&profile=Profile%2099` (a
+      profile Chrome does not have) is refused, and no new folder appears under Chrome's `User Data`.
       `HKCU\Software\Classes\lifeboat` exists; nothing was written under HKLM.
 - [ ] *X5.* Ctrl+Alt+I switches the sidebar to icons only and back. Settings > General > Text size
       changes the sidebar's text. Rest the pointer on a closed folder: a list of its pages appears

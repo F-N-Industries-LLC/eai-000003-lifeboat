@@ -72,15 +72,20 @@ function result<T>(request: IDBRequest<T>): Promise<T> {
 
 /** Adds entries. Ids already present are left as they are and not counted. */
 export async function addArchiveEntries(entries: readonly ArchiveEntry[]): Promise<number> {
-  if (entries.length === 0) return 0;
+  return (await addNewArchiveEntries(entries)).length;
+}
+
+/** Adds entries like addArchiveEntries, and returns the ids of those actually added (not already there). */
+export async function addNewArchiveEntries(entries: readonly ArchiveEntry[]): Promise<Id[]> {
+  if (entries.length === 0) return [];
   const db = await open();
   const transaction = db.transaction(STORE, 'readwrite');
   const store = transaction.objectStore(STORE);
-  let added = 0;
+  const added: Id[] = [];
   for (const entry of entries) {
     const request = store.add(entry);
     request.onsuccess = () => {
-      added++;
+      added.push(entry.id);
     };
     request.onerror = (event) => {
       // A repeated id is expected on re-import; keep the transaction alive.
@@ -91,7 +96,7 @@ export async function addArchiveEntries(entries: readonly ArchiveEntry[]): Promi
     };
   }
   await done(transaction);
-  if (added > 0) for (const listener of addedListeners) listener(entries);
+  if (added.length > 0) for (const listener of addedListeners) listener(entries);
   return added;
 }
 

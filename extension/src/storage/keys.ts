@@ -9,7 +9,6 @@
  *   lifeboat.backups the automatic daily backups, newest last, at most 7
  *   lifeboat.peek    the Peek preview that is open, if any (E2)
  *   lifeboat.boosts  what the Boosts module worked out on this device (E4)
- *   lifeboat.boost:<site>  one site's Boost, compiled, for the page to read before it paints
  *   lifeboat.media   the tabs that are playing (E5)
  *   lifeboat.pairing the state of the link with the Lifeboat app (E6)
  *   lifeboat.log     the diagnostics log: no address and no title in it (X9.8)
@@ -20,6 +19,14 @@
  *   lifeboat.session   a stamp that tells a service-worker restart from a browser restart
  *   lifeboat.handoff   short-lived values passed between the worker and a page it opens
  * IndexedDB "lifeboat-archive": the archive (src/storage/archive-db.ts).
+ * IndexedDB "lifeboat-trusted": the pairing token and the Boost JavaScript the
+ *   user approved on this device (src/storage/trusted-db.ts). A content script
+ *   sees the page's IndexedDB, never this one; storage.local is open to content
+ *   scripts unless the browser agrees to restrict it, so nothing secret and
+ *   nothing that gates running code is kept there (X9.9).
+ *
+ * No content script reads storage: the Boost page script asks the worker for
+ * its site's compiled Boost over the message bus.
  *
  * A feature module that needs storage of its own adds a key here, named
  * `lifeboat.<module>`, and uses readKey/updateKey from src/storage/store.ts.
@@ -46,10 +53,17 @@ export const KEYS = {
   recent: 'lifeboat.recent',
 } as const;
 
-/** The key a page reads at document start to learn its site's Boost. */
+/**
+ * Where earlier versions kept each site's compiled Boost for the page to read.
+ * No longer written; the worker removes what is left of it.
+ */
 export const BOOST_KEY_PREFIX = 'lifeboat.boost:';
 export function boostKey(site: string): string {
   return `${BOOST_KEY_PREFIX}${site}`;
 }
 
 export const ARCHIVE_DB_NAME = 'lifeboat-archive';
+export const TRUSTED_DB_NAME = 'lifeboat-trusted';
+
+/** The Web Lock every read-modify-write of the handoff record takes, in the worker and in pages alike. */
+export const HANDOFF_LOCK = 'handoff';

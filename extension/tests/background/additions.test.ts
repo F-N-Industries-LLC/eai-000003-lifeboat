@@ -470,6 +470,12 @@ describe('the recent-tab picker (X9.1)', () => {
     // No overlay access was given, so the picker is a small window of Lifeboat's own.
     expect(popups(worker)).toHaveLength(1);
     expect(worker.fake.tabsIn(popups(worker)[0]!.id)[0]?.url).toContain('/recent.html?surface=window');
+    // Only the window the worker opened can show the picker: its one-time ticket works once, a guess never.
+    const ticket = new URL(worker.fake.tabsIn(popups(worker)[0]!.id)[0]!.url).searchParams.get('ticket');
+    const { claimWindowTicket } = await import('../../src/ui/commandbar/ticket');
+    expect(await claimWindowTicket('recentWindow', 'guess', Date.now())).toBeNull();
+    expect(await claimWindowTicket('recentWindow', ticket, Date.now())).toMatchObject({ windowId });
+    expect(await claimWindowTicket('recentWindow', ticket, Date.now())).toBeNull();
     expect(await walkOf(worker)).toMatchObject({ tabIds: [ids.d, ids.c, ids.b, ids.a], index: 2, surface: 'window', byKey: true, originTabId: ids.d });
     // The picker's own tab is not one of the user's tabs.
     expect(Object.values((await worker.live()).tabs).some((tab) => tab.url.includes('recent.html'))).toBe(false);

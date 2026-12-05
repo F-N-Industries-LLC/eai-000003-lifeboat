@@ -357,7 +357,7 @@ describe('the other views', () => {
     await page.settle();
     expect(await worker.archive()).toHaveLength(1);
     const dialog = document.querySelector('[role="dialog"]');
-    expect(dialog?.textContent).toContain('cannot be undone');
+    expect(dialog?.textContent).toContain('You can undo it');
     click(byText(dialog as Element, 'button', 'Clear archive'));
     await page.settle();
     expect(await worker.archive()).toHaveLength(0);
@@ -504,7 +504,7 @@ describe('commands that land in the sidebar', () => {
     await page.settle();
     const dialog = document.querySelector('[role="dialog"]');
     expect(dialog?.getAttribute('aria-label')).toBe('Clear the archive?');
-    expect(dialog?.textContent).toContain('cannot be undone');
+    expect(dialog?.textContent).toContain('You can undo it');
     expect(await worker.archive()).toHaveLength(1);
     click(byText(dialog as Element, 'button', 'Cancel'));
     await page.settle();

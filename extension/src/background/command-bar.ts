@@ -5,6 +5,7 @@
  */
 import { emitToTab } from '../bus/bus';
 import { markdownLink } from '../core/url';
+import { newId } from '../core/util';
 import { hasAccess } from '../platform/permissions';
 import { centredOver, focusTab, getTab, isArchivable, tabUrl } from './browser';
 import { markGuideStep } from './guide';
@@ -69,7 +70,10 @@ export async function toggleCommandBar(tab: chrome.tabs.Tab | undefined): Promis
     }
   }
   const bounds = await centredOver(tab?.windowId, BAR_WIDTH, BAR_HEIGHT);
-  await openToolWindow('commandBar', pageUrl('commandbar.html', { surface: 'window', tab: tab?.id, window: tab?.windowId }), bounds, tab);
+  // The address carries only a one-time nonce; the tab and window wait here for the page to claim them.
+  const nonce = newId();
+  await writeHandoff({ commandBarWindow: { nonce, tabId: tab?.id ?? null, windowId: tab?.windowId ?? null, at: Date.now() } });
+  await openToolWindow('commandBar', pageUrl('commandbar.html', { surface: 'window', ticket: nonce }), bounds, tab);
   return 'window';
 }
 

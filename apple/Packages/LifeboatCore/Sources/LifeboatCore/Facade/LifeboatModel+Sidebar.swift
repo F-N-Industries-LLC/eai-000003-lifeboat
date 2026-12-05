@@ -62,11 +62,13 @@ public extension LifeboatModel {
     // MARK: Closing
 
     /// Closes a tab from the sidebar. An unpinned tab is written to the archive first; the tab of a
-    /// favorite or pinned item is simply closed, and the item stays, shown as closed.
+    /// favorite or pinned item is simply closed, and the item stays, shown as closed. An item's tab
+    /// that has moved away from the item's address is archived like any other tab, so that address
+    /// is not lost.
     func closeTab(_ ref: TabRef) async throws {
         defer { refresh() }
         guard let tab = session.tab(ref) else { throw LifeboatError.tabNotFound }
-        let closed = try await session.close([ref], archiving: tab.itemId == nil ? .manual : nil)
+        let closed = try await session.close([ref], archiving: session.restsOnItem(tab) ? nil : .manual)
         registerReopen("Close “\(tab.displayTitle)”", closed)
     }
 

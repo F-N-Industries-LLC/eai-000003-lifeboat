@@ -26,6 +26,9 @@ final class PairingService {
         var hostBrowser: BrowserID?
         var origin: String?
         var hello: ExtensionHello?
+        /// True once a `hello` frame has arrived on this connection. Chunks are taken only after
+        /// it, so a client that skips the handshake cannot make the app buffer anything.
+        var hasGreeted = false
         var stage: Stage = .connected
         /// The key of this pair's record on this Mac.
         var pairKey: String?
@@ -166,11 +169,13 @@ final class PairingService {
     private func receive(_ frame: Data, from peer: Peer) {
         var envelope = PairingEnvelope(data: frame)
         if envelope == nil || envelope?.type == PairingMessageType.dataChunk {
-            // A slice of a larger message, possibly cut in the middle of a character pair.
-            guard LenientChunkReader.looksLikeChunk(frame), let whole = peer.assembler.add(frame: frame) else { return }
+            // A slice of a larger message, possibly cut in the middle of a character pair. Only
+            // a connection that has said hello may send one.
+            guard peer.hasGreeted, LenientChunkReader.looksLikeChunk(frame), let whole = peer.assembler.add(frame: frame) else { return }
             envelope = PairingEnvelope(data: whole)
         }
         guard let envelope else { return }
+        if envelope.type == PairingMessageType.hello { peer.hasGreeted = true }
         if envelope.version > PairingProtocol.version {
             peer.connection.send(PairingEnvelope(type: PairingMessageType.result, replyTo: envelope.id,
                                                  payload: ["ok": false, "error": "version"]))

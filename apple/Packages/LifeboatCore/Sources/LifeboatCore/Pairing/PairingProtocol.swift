@@ -238,7 +238,10 @@ public enum PairingChunking {
     }
 }
 
-/// Collects the slices of chunked messages. One assembler per connection.
+/// Collects the slices of chunked messages. One assembler per connection. It never holds more
+/// than `maximumTransfers` unfinished transfers (a new one pushes out the oldest, as on Windows),
+/// nor more than `maximumSize` UTF-16 units across all of them, so a client that keeps starting
+/// transfers it never finishes cannot make the app hold more than one message's worth of memory.
 public struct PairingChunkAssembler: Sendable {
     private struct Transfer: Sendable {
         var count: Int
@@ -247,10 +250,22 @@ public struct PairingChunkAssembler: Sendable {
     }
 
     private var transfers: [String: Transfer] = [:]
+    /// Unfinished transfers, oldest first.
+    private var order: [String] = []
     private let maximumSize: Int
+    private let maximumTransfers: Int
 
-    public init(maximumSize: Int = PairingProtocol.maximumFrameLength) {
+    public init(maximumSize: Int = PairingProtocol.maximumFrameLength, maximumTransfers: Int = 4) {
         self.maximumSize = maximumSize
+        self.maximumTransfers = max(1, maximumTransfers)
+    }
+
+    /// UTF-16 units held across every unfinished transfer.
+    public var bufferedUnits: Int { transfers.values.reduce(0) { $0 + $1.size } }
+
+    private mutating func drop(_ id: String) {
+        transfers[id] = nil
+        order.removeAll { $0 == id }
     }
 
     /// Takes the raw bytes of one `data.chunk` frame. Returns the original message's bytes once
@@ -259,9 +274,14 @@ public struct PairingChunkAssembler: Sendable {
     public mutating func add(frame: Data) -> Data? {
         guard let chunk = LenientChunkReader.read(frame) else { return nil }
         guard chunk.count > 0, chunk.index >= 0, chunk.index < chunk.count else { return nil }
-        var transfer = transfers[chunk.transfer] ?? Transfer(count: chunk.count)
-        guard transfer.count == chunk.count else {
-            transfers[chunk.transfer] = nil
+        if transfers[chunk.transfer] == nil {
+            // A new transfer: the oldest unfinished one makes room for it.
+            while order.count >= maximumTransfers, let oldest = order.first { drop(oldest) }
+            transfers[chunk.transfer] = Transfer(count: chunk.count)
+            order.append(chunk.transfer)
+        }
+        guard var transfer = transfers[chunk.transfer], transfer.count == chunk.count else {
+            drop(chunk.transfer)
             return nil
         }
         if transfer.slices[chunk.index] == nil {
@@ -269,14 +289,14 @@ public struct PairingChunkAssembler: Sendable {
             transfer.slices[chunk.index] = chunk.data
         }
         guard transfer.size <= maximumSize else {
-            transfers[chunk.transfer] = nil
+            drop(chunk.transfer)
             return nil
         }
-        guard transfer.slices.count == transfer.count else {
-            transfers[chunk.transfer] = transfer
-            return nil
-        }
-        transfers[chunk.transfer] = nil
+        // Across all transfers too: the oldest others go first, then this one if it alone is too big.
+        transfers[chunk.transfer] = transfer
+        while bufferedUnits > maximumSize, let oldest = order.first(where: { $0 != chunk.transfer }) { drop(oldest) }
+        guard transfer.slices.count == transfer.count else { return nil }
+        drop(chunk.transfer)
         var units: [UInt16] = []
         units.reserveCapacity(transfer.size)
         for index in 0..<transfer.count { units.append(contentsOf: transfer.slices[index] ?? []) }

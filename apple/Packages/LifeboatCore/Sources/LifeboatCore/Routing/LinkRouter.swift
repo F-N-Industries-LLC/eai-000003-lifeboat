@@ -97,7 +97,14 @@ public struct LinkRouter: Sendable {
                 guard let built = Self.compile(rule.matchValue) else { continue }
                 regex = built
             }
-            compiled.append(Compiled(rule: rule, destination: target, value: rule.matchValue.lowercased(), regex: regex))
+            var value = rule.matchValue.lowercased()
+            if rule.matchType == .hostIs || rule.matchType == .hostEndsWith {
+                // Hosts are compared in their ASCII form and without a port (routing rule 5), the
+                // rule's value too, whenever and however it was saved.
+                let bare = String(RuleHost.withoutPort(Substring(value)))
+                value = HostASCII.ascii(bare) ?? bare
+            }
+            compiled.append(Compiled(rule: rule, destination: target, value: value, regex: regex))
         }
         self.compiled = compiled
     }
@@ -114,7 +121,7 @@ public struct LinkRouter: Sendable {
     /// The first matching rule's destination, or the fallback.
     public func route(_ address: String, from source: SourceApp? = nil) -> RouteDecision {
         let lowered = address.lowercased()
-        let host = AddressNormalizer.host(of: address)
+        let host = AddressNormalizer.asciiHost(of: address)
         for entry in compiled {
             if let wanted = entry.rule.sourceApp, !wanted.isEmpty {
                 guard let source, source.matches(wanted) else { continue }

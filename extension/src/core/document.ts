@@ -573,3 +573,40 @@ export function setModule(doc: LifeboatDocument, id: ModuleId, on: boolean): voi
 export function setShortcut(doc: LifeboatDocument, commandId: string, shortcut: string): void {
   doc.settings.shortcuts = { ...(doc.settings.shortcuts ?? {}), [commandId]: shortcut };
 }
+
+// ───────────────────────────── whole-document undo ─────────────────────────────
+
+/**
+ * Puts the document back to `snapshot`, as Undo of an import does (constitution
+ * 8). It is a change made here and now, so the paired app and a later Merge
+ * must see it as the latest word:
+ *  - a record that differs from what is there now (or is missing) comes back
+ *    with `updatedAt` set to now;
+ *  - a record that is there now but not in the snapshot (the import added it)
+ *    is deleted and leaves a tombstone;
+ *  - tombstones for records that live again are dropped.
+ * Settings and the routing fallback are taken from the snapshot; the storage
+ * layer stamps the settings that changed.
+ */
+export function restoreDocumentSnapshot(doc: LifeboatDocument, snapshot: LifeboatDocument, now: number): void {
+  const stamp = toTime(now);
+  const current = new Map<Id, unknown>([...doc.spaces, ...doc.items, ...doc.rules, ...doc.boosts].map((record) => [record.id, record]));
+  const back = <T extends { id: Id; updatedAt?: string }>(list: readonly T[]): T[] =>
+    list.map((record) => {
+      const copy = structuredClone(record);
+      const present = current.get(record.id);
+      if (present === undefined || JSON.stringify(present) !== JSON.stringify(record)) copy.updatedAt = stamp;
+      return copy;
+    });
+  const spaces = back(snapshot.spaces);
+  const items = back(snapshot.items);
+  const rules = back(snapshot.rules);
+  const boosts = back(snapshot.boosts);
+  const living = new Set<Id>([...spaces, ...items, ...rules, ...boosts].map((record) => record.id));
+  const removed = [...current.keys()].filter((id) => !living.has(id));
+
+  for (const key of Object.keys(doc)) delete doc[key];
+  Object.assign(doc, structuredClone(snapshot), { spaces, items, rules, boosts });
+  doc.tombstones = doc.tombstones.filter((tombstone) => !living.has(tombstone.id));
+  for (const id of removed) addTombstone(doc, id, now);
+}

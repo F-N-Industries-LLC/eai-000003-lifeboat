@@ -6,9 +6,9 @@
  */
 import type { RemovedRecords } from '../core/document';
 import { restoreBoosts } from '../core/boosts';
-import { deleteItem, restorePlacement, restoreRecords } from '../core/document';
+import { deleteItem, restoreDocumentSnapshot, restorePlacement, restoreRecords } from '../core/document';
 import { UNDO_WINDOW_MS } from '../core/model';
-import type { Boost, Id, Item } from '../core/model';
+import type { Boost, Id, Item, LifeboatDocument } from '../core/model';
 import { newId } from '../core/util';
 import type { UndoInfo } from '../bus/protocol';
 import { pruneArchiveStash, removeArchiveEntries, unstashArchiveEntries } from '../storage/archive-db';
@@ -16,7 +16,7 @@ import { KEYS } from '../storage/keys';
 import { loadDocument, readKey, updateDocument, updateKey } from '../storage/store';
 import type { ClosedTab } from './archive';
 import { getTab } from './browser';
-import { activateSpace, moveTabToSpace, openInSpace } from './layout';
+import { activateSpace, moveTabToSpace, openInSpace, refreshGroupsOf } from './layout';
 import { capabilities } from '../platform/capabilities';
 import { firstSpace, loadLive, updateLive, validSpaceId } from './state';
 
@@ -39,6 +39,18 @@ export interface UndoEntry extends UndoInfo {
   reorderBack?: { tabId: number; beforeTabId: number | null }[];
   /** Archive entries a delete or a clear took out, kept in the archive database's stash under this id; undo puts them back. */
   archiveStash?: string;
+  /** The whole document as it stood before an import, and what the import changed outside it (constitution 8). */
+  restoreDocument?: DocumentRestore;
+}
+
+export interface DocumentRestore {
+  doc: LifeboatDocument;
+  /** Archive entries the import added; undo removes them again. */
+  archiveIds: Id[];
+  /** Open tabs the import moved to another Space, with the Space each was in. */
+  tabSpaces: { tabId: number; spaceId: Id }[];
+  /** Tab groups the import gave to another Space, with the Space each belonged to and the title it had. */
+  groupSpaces: { groupId: number; spaceId: Id; title: string }[];
 }
 
 const MAX_ENTRIES = 10;
@@ -95,6 +107,30 @@ async function putInPlace(tabId: number, windowId: number, spaceId: Id, position
   if (before?.id !== undefined) await placeBefore(tabId, before.id);
 }
 
+/** Puts the document, the tabs' Spaces and the archive back as they were before an import. */
+async function undoImport(restore: DocumentRestore): Promise<void> {
+  await updateDocument((doc, at) => restoreDocumentSnapshot(doc, restore.doc, at));
+  await removeArchiveEntries(restore.archiveIds);
+  const doc = await loadDocument();
+  const tabs = new Set<number>();
+  for (const move of restore.tabSpaces) if (validSpaceId(doc, move.spaceId) && (await getTab(move.tabId))) tabs.add(move.tabId);
+  const groups = capabilities().tabGroups ? new Set((await chrome.tabGroups.query({})).map((group) => group.id)) : new Set<number>();
+  const regrouped = restore.groupSpaces.filter((group) => groups.has(group.groupId) && validSpaceId(doc, group.spaceId));
+  await updateLive((state) => {
+    for (const move of restore.tabSpaces) {
+      const record = state.tabs[move.tabId];
+      if (record && tabs.has(move.tabId)) record.spaceId = move.spaceId;
+    }
+    for (const group of regrouped) state.groups[group.groupId] = group.spaceId;
+  });
+  // A group the import renamed after the Space it joined takes its own Space's name again.
+  for (const group of regrouped) {
+    const space = doc.spaces.find((candidate) => candidate.id === group.spaceId);
+    const current = capabilities().tabGroups ? await chrome.tabGroups.get(group.groupId).catch(() => null) : null;
+    if (space && current) await refreshGroupsOf(space, current.title ?? '').catch(() => undefined);
+  }
+}
+
 /** Undoes one action. Returns false when its time has passed or it was already undone. */
 export async function runUndo(id: string, now = Date.now()): Promise<boolean> {
   // Taking the entry out first makes a second call a no-op.
@@ -107,6 +143,7 @@ export async function runUndo(id: string, now = Date.now()): Promise<boolean> {
   if (!entry) return false;
 
   if (entry.archiveStash) await unstashArchiveEntries(entry.archiveStash);
+  if (entry.restoreDocument) await undoImport(entry.restoreDocument);
 
   if (entry.records) {
     const records = entry.records;

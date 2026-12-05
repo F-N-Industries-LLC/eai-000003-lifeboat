@@ -6,8 +6,8 @@
 import { emit } from '../bus/bus';
 import type { PanelView } from '../bus/protocol';
 import { capabilities } from '../platform/capabilities';
-import { KEYS } from '../storage/keys';
-import { readSession, writeSession } from '../storage/store';
+import { HANDOFF_LOCK, KEYS } from '../storage/keys';
+import { readSession, withLock, writeSession } from '../storage/store';
 import { currentNormalWindow } from './browser';
 
 export interface PanelIntent {
@@ -29,6 +29,21 @@ export interface Handoff {
   overlay?: { tabId: number; at: number };
   /** The same kind of ticket for the recent-tab picker drawn over a page. */
   recentOverlay?: { tabId: number; at: number };
+  /**
+   * The command bar opened as a window of its own: the one-time nonce in its
+   * address, and the tab and window it is for. The page takes those from here,
+   * never from its address, so a web page that opens it gets nothing.
+   */
+  commandBarWindow?: WindowTicket;
+  /** The same for the recent-tab picker's window. */
+  recentWindow?: WindowTicket;
+}
+
+export interface WindowTicket {
+  nonce: string;
+  tabId: number | null;
+  windowId: number | null;
+  at: number;
 }
 
 export async function readHandoff(): Promise<Handoff> {
@@ -36,7 +51,12 @@ export async function readHandoff(): Promise<Handoff> {
 }
 
 export async function writeHandoff(patch: Partial<Handoff>): Promise<void> {
-  await writeSession(KEYS.handoff, { ...(await readHandoff()), ...patch });
+  // Under the same lock the pages take to claim a ticket, so neither write is lost.
+  await withLock(HANDOFF_LOCK, async () => {
+    const next: Handoff = { ...(await readHandoff()), ...patch };
+    for (const key of Object.keys(next) as (keyof Handoff)[]) if (next[key] === undefined) delete next[key];
+    await writeSession(KEYS.handoff, next);
+  });
 }
 
 /**

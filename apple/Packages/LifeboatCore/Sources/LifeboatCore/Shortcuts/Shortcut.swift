@@ -264,8 +264,10 @@ public struct CommandCatalog: Sendable, Equatable {
                               defaultShortcut: "Alt+Cmd+N", module: .miniWindow),
             CommandDescriptor(id: ID.miniWindowOpenInSpace, title: "Open the mini window's page in a Space",
                               category: "Mini window", defaultShortcut: "Ctrl+Cmd+O", module: .miniWindow),
+            // The archive is filled by Clear, closing by hand and deleting a Space whatever is
+            // switched off, so opening and clearing it belong to no feature (constitution 13).
             CommandDescriptor(id: ID.archiveOpen, title: "Open the archive", category: "Archive",
-                              defaultShortcut: "Ctrl+Cmd+Y", module: .autoArchive),
+                              defaultShortcut: "Ctrl+Cmd+Y"),
             CommandDescriptor(id: ID.settingsOpen, title: "Open settings", category: "Lifeboat"),
             CommandDescriptor(id: ID.editUndo, title: "Undo", category: "Lifeboat", defaultShortcut: "Ctrl+Cmd+Z"),
             CommandDescriptor(id: ID.backupExport, title: "Export a backup file", category: "Backup",
@@ -294,7 +296,7 @@ public struct CommandCatalog: Sendable, Equatable {
             CommandDescriptor(id: ID.sidebarNewFolder, title: "New folder", category: "Sidebar", module: .sidebar),
             CommandDescriptor(id: ID.archiveRunCheck, title: "Archive unused tabs now", category: "Archive",
                               module: .autoArchive),
-            CommandDescriptor(id: ID.archiveClear, title: "Clear the archive", category: "Archive", module: .autoArchive),
+            CommandDescriptor(id: ID.archiveClear, title: "Clear the archive", category: "Archive"),
             CommandDescriptor(id: ID.backupImport, title: "Import a backup file", category: "Backup", module: .backup),
             CommandDescriptor(id: ID.routingOpen, title: "Edit link rules", category: "Link routing", module: .routing),
             CommandDescriptor(id: ID.shortcutsOpen, title: "Edit keyboard shortcuts", category: "Lifeboat"),

@@ -21,6 +21,7 @@
 import { emitToTab } from '../bus/bus';
 import type { RecentWalk } from '../core/recent';
 import { pressMeans, recentTabs, stepIndex } from '../core/recent';
+import { newId } from '../core/util';
 import { hasAccess } from '../platform/permissions';
 import { KEYS } from '../storage/keys';
 import { loadDocument, readSession, removeSession, writeSession } from '../storage/store';
@@ -77,7 +78,10 @@ async function openSurface(walk: RecentWalk, tab: chrome.tabs.Tab | undefined): 
     }
   }
   const bounds = await centredOver(tab?.windowId, PICKER_WIDTH, PICKER_HEIGHT);
-  const windowId = await openToolWindow('tool', pageUrl('recent.html', { surface: 'window' }), bounds, tab);
+  // The address carries only a one-time nonce, so a web page that opens recent.html itself gets nothing.
+  const nonce = newId();
+  await writeHandoff({ recentWindow: { nonce, tabId: tab?.id ?? null, windowId: tab?.windowId ?? null, at: Date.now() } });
+  const windowId = await openToolWindow('tool', pageUrl('recent.html', { surface: 'window', ticket: nonce }), bounds, tab);
   return windowId === null ? walk : { ...walk, surface: 'window', surfaceWindowId: windowId };
 }
 

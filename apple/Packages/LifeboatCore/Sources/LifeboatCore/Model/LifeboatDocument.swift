@@ -273,6 +273,13 @@ public enum AddressNormalizer {
         return rest.lowercased()
     }
 
+    /// The host in the ASCII form the URL standard gives it (Punycode for labels beyond ASCII,
+    /// an IPv6 literal in brackets): what host routing rules compare.
+    public static func asciiHost(of address: String) -> String? {
+        guard let host = host(of: address) else { return nil }
+        return HostASCII.ascii(host) ?? host
+    }
+
     /// The host without a leading `www.`.
     public static func site(of address: String) -> String? {
         guard var host = host(of: address) else { return nil }
@@ -280,7 +287,33 @@ public enum AddressNormalizer {
         return host
     }
 
-    /// True for addresses Lifeboat can pin, archive and reopen.
+    /// True for an address that holds nothing to lose: no address at all, or a browser's blank or
+    /// new-tab page (about:blank, chrome://newtab/, edge://newtab/, Safari's Favorites page...).
+    public static func isBlankPage(_ address: String) -> Bool {
+        let lower = address.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        if lower.isEmpty { return true }
+        var bare = lower
+        if let hash = bare.firstIndex(of: "#") { bare = String(bare[..<hash]) }
+        while bare.hasSuffix("/") { bare.removeLast() }
+        if ["about:blank", "about:newtab", "about:home", "about:srcdoc", "favorites:", "favorites://", "topsites:", "topsites://",
+            "chrome-search://local-ntp/local-ntp.html", "chrome://startpageshared", "opera://startpage", "vivaldi://startpage",
+            "edge://home"].contains(bare) {
+            return true
+        }
+        // chrome://newtab, brave://newtab, edge://newtab, vivaldi://newtab, chrome://new-tab-page and
+        // the like, in any member of the Chromium family.
+        guard let schemeEnd = bare.range(of: "://") else { return false }
+        let page = bare[schemeEnd.upperBound...]
+        return page == "newtab" || page == "new-tab-page" || page == "new-tab-page-third-party"
+    }
+
+    /// True for an address a tab Lifeboat closes must be archived with: anything but a blank page.
+    /// A local file or a browser's own page (chrome://settings) is archived too, so that no tab
+    /// Lifeboat closes is ever lost (constitution principle 8); only the automatic check keeps to
+    /// web addresses.
+    public static func isArchivable(_ address: String) -> Bool { !isBlankPage(address) }
+
+    /// True for http and https addresses: the ones Lifeboat can pin, route and archive by itself.
     public static func isWebAddress(_ address: String) -> Bool {
         let lower = address.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         return lower.hasPrefix("http://") || lower.hasPrefix("https://")

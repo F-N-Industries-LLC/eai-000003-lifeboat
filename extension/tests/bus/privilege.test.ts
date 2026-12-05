@@ -57,7 +57,7 @@ describe('who is asking', () => {
   });
 
   it('refuses a privileged request from a content script without running its handler', async () => {
-    const privileged = vi.fn(() => undefined);
+    const privileged = vi.fn(() => null);
     const harmless = vi.fn(() => undefined);
     bus.handle({ 'archive.clear': privileged });
     bus.handleFromContent({ 'commandBar.close': harmless });
@@ -71,7 +71,7 @@ describe('who is asking', () => {
     expect(privileged).not.toHaveBeenCalled();
     expect(await send('commandBar.close', content)).toEqual({ ok: true, data: undefined });
     expect(harmless).toHaveBeenCalledTimes(1);
-    expect(await send('archive.clear', { id: 'lifeboat-test-extension-id', url: `${OWN}/sidepanel.html`, origin: OWN })).toEqual({ ok: true, data: undefined });
+    expect(await send('archive.clear', { id: 'lifeboat-test-extension-id', url: `${OWN}/sidepanel.html`, origin: OWN })).toEqual({ ok: true, data: null });
     expect(privileged).toHaveBeenCalledTimes(1);
   });
 

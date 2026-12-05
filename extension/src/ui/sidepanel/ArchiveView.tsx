@@ -6,6 +6,7 @@ import { settingValue } from '../../core/model';
 import { hostOf } from '../../core/url';
 import { parseTime } from '../../core/util';
 import { allArchiveEntries, filterArchive } from '../../storage/archive-db';
+import { KEYS } from '../../storage/keys';
 import { Dialog } from '../shared/dialog';
 import { plural, timeAgo } from '../shared/files';
 import { ReturnIcon, SearchIcon, TrashIcon } from '../shared/icons';
@@ -42,6 +43,19 @@ export function ArchiveView({ context, action, onActionDone }: { context: PanelC
     return () => clearTimeout(timer);
     // `entries` is deliberately left out: this reloads on tab changes, not on its own result.
   }, [openTabs]);
+  // Undo of a delete or a clear puts entries back: reload when such an offer leaves the undo list.
+  useEffect(() => {
+    const stashes = (value: unknown): Set<string> =>
+      new Set((Array.isArray(value) ? value : []).flatMap((entry: { archiveStash?: unknown }) => (typeof entry?.archiveStash === 'string' ? [entry.archiveStash] : [])));
+    const listener = (changes: Record<string, chrome.storage.StorageChange>, area: string): void => {
+      const change = area === 'local' ? changes[KEYS.undo] : undefined;
+      if (!change) return;
+      const after = stashes(change.newValue);
+      if ([...stashes(change.oldValue)].some((id) => !after.has(id))) reload();
+    };
+    chrome.storage.onChanged.addListener(listener);
+    return () => chrome.storage.onChanged.removeListener(listener);
+  }, []);
 
   const shown = useMemo(
     () => filterArchive(entries ?? [], { query, ...(spaceFilter === 'all' ? {} : { spaceId: spaceFilter === 'none' ? null : spaceFilter }) }),

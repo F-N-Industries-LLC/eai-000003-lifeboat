@@ -266,6 +266,14 @@ public final class LifeboatModel {
     @ObservationIgnored var archiveSearchGeneration = 0
     @ObservationIgnored var archiveSyncIsScheduled = false
     @ObservationIgnored var housekeepingTask: Task<Void, Never>?
+    /// Wakes when the first waiting hand-off tab's minute is up (build document X9 item 5), so it
+    /// closes then and not at the next housekeeping round. Runs only while housekeeping does.
+    @ObservationIgnored var handOffTimer: Task<Void, Never>?
+    /// The deadline `handOffTimer` waits for.
+    @ObservationIgnored var handOffTimerDeadline: Date?
+    /// The last deadline the timer acted on. A tab still waiting at or before it could not be
+    /// closed, and is tried again a few seconds later rather than at once.
+    @ObservationIgnored var handOffTimerFired: Date?
     @ObservationIgnored var lastRetentionPurge: Date?
     @ObservationIgnored var pairingService: PairingService?
     /// True from `start()` to `shutDown()`: the time during which the app listens for extensions.

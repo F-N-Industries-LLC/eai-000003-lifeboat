@@ -166,6 +166,88 @@ describe('backup import', () => {
     expect(await worker.archive()).toHaveLength(0);
   });
 
+  /** The document's records without their change stamps, sorted by id, to compare a state before and after. */
+  const records = (doc: Awaited<ReturnType<Awaited<ReturnType<typeof boot>>['doc']>>) => {
+    const strip = <T extends { id: string; updatedAt?: string }>(list: T[]) => list.map(({ updatedAt: _stamp, ...rest }) => rest).sort((a, b) => a.id.localeCompare(b.id));
+    const { settingsUpdatedAt: _stamps, ...settings } = doc.settings as Record<string, unknown>;
+    return { spaces: strip(doc.spaces), items: strip(doc.items), rules: strip(doc.rules), boosts: strip(doc.boosts), routingFallback: doc.routingFallback, settings };
+  };
+
+  it('a Replace can be undone as one action: Spaces, items, rules, Boosts, settings, tabs and archive go back (constitution 8)', async () => {
+    const worker = await boot({ windows: [['https://open.example.com/', 'https://work.example.com/']] });
+    const windowId = [...worker.fake.windows.keys()][0] as number;
+    const personal = spaceIds(await worker.doc())['Personal'] as string;
+    const work = await worker.ask('space.create', { name: 'Errands' });
+    const workTab = worker.fake.tabsIn(windowId)[1]!;
+    await worker.ask('tab.moveToSpace', { tabId: workTab.id, spaceId: work.id });
+    await worker.ask('item.create', { kind: 'favorite', spaceId: null, title: 'Mine', url: 'https://mine.example.com/' });
+    await worker.ask('item.create', { kind: 'pin', spaceId: personal, title: 'Notes', url: 'https://notes.example.com/' });
+    await worker.ask('rule.create', { matchType: 'hostIs', matchValue: 'zoom.example.com', destinationKind: 'space', destinationValue: work.id });
+    await worker.ask('settings.set', { patch: { searchEngine: 'https://mine.example.com/?q=%s' } });
+    const before = records(await worker.doc());
+    const liveBefore = await worker.live();
+
+    const outcome = await worker.ask('backup.apply', { text: text('valid-v1-with-archive.lifeboat.json'), mode: 'replace' });
+    expect(outcome.undo).toMatchObject({ label: 'Replaced everything with the backup' });
+    expect((await worker.doc()).spaces.map((s) => s.name)).not.toContain('Errands');
+    expect(await worker.archive()).toHaveLength(6);
+
+    expect(await worker.ask('undo.run', { id: outcome.undo!.id })).toBe(true);
+    await worker.settle();
+    const after = await worker.doc();
+    expect(records(after)).toEqual(before);
+    // The import's tombstones for the records that came back are gone, and what the import added is tombstoned.
+    const living = new Set([...after.spaces, ...after.items, ...after.rules, ...after.boosts].map((r) => r.id));
+    expect(after.tombstones.some((t) => living.has(t.id))).toBe(false);
+    const file = JSON.parse(text('valid-v1-with-archive.lifeboat.json'));
+    for (const item of file.items as { id: string }[]) expect(after.tombstones.some((t) => t.id === item.id)).toBe(true);
+    // Restored records carry a fresh stamp, so a later Merge or the paired app does not delete them again.
+    expect(after.spaces.find((s) => s.id === work.id)!.updatedAt! > file.exportedAt).toBe(true);
+    // The tabs are back in their own Spaces, and the file's archive entries have gone again.
+    const live = await worker.live();
+    expect(live.tabs[workTab.id]!.spaceId).toBe(work.id);
+    expect(live.tabs[workTab.id]!.spaceId).toBe(liveBefore.tabs[workTab.id]!.spaceId);
+    expect(await worker.archive()).toHaveLength(0);
+  });
+
+  it('a Merge can be undone: the deleted Space comes back and its closed tab reopens in it (constitution 8)', async () => {
+    const worker = await boot({ windows: [['https://keep.example.com/', 'https://doomed.example.com/']] });
+    const windowId = [...worker.fake.windows.keys()][0] as number;
+    const doomed = await worker.ask('space.create', { name: 'Doomed' });
+    await worker.ask('tab.moveToSpace', { tabId: worker.fake.tabsIn(windowId)[1]!.id, spaceId: doomed.id });
+    await worker.ask('item.create', { kind: 'pin', spaceId: doomed.id, title: 'Plan', url: 'https://plan.example.com/' });
+    const exported = JSON.parse((await worker.ask('backup.export', { includeArchive: false })).text);
+    exported.spaces = exported.spaces.filter((s: { id: string }) => s.id !== doomed.id);
+    exported.items = exported.items.filter((i: { spaceId: string | null }) => i.spaceId !== doomed.id);
+    exported.items.push({ id: 'aaaaaaaa-0000-4000-8000-0000000000f1', kind: 'favorite', spaceId: null, parentId: null, title: 'From the file', url: 'https://file.example.com/', customTitle: null, order: 50, updatedAt: '2099-01-01T00:00:00Z' });
+    exported.tombstones = [{ id: doomed.id, deletedAt: '2099-01-01T00:00:00Z' }];
+    exported.archive = [{ id: 'aaaaaaaa-0000-4000-8000-0000000000a1', title: 'Old', url: 'https://old.example.com/', spaceId: null, spaceName: null, browser: 'chrome', closedAt: '2026-11-30T09:00:00Z', reason: 'auto' }];
+    const before = records(await worker.doc());
+
+    const outcome = await worker.ask('backup.apply', { text: JSON.stringify(exported), mode: 'merge' });
+    expect(outcome.undo).toMatchObject({ label: 'Merged the backup' });
+    expect([...worker.fake.tabs.values()].some((t) => t.url === 'https://doomed.example.com/')).toBe(false);
+    expect((await worker.doc()).items.some((i) => i.title === 'From the file')).toBe(true);
+    expect(await worker.archive()).toHaveLength(2);
+
+    expect(await worker.ask('undo.run', { id: outcome.undo!.id })).toBe(true);
+    await worker.settle();
+    expect(records(await worker.doc())).toEqual(before);
+    const reopened = [...worker.fake.tabs.values()].find((t) => t.url === 'https://doomed.example.com/');
+    expect(reopened).toBeDefined();
+    expect((await worker.live()).tabs[reopened!.id]!.spaceId).toBe(doomed.id);
+    // Neither the entry for the closed tab nor the file's own entry stays in the archive.
+    expect(await worker.archive()).toHaveLength(0);
+  });
+
+  it('archive entries that were already on the device stay when an import is undone', async () => {
+    const worker = await boot();
+    await worker.ask('backup.apply', { text: text('valid-v1-with-archive.lifeboat.json'), mode: 'replace' });
+    const second = await worker.ask('backup.apply', { text: text('valid-v1-with-archive.lifeboat.json'), mode: 'merge' });
+    expect(await worker.ask('undo.run', { id: second.undo!.id })).toBe(true);
+    expect(await worker.archive()).toHaveLength(6);
+  });
+
   it('a Replace that would leave no Space creates one, so the sidebar always has a place for tabs', async () => {
     const worker = await boot();
     const exported = JSON.parse((await worker.ask('backup.export', { includeArchive: false })).text);

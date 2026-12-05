@@ -4,10 +4,9 @@
  * own everywhere else.
  */
 import { render } from 'preact';
-import type { Handoff } from '../../background/panel';
 import type { RecentWalk } from '../../core/recent';
 import { KEYS } from '../../storage/keys';
-import { TICKET_MS } from '../commandbar/ticket';
+import { claimOverlayTicket, claimWindowTicket } from '../commandbar/ticket';
 import { readStored } from '../shared/hooks';
 import '../shared/theme.css';
 import { Picker } from './Picker';
@@ -15,23 +14,26 @@ import './recent.css';
 
 /**
  * Inside a frame the page only works for the tab whose picker the service
- * worker just opened. Any web page can put this address in a frame of its own;
- * without a fresh ticket for that tab, such a frame stays empty and shows no
- * tab title to anyone.
+ * worker just opened, and only for the first frame that claims it; as a
+ * window of its own, only with the one-time ticket the worker put in its
+ * address. Any web page can frame or open this address; such a copy stays
+ * empty and shows no tab title to anyone.
  */
-async function framedAllowed(): Promise<boolean> {
+async function allowed(framed: boolean): Promise<boolean> {
+  if (!framed) return (await claimWindowTicket('recentWindow', new URLSearchParams(location.search).get('ticket'), Date.now()).catch(() => null)) !== null;
   const tab = await chrome.tabs.getCurrent().catch(() => undefined);
   if (tab?.id === undefined) return false;
-  const found = await chrome.storage.session.get(KEYS.handoff).catch(() => ({}) as Record<string, unknown>);
-  const ticket = (found[KEYS.handoff] as Handoff | undefined)?.recentOverlay;
-  return ticket !== undefined && ticket.tabId === tab.id && Math.abs(Date.now() - ticket.at) <= TICKET_MS;
+  return claimOverlayTicket('recentOverlay', tab.id, Date.now()).catch(() => false);
 }
 
 async function start(): Promise<void> {
   const root = document.getElementById('app');
   if (!root) return;
   const framed = window.top !== window;
-  if (framed && !(await framedAllowed())) return;
+  if (!(await allowed(framed))) {
+    if (!framed) window.close();
+    return;
+  }
   const found = await chrome.storage.session.get(KEYS.recent).catch(() => ({}) as Record<string, unknown>);
   const walk = found[KEYS.recent] as RecentWalk | undefined;
   if (!walk) {

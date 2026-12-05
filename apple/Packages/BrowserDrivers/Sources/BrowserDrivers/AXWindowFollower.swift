@@ -104,9 +104,12 @@ protocol AccessibilitySession: AnyObject {
     func setFrame(of window: AXWindowToken, to frame: WindowFrame) -> WindowFrame?
     /// What kind of window it is; nil when that cannot be read.
     func traits(of window: AXWindowToken) -> WindowTraits?
+    /// Moves a window without resizing it.
+    func setPosition(of window: AXWindowToken, x: Double, y: Double)
 }
 
 extension AccessibilitySession {
+    func setPosition(of window: AXWindowToken, x: Double, y: Double) {}
     func setFrame(of window: AXWindowToken, to frame: WindowFrame) -> WindowFrame? { nil }
     func traits(of window: AXWindowToken) -> WindowTraits? { nil }
 }
@@ -318,6 +321,18 @@ final class WindowFollowSession: WindowFollowing {
             tracker?.reset(to: result)
         }
         return result
+    }
+
+    func moveWindow(_ number: Int, toX x: Double, y: Double) {
+        guard !ended, let session else { return }
+        let window = AXWindowToken(number: number)
+        session.setPosition(of: window, x: x, y: y)
+        if window == followed, var frame = reported {
+            frame.x = x
+            frame.y = y
+            reported = frame
+            ownWrite = (window, frame, (tracking?.now() ?? 0) + Self.ownWriteEcho)
+        }
     }
 
     func beginLiveTracking() {
@@ -566,6 +581,13 @@ final class SystemAccessibilitySession: AccessibilitySession {
         AXUIElementSetAttributeValue(element, kAXPositionAttribute as CFString, positionValue)
         guard moved == .success || sized == .success else { return nil }
         return self.frame(of: window)
+    }
+
+    func setPosition(of window: AXWindowToken, x: Double, y: Double) {
+        guard let element = elements[window] else { return }
+        var position = CGPoint(x: x, y: y)
+        guard let value = AXValueCreate(.cgPoint, &position) else { return }
+        AXUIElementSetAttributeValue(element, kAXPositionAttribute as CFString, value)
     }
 
     func traits(of window: AXWindowToken) -> WindowTraits? {

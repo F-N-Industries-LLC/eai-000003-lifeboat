@@ -119,15 +119,25 @@ public extension LifeboatModel {
 
     /// Restores an archived page (F8 requirement 8): it reopens in its original Space, unless a
     /// routing rule sends its address somewhere else (F6 requirement 7). A page whose Space is
-    /// gone, or that never had one, goes where the routing fallback says. The entry leaves the
-    /// archive once the page is open.
+    /// gone, or that never had one, opens in the active Space (shared/schema/README.md, routing
+    /// rule 8). A page that is not a web address (a local file, a browser's own settings page) has
+    /// no rule to match: it reopens in the browser it was closed in, in its Space when that Space
+    /// lives in that browser. The entry leaves the archive once the page is open, and stays when
+    /// it cannot be opened.
+    ///
+    /// Restoring is not part of the automatic check: Clear, closing by hand and deleting a Space
+    /// fill the archive whatever is switched off, so it works with auto-archive switched off too.
     @discardableResult
     func restoreArchiveEntry(_ id: String) async throws -> LinkOutcome {
-        try require(.autoArchive)
         let entry = try await archiveEntry(id)
-        var home: RouteDestination?
-        if let space = entry.spaceId, document.space(space) != nil { home = .space(space) }
-        let outcome = try await route(entry.url, from: nil, unlessRuled: home)
+        var home: SpaceID?
+        if let space = entry.spaceId, document.space(space) != nil { home = space }
+        let outcome: LinkOutcome
+        if AddressNormalizer.isWebAddress(entry.url) {
+            outcome = try await route(entry.url, from: nil, unlessRuled: home.map { .space($0) } ?? .activeSpace)
+        } else {
+            outcome = try await reopenInItsBrowser(entry, home: home)
+        }
         do {
             try await archiveStore.remove(ids: [id])
         } catch {
@@ -135,6 +145,32 @@ public extension LifeboatModel {
         }
         await syncArchiveViews()
         return outcome
+    }
+
+    /// Reopens an entry that is not a web address: the browser it was closed in is asked to open
+    /// it, in the entry's Space when that Space lives in that browser. Throws `invalidAddress` when
+    /// the address cannot be opened, so the entry is never dropped without its page coming back.
+    private func reopenInItsBrowser(_ entry: ArchiveEntry, home: SpaceID?) async throws -> LinkOutcome {
+        defer { refresh() }
+        let trimmed = entry.url.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, let url = URL(string: trimmed), url.scheme != nil else {
+            throw LifeboatError.invalidAddress(entry.url)
+        }
+        let browser = entry.browser ?? home.flatMap { document.space($0)?.homeBrowser } ?? session.activeSpace?.homeBrowser
+        guard let browser else { throw LifeboatError.invalidAddress(entry.url) }
+        guard session.isConnected(browser) else { throw LifeboatError.browserNotConnected(browser) }
+        do {
+            if let home, document.space(home)?.homeBrowser == browser {
+                let tab = try await session.open(url, in: home, activate: true)
+                return LinkOutcome(decision: RouteDecision(ruleID: nil, destination: .space(home)), place: .space(home),
+                                   tab: tab, window: tab?.window, note: nil)
+            }
+            let tab = try await session.open(url, inBrowser: browser, activate: true)
+            return LinkOutcome(decision: RouteDecision(ruleID: nil, destination: .browser(browser)),
+                               place: .browser(browser, profile: nil), tab: tab, window: tab?.window, note: nil)
+        } catch {
+            throw LifeboatError.invalidAddress(entry.url)
+        }
     }
 
     /// Removes one entry from the archive for good. Can be undone.
@@ -319,11 +355,13 @@ public extension LifeboatModel {
                 await self.runHousekeeping()
             }
         }
+        scheduleHandOffTimer()
     }
 
     func stopHousekeeping() {
         housekeepingTask?.cancel()
         housekeepingTask = nil
+        cancelHandOffTimer()
     }
 
     var isHousekeepingRunning: Bool { housekeepingTask != nil }

@@ -79,18 +79,32 @@ public struct RuleDraft: Equatable, Sendable {
 }
 
 /// How the value of a `hostIs` or `hostEndsWith` rule is stored (shared/schema/README.md, routing
-/// rule 9): a scheme, a path (with any query or fragment), a leading `*.` and a leading `www.` are
-/// removed and the rest is lowercased, so `https://www.Example.com/x`, `example.com` and
-/// `*.example.com` are all stored as `example.com`. Matching itself is unchanged.
+/// rule 9): a scheme, a path (with any query or fragment), user info, a port, a leading `*.` and a
+/// leading `www.` are removed and the rest is lowercased and written in its ASCII form (routing
+/// rule 5), so `https://www.Example.com:8443/x`, `example.com` and `*.example.com` are all stored as
+/// `example.com`, and `café.example` as `xn--caf-dma.example`. Matching compares hosts the same way.
 public enum RuleHost {
     public static func normalize(_ value: String) -> String {
         var host = Substring(value.trimmingCharacters(in: .whitespacesAndNewlines))
         if let scheme = host.range(of: "://") { host = host[scheme.upperBound...] }
         if let end = host.firstIndex(where: { $0 == "/" || $0 == "?" || $0 == "#" }) { host = host[..<end] }
+        if let at = host.lastIndex(of: "@") { host = host[host.index(after: at)...] }
+        host = withoutPort(host)
         var result = host.lowercased()
         if result.hasPrefix("*.") { result.removeFirst(2) }
         if result.hasPrefix("www.") { result.removeFirst(4) }
-        return result
+        return HostASCII.ascii(result) ?? result
+    }
+
+    /// `[::1]:8080` keeps `[::1]`; `localhost:3000` keeps `localhost`. A host is never compared with its port.
+    static func withoutPort(_ host: Substring) -> Substring {
+        if host.hasPrefix("[") {
+            guard let close = host.firstIndex(of: "]") else { return host }
+            return host[...close]
+        }
+        guard let colon = host.lastIndex(of: ":"), host[host.index(after: colon)...].allSatisfy(\.isASCII),
+              host[host.index(after: colon)...].allSatisfy(\.isNumber) else { return host }
+        return host[..<colon]
     }
 }
 

@@ -84,6 +84,8 @@ public protocol WindowFollowing: AnyObject {
     /// Moves and resizes window `number` (one this follow has seen) and answers the frame it ended
     /// at, which may differ when the browser refuses a size. Nil when windows cannot be moved.
     func setFrame(_ frame: WindowFrame, ofWindow number: Int) -> WindowFrame?
+    /// Moves window `number` without resizing it or reading it back: one call, for every frame of a drag.
+    func moveWindow(_ number: Int, toX x: Double, y: Double)
     /// Something tied to the followed window is being dragged by the user (the sidebar beside it):
     /// sample the window at the display's rate until it is still.
     func beginLiveTracking()
@@ -127,6 +129,7 @@ final class StreamWindowFollowing: WindowFollowing {
     func traits(ofWindow number: Int) -> WindowTraits? { nil }
     func frame(ofWindow number: Int) -> WindowFrame? { nil }
     func setFrame(_ frame: WindowFrame, ofWindow number: Int) -> WindowFrame? { nil }
+    func moveWindow(_ number: Int, toX x: Double, y: Double) {}
     func beginLiveTracking() {}
     var lastSampleTime: Double? { nil }
     var lastSampleSource: String? { nil }
@@ -269,6 +272,7 @@ public final class FakeWindowFollower: WindowFollower, @unchecked Sendable {
         var writes: [Write] = []
         var echoesWrites = false
         var liveTrackingRequests = 0
+        var moves = 0
     }
 
     private let windows = Locked(Windows())
@@ -295,6 +299,8 @@ public final class FakeWindowFollower: WindowFollower, @unchecked Sendable {
     public var writes: [Write] { windows.withLock { $0.writes } }
     /// How many times a handle was asked to sample live.
     public var liveTrackingRequests: Int { windows.withLock { $0.liveTrackingRequests } }
+    /// How many moves (without a resize) were made through a handle.
+    public var moveCount: Int { windows.withLock { $0.moves } }
 
     @MainActor
     public func startFollowing(processIdentifier: Int32, target: WindowFollowTarget,
@@ -336,6 +342,16 @@ public final class FakeWindowFollower: WindowFollower, @unchecked Sendable {
                 fake.send(.settled(result), toProcess: processIdentifier)
             }
             return result
+        }
+
+        func moveWindow(_ number: Int, toX x: Double, y: Double) {
+            fake.windows.withLock { state in
+                guard var window = state.all[number] else { return }
+                window.frame.x = x
+                window.frame.y = y
+                state.all[number] = window
+                state.moves += 1
+            }
         }
 
         func beginLiveTracking() { fake.windows.withLock { $0.liveTrackingRequests += 1 } }

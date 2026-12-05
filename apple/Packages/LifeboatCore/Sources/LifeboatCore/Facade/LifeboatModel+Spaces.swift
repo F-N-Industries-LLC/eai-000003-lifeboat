@@ -169,10 +169,12 @@ public extension LifeboatModel {
         let wasActive = session.activeSpaceID == id
         let itemIDs = Set(document.items.filter { $0.spaceId == id }.map(\.id))
 
-        // Never lose a tab: archive, then close. A tab of a favorite stays reachable through the
-        // favorite, so it is closed without an entry.
+        // Never lose a tab: archive, then close. A tab of a favorite that still shows the
+        // favorite's address stays reachable through the favorite, so it is closed without an entry.
         let spaceTabs = session.tabs(in: id)
-        let kept = spaceTabs.filter { tab in tab.itemId.map { !itemIDs.contains($0) } ?? false }
+        let kept = spaceTabs.filter { tab in
+            (tab.itemId.map { !itemIDs.contains($0) } ?? false) && session.restsOnItem(tab)
+        }
         let archived = spaceTabs.filter { tab in !kept.contains(tab) }
         var closed = try await closeIfAny(archived.map(\.ref), archiving: .spaceDeleted)
         closed += try await closeIfAny(kept.map(\.ref), archiving: nil)

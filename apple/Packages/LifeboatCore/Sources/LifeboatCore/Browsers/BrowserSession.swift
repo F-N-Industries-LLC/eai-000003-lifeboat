@@ -777,8 +777,9 @@ public final class BrowserSession {
             let isItemTab = live.itemId.map { document.item($0) != nil } ?? false
             if !live.isInMiniWindow, isItemTab || AddressNormalizer.isWebAddress(live.url) { closedByHand.append(live) }
             // Closing a pinned item's tab keeps the item, shown as closed. Anything else the user
-            // closes by hand goes to the archive.
-            if isItemTab { continue }
+            // closes by hand goes to the archive, and so does an item's tab that had moved away
+            // from the item's address: that address is reachable nowhere else.
+            if isItemTab, restsOnItem(live) { continue }
             if AddressNormalizer.isWebAddress(live.url) {
                 let entry = entry(for: live, reason: .manual, at: now)
                 outcome.entries.append(entry)
@@ -905,6 +906,19 @@ public final class BrowserSession {
         }
         for ref in windows.keys where ref.browser == browser { windows[ref] = nil }
         claims.removeAll { $0.browser == browser }
+    }
+
+    /// True when a tab is the tab of a favorite or pinned item that still exists and still shows
+    /// that item's saved address (for a split pair, either of its two). Such a tab can be closed
+    /// without an archive entry: the item brings the page back. A linked tab that has moved away
+    /// from the saved address is not resting on its item, and closing it needs an entry like any
+    /// other tab. The same comparison as the sidebar's "moved away from its pinned address" badge.
+    public func restsOnItem(_ tab: LiveTab) -> Bool {
+        guard let id = tab.itemId, let item = document.item(id) else { return false }
+        let here = AddressNormalizer.normalize(tab.url)
+        if let url = item.url, AddressNormalizer.normalize(url) == here { return true }
+        if item.kind == .splitPair, let second = item.secondUrl, AddressNormalizer.normalize(second) == here { return true }
+        return false
     }
 
     private func entry(for tab: LiveTab, reason: ArchiveReason, at date: Date) -> ArchiveEntry {
@@ -1397,7 +1411,7 @@ public final class BrowserSession {
         var plan: [(tab: LiveTab, entry: ArchiveEntry?)] = []
         for ref in refs {
             guard let tab = tabs[ref] else { continue }
-            let archivable = reason != nil && AddressNormalizer.isWebAddress(tab.url)
+            let archivable = reason != nil && AddressNormalizer.isArchivable(tab.url)
             plan.append((tab, archivable ? entry(for: tab, reason: reason ?? .manual, at: now) : nil))
         }
         let entries = plan.compactMap(\.entry)

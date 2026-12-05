@@ -97,7 +97,6 @@ final class LiveFrameTracker {
     private var changed = false
     private var settleWanted = false
     private var serverNumber: UInt32?
-    private var serverNumberTried = false
 
     /// True while sampling.
     var isTracking: Bool { ticker != nil }
@@ -123,6 +122,8 @@ final class LiveFrameTracker {
         if reportsSettle { settleWanted = true }
         guard ticker == nil else { return }
         last = frame ?? last
+        // Looked up now, from the frame just read, before the window has gone anywhere else.
+        if serverNumber == nil, let last { resolveServerNumber(for: last) }
         changed = false
         ticks = 0
         ticker = environment.makeTicker(last) { [weak self] in self?.tick() }
@@ -140,7 +141,12 @@ final class LiveFrameTracker {
         stop()
         last = frame
         serverNumber = nil
-        serverNumberTried = false
+        // A window just attached is at rest: the best moment to find it in the window server's list.
+        if let frame { resolveServerNumber(for: frame) }
+    }
+
+    private func resolveServerNumber(for frame: WindowFrame) {
+        serverNumber = environment.windowServer?.windowNumber(processIdentifier: processIdentifier, matching: frame)
     }
 
     /// The frame last reported.
@@ -193,10 +199,6 @@ final class LiveFrameTracker {
 
     private func read() -> (WindowFrame, Source)? {
         if let server = environment.windowServer {
-            if serverNumber == nil, !serverNumberTried, let frame = last ?? readAccessibility() {
-                serverNumberTried = true
-                serverNumber = server.windowNumber(processIdentifier: processIdentifier, matching: frame)
-            }
             if let number = serverNumber {
                 if let frame = server.bounds(ofWindow: number) { return (frame, .windowServer) }
                 serverNumber = nil
