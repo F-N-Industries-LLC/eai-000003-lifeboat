@@ -1039,3 +1039,26 @@ public class PairingTests
         Assert.Contains("lifeboat-host.exe is missing", pairing.HostProblem);
     }
 }
+
+/// <summary>Found by the UI walk-through on Windows.</summary>
+public class SpaceEditorPreviewTests
+{
+    [Fact]
+    public async Task The_preview_in_the_new_Space_editor_shows_the_first_letter_of_the_name_as_it_is_typed()
+    {
+        await using var world = await AppWorld.WithChromeAndEdge(out _, out _).StartAsync();
+        world.App.PromptNewSpace();
+        var editor = world.Windows.Showing<SpaceEditorViewModel>()!;
+        var raised = new List<string?>();
+        editor.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+
+        editor.Name = "Work";
+
+        Assert.Contains(nameof(SpaceEditorViewModel.IconPreview), raised);
+        Assert.Equal("W", editor.IconPreview);
+        raised.Clear();
+        editor.Icon = "🚀";
+        Assert.Contains(nameof(SpaceEditorViewModel.IconPreview), raised);
+        Assert.Equal("🚀", editor.IconPreview);
+    }
+}

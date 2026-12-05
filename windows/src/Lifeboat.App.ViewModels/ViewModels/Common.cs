@@ -306,6 +306,9 @@ public sealed class SpacePickerViewModel : ScreenViewModel
 public sealed record SpaceChoice(string Id, string Name, string Color, string Icon, int Number, bool IsActive)
 {
     public string AutomationName => IsActive ? $"Space {Name}, current" : $"Space {Name}";
+
+    /// <summary>What UI Automation names the row's item container: without this a screen reader would read the type name.</summary>
+    public override string ToString() => AutomationName;
 }
 
 /// <summary>An open tab as a picker lists it.</summary>
@@ -315,6 +318,9 @@ public sealed record TabChoice(TabRef Tab, string Title, string Url, string Icon
     public string? Place { get; init; }
     public bool HasPlace => !string.IsNullOrEmpty(Place);
     public string AutomationName => HasPlace ? $"{Title}, {Address.Site(Url)}, {Place}" : $"{Title}, {Address.Site(Url)}";
+
+    /// <summary>What UI Automation names the row's item container: without this a screen reader would read the type name.</summary>
+    public override string ToString() => AutomationName;
 }
 
 /// <summary>Asks the user to pick an open tab: the one to show beside the current tab (E3, "Split with").</summary>

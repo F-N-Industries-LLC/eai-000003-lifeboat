@@ -519,4 +519,21 @@ public sealed partial class XamlTests
             Assert.True(value == "Transparent" || value.StartsWith('{'), $"{At(file, attribute)}: {attribute.Name.LocalName}=\"{value}\" is a fixed colour. Use a Lb.* brush.");
         }
     }
+
+    /// <summary>
+    /// An ItemsControl that is not a ListBox (the guide, setup's browsers, the settings cards) gives each
+    /// item a container that UI Automation names with the item's ToString. Found on the first run on
+    /// Windows: Narrator read "Lifeboat.App.ViewModels.GuideLineViewModel" for every line of the guide.
+    /// Every view model with a spoken name gives that name as its text too.
+    /// </summary>
+    [Fact]
+    public void Every_view_model_with_a_spoken_name_answers_ToString_with_it()
+    {
+        var types = typeof(SidebarViewModel).Assembly.GetTypes()
+            .Where(t => t.IsPublic && t.GetProperty("AutomationName", BindingFlags.Public | BindingFlags.Instance)?.PropertyType == typeof(string))
+            .ToList();
+        Assert.True(types.Count >= 15, $"Only {types.Count} view models with an AutomationName were found.");
+        var missing = types.Where(t => t.GetMethod(nameof(ToString), BindingFlags.Public | BindingFlags.Instance, Type.EmptyTypes)?.DeclaringType != t).Select(t => t.Name).ToList();
+        Assert.True(missing.Count == 0, "These view models leave ToString to the type name, which UI Automation reads out: " + string.Join(", ", missing));
+    }
 }

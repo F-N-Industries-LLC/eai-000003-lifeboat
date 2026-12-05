@@ -66,6 +66,9 @@ public sealed class SetupBrowserViewModel : ObservableObject
     public string? FixLabel => _fix?.Label;
     public string AutomationName => $"{Name}, {StatusText}{(IsInstalled ? IsSelected ? ", will be connected" : ", will not be connected" : "")}";
 
+    /// <summary>What UI Automation names the row's item container: without this a screen reader would read the type name.</summary>
+    public override string ToString() => AutomationName;
+
     internal void Apply(BrowserConnection connection)
     {
         _result = connection.Status;
@@ -308,12 +311,22 @@ public sealed class SpaceEditorViewModel : ScreenViewModel
     public override string Title => IsNew ? "New Space" : $"Edit Space: {_session.Document.Space(SpaceId)?.Name ?? _name}";
     public string SaveLabel => IsNew ? "Create Space" : "Save";
 
-    public string Name { get => _name; set { if (Set(ref _name, value)) Error = null; } }
+    public string Name
+    {
+        get => _name;
+        set
+        {
+            if (!Set(ref _name, value)) return;
+            Error = null;
+            // The preview shows the first letter while no icon is chosen.
+            Raise(nameof(IconPreview));
+        }
+    }
     public IReadOnlyList<string> Palette => ArcImporter.FallbackPalette;
     /// <summary>"#RRGGBB".</summary>
     public string Color { get => _color; set { if (Set(ref _color, value)) Error = null; } }
     /// <summary>One emoji, or empty for the Space's first letter.</summary>
-    public string Icon { get => _icon; set => Set(ref _icon, value); }
+    public string Icon { get => _icon; set { if (Set(ref _icon, value)) Raise(nameof(IconPreview)); } }
     public string IconPreview => IconText.For(_icon, _name);
 
     public ObservableCollection<BrowserChoice> Browsers { get; } = [];

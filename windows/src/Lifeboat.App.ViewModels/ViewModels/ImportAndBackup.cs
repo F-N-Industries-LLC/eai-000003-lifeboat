@@ -49,6 +49,9 @@ public sealed class ArcSpaceRowViewModel : ObservableObject
 
     public string AutomationName =>
         $"Space {Name}, {ProfileText}, {(IsTicked ? "will be imported" : "left out")}{(HasNote ? ". " + Note : "")}";
+
+    /// <summary>What UI Automation names the row's item container: without this a screen reader would read the type name.</summary>
+    public override string ToString() => AutomationName;
 }
 
 public enum ArcImportStep

@@ -71,7 +71,7 @@ internal sealed class SidebarWindow : Window
         var handle = WindowInterop.EnsureHandle(this);
         windows.Adopt(handle);
         WindowInterop.SetToolWindow(this, true);
-        WindowInterop.RemoveMaximizeAndMinimize(this);
+        WindowInterop.RemoveCaptionButtons(this);
         HwndSource.FromHwnd(handle)?.AddHook(OnMessage);
         ApplyLook();
 

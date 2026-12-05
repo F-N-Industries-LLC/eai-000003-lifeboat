@@ -102,6 +102,9 @@ public sealed class RuleRowViewModel(Rule rule, int number, string match, string
     /// <summary>True when the address in the test field triggers this rule.</summary>
     public bool IsMatched { get => _isMatched; internal set => Set(ref _isMatched, value); }
     public string AutomationName => $"Rule {Number}: {Match}, opens in {Destination}{(Rule.Enabled ? "" : ", switched off")}{(HasProblem ? ". " + Problem : "")}";
+
+    /// <summary>What UI Automation names the row's item container: without this a screen reader would read the type name.</summary>
+    public override string ToString() => AutomationName;
 }
 
 /// <summary>The form a rule is made or changed in (F6 requirements 1 to 3).</summary>
@@ -402,6 +405,9 @@ public sealed class MiniWindowRowViewModel(MiniWindow mini, string browserName, 
     public string Url => Mini.CurrentUrl ?? Mini.Url;
     public string Detail => $"{browserName} · opened {TimeZoneInfo.ConvertTime(Mini.OpenedAt, zone):HH:mm}";
     public string AutomationName => $"Mini window {Title}, {browserName}";
+
+    /// <summary>What UI Automation names the row's item container: without this a screen reader would read the type name.</summary>
+    public override string ToString() => AutomationName;
 }
 
 /// <summary>

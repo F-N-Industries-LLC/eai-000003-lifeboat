@@ -33,6 +33,9 @@ public sealed class SpaceTileViewModel(SpaceTile tile) : ObservableObject
         }
     }
 
+    /// <summary>What UI Automation names the row's item container: without this a screen reader would read the type name.</summary>
+    public override string ToString() => AutomationName;
+
     internal void Update(SpaceTile tile)
     {
         if (tile == Tile) return;
@@ -92,6 +95,9 @@ public sealed class ItemRowViewModel(SidebarItem item, bool boosted = false) : O
         }
     }
 
+    /// <summary>What UI Automation names the row's item container: without this a screen reader would read the type name.</summary>
+    public override string ToString() => AutomationName;
+
     internal void Update(SidebarItem item, bool boosted)
     {
         // The children are not drawn from the row (the list is flat), so a change in them alone is no reason to redraw it.
@@ -144,6 +150,9 @@ public sealed class TabRowViewModel(SidebarTab tab, string browserName, bool boo
         }
     }
 
+    /// <summary>What UI Automation names the row's item container: without this a screen reader would read the type name.</summary>
+    public override string ToString() => AutomationName;
+
     internal void Update(SidebarTab tab, string browserName, bool boosted, SidebarTab? partner)
     {
         if (tab == Tab && partner == Partner && boosted == IsBoosted && browserName == BrowserName) return;
@@ -173,6 +182,9 @@ public sealed class MediaRowViewModel(MediaPlayer player) : ObservableObject
     public string MuteGlyph => Player.Muted ? "🔇" : "🔊";
     public string MuteLabel => Player.Muted ? $"Unmute {Player.Title}" : $"Mute {Player.Title}";
     public string AutomationName => $"{Player.Title}{(HasArtist ? ", " + Player.Artist : "")}, {(Player.Playing ? "playing" : "paused")}{(Player.Muted ? ", muted" : "")}";
+
+    /// <summary>What UI Automation names the row's item container: without this a screen reader would read the type name.</summary>
+    public override string ToString() => AutomationName;
 
     internal void Update(MediaPlayer player)
     {

@@ -170,20 +170,23 @@ internal static class Program
         Note($"Pressed \"Done\" by {_ui.Press(done)}");
         _ui.WaitGone("Set up Lifeboat");
 
-        // The pairing explanation: without the extension Lifeboat opens links in Edge but cannot see its tabs.
         var sidebar = _ui.WaitWindow("Lifeboat sidebar");
-        var texts = TextsOf(sidebar);
-        Note("Sidebar after setup: " + texts);
-        var others = _ui.Windows().Where(w => w.Name is not ("Lifeboat sidebar" or "")).ToList();
-        foreach (var other in others) Note($"Also open after setup: \"{other.Name}\": {TextsOf(other)}");
-        if (!Regex.IsMatch(texts, "extension", RegexOptions.IgnoreCase))
-            throw new StepFailed("The sidebar does not say that the Edge extension has to be paired. " + Driver.Names(sidebar));
-        _ui.Screenshot("sidebar-pair-the-extension");
+        Note("Sidebar after setup: " + TextsOf(sidebar));
+        foreach (var other in _ui.Windows().Where(w => w.Name is not ("Lifeboat sidebar" or "")))
+            Note($"Also open after setup: \"{other.Name}\": {TextsOf(other)}");
+        _ui.Screenshot("sidebar-after-setup");
     }
 
     // ---- 2. The sidebar ----
 
     private static Window SidebarWindow() => _ui.WaitWindow("Lifeboat sidebar");
+
+    private static void EnsureSidebar()
+    {
+        if (_ui.FindWindow("Lifeboat sidebar") is not null) return;
+        Note("The sidebar is hidden; starting Lifeboat again brings it forward");
+        Reshow();
+    }
 
     private static void CreateSpace(string name, int colourIndex)
     {
@@ -223,6 +226,26 @@ internal static class Program
         _ui.Find(SidebarWindow(), n => n.StartsWith($"Space {name}, current", StringComparison.Ordinal), $"{name} marked current", ControlType.ListItem);
     }
 
+    /// <summary>For two seconds: whether the sidebar's window is visible, and which window has the keyboard.</summary>
+    private static void TraceSidebar(nint handle)
+    {
+        var seen = new List<string>();
+        for (var i = 0; i < 10; i++)
+        {
+            seen.Add($"{i * 200}ms visible={Driver.IsVisible(handle)} front=\"{Driver.TitleOf(Driver.Foreground())}\"");
+            Thread.Sleep(200);
+        }
+        Note("Sidebar afterwards: " + string.Join("; ", seen.Distinct()));
+    }
+
+    /// <summary>What a person does when the sidebar is gone: start Lifeboat again, which brings it forward.</summary>
+    private static void Reshow()
+    {
+        using var again = Process.Start(Path.Combine(Path.GetDirectoryName(Driver.Lifeboat().MainModule!.FileName)!, "Lifeboat.exe"))!;
+        again.WaitForExit(15_000);
+        _ui.WaitWindow("Lifeboat sidebar");
+    }
+
     private static void SidebarStep()
     {
         var sidebar = SidebarWindow();
@@ -230,6 +253,13 @@ internal static class Program
         Note($"Sidebar at {Driver.BoundsOf(handle)}");
 
         CreateSpace("Work", 0);
+        // The pairing explanation: Lifeboat opens links in Edge, but cannot see its tabs without the extension.
+        var problem = Driver.Until(() => SidebarWindow().FindAllDescendants(cf => cf.ByControlType(ControlType.Text))
+            .FirstOrDefault(t => t.Name.Contains("extension", StringComparison.OrdinalIgnoreCase)))
+            ?? throw new StepFailed("The sidebar does not say that the Edge extension has to be paired. " + Driver.Names(SidebarWindow()));
+        var fix = SidebarWindow().FindAllDescendants(cf => cf.ByControlType(ControlType.Button)).FirstOrDefault(b => b.Name.Contains("extension", StringComparison.OrdinalIgnoreCase));
+        Note($"Pairing state: \"{problem.Name}\" with the button \"{fix?.Name ?? "(none)"}\"");
+        _ui.Screenshot("sidebar-pair-the-extension");
         CreateSpace("Home", 3);
         var tiles = SidebarWindow().FindAllDescendants(cf => cf.ByControlType(ControlType.ListItem)).Select(e => e.Name).Where(n => n.StartsWith("Space ", StringComparison.Ordinal)).ToList();
         Note("Space tiles: " + string.Join("; ", tiles));
@@ -246,8 +276,14 @@ internal static class Program
         _ui.Screenshot("space-drawer");
         var workRow = _ui.Find(drawer, n => n.StartsWith("Space Work", StringComparison.Ordinal), "Work in the drawer", ControlType.ListItem);
         Note($"Picked Work in the drawer by {_ui.Press(workRow)}");
+        TraceSidebar(handle);
+        if (_ui.FindWindow("Lifeboat sidebar") is null)
+        {
+            Note("BUG: the sidebar went away after picking a Space in the drawer; starting Lifeboat again to bring it back");
+            Reshow();
+            throw new StepFailed("Picking a Space in the Space drawer hid the sidebar.");
+        }
         if (_ui.TryFind(SidebarWindow(), "Work", ControlType.Text) is null) throw new StepFailed("Picking Work in the drawer did not switch to it.");
-        Driver.Keys(VirtualKeyShort.ESCAPE);
 
         // Icons only, and back.
         var wide = Driver.BoundsOf(handle);
@@ -316,6 +352,7 @@ internal static class Program
 
     private static Window OpenSettings()
     {
+        EnsureSidebar();
         Note($"Pressed \"Open settings\" by {_ui.Press(_ui.Find(SidebarWindow(), "Open settings", ControlType.Button))}");
         return _ui.WaitWindow("Lifeboat settings");
     }
@@ -423,6 +460,7 @@ internal static class Program
         at = LogLines().Count;
         ShellOpen("lifeboat://space/Home");
         Note("lifeboat://space/Home: " + WaitForLog(at, "LinkOpened code=Space", "the Space link"));
+        EnsureSidebar();
         _ui.Find(SidebarWindow(), n => n.StartsWith("Space Home, current", StringComparison.Ordinal), "Home marked current", ControlType.ListItem);
         _ui.Screenshot("link-space-home");
 

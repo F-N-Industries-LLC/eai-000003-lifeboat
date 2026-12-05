@@ -70,7 +70,9 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                <TextBlock Text="{Binding CountText}" Style="{StaticResource Lb.Text.Body}" AutomationProperties.LiveSetting="Polite" />
+                <!-- With nothing to list, the sentence above the list already says so. -->
+                <TextBlock Text="{Binding CountText}" Style="{StaticResource Lb.Text.Body}" AutomationProperties.LiveSetting="Polite"
+                           Visibility="{Binding HasEntries, Converter={StaticResource Lb.Show}}" />
                 <TextBlock Text="{Binding RetentionText}" Style="{StaticResource Lb.Text.Note}" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">

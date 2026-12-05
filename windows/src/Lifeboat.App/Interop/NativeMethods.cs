@@ -25,6 +25,7 @@ internal static class NativeMethods
     public const int GWL_STYLE = -16;
     public const int GWL_EXSTYLE = -20;
     public const long WS_MAXIMIZEBOX = 0x00010000;
+    public const long WS_SYSMENU = 0x00080000;
     public const long WS_MINIMIZEBOX = 0x00020000;
     public const int GWLP_HWNDPARENT = -8;
     public const long WS_EX_TOOLWINDOW = 0x00000080;

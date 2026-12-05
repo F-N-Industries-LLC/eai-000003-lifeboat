@@ -42,7 +42,7 @@ public partial class CommandBarWindow : Window
         SourceInitialized += (_, _) =>
         {
             WindowInterop.SetToolWindow(this, true);
-            WindowInterop.RemoveMaximizeAndMinimize(this);
+            WindowInterop.RemoveCaptionButtons(this);
             WindowInterop.SetRoundedCorners(this, true);
             ApplyLook();
         };

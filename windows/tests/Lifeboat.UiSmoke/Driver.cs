@@ -143,6 +143,8 @@ internal sealed class Driver(UIA3Automation automation, string outputDirectory) 
         if (window is null) return false;
         var handle = Safe(() => window.Properties.NativeWindowHandle.ValueOrDefault);
         if (handle == 0) return false;
+        // A popup (the Space drawer, a menu) is never activated by a person: it is clicked where it is.
+        if (TitleOf(handle).Length == 0) return true;
         if (GetForegroundWindow() == handle) return true;
         Safe(() => { window.AsWindow().SetForeground(); return true; });
         Thread.Sleep(150);
@@ -162,6 +164,10 @@ internal sealed class Driver(UIA3Automation automation, string outputDirectory) 
         }
         return null;
     }
+
+    public static nint Foreground() => GetForegroundWindow();
+
+    public static bool IsVisible(nint handle) => IsWindowVisible(handle);
 
     private static bool IsTopmost(nint handle) => (GetWindowLongPtr(handle, -20) & 0x8) != 0; // GWL_EXSTYLE, WS_EX_TOPMOST
 

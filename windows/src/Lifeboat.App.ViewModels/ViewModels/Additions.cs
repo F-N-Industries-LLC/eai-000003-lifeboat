@@ -232,6 +232,9 @@ public sealed record ImportPreviewLine(string Title, string? Detail, int Depth, 
     public string Glyph => IsFolder ? "▾" : "•";
     public bool HasDetail => !string.IsNullOrEmpty(Detail);
     public string AutomationName => IsFolder ? $"{Title}, folder, level {Depth + 1}" : $"{Title}, {Address.Site(Detail)}, level {Depth + 1}";
+
+    /// <summary>What UI Automation names the row's item container: without this a screen reader would read the type name.</summary>
+    public override string ToString() => AutomationName;
 }
 
 /// <summary>A Space of a Spaces export, with its tick.</summary>
@@ -245,6 +248,9 @@ public sealed class ImportSpaceRowViewModel(SearchSpaceInfo info, Action changed
     public bool HasProfile => ProfileText.Length > 0;
     public bool IsTicked { get => _isTicked; set { if (Set(ref _isTicked, value)) changed(); } }
     public string AutomationName => $"Import Space {info.Name}";
+
+    /// <summary>What UI Automation names the row's item container: without this a screen reader would read the type name.</summary>
+    public override string ToString() => AutomationName;
 }
 
 public enum FileImportKind { None, Bookmarks, Spaces }
@@ -470,6 +476,9 @@ public sealed class GuideLineViewModel(GuideLine line) : ObservableObject
     public bool IsDone => Line.IsDone;
     public string Mark => Line.IsDone ? "✓" : "○";
     public string AutomationName => $"{Line.Title}, {(Line.IsDone ? "done" : "not done yet")}. {Line.Hint}";
+
+    /// <summary>What UI Automation names the row's item container: without this a screen reader would read the type name.</summary>
+    public override string ToString() => AutomationName;
 
     internal void Update(GuideLine line)
     {

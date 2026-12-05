@@ -33,7 +33,8 @@ public sealed class CommandBarRowViewModel(CommandBarResult result, bool firstIn
         CommandBarResultKind.ArchiveEntry => "↺",
         CommandBarResultKind.Bookmark => "☆",
         CommandBarResultKind.HistoryEntry => "◷",
-        CommandBarResultKind.Action => "⌘",
+        // Not the Mac's command key: Windows has none.
+        CommandBarResultKind.Action => "›",
         CommandBarResultKind.OpenAddress => "↗",
         _ => "⌕",
     };
@@ -64,6 +65,9 @@ public sealed class CommandBarRowViewModel(CommandBarResult result, bool firstIn
             return string.Join(", ", parts);
         }
     }
+
+    /// <summary>What UI Automation names the row's item container: without this a screen reader would read the type name.</summary>
+    public override string ToString() => AutomationName;
 }
 
 public enum CommandBarMode
@@ -265,6 +269,9 @@ public sealed class ArchiveRowViewModel(ArchiveEntry entry, string browserName, 
 
     public string Detail => $"{SpaceName} · {BrowserName} · {ClosedText} · {ReasonText}";
     public string AutomationName => $"{Title}, {SpaceName}, {BrowserName}, closed {ClosedText}, {ReasonText}";
+
+    /// <summary>What UI Automation names the row's item container: without this a screen reader would read the type name.</summary>
+    public override string ToString() => AutomationName;
 }
 
 /// <summary>

@@ -53,6 +53,9 @@ public sealed class ModuleToggleViewModel(string id, string name, string descrip
     }
 
     public string AutomationName => $"{Name}. {Description}";
+
+    /// <summary>What UI Automation names the row's item container: without this a screen reader would read the type name.</summary>
+    public override string ToString() => AutomationName;
     internal void Refresh() => Raise(nameof(IsEnabled));
 }
 
@@ -119,6 +122,9 @@ public sealed class ShortcutRowViewModel(ShortcutBinding binding, string? confli
     /// <summary>Why the shortcut just pressed was not taken.</summary>
     public string? Message { get => _message; internal set { if (Set(ref _message, value)) { Raise(nameof(Problem)); Raise(nameof(HasProblem)); } } }
     public string AutomationName => $"{Title}, shortcut {ShortcutText}{(HasProblem ? ". " + Problem : "")}";
+
+    /// <summary>What UI Automation names the row's item container: without this a screen reader would read the type name.</summary>
+    public override string ToString() => AutomationName;
 }
 
 /// <summary>A browser in settings: how it stands, the one fixing action, its profiles and its limits.</summary>
@@ -153,6 +159,9 @@ public sealed class BrowserRowViewModel(BrowserConnection connection, IReadOnlyL
     public IReadOnlyList<string> Limits { get; } = limits;
     public bool HasLimits => Limits.Count > 0;
     public string AutomationName => $"{Name}, {StatusText}";
+
+    /// <summary>What UI Automation names the row's item container: without this a screen reader would read the type name.</summary>
+    public override string ToString() => AutomationName;
 }
 
 /// <summary>How one browser stands with the extension (E6).</summary>
@@ -205,6 +214,9 @@ public sealed class PairingRowViewModel(NativeHostStatus? host, BrowserDescripto
 
     public bool HasCapabilities => CapabilitiesText.Length > 0;
     public string AutomationName => $"{Name}, {StateText}";
+
+    /// <summary>What UI Automation names the row's item container: without this a screen reader would read the type name.</summary>
+    public override string ToString() => AutomationName;
 }
 
 /// <summary>The one pairing question (E6 requirement 1).</summary>

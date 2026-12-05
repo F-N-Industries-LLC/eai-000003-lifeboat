@@ -70,12 +70,17 @@ internal static class WindowInterop
     }
 
     /// <summary>A panel is never maximised or minimised, by the keyboard (Win+Up) or otherwise.</summary>
-    public static void RemoveMaximizeAndMinimize(Window window)
+    /// <summary>
+    /// No caption buttons on a frameless window. Without the system menu style too, DWM drew a small
+    /// close button into the top right corner of the glass that WindowChrome extends over the whole
+    /// window (seen on the first run on Windows, on the sidebar and the command bar). Alt+F4 still closes.
+    /// </summary>
+    public static void RemoveCaptionButtons(Window window)
     {
         var hwnd = HandleOf(window);
         if (hwnd == 0) return;
         var style = (long)GetWindowLongPtr(hwnd, GWL_STYLE);
-        var wanted = style & ~(WS_MAXIMIZEBOX | WS_MINIMIZEBOX);
+        var wanted = style & ~(WS_MAXIMIZEBOX | WS_MINIMIZEBOX | WS_SYSMENU);
         if (wanted != style) SetWindowLongPtr(hwnd, GWL_STYLE, (nint)wanted);
     }
 
