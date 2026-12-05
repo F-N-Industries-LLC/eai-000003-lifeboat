@@ -60,7 +60,18 @@
 
   <Target Name="PublishHostBesideApp" AfterTargets="Publish" Condition="'$(PublishHostBesideApp)' == 'true' and '$(RuntimeIdentifier)' != ''">
     <!-- The app's publish profile is the app's own: the host is told everything it needs here. -->
-    <MSBuild Projects="../Lifeboat.Host/Lifeboat.Host.csproj" Targets="Restore;Publish" RemoveProperties="PublishProfile"
-             Properties="Configuration=$(Configuration);RuntimeIdentifier=$(RuntimeIdentifier);SelfContained=true;PublishSingleFile=true;IncludeNativeLibrariesForSelfExtract=true;EnableCompressionInSingleFile=true;PublishDir=$([System.IO.Path]::GetFullPath('$(PublishDir)'))" />
+    <PropertyGroup>
+      <_HostPublishProperties>Configuration=$(Configuration);RuntimeIdentifier=$(RuntimeIdentifier);SelfContained=true;PublishSingleFile=true;IncludeNativeLibrariesForSelfExtract=true;EnableCompressionInSingleFile=true;PublishDir=$([System.IO.Path]::GetFullPath('$(PublishDir)'))</_HostPublishProperties>
+    </PropertyGroup>
+    <!--
+      Restore and publish are two calls, as "msbuild -restore" does it: a publish in the same call as its
+      restore runs on the evaluation from before the restore, and then fails (NETSDK1047) whenever the
+      assets file it saw then had no target for this runtime. The session id makes the restore an
+      evaluation of its own.
+    -->
+    <MSBuild Projects="../Lifeboat.Host/Lifeboat.Host.csproj" Targets="Restore" RemoveProperties="PublishProfile"
+             Properties="$(_HostPublishProperties);MSBuildRestoreSessionId=$([System.Guid]::NewGuid())" />
+    <MSBuild Projects="../Lifeboat.Host/Lifeboat.Host.csproj" Targets="Publish" RemoveProperties="PublishProfile"
+             Properties="$(_HostPublishProperties)" />
   </Target>
 </Project>

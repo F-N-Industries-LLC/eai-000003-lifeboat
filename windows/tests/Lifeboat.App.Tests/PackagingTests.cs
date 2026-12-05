@@ -121,7 +121,11 @@ public sealed partial class PackagingTests
 
         // The app's project publishes the host into the same folder, for the same architecture.
         var project = File.ReadAllText(Repository.Windows("src", "Lifeboat.App", "Lifeboat.App.csproj"));
-        Assert.Contains("Targets=\"Restore;Publish\"", project);
+        // Restored and published in two calls: a publish in the same call as its restore sees the assets from before it.
+        Assert.Contains("Targets=\"Restore\"", project);
+        Assert.Contains("Targets=\"Publish\"", project);
+        Assert.DoesNotContain("Targets=\"Restore;Publish\"", project);
+        Assert.Contains("MSBuildRestoreSessionId=", project);
         Assert.Contains("RuntimeIdentifier=$(RuntimeIdentifier)", project);
         Assert.Contains("PublishDir=$([System.IO.Path]::GetFullPath('$(PublishDir)'))", project);
     }
