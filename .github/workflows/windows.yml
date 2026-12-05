@@ -145,13 +145,24 @@ jobs:
           Start-Sleep -Seconds 12
           $running = @(Get-Process Lifeboat -ErrorAction SilentlyContinue)
           if ($running.Count -ne 1) { throw "Expected one Lifeboat to be running after start, found $($running.Count)." }
+          $first = $running[0]
+          "Started with --background: process {0}, started {1:HH:mm:ss}, {2:N0} MB working set, main window '{3}'" -f $first.Id, $first.StartTime, ($first.WorkingSet64 / 1MB), $first.MainWindowTitle
+          # Its two pipes: where the pairing host connects, and where a second launch hands over.
+          $pipes = @([System.IO.Directory]::GetFiles("\\.\pipe\") | Where-Object { $_ -match "lifeboat" })
+          $pipes | ForEach-Object { "Listening: $_" }
+          if (-not ($pipes -match "lifeboat-pairing-")) { throw "The pairing pipe is not there." }
+          if (-not ($pipes -match "lifeboat-app-")) { throw "The hand-over pipe is not there." }
 
           # A second launch hands over to the first and exits by itself.
+          $clock = [System.Diagnostics.Stopwatch]::StartNew()
           $second = Start-Process $exe -Wait -PassThru
           if ($second.ExitCode -ne 0) { throw "The second launch exited with $($second.ExitCode)." }
+          "Second launch: process {0} handed over and exited with {1} after {2:N0} ms" -f $second.Id, $second.ExitCode, $clock.ElapsedMilliseconds
           Start-Sleep -Seconds 2
           $running = @(Get-Process Lifeboat -ErrorAction SilentlyContinue)
           if ($running.Count -ne 1) { throw "Expected one Lifeboat after a second launch, found $($running.Count)." }
+          if ($running[0].Id -ne $first.Id) { throw "A different Lifeboat is running after the second launch." }
+          "Still one Lifeboat, the first (process {0}); its main window is now '{1}'" -f $running[0].Id, (Get-Process -Id $first.Id).MainWindowTitle
           # The second launch asked the running Lifeboat to show itself: give it a moment to draw.
           Start-Sleep -Seconds 3
 
@@ -222,12 +233,20 @@ jobs:
       - name: "Smoke test: stop"
         run: |
           $exe = "$env:LOCALAPPDATA\Programs\Lifeboat\Lifeboat.exe"
+          $clock = [System.Diagnostics.Stopwatch]::StartNew()
           $quit = Start-Process $exe -ArgumentList "--quit" -Wait -PassThru
           if ($quit.ExitCode -ne 0) { throw "Lifeboat did not stop when asked (exit code $($quit.ExitCode))." }
+          "--quit exited with {0} after {1:N0} ms" -f $quit.ExitCode, $clock.ElapsedMilliseconds
           Start-Sleep -Seconds 2
           if (Get-Process Lifeboat -ErrorAction SilentlyContinue) { throw "Lifeboat is still running after --quit." }
           if (-not (Test-Path "$env:LOCALAPPDATA\Lifeboat")) { throw "Lifeboat made no data folder." }
-          if (Test-Path "$env:LOCALAPPDATA\Lifeboat\errors.log") { throw "Lifeboat logged an error while it ran." }
+          # What Lifeboat wrote while it ran: its data folder, and any log in it.
+          $data = "$env:LOCALAPPDATA\Lifeboat"
+          Get-ChildItem $data -Recurse -File | ForEach-Object { "{0,10:N0} bytes  {1}" -f $_.Length, $_.FullName.Substring($data.Length + 1) }
+          foreach ($log in "diagnostics.log", "errors.log") {
+            if (Test-Path "$data\$log") { "----- $log"; Get-Content "$data\$log" } else { "($log was not written)" }
+          }
+          if (Test-Path "$data\errors.log") { throw "Lifeboat logged an error while it ran." }
 
       - name: "Smoke test: uninstall"
         run: |
