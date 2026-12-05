@@ -34,15 +34,28 @@ public struct SidebarChrome {
 public struct SidebarView: View {
     private let state: SidebarViewState
     private let chrome: SidebarChrome
+    private let shape: Shape
 
-    public init(state: SidebarViewState, chrome: SidebarChrome = SidebarChrome()) {
+    /// The outline the sidebar draws for itself.
+    public enum Shape: Sendable {
+        /// Inside a window that has its own frame: a plain rectangle.
+        case plain
+        /// Filling a borderless panel: rounded corners and a hairline edge.
+        case panel
+    }
+
+    public init(state: SidebarViewState, chrome: SidebarChrome = SidebarChrome(), shape: Shape = .plain) {
         self.state = state
         self.chrome = chrome
+        self.shape = shape
     }
 
     public var body: some View {
         ThemedRoot(spaceHex: state.model.activeSpace?.color, increasedContrast: chrome.increasedContrast) {
-            SidebarBody(state: state, chrome: chrome)
+            switch shape {
+            case .plain: SidebarBody(state: state, chrome: chrome)
+            case .panel: SidebarBody(state: state, chrome: chrome).panelSurface()
+            }
         }
     }
 }
@@ -139,7 +152,8 @@ struct SidebarHeader: View {
                 }
                 .contentShape(Rectangle())
             }
-            .menuStyle(.borderlessButton)
+            .menuStyle(.button)
+            .buttonStyle(.plain)
             .menuIndicator(.hidden)
             .fixedSize()
             .accessibilityLabel(model.activeSpace.map { "Space: \($0.name)" } ?? "Spaces")
@@ -166,7 +180,8 @@ struct SidebarHeader: View {
                     .frame(width: 26, height: 22)
                     .contentShape(Rectangle())
             }
-            .menuStyle(.borderlessButton)
+            .menuStyle(.button)
+            .buttonStyle(.plain)
             .menuIndicator(.hidden)
             .fixedSize()
             .accessibilityLabel("Sidebar menu")
@@ -428,7 +443,7 @@ struct SidebarRows: View {
 
     var body: some View {
         let layout = state.layout
-        let range = layout.indices(from: state.band.top, to: state.band.bottom)
+        let range = state.builtRange
         ZStack(alignment: .topLeading) {
             ForEach(layout.entries[range]) { entry in
                 SidebarEntryView(entry: entry, state: state, inset: layout.leadingInset(for: entry))

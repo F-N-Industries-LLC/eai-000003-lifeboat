@@ -1,0 +1,123 @@
+{
+  "description": "A file with loose ends, read all the same. No 'version' and no 'exported'; an unknown key; entries that are not objects are passed over. A profile with no name is 'Profile 1'. A Space with a blank name is 'Space 1', and one whose name repeats an earlier one is 'desk 2'. Missing lists count as empty. A folder whose parent is not in the file sits at the top level, and so do two folders that name each other as parent; a folder under one of them stays under it. Of two folders with one id the first counts; a folder with no id is passed over. A row whose folder is not in the file sits at the top level. A pin is a row only when 'listed' is exactly true; otherwise it is a square. A pin with no address is counted under other. A colour that is not a number and an icon that is not a string are ignored. A profile with no Space still gives its favorites.",
+  "counts": {
+    "spaces": 3,
+    "folders": 4,
+    "pinnedTabs": 5,
+    "favorites": 1
+  },
+  "skipped": {
+    "openTabs": 1,
+    "duplicates": 0,
+    "other": 1
+  },
+  "spaces": [
+    {
+      "name": "Space 1",
+      "color": "#3B82F6",
+      "icon": null,
+      "searchProfile": "Profile 1"
+    },
+    {
+      "name": "Desk",
+      "color": "#EF4444",
+      "icon": "symbol:desktopcomputer",
+      "searchProfile": "Profile 1"
+    },
+    {
+      "name": "desk 2",
+      "color": "#F59E0B",
+      "icon": null,
+      "searchProfile": "Profile 1"
+    }
+  ],
+  "items": [
+    {
+      "space": null,
+      "kind": "favorite",
+      "title": "Work mail",
+      "customTitle": null,
+      "url": "https://mail.example.com/?account=work",
+      "folderPath": []
+    },
+    {
+      "space": "Desk",
+      "kind": "pin",
+      "title": "Listed is not a boolean",
+      "customTitle": null,
+      "url": "https://example.com/square",
+      "folderPath": []
+    },
+    {
+      "space": "Desk",
+      "kind": "pin",
+      "title": "No listed key",
+      "customTitle": null,
+      "url": "https://example.com/another-square",
+      "folderPath": []
+    },
+    {
+      "space": "Desk",
+      "kind": "folder",
+      "title": "Inbox",
+      "customTitle": null,
+      "url": null,
+      "folderPath": []
+    },
+    {
+      "space": "Desk",
+      "kind": "pin",
+      "title": "Row in Inbox",
+      "customTitle": null,
+      "url": "https://example.com/in-inbox",
+      "folderPath": [
+        "Inbox"
+      ]
+    },
+    {
+      "space": "Desk",
+      "kind": "folder",
+      "title": "Loop A",
+      "customTitle": null,
+      "url": null,
+      "folderPath": []
+    },
+    {
+      "space": "Desk",
+      "kind": "folder",
+      "title": "Under the loop",
+      "customTitle": null,
+      "url": null,
+      "folderPath": [
+        "Loop A"
+      ]
+    },
+    {
+      "space": "Desk",
+      "kind": "pin",
+      "title": "Row under the loop",
+      "customTitle": null,
+      "url": "https://example.com/under-the-loop",
+      "folderPath": [
+        "Loop A",
+        "Under the loop"
+      ]
+    },
+    {
+      "space": "Desk",
+      "kind": "folder",
+      "title": "Loop B",
+      "customTitle": null,
+      "url": null,
+      "folderPath": []
+    },
+    {
+      "space": "Desk",
+      "kind": "pin",
+      "title": "Row in a folder that is not there",
+      "customTitle": null,
+      "url": "https://example.com/stranded",
+      "folderPath": []
+    }
+  ]
+}

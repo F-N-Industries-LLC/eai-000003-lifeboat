@@ -7,6 +7,11 @@
  *  - an exact substring ranks above a scattered subsequence;
  *  - a match at a word start ranks above one mid-word.
  *
+ * and the typing-mistake rule added by build document X6: a query word of four
+ * or more letters that is not a subsequence still matches when one edit (a
+ * letter wrong, missing or extra, or two neighbours swapped) makes it a
+ * substring at a word start. Such a "near" match ranks below every exact one.
+ *
  * Built for 500 tabs plus 10,000 archive entries per keystroke: one linear
  * pass per word and field, no allocation in the hot loop beyond the result.
  */
@@ -68,6 +73,86 @@ export function scoreWord(word: string, text: string, lowerText: string = text.t
   score -= Math.min(first, 50) * 0.5;
   // A scattered match never reaches an exact substring's score.
   return Math.max(1, Math.min(score, 400));
+}
+
+/** The shortest query word a typing mistake is forgiven in. */
+export const TYPO_MIN_LENGTH = 4;
+
+function isWordChar(code: number): boolean {
+  // Digits, letters, and everything beyond ASCII (accented letters, other scripts).
+  return (code >= 48 && code <= 57) || (code >= 97 && code <= 122) || (code >= 65 && code <= 90) || code > 127;
+}
+
+function sameFrom(word: string, wordAt: number, text: string, textAt: number): boolean {
+  const rest = word.length - wordAt;
+  if (textAt + rest > text.length) return false;
+  for (let i = 0; i < rest; i++) if (word.charCodeAt(wordAt + i) !== text.charCodeAt(textAt + i)) return false;
+  return true;
+}
+
+/**
+ * Where, if anywhere, one edit makes `word` a substring of `text` starting at
+ * a word start. Both must already be lowercase. Returns the position of that
+ * word start, or -1. A word that needs no edit is not this function's business.
+ */
+export function nearWordAt(word: string, text: string): number {
+  const m = word.length;
+  if (m < TYPO_MIN_LENGTH) return -1;
+  const w0 = word.charCodeAt(0);
+  const w1 = word.charCodeAt(1);
+  const n = text.length;
+  for (let p = 0; p + m - 1 <= n; p++) {
+    const here = text.charCodeAt(p);
+    if (!isWordChar(here) || (p > 0 && isWordChar(text.charCodeAt(p - 1)))) continue;
+    // One edit cannot fix a start that shares neither of the first two letters.
+    const next = p + 1 < n ? text.charCodeAt(p + 1) : -1;
+    if (here !== w0 && here !== w1 && next !== w0 && next !== w1) continue;
+    let i = 0;
+    while (i < m && p + i < n && word.charCodeAt(i) === text.charCodeAt(p + i)) i++;
+    if (i === m) continue; // An exact substring here: not a near match.
+    if (
+      sameFrom(word, i + 1, text, p + i + 1) || // one letter wrong
+      sameFrom(word, i + 1, text, p + i) || // one letter too many in what was typed
+      sameFrom(word, i, text, p + i + 1) || // one letter missing from what was typed
+      (i + 1 < m && p + i + 1 < n && word.charCodeAt(i) === text.charCodeAt(p + i + 1) && word.charCodeAt(i + 1) === text.charCodeAt(p + i) && sameFrom(word, i + 2, text, p + i + 2)) // two neighbours swapped
+    ) {
+      return p;
+    }
+  }
+  return -1;
+}
+
+export interface FuzzyMatch {
+  score: number;
+  /** At least one word only matched by forgiving a typing mistake. */
+  near: boolean;
+}
+
+/**
+ * Scores a whole query against a title and address, forgiving one typing
+ * mistake per word when `typos` is set. Returns null when a word matches
+ * neither field either way.
+ */
+export function fuzzyMatch(query: string, target: FuzzyTarget, typos: boolean): FuzzyMatch | null {
+  const exact = fuzzyScore(query, target);
+  if (exact >= 0) return { score: exact, near: false };
+  if (!typos) return null;
+  const lowerTitle = (target.title ?? '').toLowerCase();
+  const lowerUrl = (target.url ?? '').toLowerCase();
+  const words = query.trim().toLowerCase().split(/\s+/);
+  let score = 0;
+  for (const word of words) {
+    if (isSubsequence(word, lowerTitle) || (lowerUrl !== '' && isSubsequence(word, lowerUrl))) {
+      score += 2;
+      continue;
+    }
+    const inTitle = nearWordAt(word, lowerTitle);
+    const at = inTitle >= 0 ? inTitle : lowerUrl !== '' ? nearWordAt(word, lowerUrl) : -1;
+    if (at < 0) return null;
+    // Earlier in the title is better; the title beats the address.
+    score += 1 - Math.min(at, 200) / 400 - (inTitle >= 0 ? 0 : 0.25);
+  }
+  return { score: score / words.length, near: true };
 }
 
 /**
@@ -132,17 +217,27 @@ function isSubsequence(needle: string, haystack: string): boolean {
 export interface Ranked<T> {
   value: T;
   score: number;
+  /** The match forgave a typing mistake; it is listed below every exact match. */
+  near?: boolean;
+}
+
+export interface RankOptions {
+  /** Forgive one typing mistake per word of four letters or more (build document X6). */
+  typos?: boolean;
 }
 
 /**
  * Filters and ranks. Ties keep their original order, so callers can pass
- * most-recent-first lists and get sensible results for an empty query.
+ * most-recent-first lists and get sensible results for an empty query. Near
+ * matches, when asked for, come after every exact match and only fill what
+ * room `limit` leaves.
  */
 export function fuzzyRank<T>(
   query: string,
   values: readonly T[],
   target: (value: T) => FuzzyTarget,
   limit = Number.POSITIVE_INFINITY,
+  options: RankOptions = {},
 ): Ranked<T>[] {
   const trimmed = query.trim();
   if (!trimmed) {
@@ -150,12 +245,20 @@ export function fuzzyRank<T>(
     for (let i = 0; i < values.length && all.length < limit; i++) all.push({ value: values[i] as T, score: 0 });
     return all;
   }
+  const typos = options.typos === true;
   const hits: (Ranked<T> & { index: number })[] = [];
+  const near: (Ranked<T> & { index: number })[] = [];
   for (let i = 0; i < values.length; i++) {
     const value = values[i] as T;
-    const score = fuzzyScore(trimmed, target(value));
-    if (score >= 0) hits.push({ value, score, index: i });
+    const match = fuzzyMatch(trimmed, target(value), typos);
+    if (!match) continue;
+    if (match.near) near.push({ value, score: match.score, index: i, near: true });
+    else hits.push({ value, score: match.score, index: i });
   }
-  hits.sort((a, b) => b.score - a.score || a.index - b.index);
-  return (hits.length > limit ? hits.slice(0, limit) : hits).map(({ value, score }) => ({ value, score }));
+  const order = (a: { score: number; index: number }, b: { score: number; index: number }): number => b.score - a.score || a.index - b.index;
+  hits.sort(order);
+  near.sort(order);
+  const exact = hits.length > limit ? hits.slice(0, limit) : hits;
+  const room = Math.max(0, limit - exact.length);
+  return [...exact, ...(near.length > room ? near.slice(0, room) : near)].map(({ value, score, near: isNear }) => (isNear ? { value, score, near: true } : { value, score }));
 }

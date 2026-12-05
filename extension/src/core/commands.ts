@@ -28,6 +28,13 @@ export interface CommandDef {
   module: ModuleId;
   /** Extra words the command bar matches on. */
   keywords?: string;
+  /**
+   * Other whole phrases that run the command when typed in full and Return is
+   * pressed (build document X6). The title always counts; so does the title
+   * the command has in shared/schema/commands.json, which is listed here when
+   * the extension words it differently.
+   */
+  aliases?: readonly string[];
   /** Suggested shortcut. The browser accepts at most four across the extension. */
   suggestedKey?: { default: string; mac?: string };
   /** The browser's built-in command this one rides on, instead of a name of its own. */
@@ -64,6 +71,7 @@ export const COMMANDS: readonly CommandDef[] = [
   {
     id: 'tab.copyUrl',
     title: 'Copy the address of this tab',
+    aliases: ['Copy the current tab\'s address', 'Copy address', 'Copy URL'],
     module: 'quickKeys',
     keywords: 'copy url link',
     suggestedKey: { default: 'Alt+Shift+C' },
@@ -71,73 +79,103 @@ export const COMMANDS: readonly CommandDef[] = [
   {
     id: 'miniWindow.new',
     title: 'Open a mini window',
+    aliases: ['New mini window'],
     module: 'miniWindow',
     keywords: 'little small popup new',
     suggestedKey: { default: 'Alt+Shift+N' },
     requires: ['windows'],
   },
-  { id: 'tab.copyMarkdownLink', title: 'Copy this tab as a Markdown link', module: 'quickKeys', keywords: 'copy url md' },
+  { id: 'tab.copyMarkdownLink', title: 'Copy this tab as a Markdown link', aliases: ['Copy the current tab as a Markdown link'], module: 'quickKeys', keywords: 'copy url md' },
   { id: 'tab.switchToPrevious', title: 'Switch to the previously used tab', module: 'quickKeys', keywords: 'recent last back' },
-  { id: 'miniWindow.openInSpace', title: 'Open this mini window’s page in the current Space', module: 'miniWindow', keywords: 'keep move', requires: ['windows'] },
-  { id: 'space.next', title: 'Go to the next Space', module: 'spaces', keywords: 'switch' },
-  { id: 'space.previous', title: 'Go to the previous Space', module: 'spaces', keywords: 'switch' },
+  { id: 'miniWindow.openInSpace', title: 'Open this mini window’s page in the current Space', aliases: ['Open the mini window\'s page in a Space'], module: 'miniWindow', keywords: 'keep move', requires: ['windows'] },
+  { id: 'space.next', title: 'Go to the next Space', aliases: ['Next Space'], module: 'spaces', keywords: 'switch' },
+  { id: 'space.previous', title: 'Go to the previous Space', aliases: ['Previous Space'], module: 'spaces', keywords: 'switch' },
   ...SPACE_NUMBERS.map(
-    (n): CommandDef => ({ id: `space.switch${n}`, title: `Go to Space ${n}`, module: 'spaces', hiddenInCommandBar: true }),
+    (n): CommandDef => ({ id: `space.switch${n}`, title: `Go to Space ${n}`, aliases: [`Switch to Space ${n}`], module: 'spaces', hiddenInCommandBar: true }),
   ),
-  { id: 'space.switch', title: 'Switch to Space', module: 'spaces', perSpace: true },
+  { id: 'space.switch', title: 'Switch to Space', aliases: ['Go to Space'], module: 'spaces', perSpace: true },
   { id: 'space.new', title: 'New Space', module: 'spaces', keywords: 'create add' },
   { id: 'space.edit', title: 'Edit the current Space', module: 'spaces', keywords: 'rename colour color icon' },
   { id: 'space.delete', title: 'Delete the current Space', module: 'spaces', keywords: 'remove' },
-  { id: 'tab.moveToSpace', title: 'Move this tab to Space', module: 'spaces', perSpace: true },
-  { id: 'tab.pin', title: 'Pin this tab', module: 'sidebar', keywords: 'keep save' },
-  { id: 'tab.unpin', title: 'Unpin this tab', module: 'sidebar', keywords: 'remove' },
-  { id: 'tab.addToFavorites', title: 'Add this tab to Favorites', module: 'sidebar', keywords: 'star favourite' },
-  { id: 'tab.close', title: 'Close this tab', module: 'sidebar', keywords: 'archive' },
-  { id: 'tab.returnToPinnedAddress', title: 'Return this tab to its pinned address', module: 'sidebar', keywords: 'reset back home' },
-  { id: 'sidebar.clear', title: 'Clear open tabs in this Space', module: 'sidebar', keywords: 'archive close tidy' },
+  { id: 'tab.moveToSpace', title: 'Move this tab to Space', aliases: ['Move the current tab to another Space', 'Move to Space'], module: 'spaces', perSpace: true },
+  { id: 'tab.pin', title: 'Pin this tab', aliases: ['Pin the current tab', 'Pin'], module: 'sidebar', keywords: 'keep save' },
+  { id: 'tab.unpin', title: 'Unpin this tab', aliases: ['Unpin the current tab', 'Unpin'], module: 'sidebar', keywords: 'remove' },
+  { id: 'tab.addToFavorites', title: 'Add this tab to Favorites', aliases: ['Add the current tab to Favorites', 'Add to Favorites'], module: 'sidebar', keywords: 'star favourite' },
+  { id: 'tab.close', title: 'Close this tab', aliases: ['Close the current tab', 'Close tab'], module: 'sidebar', keywords: 'archive' },
+  { id: 'tab.returnToPinnedAddress', title: 'Return this tab to its pinned address', aliases: ['Return the current tab to its pinned address'], module: 'sidebar', keywords: 'reset back home' },
+  { id: 'sidebar.clear', title: 'Clear open tabs in this Space', aliases: ['Clear open tabs', 'Clear'], module: 'sidebar', keywords: 'archive close tidy' },
   { id: 'sidebar.newFolder', title: 'New folder', module: 'sidebar', keywords: 'create add' },
   { id: 'edit.undo', title: 'Undo', module: 'sidebar', keywords: 'restore bring back' },
-  { id: 'archive.open', title: 'Open the archive', module: 'autoArchive', keywords: 'closed tabs history restore' },
+  { id: 'archive.open', title: 'Open the archive', aliases: ['Archive'], module: 'autoArchive', keywords: 'closed tabs history restore' },
   { id: 'archive.runCheck', title: 'Archive idle tabs now', module: 'autoArchive', keywords: 'auto tidy close' },
   { id: 'archive.clear', title: 'Clear the archive', module: 'autoArchive', keywords: 'delete empty' },
-  { id: 'routing.open', title: 'Open link routing', module: 'routing', keywords: 'rules air traffic control' },
-  { id: 'settings.open', title: 'Open Lifeboat settings', module: 'sidebar', keywords: 'preferences options' },
-  { id: 'shortcuts.open', title: 'Open shortcut settings', module: 'sidebar', keywords: 'keyboard keys rebind', requires: ['commands'] },
+  { id: 'routing.open', title: 'Open link routing', aliases: ['Link routing'], module: 'routing', keywords: 'rules air traffic control' },
+  { id: 'settings.open', title: 'Open Lifeboat settings', aliases: ['Open settings', 'Settings'], module: 'sidebar', keywords: 'preferences options' },
+  { id: 'shortcuts.open', title: 'Open shortcut settings', aliases: ['Shortcuts'], module: 'sidebar', keywords: 'keyboard keys rebind', requires: ['commands'] },
   { id: 'arcImport.start', title: 'Import from Arc', module: 'arcImport', keywords: 'storablesidebar migrate' },
-  { id: 'backup.export', title: 'Export a backup', module: 'backup', keywords: 'save file transfer' },
-  { id: 'backup.import', title: 'Import a backup', module: 'backup', keywords: 'restore file transfer merge replace' },
+  { id: 'backup.export', title: 'Export a backup', aliases: ['Export a backup file'], module: 'backup', keywords: 'save file transfer' },
+  { id: 'backup.import', title: 'Import a backup', aliases: ['Import a backup file'], module: 'backup', keywords: 'restore file transfer merge replace' },
+
+  // The additions of build document section X. The browser lets an extension suggest four shortcuts
+  // and Lifeboat's four are taken above, so these ship without a key: each can be given one on the
+  // browser's own shortcuts page, which is where settings sends the user.
+  { id: 'sidebar.toggleCompact', title: 'Switch the sidebar between full and icons only', module: 'sidebar', keywords: 'compact narrow small collapse' },
+  { id: 'sidebar.selectAll', title: 'Select every open tab in this Space', aliases: ['Select every open tab in the Space', 'Select all'], module: 'multiSelect', keywords: 'multiple several bulk' },
+  { id: 'tab.togglePin', title: 'Pin or unpin this tab', aliases: ['Pin or unpin the current tab'], module: 'sidebar', keywords: 'toggle keep save remove' },
+  { id: 'tab.nextInSpace', title: 'Next tab in this Space', aliases: ['Next tab'], module: 'quickKeys', keywords: 'forward right down' },
+  { id: 'tab.previousInSpace', title: 'Previous tab in this Space', aliases: ['Previous tab'], module: 'quickKeys', keywords: 'back left up' },
+  {
+    id: 'tab.showRecent',
+    title: 'Choose from recently used tabs',
+    aliases: ['Choose from recently used tabs (hold the modifier, repeat the key, release to switch)', 'Recent tabs'],
+    module: 'recentTabs',
+    keywords: 'switcher picker last back history',
+    requires: ['windows'],
+  },
+  { id: 'import.bookmarks', title: 'Import a bookmarks file', aliases: ['Import bookmarks'], module: 'otherImports', keywords: 'html netscape search spaces file other browser' },
+  { id: 'help.guide', title: 'Show the getting-started guide', aliases: ['Getting started', 'Guide'], module: 'guide', keywords: 'help checklist first run tour' },
 
   // Peek (E2)
-  { id: 'peek.expand', title: 'Open the Peek preview as a tab', module: 'peek', keywords: 'expand keep full', requires: ['windows'] },
-  { id: 'peek.split', title: 'Open the Peek preview beside this page', module: 'peek', keywords: 'split side', requires: ['windows', 'splitView'] },
-  { id: 'peek.close', title: 'Close the Peek preview', module: 'peek', keywords: 'dismiss', requires: ['windows'] },
+  { id: 'peek.expand', title: 'Open the Peek preview as a tab', aliases: ['Expand Peek to a tab'], module: 'peek', keywords: 'expand keep full', requires: ['windows'] },
+  { id: 'peek.split', title: 'Open the Peek preview beside this page', aliases: ['Open Peek beside the page'], module: 'peek', keywords: 'split side', requires: ['windows', 'splitView'] },
+  { id: 'peek.close', title: 'Close the Peek preview', aliases: ['Close Peek'], module: 'peek', keywords: 'dismiss', requires: ['windows'] },
 
   // Split View (E3). Hidden entirely where the browser has no Split View an extension can drive.
-  { id: 'split.with', title: 'Split with', module: 'splitView', keywords: 'side by side pair', requires: ['splitView'], perTab: true },
+  { id: 'split.with', title: 'Split with', aliases: ['Split with a chosen tab'], module: 'splitView', keywords: 'side by side pair', requires: ['splitView'], perTab: true },
   { id: 'split.withPrevious', title: 'Split with the previously used tab', module: 'splitView', keywords: 'side by side pair recent', requires: ['splitView'] },
-  { id: 'split.openLink', title: 'Open the focused link in Split View', module: 'splitView', keywords: 'side by side', requires: ['splitView'] },
+  { id: 'split.openLink', title: 'Open the focused link in Split View', aliases: ['Open link in split'], module: 'splitView', keywords: 'side by side', requires: ['splitView'] },
   { id: 'split.remove', title: 'Unsplit', module: 'splitView', keywords: 'separate split view', requires: ['splitView'] },
-  { id: 'split.swap', title: 'Swap the sides of this split', module: 'splitView', keywords: 'switch left right', requires: ['splitView'] },
+  { id: 'split.swap', title: 'Swap the sides of this split', aliases: ['Swap sides'], module: 'splitView', keywords: 'switch left right', requires: ['splitView'] },
   { id: 'split.pin', title: 'Pin this split pair', module: 'splitView', keywords: 'keep save', requires: ['splitView'] },
 
   // Boosts (E4)
   { id: 'boosts.open', title: 'Boost this site', module: 'boosts', keywords: 'style css restyle theme font' },
-  { id: 'boosts.zap', title: 'Zap an element on this page', module: 'boosts', keywords: 'hide remove banner declutter' },
-  { id: 'boosts.restore', title: 'Restore zapped elements on this site', module: 'boosts', keywords: 'show unhide undo zap' },
+  { id: 'boosts.zap', title: 'Zap an element on this page', aliases: ['Zap an element', 'Zap'], module: 'boosts', keywords: 'hide remove banner declutter' },
+  { id: 'boosts.restore', title: 'Restore zapped elements on this site', aliases: ['Restore zapped elements'], module: 'boosts', keywords: 'show unhide undo zap' },
   { id: 'boosts.disableAll', title: 'Switch all Boosts off', module: 'boosts', keywords: 'disable pause' },
   { id: 'boosts.enableAll', title: 'Switch all Boosts on', module: 'boosts', keywords: 'enable resume back' },
 
   // Media controls (E5)
-  { id: 'media.playPause', title: 'Play or pause what is playing', module: 'media', keywords: 'music video sound toggle' },
-  { id: 'media.mute', title: 'Mute or unmute what is playing', module: 'media', keywords: 'silence sound' },
+  { id: 'media.playPause', title: 'Play or pause what is playing', aliases: ['Play or pause', 'Play', 'Pause'], module: 'media', keywords: 'music video sound toggle' },
+  { id: 'media.mute', title: 'Mute or unmute what is playing', aliases: ['Mute or unmute', 'Mute', 'Unmute'], module: 'media', keywords: 'silence sound' },
   { id: 'media.next', title: 'Next track', module: 'media', keywords: 'skip forward' },
   { id: 'media.previous', title: 'Previous track', module: 'media', keywords: 'skip back' },
-  { id: 'media.jump', title: 'Go to the tab that is playing', module: 'media', keywords: 'music video sound find' },
-  { id: 'media.pictureInPicture', title: 'Picture in picture for the playing video', module: 'media', keywords: 'pip float' },
+  { id: 'media.jump', title: 'Go to the tab that is playing', aliases: ['Jump to the playing tab'], module: 'media', keywords: 'music video sound find' },
+  { id: 'media.pictureInPicture', title: 'Picture in picture for the playing video', aliases: ['Picture in picture'], module: 'media', keywords: 'pip float' },
 
   // Pairing (E6)
-  { id: 'pairing.open', title: 'Pair with the Lifeboat app', module: 'pairing', keywords: 'connect mac windows desktop', requires: ['nativeMessaging'] },
+  { id: 'pairing.open', title: 'Pair with the Lifeboat app', aliases: ['Open pairing'], module: 'pairing', keywords: 'connect mac windows desktop', requires: ['nativeMessaging'] },
 ];
+
+/** Lowercased, with runs of white space made one: how whole phrases are compared (X6). */
+export function phraseKey(text: string): string {
+  return text.trim().toLowerCase().replace(/\s+/g, ' ');
+}
+
+/** Every phrase that runs a command when it is the whole query: its title and its aliases. */
+export function commandPhrases(command: CommandDef): string[] {
+  return [command.title, ...(command.aliases ?? [])];
+}
 
 export function findCommand(id: string): CommandDef | undefined {
   return COMMANDS.find((command) => command.id === id);

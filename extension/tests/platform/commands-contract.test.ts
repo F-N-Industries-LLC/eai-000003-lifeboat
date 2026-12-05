@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import contract from '@shared/schema/commands.json';
 import { applyMerge, applyReplace, exportBackup, serializeBackup, validateBackup } from '../../src/core/backup';
-import { COMMANDS, manifestCommands } from '../../src/core/commands';
+import { commandPhrases, COMMANDS, manifestCommands } from '../../src/core/commands';
 import { emptyDocument } from '../../src/core/model';
 import { buildManifest } from '../../src/manifest';
 
@@ -28,14 +28,10 @@ const forExtension = new Set(all.filter((command) => command.products.includes('
 /** Rows the command bar lists once per Space; never a shortcut, so never a key of `settings.shortcuts`. */
 const COMMAND_BAR_ONLY = new Set(['space.switch']);
 /**
- * Commands the contract lists for the extension whose features the extension does not have yet:
- * the additions of the build document's block X (compact sidebar, select all, the recent-tabs
- * switcher, bookmarks import, the getting-started guide), adopted after blocks E1 to E6 were built.
- * "A product registers only the commands it can carry out" (the contract's own description), so
- * none of them is registered. Whoever builds one takes its id off this list; the test below fails
- * until they do, and fails as well when the contract grows without this list saying why.
+ * Commands the contract lists for the extension that the extension does not have. Empty: every
+ * one is built. The test below fails when the contract grows without the extension following.
  */
-const NOT_BUILT_YET = ['help.guide', 'import.bookmarks', 'sidebar.selectAll', 'sidebar.toggleCompact', 'tab.nextInSpace', 'tab.previousInSpace', 'tab.showRecent', 'tab.togglePin'];
+const NOT_BUILT_YET: string[] = [];
 
 describe('the canonical command ids', () => {
   it('every command of the extension has a canonical id, and one the contract gives to the extension', () => {
@@ -51,8 +47,18 @@ describe('the canonical command ids', () => {
     expect([...forExtension].filter((id) => !mine.has(id)).sort()).toEqual(NOT_BUILT_YET);
   });
 
+  it('the title each command has in the contract is one of the whole phrases that run it (X6)', () => {
+    for (const entry of all.filter((command) => command.products.includes('extension'))) {
+      for (const id of expand(entry)) {
+        const command = COMMANDS.find((mine) => mine.id === id);
+        const title = id === entry.id ? entry.title.replace(' (and space.switch2 to space.switch9)', '') : entry.title.replace(/Space 1 .*$/, `Space ${id.slice(-1)}`);
+        expect(command && commandPhrases(command), id).toContain(title);
+      }
+    }
+  });
+
   it('a shortcut stored for a command the extension does not have survives a backup round trip', () => {
-    const stored = { 'sidebar.toggleCompact': 'Alt+Shift+I', 'tab.openInBrowser': 'Alt+O' };
+    const stored = { 'help.revealLog': 'Alt+Shift+I', 'tab.openInBrowser': 'Alt+O' };
     const doc = emptyDocument();
     doc.settings.shortcuts = { ...doc.settings.shortcuts, ...stored };
     const now = Date.parse('2026-12-01T10:00:00Z');

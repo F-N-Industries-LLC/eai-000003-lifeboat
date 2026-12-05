@@ -1,0 +1,103 @@
+{
+  "format" : "search-spaces",
+  "madeBy" : "edited by hand",
+  "profiles" : [
+    {
+      "spaces" : [
+        {
+          "name" : "  "
+        },
+        {
+          "folders" : [
+            {
+              "id" : "3F24B25A-4AB3-5D93-BC27-304B912D15BF",
+              "name" : "Inbox",
+              "parent" : "NO-SUCH-FOLDER"
+            },
+            {
+              "id" : "4D848615-7C0A-52AB-B0AA-DF246E6FB427",
+              "name" : "Loop A",
+              "parent" : "62C20927-69BB-5A59-9883-1143ADA8CE9A"
+            },
+            "junk",
+            {
+              "id" : "62C20927-69BB-5A59-9883-1143ADA8CE9A",
+              "name" : "Loop B",
+              "parent" : "4D848615-7C0A-52AB-B0AA-DF246E6FB427"
+            },
+            {
+              "id" : "30BC307A-DCF0-555C-8543-D13F17C4F613",
+              "name" : "Under the loop",
+              "parent" : "4D848615-7C0A-52AB-B0AA-DF246E6FB427"
+            },
+            {
+              "id" : "3F24B25A-4AB3-5D93-BC27-304B912D15BF",
+              "name" : "Second folder with the same id"
+            },
+            {
+              "name" : "Folder with no id"
+            }
+          ],
+          "icon" : "desktopcomputer",
+          "name" : "Desk",
+          "pins" : [
+            {
+              "folder" : "NO-SUCH-FOLDER",
+              "listed" : true,
+              "title" : "Row in a folder that is not there",
+              "url" : "https://example.com/stranded"
+            },
+            {
+              "folder" : "30BC307A-DCF0-555C-8543-D13F17C4F613",
+              "listed" : true,
+              "title" : "Row under the loop",
+              "url" : "https://example.com/under-the-loop"
+            },
+            42,
+            {
+              "folder" : "3F24B25A-4AB3-5D93-BC27-304B912D15BF",
+              "listed" : true,
+              "title" : "Row in Inbox",
+              "url" : "https://example.com/in-inbox"
+            },
+            {
+              "listed" : true,
+              "title" : "No address"
+            },
+            {
+              "listed" : "yes",
+              "title" : "Listed is not a boolean",
+              "url" : "https://example.com/square"
+            },
+            {
+              "title" : "No listed key",
+              "url" : "https://example.com/another-square"
+            }
+          ]
+        },
+        {
+          "colour" : "blue",
+          "icon" : 7,
+          "name" : "desk",
+          "tabs" : [
+            {
+              "title" : "Tab",
+              "url" : "https://example.org/tab"
+            }
+          ]
+        }
+      ]
+    },
+    null,
+    {
+      "everySpace" : [
+        {
+          "title" : "Work mail",
+          "url" : "https://mail.example.com/?account=work"
+        }
+      ],
+      "name" : "Work",
+      "spaces" : []
+    }
+  ]
+}

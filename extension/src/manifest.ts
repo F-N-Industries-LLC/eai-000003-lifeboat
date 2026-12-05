@@ -23,10 +23,10 @@ export const MINIMUM_CHROME_VERSION = '121';
 export const MINIMUM_SAFARI_VERSION = '18.4';
 
 export const INSTALL_PERMISSIONS = ['sidePanel', 'tabs', 'tabGroups', 'storage', 'unlimitedStorage', 'alarms', 'contextMenus'] as const;
-export const OPTIONAL_PERMISSIONS = ['activeTab', 'scripting', 'userScripts', 'nativeMessaging', 'downloads', 'favicon', 'clipboardWrite'] as const;
+export const OPTIONAL_PERMISSIONS = ['activeTab', 'scripting', 'userScripts', 'nativeMessaging', 'downloads', 'favicon', 'clipboardWrite', 'bookmarks', 'history'] as const;
 
 /** APIs Safari does not have (MDN browser-compat-data 8.1.12, read 2026-12-04). */
-const SAFARI_MISSING_PERMISSIONS = new Set(['sidePanel', 'tabGroups', 'userScripts', 'downloads', 'favicon']);
+const SAFARI_MISSING_PERMISSIONS = new Set(['sidePanel', 'tabGroups', 'userScripts', 'downloads', 'favicon', 'bookmarks', 'history']);
 /**
  * Safari has no prompt for native messaging: the extension talks only to the
  * app it ships inside, and Apple's documentation has `nativeMessaging` in
@@ -75,8 +75,9 @@ export function buildManifest(target: Target, options: ManifestOptions): Record<
     // Safari has no Split View an extension can drive, so its build has no Split commands at all (E3 requirement 4).
     commands: manifestCommands(safari ? ['splitView'] : []),
     content_security_policy: { extension_pages: CONTENT_SECURITY_POLICY },
-    // The command bar overlay is this page in a frame, so it has to be loadable from a page.
-    web_accessible_resources: [{ resources: ['commandbar.html'], matches: ['*://*/*'] }],
+    // The command bar overlay and the recent-tab picker are these pages in a frame, so they have to be
+    // loadable from a page. Each refuses to work in a frame without a fresh ticket from the service worker.
+    web_accessible_resources: [{ resources: ['commandbar.html', 'recent.html'], matches: ['*://*/*'] }],
   };
 
   if (options.grantOptional) {

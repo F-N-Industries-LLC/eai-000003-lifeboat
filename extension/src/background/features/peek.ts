@@ -11,7 +11,7 @@
  *     the preview the moment it appears.
  *   - "Open link in Peek" in the right-click menu of any link.
  */
-import { emit, emitToTab } from '../../bus/bus';
+import { emit, emitToTab, fromOwnPage } from '../../bus/bus';
 import { LifeboatError } from '../../core/errors';
 import { isModuleOn } from '../../core/model';
 import { sameSite } from '../../core/peek-rules';
@@ -192,6 +192,15 @@ async function maybeAdopt(tab: chrome.tabs.Tab): Promise<void> {
   await adoptAsPeek(tab, opener);
 }
 
+/** A page of ours may act on any preview; a page's script only on the preview of its own tab. */
+async function ownsPeek(sender: chrome.runtime.MessageSender): Promise<boolean> {
+  if (fromOwnPage(sender)) return true;
+  const tabId = sender.tab?.id;
+  if (tabId === undefined) return false;
+  const record = await currentPeek();
+  return record !== null && (record.tabId === tabId || record.originTabId === tabId);
+}
+
 export const peekFeature: FeatureModule = {
   id: 'peek',
   requires: ['windows'],
@@ -219,7 +228,9 @@ export const peekFeature: FeatureModule = {
     }
   },
 
-  handlers: {
+  // What the page's own script may ask (build document X9.9): about its own tab, and about the
+  // preview that belongs to its own tab. A page's script can never name another tab.
+  contentHandlers: {
     'peek.context': async (_payload, sender) => {
       const doc = await loadDocument();
       const tabId = sender.tab?.id;
@@ -231,17 +242,25 @@ export const peekFeature: FeatureModule = {
     'peek.open': async ({ url, originTabId, place }, sender) => {
       const doc = await loadDocument();
       if (!isModuleOn(doc.settings, 'peek')) throw new LifeboatError('moduleOff', 'Peek is switched off.');
-      const tabId = sender.tab?.id ?? originTabId;
+      // `openPeek` refuses anything but a web address, whoever asks.
+      const tabId = fromOwnPage(sender) ? (sender.tab?.id ?? originTabId) : sender.tab?.id;
       await openPeek({ url, originTabId: tabId ?? null, viewport: await viewportOf(tabId, place) });
     },
-    'peek.close': async () => {
-      await closePeek();
+    'peek.close': async (_payload, sender) => {
+      if (await ownsPeek(sender)) await closePeek();
     },
-    'peek.expand': async () => {
-      await expand();
+    'peek.expand': async (_payload, sender) => {
+      if (await ownsPeek(sender)) await expand();
     },
-    'peek.split': () => expandBeside(),
-    'peek.hold': () => hold(),
+    'peek.split': async (_payload, sender) => {
+      if (await ownsPeek(sender)) await expandBeside();
+    },
+    'peek.hold': async (_payload, sender) => {
+      if (await ownsPeek(sender)) await hold();
+    },
+  },
+
+  handlers: {
     'peek.sync': () => syncPeekScript(true),
   },
 

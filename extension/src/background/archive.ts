@@ -7,7 +7,8 @@
  * two steps, the next sync finds the tab still open and removes the entry
  * (constitution 8: never lose a tab).
  */
-import { isDue, isMiniWindowIdle } from '../core/archive-policy';
+import type { TabCandidate } from '../core/archive-policy';
+import { dueGroups, isMiniWindowIdle } from '../core/archive-policy';
 import { findItem, findSpace } from '../core/document';
 import type { ArchiveEntry, ArchiveReason, Id, LifeboatDocument } from '../core/model';
 import { isModuleOn, settingValue } from '../core/model';
@@ -18,7 +19,7 @@ import { browserId } from '../platform/browser-id';
 import { addArchiveEntries, clearArchive, getArchiveEntry, pruneArchive, removeArchiveEntries } from '../storage/archive-db';
 import { loadDevice, loadDocument, updateDevice, withLock } from '../storage/store';
 import { CLOSING_LOCK } from './tracker';
-import { closeTabs, isArchivable } from './browser';
+import { closeTabs, isArchivable, splitIdOf } from './browser';
 import type { LiveState, LiveTab } from './state';
 import { activeSpaceOf, loadLive, updateLive, validSpaceId } from './state';
 
@@ -64,6 +65,12 @@ export interface ClosedTab {
 export interface CloseOptions {
   /** Archive linked tabs too, even on their saved address (used when their Space is deleted). */
   includeLinked?: boolean;
+  /**
+   * Tabs that go together or not at all (the two tabs of a split pair, build
+   * document X7): when the first of a group will not close, the rest of the
+   * group is left open too.
+   */
+  together?: readonly (readonly number[])[];
 }
 
 /**
@@ -96,8 +103,24 @@ async function closeLocked(tabIds: readonly number[], reason: ArchiveReason, opt
       if (record) record.closing = step.entry?.id ?? NO_ENTRY;
     }
   });
-  // 3. Close.
-  const failed = new Set(await closeTabs(plan.map((step) => step.record.id)));
+  // 3. Close. A group that goes together stops at its first tab that will not close.
+  const planned = new Set(plan.map((step) => step.record.id));
+  const grouped = new Set<number>();
+  const failed = new Set<number>();
+  for (const group of options.together ?? []) {
+    const members = group.filter((id) => planned.has(id));
+    for (const id of members) grouped.add(id);
+    // A group with a tab that is not in the plan (already gone, already closing) is not whole: leave it open.
+    let stopped = members.length !== group.length;
+    for (const id of members) {
+      if (stopped) failed.add(id);
+      else if ((await closeTabs([id])).length > 0) {
+        failed.add(id);
+        stopped = true;
+      }
+    }
+  }
+  for (const id of await closeTabs(plan.map((step) => step.record.id).filter((id) => !grouped.has(id)))) failed.add(id);
   if (failed.size > 0) {
     await removeArchiveEntries(plan.flatMap((step) => (failed.has(step.record.id) && step.entry ? [step.entry.id] : [])));
     await updateLive((state) => {
@@ -144,9 +167,11 @@ export async function flushOrphans(now = Date.now()): Promise<number> {
 }
 
 /**
- * The auto-archive check (F8 requirements 1 to 3). A tab is due when it has
- * not been viewed for its Space's period. Never archived: favorites, pinned
- * items, the active tab of each window, and tabs pinned in the browser's strip.
+ * The auto-archive check (F8 requirements 1 to 3, X7). A tab is due when it has
+ * not been viewed for its Space's period, by the wall clock: the hours the
+ * browser spent quit count. Never archived: favorites, pinned items, the
+ * active tab of each window, tabs pinned in the browser's strip, and a tab
+ * that is playing sound. The two tabs of a split pair go together or stay.
  */
 export async function runAutoArchive(now = Date.now()): Promise<number> {
   const doc = await loadDocument();
@@ -155,24 +180,38 @@ export async function runAutoArchive(now = Date.now()): Promise<number> {
   const byId = new Map(tabs.filter((tab) => tab.id !== undefined && !tab.incognito).map((tab) => [tab.id as number, tab]));
 
   const live = await updateLive((state) => {
-    // Whatever is on screen right now has been viewed right now.
+    // Whatever is on screen right now has been viewed right now, and whatever is playing is in use right now:
+    // a tab gets its whole period again from the moment its sound stops (X7).
     for (const tab of byId.values()) {
       const record = state.tabs[tab.id as number];
-      if (record && tab.active) record.lastViewed = now;
+      if (record && (tab.active || tab.audible === true)) record.lastViewed = now;
     }
     return state;
   });
 
-  const due: number[] = [];
+  const candidates: TabCandidate[] = [];
   for (const record of Object.values(live.tabs)) {
     const tab = byId.get(record.id);
     const space = findSpace(doc, record.spaceId);
     if (!tab || !space || record.closing || tab.pinned) continue;
     if (live.windows[record.windowId]?.kind !== 'normal') continue;
+    // Both clocks are wall-clock time kept in storage (ours) or by the browser (its own), so time
+    // spent with the browser quit counts as idle time (X7).
     const lastViewed = Math.max(record.lastViewed, typeof tab.lastAccessed === 'number' ? tab.lastAccessed : 0);
-    if (isDue({ lastViewed, active: tab.active, linked: record.itemId !== null }, space.archivePeriod, now)) due.push(record.id);
+    const splitId = splitIdOf(tab);
+    candidates.push({
+      id: record.id,
+      period: space.archivePeriod,
+      lastViewed,
+      active: tab.active,
+      linked: record.itemId !== null,
+      // A tab playing sound is in use even when nobody looks at it (X7).
+      audible: tab.audible === true,
+      splitKey: splitId === undefined ? null : `${tab.windowId}:${splitId}`,
+    });
   }
-  return (await archiveAndClose(due, 'auto')).length;
+  const groups = dueGroups(candidates, now);
+  return (await archiveAndClose(groups.flat(), 'auto', { together: groups.filter((group) => group.length > 1) })).length;
 }
 
 /** Archives and closes mini windows nobody has used for the configured time (F5 requirement 6). */

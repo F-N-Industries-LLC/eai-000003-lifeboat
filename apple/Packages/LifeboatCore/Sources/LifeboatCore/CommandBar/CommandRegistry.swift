@@ -12,15 +12,25 @@ public struct CommandContext: Equatable, Sendable {
     public var text: String?
     /// The second tab of a command that takes two: the tab to split with.
     public var otherTab: TabRef?
+    /// The browser of a command that names one: "open in another browser".
+    public var browser: BrowserID?
+    /// The Chromium profile directory in `browser`, when the command names one.
+    public var profile: String?
+    /// Several tabs at once, for a command a multi-selection was the target of.
+    public var tabs: [TabRef]
 
     public init(tab: TabRef? = nil, item: ItemID? = nil, space: SpaceID? = nil, window: WindowRef? = nil,
-                text: String? = nil, otherTab: TabRef? = nil) {
+                text: String? = nil, otherTab: TabRef? = nil, browser: BrowserID? = nil, profile: String? = nil,
+                tabs: [TabRef] = []) {
         self.tab = tab
         self.item = item
         self.space = space
         self.window = window
         self.text = text
         self.otherTab = otherTab
+        self.browser = browser
+        self.profile = profile
+        self.tabs = tabs
     }
 
     public static let none = CommandContext()

@@ -1,0 +1,181 @@
+{
+  "exported" : "2026-12-04T22:10:00Z",
+  "format" : "search-spaces",
+  "profiles" : [
+    {
+      "everySpace" : [],
+      "name" : "Personal",
+      "spaces" : [
+        {
+          "colour" : 5,
+          "folders" : [
+            {
+              "id" : "3B0819C5-5A75-5372-820B-73871FF8A290",
+              "name" : "Reference"
+            },
+            {
+              "id" : "46276FF3-8136-51CE-8DE2-54BF5EE557C4",
+              "name" : "Clients"
+            },
+            {
+              "id" : "18E667C4-C9B7-546E-888B-B1F4A0FF415D",
+              "name" : "Empty for now"
+            },
+            {
+              "id" : "58DBA593-70F1-50DE-BE80-A6DD2EF981FC",
+              "name" : "Northwind",
+              "parent" : "46276FF3-8136-51CE-8DE2-54BF5EE557C4"
+            },
+            {
+              "id" : "832768DA-8F77-5F8F-B295-1B974DC72A8C",
+              "name" : ""
+            },
+            {
+              "feed" : "https://news.example.org/design/feed.xml",
+              "id" : "784B1340-3719-5C43-94EA-64EF5C60A092",
+              "items" : [
+                {
+                  "title" : "Ten typefaces",
+                  "url" : "https://news.example.org/design/ten-typefaces"
+                },
+                {
+                  "title" : "Grid systems",
+                  "url" : "https://news.example.org/design/grid-systems"
+                }
+              ],
+              "name" : "Design news"
+            },
+            {
+              "id" : "4C108604-0A98-516A-BCFE-F6BCE73FB569",
+              "name" : "Design",
+              "parent" : "58DBA593-70F1-50DE-BE80-A6DD2EF981FC"
+            },
+            {
+              "id" : "DD467B26-0713-559C-86E7-E5ECD215AA6F",
+              "name" : "Archive 2025",
+              "parent" : "4C108604-0A98-516A-BCFE-F6BCE73FB569"
+            },
+            {
+              "id" : "7C63B7E1-2959-5D2A-9DB5-A923DD597B60",
+              "name" : "Rejected",
+              "parent" : "DD467B26-0713-559C-86E7-E5ECD215AA6F"
+            }
+          ],
+          "groups" : [
+            {
+              "id" : "DEE61A1F-2229-5F49-9019-14FFC4A6072B",
+              "name" : "Review"
+            }
+          ],
+          "icon" : "paintpalette",
+          "name" : "Studio",
+          "pins" : [
+            {
+              "listed" : true,
+              "title" : "Project overview",
+              "url" : "https://docs.example.com/projects/overview"
+            },
+            {
+              "listed" : false,
+              "title" : "Canvas",
+              "url" : "https://canvas.example.com/"
+            },
+            {
+              "folder" : "46276FF3-8136-51CE-8DE2-54BF5EE557C4",
+              "listed" : true,
+              "title" : "Client list",
+              "url" : "https://crm.example.com/clients"
+            },
+            {
+              "folder" : "58DBA593-70F1-50DE-BE80-A6DD2EF981FC",
+              "listed" : true,
+              "title" : "Northwind brief",
+              "url" : "https://docs.example.com/northwind/brief"
+            },
+            {
+              "folder" : "4C108604-0A98-516A-BCFE-F6BCE73FB569",
+              "listed" : true,
+              "title" : "Design board",
+              "url" : "https://boards.example.com/b/northwind-design"
+            },
+            {
+              "folder" : "DD467B26-0713-559C-86E7-E5ECD215AA6F",
+              "listed" : true,
+              "title" : "Old logo drafts",
+              "url" : "https://files.example.net/northwind/logo-drafts"
+            },
+            {
+              "folder" : "7C63B7E1-2959-5D2A-9DB5-A923DD597B60",
+              "listed" : true,
+              "title" : "Rejected palette",
+              "url" : "https://files.example.net/northwind/palette-v1"
+            },
+            {
+              "folder" : "DD467B26-0713-559C-86E7-E5ECD215AA6F",
+              "listed" : true,
+              "title" : "Old moodboard",
+              "url" : "https://boards.example.com/b/northwind-2025"
+            },
+            {
+              "listed" : false,
+              "title" : "Palette",
+              "url" : "https://design.example.org/palettes"
+            },
+            {
+              "folder" : "4C108604-0A98-516A-BCFE-F6BCE73FB569",
+              "listed" : true,
+              "title" : "Design handoff",
+              "url" : "https://docs.example.com/northwind/handoff"
+            },
+            {
+              "folder" : "58DBA593-70F1-50DE-BE80-A6DD2EF981FC",
+              "listed" : true,
+              "title" : "Northwind invoices",
+              "url" : "https://finance.example.com/clients/northwind"
+            },
+            {
+              "folder" : "3B0819C5-5A75-5372-820B-73871FF8A290",
+              "listed" : true,
+              "title" : "HTML standard",
+              "url" : "https://standards.example.org/html"
+            },
+            {
+              "folder" : "832768DA-8F77-5F8F-B295-1B974DC72A8C",
+              "listed" : true,
+              "title" : "Loose note",
+              "url" : "https://notes.example.org/n/loose"
+            },
+            {
+              "folder" : "784B1340-3719-5C43-94EA-64EF5C60A092",
+              "listed" : true,
+              "title" : "Feed reader",
+              "url" : "https://reader.example.org/"
+            },
+            {
+              "listed" : true,
+              "title" : "Last row",
+              "url" : "https://example.com/last-row"
+            }
+          ],
+          "tabs" : [
+            {
+              "group" : "DEE61A1F-2229-5F49-9019-14FFC4A6072B",
+              "title" : "Pull request #482",
+              "url" : "https://code.example.com/acme/harbour/pull/482"
+            },
+            {
+              "group" : "DEE61A1F-2229-5F49-9019-14FFC4A6072B",
+              "title" : "Stack trace search",
+              "url" : "https://search.example.com/?q=EPIPE"
+            },
+            {
+              "title" : "Standup notes",
+              "url" : "https://docs.example.com/d/standup-notes"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "version" : 1
+}

@@ -1,0 +1,85 @@
+{
+  "description": "A file as Firefox exports it: LF line ends, the Bookmarks Menu's own entries straight in the outer list, the toolbar in a folder marked PERSONAL_TOOLBAR_FOLDER=\"true\" (not created: its contents take its place) and unsorted bookmarks in a folder marked UNFILED_BOOKMARKS_FOLDER=\"true\" (an ordinary folder for Lifeboat). Firefox also writes LAST_MODIFIED, ICON_URI, TAGS, SHORTCUTURL and LAST_CHARSET attributes, a second META line that spans two lines, <HR> separators with the next entry on the same line, and, in older versions, a <DD> description after an entry. Its 'place:' queries (Most Visited, Recent Tags) and a javascript: bookmarklet are not web addresses and are counted under nonWeb. The outer list ends with </DL> and no <p>.",
+  "exportedBy": "firefox",
+  "counts": {
+    "folders": 3,
+    "pinnedTabs": 6
+  },
+  "skipped": {
+    "duplicates": 0,
+    "nonWeb": 3
+  },
+  "items": [
+    {
+      "kind": "pin",
+      "title": "Example News",
+      "customTitle": null,
+      "url": "https://news.example.org/",
+      "folderPath": []
+    },
+    {
+      "kind": "folder",
+      "title": "Recipes",
+      "customTitle": null,
+      "url": null,
+      "folderPath": []
+    },
+    {
+      "kind": "pin",
+      "title": "Sourdough starter guide",
+      "customTitle": null,
+      "url": "https://recipes.example.net/bread/sourdough-starter",
+      "folderPath": [
+        "Recipes"
+      ]
+    },
+    {
+      "kind": "pin",
+      "title": "Meal planner",
+      "customTitle": null,
+      "url": "https://recipes.example.net/planner?week=current",
+      "folderPath": [
+        "Recipes"
+      ]
+    },
+    {
+      "kind": "pin",
+      "title": "Inbox – Example Mail",
+      "customTitle": null,
+      "url": "https://mail.example.com/inbox",
+      "folderPath": []
+    },
+    {
+      "kind": "folder",
+      "title": "Reference",
+      "customTitle": null,
+      "url": null,
+      "folderPath": []
+    },
+    {
+      "kind": "pin",
+      "title": "HTML standard",
+      "customTitle": null,
+      "url": "https://standards.example.org/html",
+      "folderPath": [
+        "Reference"
+      ]
+    },
+    {
+      "kind": "folder",
+      "title": "Other Bookmarks",
+      "customTitle": null,
+      "url": null,
+      "folderPath": []
+    },
+    {
+      "kind": "pin",
+      "title": "Weather",
+      "customTitle": null,
+      "url": "https://weather.example.net/today?city=lisbon",
+      "folderPath": [
+        "Other Bookmarks"
+      ]
+    }
+  ]
+}

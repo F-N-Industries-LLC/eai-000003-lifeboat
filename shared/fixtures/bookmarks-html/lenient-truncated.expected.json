@@ -1,0 +1,103 @@
+{
+  "description": "chrome.html cut off in the middle of a link's address, as after an interrupted copy. A bookmarks file has no closing bracket to miss, so it is not refused: everything complete before the cut is imported (the folder 'Travel' had been opened, so it comes in empty), and the half-written link is dropped without being counted.",
+  "exportedBy": "chrome",
+  "counts": {
+    "folders": 3,
+    "pinnedTabs": 8
+  },
+  "skipped": {
+    "duplicates": 0,
+    "nonWeb": 0
+  },
+  "items": [
+    {
+      "kind": "pin",
+      "title": "Inbox – Example Mail",
+      "customTitle": null,
+      "url": "https://mail.example.com/inbox",
+      "folderPath": []
+    },
+    {
+      "kind": "pin",
+      "title": "Team Calendar",
+      "customTitle": null,
+      "url": "https://calendar.example.com/week",
+      "folderPath": []
+    },
+    {
+      "kind": "folder",
+      "title": "Work",
+      "customTitle": null,
+      "url": null,
+      "folderPath": []
+    },
+    {
+      "kind": "pin",
+      "title": "Issue tracker",
+      "customTitle": null,
+      "url": "https://tracker.example.com/board?view=mine&sort=updated",
+      "folderPath": [
+        "Work"
+      ]
+    },
+    {
+      "kind": "folder",
+      "title": "Docs",
+      "customTitle": null,
+      "url": null,
+      "folderPath": [
+        "Work"
+      ]
+    },
+    {
+      "kind": "pin",
+      "title": "API reference",
+      "customTitle": null,
+      "url": "https://developer.example.org/api/v2",
+      "folderPath": [
+        "Work",
+        "Docs"
+      ]
+    },
+    {
+      "kind": "pin",
+      "title": "Design system",
+      "customTitle": null,
+      "url": "https://design.example.org/system",
+      "folderPath": [
+        "Work",
+        "Docs"
+      ]
+    },
+    {
+      "kind": "pin",
+      "title": "CI dashboard",
+      "customTitle": null,
+      "url": "https://ci.example.com/pipelines",
+      "folderPath": [
+        "Work"
+      ]
+    },
+    {
+      "kind": "pin",
+      "title": "Example News",
+      "customTitle": null,
+      "url": "https://news.example.org/",
+      "folderPath": []
+    },
+    {
+      "kind": "pin",
+      "title": "Weeknight dinners",
+      "customTitle": null,
+      "url": "https://recipes.example.net/collections/weeknight",
+      "folderPath": []
+    },
+    {
+      "kind": "folder",
+      "title": "Travel",
+      "customTitle": null,
+      "url": null,
+      "folderPath": []
+    }
+  ]
+}

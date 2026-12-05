@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { COMMANDS } from '../../src/core/commands';
 import type { Result, ResultSources } from '../../src/ui/commandbar/results';
-import { buildResults, GROUP_ORDER, groupResults } from '../../src/ui/commandbar/results';
+import { buildResults, defaultSelection, GROUP_ORDER, groupResults } from '../../src/ui/commandbar/results';
 import { addTab, ALL_CAPS, archiveEntry, NOW, scene, WINDOW } from './fixtures';
 
 function sources(overrides: Partial<ResultSources> = {}): ResultSources & ReturnType<typeof scene> {
@@ -24,7 +24,7 @@ describe('command bar results', () => {
   it('come in the documented order: open tabs, favorites and pinned, archive, actions, then the web', () => {
     const results = buildResults('e', sources());
     expect(groupsOf(results)).toEqual(['tabs', 'items', 'archive', 'actions', 'web']);
-    expect(groupsOf(results)).toEqual([...GROUP_ORDER]);
+    expect(groupsOf(results)).toEqual(GROUP_ORDER.filter((group) => group !== 'bookmarks' && group !== 'history'));
     expect(groupResults(results).map((section) => section.title)).toEqual(['Open tabs', 'Favorites and pinned', 'Archive', 'Actions', 'Web']);
     // Never interleaved.
     const order = results.map((result) => GROUP_ORDER.indexOf(result.group));
@@ -174,5 +174,98 @@ describe('command bar results', () => {
     }
     const worst = Math.max(...times);
     expect(worst, `slowest query took ${worst.toFixed(1)} ms`).toBeLessThan(50);
+  });
+});
+
+describe('typing mistakes and whole-phrase commands (X6)', () => {
+  it('a misspelt word still finds the tab, listed after every exact match of its group', () => {
+    const made = sources();
+    addTab(made.live, { url: 'https://example.com/weahter', title: 'Weahter notes', spaceId: made.work.id });
+    const found = titles(buildResults('weahter', made), 'tabs');
+    expect(found).toEqual(['Weahter notes', 'Weather']);
+    // Switched off in settings, only the exact match is left.
+    made.doc.settings.commandBarTypos = false;
+    expect(titles(buildResults('weahter', made), 'tabs')).toEqual(['Weahter notes']);
+  });
+
+  it('a misspelt command is offered, and Return does not run it', () => {
+    const results = buildResults('archvie', sources());
+    const offered = results.filter((result) => result.group === 'actions');
+    expect(offered.map((result) => result.title)).toContain('Open the archive');
+    expect(offered.some((result) => result.whole)).toBe(false);
+    expect(results[defaultSelection(results, 'archvie')]?.group).not.toBe('actions');
+  });
+
+  it('Return runs a command only when the whole query is its title or an alias, whatever the case', () => {
+    const made = sources();
+    for (const [typed, id] of [
+      ['open the archive', 'archive.open'],
+      ['  Open   the ARCHIVE ', 'archive.open'],
+      ['settings', 'settings.open'],
+      ['Clear open tabs', 'sidebar.clear'],
+      ['pin the current tab', 'tab.pin'],
+      ['next space', 'space.next'],
+    ] as const) {
+      const results = buildResults(typed, made);
+      const chosen = results[defaultSelection(results, typed)];
+      expect(chosen, typed).toMatchObject({ group: 'actions', whole: true, action: { do: 'command', commandId: id } });
+    }
+    // Part of a title, or a title with more after it, only offers the command: Return goes elsewhere.
+    for (const typed of ['open the arch', 'settin', 'archive idle', 'copy']) {
+      const results = buildResults(typed, made);
+      expect(results.some((result) => result.group === 'actions'), typed).toBe(true);
+      const chosen = results[defaultSelection(results, typed)];
+      expect(chosen?.group, typed).not.toBe('actions');
+    }
+    // "settings for gmail" searches, as it should.
+    const search = buildResults('settings for gmail', made);
+    expect(search[defaultSelection(search, 'settings for gmail')]).toMatchObject({ group: 'web', key: 'web-search' });
+  });
+
+  it('a per-Space command is named whole with its Space', () => {
+    const made = sources();
+    const results = buildResults('switch to space: home', made);
+    expect(results[defaultSelection(results, 'switch to space: home')]).toMatchObject({ whole: true, action: { do: 'command', commandId: 'space.switch', spaceId: made.home.id } });
+    const partial = buildResults('switch to space', made);
+    expect(partial[defaultSelection(partial, 'switch to space')]?.group).not.toBe('actions');
+  });
+
+  it('with nothing typed the first result is where Return goes', () => {
+    const results = buildResults('', sources());
+    expect(defaultSelection(results, '')).toBe(0);
+    expect(defaultSelection([], 'x')).toBe(0);
+  });
+});
+
+describe('the browser’s bookmarks and history as sources (X9.2)', () => {
+  const bookmarks = [
+    { title: 'Boat plans', url: 'https://plans.example.org/boats' },
+    { title: 'Weather', url: 'https://weather.example.org/' },
+    { title: 'Stale hit for an earlier keystroke', url: 'https://example.com/cars' },
+  ];
+  const history = [
+    { title: 'Boat plans', url: 'https://plans.example.org/boats' },
+    { title: 'Boat show tickets', url: 'https://tickets.example.net/boat-show' },
+  ];
+
+  it('come after the archive and before the actions, without repeating a page already listed', () => {
+    const results = buildResults('boat', sources({ bookmarks, history }));
+    expect(groupsOf(results)).toEqual(GROUP_ORDER.filter((group) => results.some((result) => result.group === group)));
+    expect(groupsOf(results)).toEqual(expect.arrayContaining(['archive', 'bookmarks', 'history', 'actions']));
+    expect(titles(results, 'bookmarks')).toEqual(['Boat plans']);
+    // The bookmark already listed is not listed again under History.
+    expect(titles(results, 'history')).toEqual(['Boat show tickets']);
+    expect(results.find((result) => result.group === 'history')).toMatchObject({ detail: 'tickets.example.net', action: { do: 'openAddress', url: 'https://tickets.example.net/boat-show' } });
+    const order = results.map((result) => GROUP_ORDER.indexOf(result.group));
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+  });
+
+  it('a page that is open in a tab is not offered again as a bookmark', () => {
+    expect(titles(buildResults('weather', sources({ bookmarks, history })), 'bookmarks')).toEqual([]);
+  });
+
+  it('are absent when the sources are off, and with nothing typed', () => {
+    expect(groupsOf(buildResults('boat', sources()))).not.toContain('bookmarks');
+    expect(groupsOf(buildResults('', sources({ bookmarks, history })))).toEqual(['tabs', 'items', 'actions']);
   });
 });

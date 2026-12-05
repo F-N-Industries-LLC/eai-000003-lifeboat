@@ -43,41 +43,53 @@ private struct SpaceChip: View {
     @Environment(\.lbTheme) private var theme
 
     var body: some View {
-        let model = state.model
-        let isActive = space.id == model.activeSpaceID
+        let count = state.model.spaces.count
+        let isActive = space.id == state.model.activeSpaceID
+        let ring: Color = isActive ? theme.textPrimary.color(opacity: theme.isHighContrast ? 0.9 : 0.28) : .clear
         SpaceMark(icon: space.icon, colorHex: space.color, name: space.name, side: 24, isProminent: isActive)
             .padding(3)
-            .background(Circle().strokeBorder(isActive ? theme.textPrimary.color(opacity: theme.isHighContrast ? 0.9 : 0.28) : .clear,
-                                              lineWidth: 1.5))
+            .background(Circle().strokeBorder(ring, lineWidth: 1.5))
             .scaleEffect(isHovered && !isActive ? 1.08 : 1)
             .contentShape(Circle())
             .onHover { isHovered = $0 }
-            .onTapGesture { Task { await model.run { try await model.activateSpace(space.id) } } }
+            .onTapGesture { activate() }
             .contextMenu {
-                Button("Edit Space…") {
-                    Task { await model.run { try await model.perform(CommandCatalog.ID.spaceEdit, context: CommandContext(space: space.id)) } }
-                }
+                Button("Edit Space…") { edit() }
                 Divider()
-                Button("Move Left") { Task { await model.run { try model.moveSpace(space.id, toIndex: index - 1) } } }
-                    .disabled(index == 0)
-                Button("Move Right") { Task { await model.run { try model.moveSpace(space.id, toIndex: index + 1) } } }
-                    .disabled(index >= model.spaces.count - 1)
+                Button("Move Left") { move(by: -1) }.disabled(index == 0)
+                Button("Move Right") { move(by: 1) }.disabled(index >= count - 1)
                 Divider()
-                Button("Delete Space", role: .destructive) {
-                    Task { await model.run { try await model.deleteSpace(space.id) } }
-                }
+                Button("Delete Space", role: .destructive) { delete() }
             }
             .help(index < 9 ? "\(space.name)  ⌃\(index + 1)" : space.name)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(space.name), Space \(index + 1) of \(model.spaces.count)")
+            .accessibilityLabel("\(space.name), Space \(index + 1) of \(count)")
             .accessibilityAddTraits(isActive ? [.isButton, .isSelected] : .isButton)
-            .accessibilityAction { Task { await model.run { try await model.activateSpace(space.id) } } }
-            .accessibilityAction(named: "Edit Space") {
-                Task { await model.run { try await model.perform(CommandCatalog.ID.spaceEdit, context: CommandContext(space: space.id)) } }
-            }
-            .accessibilityAction(named: "Move left") { Task { await model.run { try model.moveSpace(space.id, toIndex: index - 1) } } }
-            .accessibilityAction(named: "Move right") { Task { await model.run { try model.moveSpace(space.id, toIndex: index + 1) } } }
-            .accessibilityAction(named: "Delete Space") { Task { await model.run { try await model.deleteSpace(space.id) } } }
+            .accessibilityAction { activate() }
+            .accessibilityAction(named: "Edit Space") { edit() }
+            .accessibilityAction(named: "Move left") { move(by: -1) }
+            .accessibilityAction(named: "Move right") { move(by: 1) }
+            .accessibilityAction(named: "Delete Space") { delete() }
+    }
+
+    private func activate() {
+        let model = state.model, id = space.id
+        Task { await model.run { try await model.activateSpace(id) } }
+    }
+
+    private func edit() {
+        let model = state.model, id = space.id
+        Task { await model.run { try await model.perform(CommandCatalog.ID.spaceEdit, context: CommandContext(space: id)) } }
+    }
+
+    private func move(by offset: Int) {
+        let model = state.model, id = space.id, target = index + offset
+        Task { await model.run { try model.moveSpace(id, toIndex: target) } }
+    }
+
+    private func delete() {
+        let model = state.model, id = space.id
+        Task { await model.run { try await model.deleteSpace(id) } }
     }
 }
 

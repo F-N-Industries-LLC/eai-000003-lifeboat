@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Lifeboat.Core.ArcImport;
+using Lifeboat.Core.Import;
 using Lifeboat.Core.Model;
 using Lifeboat.Drivers;
 
@@ -24,26 +25,34 @@ public class ArcFixtureTests
         return ArcImporter.Parse(Fixtures.Bytes("arc", sample + ".json"), boosts is null ? null : Fixtures.Path_("arc", boosts));
     }
 
-    private static JsonArray Rows(IEnumerable<ArcRow> rows) => new(rows.Select(r => (JsonNode)new JsonObject
-    {
-        ["space"] = r.Space is null ? null : JsonValue.Create(r.Space),
-        ["kind"] = JsonSerializer.SerializeToNode(r.Kind, LifeboatJson.Options),
-        ["title"] = r.Title,
-        ["customTitle"] = r.CustomTitle is null ? null : JsonValue.Create(r.CustomTitle),
-        ["url"] = r.Url is null ? null : JsonValue.Create(r.Url),
-        ["folderPath"] = new JsonArray(r.FolderPath.Select(p => (JsonNode)JsonValue.Create(p)!).ToArray()),
-    }).ToArray());
+    private static JsonArray Rows(IEnumerable<ImportRow> rows) => ImportJson.Rows(rows, withSpace: true, withId: true);
 
-    private static JsonObject Counts(ArcCounts c) => new()
+    private static IReadOnlyList<ImportRow> RowsOf(LifeboatDocument document) => ImportRow.FromDocument(document, SourceIds.Arc);
+
+    private static JsonObject Counts(ImportCounts c) => new()
     {
         ["spaces"] = c.Spaces, ["folders"] = c.Folders, ["pinnedTabs"] = c.PinnedTabs, ["favorites"] = c.Favorites,
     };
+
+    private static JsonObject Skipped(ArcSkipped s) => new()
+    {
+        ["unpinnedTabs"] = s.UnpinnedTabs, ["easels"] = s.Easels, ["boosts"] = s.Boosts, ["splitViews"] = s.SplitViews,
+        ["duplicates"] = s.Duplicates, ["orphans"] = s.Orphans, ["other"] = s.Other,
+    };
+
+    /// <summary>The Spaces in the shape of the expected file. Icons are compared with U+FE0F removed (X1 item 8).</summary>
+    private static JsonArray Spaces(IEnumerable<ArcSpaceInfo> spaces) => new(spaces.Select(s => (JsonNode)new JsonObject
+    {
+        ["name"] = s.Name, ["color"] = s.Color, ["icon"] = Emoji.Comparable(s.Icon) is { } icon ? JsonValue.Create(icon) : null,
+        ["arcProfile"] = s.ArcProfile, ["arcId"] = s.ArcId is null ? null : JsonValue.Create(s.ArcId),
+        ["note"] = s.Note is null ? null : JsonValue.Create(s.Note),
+    }).ToArray());
 
     [Fact]
     public void Every_sample_has_an_expected_file()
     {
         var samples = Fixtures.Files("arc", "*.json").Where(f => !f.EndsWith(".expected.json", StringComparison.Ordinal)).ToList();
-        Assert.Equal(17, samples.Count);
+        Assert.Equal(24, samples.Count);
         Assert.All(samples, s => Assert.True(File.Exists(Fixtures.Path_("arc", Path.GetFileNameWithoutExtension(s) + ".expected.json")), s));
     }
 
@@ -64,16 +73,11 @@ public class ArcFixtureTests
         Assert.True(outcome.IsOk, outcome.Message);
         var result = outcome.Sidebar!.Resolve();
         JsonAssert.Same(expected["counts"], Counts(result.Counts));
-        JsonAssert.Same(expected["skipped"], new JsonObject
-        {
-            ["unpinnedTabs"] = result.Skipped.UnpinnedTabs, ["easels"] = result.Skipped.Easels, ["boosts"] = result.Skipped.Boosts,
-            ["splitViews"] = result.Skipped.SplitViews, ["duplicates"] = result.Skipped.Duplicates, ["other"] = result.Skipped.Other,
-        });
-        JsonAssert.Same(expected["spaces"], new JsonArray(result.Spaces.Select(s => (JsonNode)new JsonObject
-        {
-            ["name"] = s.Name, ["color"] = s.Color, ["icon"] = s.Icon is null ? null : JsonValue.Create(s.Icon),
-        }).ToArray()));
+        JsonAssert.Same(expected["skipped"], Skipped(result.Skipped));
+        JsonAssert.Same(expected["spaces"], Spaces(result.Spaces));
         JsonAssert.Same(expected["items"], Rows(result.Items));
+        // Every key of the expected file was compared: nothing in it is beyond what the importer reports.
+        Assert.Equal(["boostsFolder", "counts", "description", "items", "skipped", "spaces"], expected.Select(p => p.Key).Order(StringComparer.Ordinal));
     }
 
     [Theory, MemberData(nameof(Samples))]
@@ -97,7 +101,7 @@ public class ArcFixtureTests
         Assert.Equal(before, LifeboatJson.Serialize(world.Session.Document)); // Planning changes nothing.
         world.Session.ApplyArcImport(plan);
 
-        JsonAssert.Same(expected["items"], Rows(ArcRow.FromDocument(world.Session.Document)));
+        JsonAssert.Same(expected["items"], Rows(RowsOf(world.Session.Document)));
         Assert.Equal(expected["spaces"]!.AsArray().Select(s => s!["name"]!.GetValue<string>()), world.Session.Document.SpacesInOrder().Select(s => s.Name));
         Assert.DoesNotContain(chrome.Calls, c => c is FakeBrowserDriver.Call.Open);
         Assert.Empty(world.Session.Tabs);
@@ -122,7 +126,7 @@ public class ArcFixtureTests
 
         world.Session.ApplyArcImport(plan);
         var expected = Fixtures.Json("arc", "acceptance-3-spaces-40-pins.expected.json");
-        JsonAssert.Same(expected["items"], Rows(ArcRow.FromDocument(world.Session.Document)));
+        JsonAssert.Same(expected["items"], Rows(RowsOf(world.Session.Document)));
         Assert.Equal(expected["spaces"]!.AsArray().Select(s => s!["name"]!.GetValue<string>()), world.Session.BuildSidebar().Spaces.Select(s => s.Name));
         Assert.Equal(40, world.Session.Document.Items.Count(i => i.Kind == ItemKind.Pin));
         // The home browser defaults to the first connected browser, or the first known one before setup.
@@ -148,11 +152,11 @@ public class ArcFixtureTests
         Assert.Equal(2, world.Session.Document.Items.Count(i => !idsAfterFirst.Contains(i.Id)));
         Assert.All(idsAfterFirst, id => Assert.NotNull(world.Session.Document.Item(id)));
         var after = Fixtures.Json("arc", scenario["afterSecondImport"]!.GetValue<string>());
-        JsonAssert.Same(after["items"], Rows(ArcRow.FromDocument(world.Session.Document)));
+        JsonAssert.Same(after["items"], Rows(RowsOf(world.Session.Document)));
 
         // A third time adds nothing.
         var third = world.Session.PlanArcImport(Parse(second).Sidebar!);
-        Assert.Equal(new ArcCounts(0, 0, 0, 0), third.Added);
+        Assert.Equal(new ImportCounts(0, 0, 0, 0), third.Added);
         Assert.Empty(third.AddedIds);
         Assert.Null(world.Session.ApplyArcImport(third));
     }
@@ -161,8 +165,6 @@ public class ArcFixtureTests
     [InlineData("damaged-truncated", "damaged or cut off")]
     [InlineData("damaged-wrong-shape", "sidebar part is missing")]
     [InlineData("damaged-no-spaces", "list of Spaces")]
-    [InlineData("damaged-space-without-sections", "list of Spaces")]
-    [InlineData("damaged-missing-ids", "list of items")]
     public void Given_a_damaged_file_when_import_runs_then_existing_data_is_unchanged_and_the_message_names_the_part_that_failed(string sample, string names)
     {
         using var world = new World(FakeBrowserDriver.Chrome());
@@ -221,7 +223,7 @@ public class ArcFixtureTests
     public void The_summary_names_what_could_not_be_imported()
     {
         var result = Parse("skipped-kinds").Sidebar!.Resolve();
-        Assert.Equal(new ArcSkipped(UnpinnedTabs: 6, Easels: 4, Boosts: 2, SplitViews: 3, Duplicates: 0, Other: 7), result.Skipped);
+        Assert.Equal(new ArcSkipped(UnpinnedTabs: 6, Easels: 4, Boosts: 2, SplitViews: 3, Duplicates: 0, Orphans: 0, Other: 7), result.Skipped);
     }
 
     [Fact]

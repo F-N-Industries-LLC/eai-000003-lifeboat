@@ -1,0 +1,883 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		07B1553766F1DEF34555CDD6 /* NSApplicationDelegateProbe.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83EF781AE9ECC9C2E5B6ED1B /* NSApplicationDelegateProbe.swift */; };
+		14A13A4D5A52197A698DD3F6 /* AppBundleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4DDCF9E584A1C8F08AE580FC /* AppBundleTests.swift */; };
+		18D00E9D5DECCB3E1C69B72C /* LifeboatSafariExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 5ABFDE271CE7789879673661 /* LifeboatSafariExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		1CCABF04E2BFB9F40166159B /* LifeboatHostKit in Frameworks */ = {isa = PBXBuildFile; productRef = BE4B2BD3B4BE3362D8F29F99 /* LifeboatHostKit */; };
+		24B697A9679EC2748349FC6E /* LifeboatCore in Frameworks */ = {isa = PBXBuildFile; productRef = 12C35191CB7516A75E0D3FFF /* LifeboatCore */; };
+		3CD3E6E2C0FE2C9BA102994D /* LifeboatCore in Frameworks */ = {isa = PBXBuildFile; productRef = 5AE74BB3ED3DB2314B4F51EA /* LifeboatCore */; };
+		6E42E116617C9C6F7096E8F0 /* SafariServices.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 2B56142489667A5865FBD5AD /* SafariServices.framework */; };
+		956452C89F9AA38CF9174B8C /* LifeboatUI in Frameworks */ = {isa = PBXBuildFile; productRef = 5346B66099EBA5D897C0E77D /* LifeboatUI */; };
+		973FF3B629A65952E852C49E /* BrowserDriverKit in Frameworks */ = {isa = PBXBuildFile; productRef = 0AA11A1B63ABA50CA9F3DAF5 /* BrowserDriverKit */; };
+		9D29D3259E9D33EAA3A4FEFE /* LifeboatHostKit in Frameworks */ = {isa = PBXBuildFile; productRef = 1C58C4E34439B42B4D906966 /* LifeboatHostKit */; };
+		9F5BFCC1BEBD86302257C5C9 /* SafariWebExtensionHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE78E191EB3D18F0397B5358 /* SafariWebExtensionHandler.swift */; };
+		B3C4587DFB55A70C89E9E97B /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3AC99FF3796E18D105BC215 /* main.swift */; };
+		BF7663D4F3D35C1D901C4BD2 /* Lifeboat.icns in Resources */ = {isa = PBXBuildFile; fileRef = 51B03AD644839889AC7A5F0A /* Lifeboat.icns */; };
+		CCEEA4CE7717C67BEB31739A /* LifeboatUI in Frameworks */ = {isa = PBXBuildFile; productRef = 3BFEDC91A7429C58F8F2EC37 /* LifeboatUI */; };
+		D71080869DF0DA59AADD3ECE /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = 416AB89F3C37547AFCA1AC98 /* main.swift */; };
+		EBD0387DE82FDD27B0A24590 /* BrowserDrivers in Frameworks */ = {isa = PBXBuildFile; productRef = 0FA47ECB77729E440D5AED66 /* BrowserDrivers */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		842CD3A683681A81E8F3D565 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 4200B5D005B4038F77F23B3D /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 961F1AE9CE2F69EC9D3AA4CF;
+			remoteInfo = Lifeboat;
+		};
+		A8E9B2689E645E9C89F76BA2 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 4200B5D005B4038F77F23B3D /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = AF74E8A265898BA7F07BAB85;
+			remoteInfo = LifeboatSafariExtension;
+		};
+		FDCBDA1A998075BE2EDA7F98 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 4200B5D005B4038F77F23B3D /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 43286C8CE86BD2F6DF09B142;
+			remoteInfo = LifeboatNativeHost;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		BC61B6A9F16FEB8677478710 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				18D00E9D5DECCB3E1C69B72C /* LifeboatSafariExtension.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		163EE37D85AFE52247E6F6F8 /* LifeboatCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = LifeboatCore; path = Packages/LifeboatCore; sourceTree = SOURCE_ROOT; };
+		2B56142489667A5865FBD5AD /* SafariServices.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SafariServices.framework; path = System/Library/Frameworks/SafariServices.framework; sourceTree = SDKROOT; };
+		30EA1D9F76617D72FCD7EBE2 /* LifeboatNativeHost */ = {isa = PBXFileReference; includeInIndex = 0; path = LifeboatNativeHost; sourceTree = BUILT_PRODUCTS_DIR; };
+		416AB89F3C37547AFCA1AC98 /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
+		4AD74B8798E9A2D99FA435E6 /* BrowserDrivers */ = {isa = PBXFileReference; lastKnownFileType = folder; name = BrowserDrivers; path = Packages/BrowserDrivers; sourceTree = SOURCE_ROOT; };
+		4DDCF9E584A1C8F08AE580FC /* AppBundleTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppBundleTests.swift; sourceTree = "<group>"; };
+		51B03AD644839889AC7A5F0A /* Lifeboat.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = Lifeboat.icns; sourceTree = "<group>"; };
+		5ABFDE271CE7789879673661 /* LifeboatSafariExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = LifeboatSafariExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		83EF781AE9ECC9C2E5B6ED1B /* NSApplicationDelegateProbe.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NSApplicationDelegateProbe.swift; sourceTree = "<group>"; };
+		8F73773301D77F75B84BE7CC /* LifeboatAppTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = LifeboatAppTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		9FCE8C99D2DCA944A2F04430 /* LifeboatUI */ = {isa = PBXFileReference; lastKnownFileType = folder; name = LifeboatUI; path = Packages/LifeboatUI; sourceTree = SOURCE_ROOT; };
+		BE78E191EB3D18F0397B5358 /* SafariWebExtensionHandler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SafariWebExtensionHandler.swift; sourceTree = "<group>"; };
+		E3AC99FF3796E18D105BC215 /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
+		EC4D3BC5629256F77F116F2E /* Lifeboat.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Lifeboat.app; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		28307F3E464F9034F85AA0F4 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				956452C89F9AA38CF9174B8C /* LifeboatUI in Frameworks */,
+				24B697A9679EC2748349FC6E /* LifeboatCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		395C5162A1E9BF1B928CBD98 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				1CCABF04E2BFB9F40166159B /* LifeboatHostKit in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7E4B29FDD21E20D61EADA20B /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				9D29D3259E9D33EAA3A4FEFE /* LifeboatHostKit in Frameworks */,
+				6E42E116617C9C6F7096E8F0 /* SafariServices.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B54974E61B5CA73D727057A3 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				3CD3E6E2C0FE2C9BA102994D /* LifeboatCore in Frameworks */,
+				EBD0387DE82FDD27B0A24590 /* BrowserDrivers in Frameworks */,
+				973FF3B629A65952E852C49E /* BrowserDriverKit in Frameworks */,
+				CCEEA4CE7717C67BEB31739A /* LifeboatUI in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		2955DF3BA7FD089701A4C00F /* Packages */ = {
+			isa = PBXGroup;
+			children = (
+				4AD74B8798E9A2D99FA435E6 /* BrowserDrivers */,
+				163EE37D85AFE52247E6F6F8 /* LifeboatCore */,
+				9FCE8C99D2DCA944A2F04430 /* LifeboatUI */,
+			);
+			path = Packages;
+			sourceTree = "<group>";
+		};
+		32B6728CA92BCA374E9D34DA = {
+			isa = PBXGroup;
+			children = (
+				D890B34973F6CEA6B85CDC31 /* App */,
+				83D7DE9A2ECAE00DDE09B5BE /* eai-000001-lifeboat */,
+				2955DF3BA7FD089701A4C00F /* Packages */,
+				86E6337BFBDEEB5F915F1ED3 /* SafariExtension */,
+				9DE0BF1D93D40684E8058FEF /* Frameworks */,
+				D074CEFAFC42B29D140E4D92 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		4B33B578AFA9333AA0BF6045 /* shared */ = {
+			isa = PBXGroup;
+			children = (
+				57D502C434BA931936C998F9 /* brand */,
+			);
+			path = shared;
+			sourceTree = "<group>";
+		};
+		57D502C434BA931936C998F9 /* brand */ = {
+			isa = PBXGroup;
+			children = (
+				51B03AD644839889AC7A5F0A /* Lifeboat.icns */,
+			);
+			path = brand;
+			sourceTree = "<group>";
+		};
+		5C292907E9612B2A333CEDE9 /* Sources */ = {
+			isa = PBXGroup;
+			children = (
+				ACEFD94F101C233CDE80F2DD /* LifeboatSafariExtension */,
+			);
+			path = Sources;
+			sourceTree = "<group>";
+		};
+		83D7DE9A2ECAE00DDE09B5BE /* eai-000001-lifeboat */ = {
+			isa = PBXGroup;
+			children = (
+				4B33B578AFA9333AA0BF6045 /* shared */,
+			);
+			name = "eai-000001-lifeboat";
+			path = ..;
+			sourceTree = "<group>";
+		};
+		86E6337BFBDEEB5F915F1ED3 /* SafariExtension */ = {
+			isa = PBXGroup;
+			children = (
+				5C292907E9612B2A333CEDE9 /* Sources */,
+			);
+			path = SafariExtension;
+			sourceTree = "<group>";
+		};
+		9355E451BA1DA52B980A4C02 /* Sources */ = {
+			isa = PBXGroup;
+			children = (
+				416AB89F3C37547AFCA1AC98 /* main.swift */,
+			);
+			path = Sources;
+			sourceTree = "<group>";
+		};
+		9DE0BF1D93D40684E8058FEF /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				2B56142489667A5865FBD5AD /* SafariServices.framework */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		ACEFD94F101C233CDE80F2DD /* LifeboatSafariExtension */ = {
+			isa = PBXGroup;
+			children = (
+				BE78E191EB3D18F0397B5358 /* SafariWebExtensionHandler.swift */,
+			);
+			path = LifeboatSafariExtension;
+			sourceTree = "<group>";
+		};
+		D074CEFAFC42B29D140E4D92 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				EC4D3BC5629256F77F116F2E /* Lifeboat.app */,
+				8F73773301D77F75B84BE7CC /* LifeboatAppTests.xctest */,
+				30EA1D9F76617D72FCD7EBE2 /* LifeboatNativeHost */,
+				5ABFDE271CE7789879673661 /* LifeboatSafariExtension.appex */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		D890B34973F6CEA6B85CDC31 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				F68A762E1EE2D97A56DBFCFE /* NativeHost */,
+				F190B7E7A1B4AFDC2B61A407 /* Resources */,
+				9355E451BA1DA52B980A4C02 /* Sources */,
+				F714C3F6BE480BF300A9E520 /* Tests */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		F190B7E7A1B4AFDC2B61A407 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		F68A762E1EE2D97A56DBFCFE /* NativeHost */ = {
+			isa = PBXGroup;
+			children = (
+				E3AC99FF3796E18D105BC215 /* main.swift */,
+			);
+			path = NativeHost;
+			sourceTree = "<group>";
+		};
+		F714C3F6BE480BF300A9E520 /* Tests */ = {
+			isa = PBXGroup;
+			children = (
+				4DDCF9E584A1C8F08AE580FC /* AppBundleTests.swift */,
+				83EF781AE9ECC9C2E5B6ED1B /* NSApplicationDelegateProbe.swift */,
+			);
+			path = Tests;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		314972DB6380205BCD3F58A5 /* LifeboatAppTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 6D56F236FC0D023FA98DB758 /* Build configuration list for PBXNativeTarget "LifeboatAppTests" */;
+			buildPhases = (
+				5DC998B4776E747377FACC92 /* Sources */,
+				28307F3E464F9034F85AA0F4 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				9C7D6B0AE8594FC2877513DD /* PBXTargetDependency */,
+			);
+			name = LifeboatAppTests;
+			packageProductDependencies = (
+				5346B66099EBA5D897C0E77D /* LifeboatUI */,
+				12C35191CB7516A75E0D3FFF /* LifeboatCore */,
+			);
+			productName = LifeboatAppTests;
+			productReference = 8F73773301D77F75B84BE7CC /* LifeboatAppTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		43286C8CE86BD2F6DF09B142 /* LifeboatNativeHost */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 56C8698E88A2F82BEA1128C6 /* Build configuration list for PBXNativeTarget "LifeboatNativeHost" */;
+			buildPhases = (
+				C6782FA1BAE428ED39E275BD /* Sources */,
+				395C5162A1E9BF1B928CBD98 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = LifeboatNativeHost;
+			packageProductDependencies = (
+				BE4B2BD3B4BE3362D8F29F99 /* LifeboatHostKit */,
+			);
+			productName = LifeboatNativeHost;
+			productReference = 30EA1D9F76617D72FCD7EBE2 /* LifeboatNativeHost */;
+			productType = "com.apple.product-type.tool";
+		};
+		961F1AE9CE2F69EC9D3AA4CF /* Lifeboat */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = CB4AA56BE3D39DB655718DDD /* Build configuration list for PBXNativeTarget "Lifeboat" */;
+			buildPhases = (
+				D1CB7CDF5E8BF51DE346FA79 /* Sources */,
+				6DA283C15510415E03290A1E /* Resources */,
+				B54974E61B5CA73D727057A3 /* Frameworks */,
+				BC61B6A9F16FEB8677478710 /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				A888C6EA188D8BC807711532 /* PBXTargetDependency */,
+				63A3E42DD9C08D2CBDE9D5A3 /* PBXTargetDependency */,
+			);
+			name = Lifeboat;
+			packageProductDependencies = (
+				5AE74BB3ED3DB2314B4F51EA /* LifeboatCore */,
+				0FA47ECB77729E440D5AED66 /* BrowserDrivers */,
+				0AA11A1B63ABA50CA9F3DAF5 /* BrowserDriverKit */,
+				3BFEDC91A7429C58F8F2EC37 /* LifeboatUI */,
+			);
+			productName = Lifeboat;
+			productReference = EC4D3BC5629256F77F116F2E /* Lifeboat.app */;
+			productType = "com.apple.product-type.application";
+		};
+		AF74E8A265898BA7F07BAB85 /* LifeboatSafariExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 3DB865F1384805CEBA8E7EA4 /* Build configuration list for PBXNativeTarget "LifeboatSafariExtension" */;
+			buildPhases = (
+				5BB70E09A461B3B8CA4584C0 /* Sources */,
+				7E4B29FDD21E20D61EADA20B /* Frameworks */,
+				C8503BC05C478429FECB6D3B /* Copy the web extension */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = LifeboatSafariExtension;
+			packageProductDependencies = (
+				1C58C4E34439B42B4D906966 /* LifeboatHostKit */,
+			);
+			productName = LifeboatSafariExtension;
+			productReference = 5ABFDE271CE7789879673661 /* LifeboatSafariExtension.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		4200B5D005B4038F77F23B3D /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					314972DB6380205BCD3F58A5 = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Manual;
+					};
+					43286C8CE86BD2F6DF09B142 = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Manual;
+					};
+					961F1AE9CE2F69EC9D3AA4CF = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Manual;
+					};
+					AF74E8A265898BA7F07BAB85 = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Manual;
+					};
+				};
+			};
+			buildConfigurationList = C3FED154BEF15F24AA303A9E /* Build configuration list for PBXProject "Lifeboat" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 32B6728CA92BCA374E9D34DA;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				A81905CB3E489C3B266D500D /* XCLocalSwiftPackageReference "Packages/BrowserDrivers" */,
+				5DA4C43363B10F1F2D1DB375 /* XCLocalSwiftPackageReference "Packages/LifeboatCore" */,
+				FD9F14AC5BFD9A11E8E9A975 /* XCLocalSwiftPackageReference "Packages/LifeboatUI" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = D074CEFAFC42B29D140E4D92 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				AF74E8A265898BA7F07BAB85 /* LifeboatSafariExtension */,
+				961F1AE9CE2F69EC9D3AA4CF /* Lifeboat */,
+				43286C8CE86BD2F6DF09B142 /* LifeboatNativeHost */,
+				314972DB6380205BCD3F58A5 /* LifeboatAppTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		6DA283C15510415E03290A1E /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				BF7663D4F3D35C1D901C4BD2 /* Lifeboat.icns in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		C8503BC05C478429FECB6D3B /* Copy the web extension */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Copy the web extension";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "set -euo pipefail\nif [ ! -f \"${LIFEBOAT_SAFARI_RESOURCES}/manifest.json\" ]; then\n  echo \"error: ${LIFEBOAT_SAFARI_RESOURCES}/manifest.json is missing. Run \\`npm run build:safari\\` in extension/ first.\" >&2\n  exit 1\nfi\ndestination=\"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}\"\nmkdir -p \"${destination}\"\n# Source maps are for debugging the build, not for shipping.\nrsync -a --delete --exclude '*.map' --exclude '.DS_Store' \"${LIFEBOAT_SAFARI_RESOURCES}/\" \"${destination}/\"\n";
+		};
+/* End PBXShellScriptBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		5BB70E09A461B3B8CA4584C0 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				9F5BFCC1BEBD86302257C5C9 /* SafariWebExtensionHandler.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5DC998B4776E747377FACC92 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				14A13A4D5A52197A698DD3F6 /* AppBundleTests.swift in Sources */,
+				07B1553766F1DEF34555CDD6 /* NSApplicationDelegateProbe.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C6782FA1BAE428ED39E275BD /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B3C4587DFB55A70C89E9E97B /* main.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D1CB7CDF5E8BF51DE346FA79 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D71080869DF0DA59AADD3ECE /* main.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		63A3E42DD9C08D2CBDE9D5A3 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = AF74E8A265898BA7F07BAB85 /* LifeboatSafariExtension */;
+			targetProxy = A8E9B2689E645E9C89F76BA2 /* PBXContainerItemProxy */;
+		};
+		9C7D6B0AE8594FC2877513DD /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 961F1AE9CE2F69EC9D3AA4CF /* Lifeboat */;
+			targetProxy = 842CD3A683681A81E8F3D565 /* PBXContainerItemProxy */;
+		};
+		A888C6EA188D8BC807711532 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 43286C8CE86BD2F6DF09B142 /* LifeboatNativeHost */;
+			targetProxy = FDCBDA1A998075BE2EDA7F98 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		2E2E54D4956089B9FCB9866D /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = "$(LIFEBOAT_SAFARI_EXTENSION_DIR)/LifeboatSafariExtension.entitlements";
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COMBINE_HIDPI_IMAGES = YES;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = "$(LIFEBOAT_SAFARI_EXTENSION_DIR)/Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks @executable_path/../../../../Frameworks";
+				LIFEBOAT_SAFARI_EXTENSION_DIR = "$(SRCROOT)/SafariExtension";
+				LIFEBOAT_SAFARI_RESOURCES = "$(SRCROOT)/../extension/dist/safari";
+				PRODUCT_BUNDLE_IDENTIFIER = app.lifeboat.Lifeboat.Extension;
+				PRODUCT_MODULE_NAME = LifeboatSafariExtension;
+				PRODUCT_NAME = "Lifeboat Extension";
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+			};
+			name = Release;
+		};
+		314A309362A4001637B351C2 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = App/Lifeboat.entitlements;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COMBINE_HIDPI_IMAGES = YES;
+				DEVELOPMENT_TEAM = "";
+				INFOPLIST_FILE = App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = app.lifeboat.Lifeboat;
+				PRODUCT_NAME = Lifeboat;
+				SDKROOT = macosx;
+			};
+			name = Release;
+		};
+		338AAEA1AD92FBAD4D8DBAF0 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEAD_CODE_STRIPPING = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 1.0.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+		54FB87478C2D7BFC2F87B601 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COMBINE_HIDPI_IMAGES = YES;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_HARDENED_RUNTIME = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = app.lifeboat.LifeboatAppTests;
+				SDKROOT = macosx;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Lifeboat.app/Contents/MacOS/Lifeboat";
+			};
+			name = Debug;
+		};
+		5CF9211858FBA93795C3173D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COMBINE_HIDPI_IMAGES = YES;
+				DEVELOPMENT_TEAM = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = app.lifeboat.host;
+				PRODUCT_NAME = "lifeboat-host";
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+			};
+			name = Debug;
+		};
+		607D34C110044B4EC33B71D1 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEAD_CODE_STRIPPING = YES;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 1.0.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		6609390D4D13425391AB003C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = "$(LIFEBOAT_SAFARI_EXTENSION_DIR)/LifeboatSafariExtension.entitlements";
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COMBINE_HIDPI_IMAGES = YES;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = "$(LIFEBOAT_SAFARI_EXTENSION_DIR)/Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks @executable_path/../../../../Frameworks";
+				LIFEBOAT_SAFARI_EXTENSION_DIR = "$(SRCROOT)/SafariExtension";
+				LIFEBOAT_SAFARI_RESOURCES = "$(SRCROOT)/../extension/dist/safari";
+				PRODUCT_BUNDLE_IDENTIFIER = app.lifeboat.Lifeboat.Extension;
+				PRODUCT_MODULE_NAME = LifeboatSafariExtension;
+				PRODUCT_NAME = "Lifeboat Extension";
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+			};
+			name = Debug;
+		};
+		83281142F9EBA794097E6B96 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COMBINE_HIDPI_IMAGES = YES;
+				DEVELOPMENT_TEAM = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = app.lifeboat.host;
+				PRODUCT_NAME = "lifeboat-host";
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+			};
+			name = Release;
+		};
+		A00AEDB8F0D8949A42F51B55 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COMBINE_HIDPI_IMAGES = YES;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_HARDENED_RUNTIME = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = app.lifeboat.LifeboatAppTests;
+				SDKROOT = macosx;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Lifeboat.app/Contents/MacOS/Lifeboat";
+			};
+			name = Release;
+		};
+		E172C8307AC224037135CF73 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = App/Lifeboat.entitlements;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COMBINE_HIDPI_IMAGES = YES;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_HARDENED_RUNTIME = NO;
+				INFOPLIST_FILE = App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = app.lifeboat.Lifeboat;
+				PRODUCT_NAME = Lifeboat;
+				SDKROOT = macosx;
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		3DB865F1384805CEBA8E7EA4 /* Build configuration list for PBXNativeTarget "LifeboatSafariExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				6609390D4D13425391AB003C /* Debug */,
+				2E2E54D4956089B9FCB9866D /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		56C8698E88A2F82BEA1128C6 /* Build configuration list for PBXNativeTarget "LifeboatNativeHost" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5CF9211858FBA93795C3173D /* Debug */,
+				83281142F9EBA794097E6B96 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		6D56F236FC0D023FA98DB758 /* Build configuration list for PBXNativeTarget "LifeboatAppTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				54FB87478C2D7BFC2F87B601 /* Debug */,
+				A00AEDB8F0D8949A42F51B55 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		C3FED154BEF15F24AA303A9E /* Build configuration list for PBXProject "Lifeboat" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				607D34C110044B4EC33B71D1 /* Debug */,
+				338AAEA1AD92FBAD4D8DBAF0 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		CB4AA56BE3D39DB655718DDD /* Build configuration list for PBXNativeTarget "Lifeboat" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				E172C8307AC224037135CF73 /* Debug */,
+				314A309362A4001637B351C2 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		5DA4C43363B10F1F2D1DB375 /* XCLocalSwiftPackageReference "Packages/LifeboatCore" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/LifeboatCore;
+		};
+		A81905CB3E489C3B266D500D /* XCLocalSwiftPackageReference "Packages/BrowserDrivers" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/BrowserDrivers;
+		};
+		FD9F14AC5BFD9A11E8E9A975 /* XCLocalSwiftPackageReference "Packages/LifeboatUI" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/LifeboatUI;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		0AA11A1B63ABA50CA9F3DAF5 /* BrowserDriverKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = BrowserDriverKit;
+		};
+		0FA47ECB77729E440D5AED66 /* BrowserDrivers */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = BrowserDrivers;
+		};
+		12C35191CB7516A75E0D3FFF /* LifeboatCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = LifeboatCore;
+		};
+		1C58C4E34439B42B4D906966 /* LifeboatHostKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = LifeboatHostKit;
+		};
+		3BFEDC91A7429C58F8F2EC37 /* LifeboatUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = LifeboatUI;
+		};
+		5346B66099EBA5D897C0E77D /* LifeboatUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = LifeboatUI;
+		};
+		5AE74BB3ED3DB2314B4F51EA /* LifeboatCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = LifeboatCore;
+		};
+		BE4B2BD3B4BE3362D8F29F99 /* LifeboatHostKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = LifeboatHostKit;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 4200B5D005B4038F77F23B3D /* Project object */;
+}

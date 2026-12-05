@@ -1,0 +1,2 @@
+# The samples are byte-exact: CRLF line ends and a non-UTF-8 file are deliberate.
+*.html -text

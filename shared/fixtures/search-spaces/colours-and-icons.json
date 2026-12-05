@@ -1,0 +1,170 @@
+{
+  "exported" : "2026-12-04T22:10:00Z",
+  "format" : "search-spaces",
+  "profiles" : [
+    {
+      "everySpace" : [],
+      "name" : "Personal",
+      "spaces" : [
+        {
+          "colour" : 0,
+          "folders" : [],
+          "groups" : [],
+          "name" : "No colour",
+          "pins" : [
+            {
+              "listed" : false,
+              "title" : "Start",
+              "url" : "https://start.example.org/"
+            }
+          ],
+          "tabs" : []
+        },
+        {
+          "colour" : 1,
+          "folders" : [],
+          "groups" : [],
+          "icon" : "briefcase",
+          "name" : "Blue",
+          "pins" : [],
+          "tabs" : []
+        },
+        {
+          "colour" : 2,
+          "folders" : [],
+          "groups" : [],
+          "icon" : "leaf",
+          "name" : "Green",
+          "pins" : [],
+          "tabs" : []
+        },
+        {
+          "colour" : 3,
+          "folders" : [],
+          "groups" : [],
+          "icon" : "cup.and.saucer",
+          "name" : "Orange",
+          "pins" : [],
+          "tabs" : []
+        },
+        {
+          "colour" : 4,
+          "folders" : [],
+          "groups" : [],
+          "icon" : "heart",
+          "name" : "Red",
+          "pins" : [],
+          "tabs" : []
+        },
+        {
+          "colour" : 5,
+          "folders" : [],
+          "groups" : [],
+          "icon" : "chevron.left.forwardslash.chevron.right",
+          "name" : "Violet",
+          "pins" : [],
+          "tabs" : []
+        },
+        {
+          "colour" : 9,
+          "folders" : [],
+          "groups" : [],
+          "icon" : "building.2",
+          "name" : "From a newer Search",
+          "pins" : [],
+          "tabs" : []
+        },
+        {
+          "colour" : -1,
+          "folders" : [],
+          "groups" : [],
+          "icon" : "",
+          "name" : "Negative",
+          "pins" : [],
+          "tabs" : []
+        },
+        {
+          "colour" : 1,
+          "folders" : [],
+          "gradient" : {
+            "angle" : 90,
+            "colours" : [
+              "#ff7a59",
+              "#7A5CFF",
+              "#2ec4b6"
+            ],
+            "grain" : true
+          },
+          "groups" : [],
+          "icon" : "paintpalette",
+          "name" : "Gradient",
+          "pins" : [],
+          "tabs" : []
+        },
+        {
+          "colour" : 4,
+          "folders" : [],
+          "gradient" : {
+            "angle" : 135,
+            "colours" : [
+              "#123456"
+            ],
+            "grain" : false
+          },
+          "groups" : [],
+          "icon" : "film",
+          "name" : "Short gradient",
+          "pins" : [],
+          "tabs" : []
+        },
+        {
+          "colour" : 0,
+          "folders" : [],
+          "gradient" : {
+            "angle" : 135,
+            "colours" : [
+              "tomato",
+              "#12345",
+              "#ABCDEF",
+              7
+            ],
+            "grain" : false
+          },
+          "groups" : [],
+          "icon" : "camera",
+          "name" : "Unreadable gradient",
+          "pins" : [],
+          "tabs" : []
+        },
+        {
+          "colour" : 2,
+          "folders" : [],
+          "gradient" : {
+            "angle" : 135,
+            "colours" : [
+              "not a colour",
+              "#0A0B0C",
+              "#0d0e0f"
+            ],
+            "grain" : false
+          },
+          "groups" : [],
+          "icon" : "sparkles",
+          "name" : "Gradient past a bad entry",
+          "pins" : [],
+          "tabs" : []
+        },
+        {
+          "colour" : 3,
+          "folders" : [],
+          "groups" : [],
+          "icon" : "figure.surfing",
+          "name" : "Another symbol",
+          "pins" : [],
+          "tabs" : []
+        }
+      ]
+    }
+  ],
+  "version" : 1
+}

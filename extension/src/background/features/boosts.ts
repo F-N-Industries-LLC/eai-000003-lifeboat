@@ -3,7 +3,7 @@
  * the page, ../../content/boost.ts for the page script and
  * ../../content/zap.ts for Zap.
  */
-import { emit } from '../../bus/bus';
+import { emit, fromOwnPage } from '../../bus/bus';
 import type { UndoInfo } from '../../bus/protocol';
 import type { BoostImport, BoostPatch } from '../../core/boosts';
 import { boostFileName, boostSite, deleteBoost, exportBoostFile, findBoost, hideElement, importBoost, readBoostFile, saveBoost, showElement } from '../../core/boosts';
@@ -52,7 +52,9 @@ declare module '../../bus/protocol' {
 }
 
 function siteOfSender(sender: chrome.runtime.MessageSender, given?: string): string {
-  const site = boostSite(given ?? sender.tab?.url ?? sender.url ?? null);
+  // A page's own script speaks for its own site only; the site it names is not believed (build document X9.9).
+  const named = fromOwnPage(sender) ? given : undefined;
+  const site = boostSite(named ?? sender.tab?.url ?? sender.url ?? null);
   if (!site) throw new LifeboatError('noSite', 'This page has no site a Boost can belong to.');
   return site;
 }
@@ -128,6 +130,11 @@ export const boostsFeature: FeatureModule = {
       return result;
     },
     'boosts.startZap': ({ tabId }) => startZap(tabId),
+    'boosts.sync': () => syncBoosts(),
+  },
+
+  // What Zap's and the Boost's own page scripts report. Each changes the Boost of the sender's own site only.
+  contentHandlers: {
     'boosts.zap': async ({ selector }, sender) => {
       const site = siteOfSender(sender);
       const doc = await loadDocument();
@@ -148,7 +155,6 @@ export const boostsFeature: FeatureModule = {
       const site = boostSite(sender.tab?.url ?? null);
       if (site) await rememberInvert(site, invert === true);
     },
-    'boosts.sync': () => syncBoosts(),
   },
 
   commands: {

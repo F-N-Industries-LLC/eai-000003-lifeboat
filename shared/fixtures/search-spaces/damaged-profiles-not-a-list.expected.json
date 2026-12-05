@@ -1,0 +1,6 @@
+{
+  "description": "The right 'format' and 'version', but 'profiles' is an object where a list belongs. Refused; the part named is the format.",
+  "error": {
+    "part": "format"
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "description": "An ordinary web page saved from a browser. It is HTML and it has links, but it has neither the NETSCAPE-Bookmark-file-1 line nor a <DL> list, so it is not a bookmarks file. Refused; the part named is the format. Nothing is imported from it.",
+  "error": {
+    "part": "format"
+  }
+}

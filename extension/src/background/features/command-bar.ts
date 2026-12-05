@@ -1,13 +1,15 @@
 /** The command bar and the three quick keys (F7 as adapted by E1 requirement 5). */
+import { fromOwnPage } from '../../bus/bus';
 import { closeCommandBar, copyTabAddress, previousTab, toggleCommandBar } from '../command-bar';
 import type { FeatureModule } from '../feature';
 
 export const commandBarFeature: FeatureModule = {
   id: 'commandBar',
 
-  handlers: {
+  // The overlay's own script says "Escape was pressed": it may only close the bar of the tab it runs in.
+  contentHandlers: {
     'commandBar.close': async ({ tabId }, sender) => {
-      await closeCommandBar(tabId ?? sender.tab?.id);
+      await closeCommandBar(fromOwnPage(sender) ? (tabId ?? sender.tab?.id) : sender.tab?.id);
     },
   },
 

@@ -6,32 +6,44 @@
  *   1. Open tabs
  *   2. Favorites and pinned tabs (those with no open tab; an open one is already in group 1)
  *   3. Archive (only once something is typed)
- *   4. Actions (the command registry, src/core/commands.ts)
- *   5. Open the address, then Search the web (only once something is typed)
- * Inside a group the best match comes first. With nothing typed, tabs are
+ *   4. Bookmarks, then History: the browser's own, when the user has turned
+ *      each on (build document X9.2). The browser does the searching; nothing
+ *      of either is kept by Lifeboat.
+ *   5. Actions (the command registry, src/core/commands.ts)
+ *   6. Open the address, then Search the web (only once something is typed)
+ * Inside a group the best match comes first, and a match that forgave a typing
+ * mistake comes after every exact one (X6). With nothing typed, tabs are
  * listed most recently used first.
+ *
+ * Return (X6): a command runs on Return only when the whole query is its title
+ * or one of its aliases. `defaultSelection` says which result Return acts on
+ * before the user has moved: such a command if there is one, otherwise the
+ * first result that is not a command. A command that only partly matches is
+ * still listed, and runs when the user moves to it or clicks it.
  */
 import type { LiveState, LiveTab } from '../../background/state';
 import type { CommandDef } from '../../core/commands';
-import { availableCommands, manifestName, shortcutParts } from '../../core/commands';
+import { availableCommands, commandPhrases, manifestName, phraseKey, shortcutParts } from '../../core/commands';
 import { fuzzyRank } from '../../core/fuzzy';
 import type { ArchiveEntry, Id, Item, LifeboatDocument, Space } from '../../core/model';
 import { displayTitle, isModuleOn, settingValue } from '../../core/model';
-import { addressFromInput, hostOf, isWebAddress, searchUrl } from '../../core/url';
+import { addressFromInput, hostOf, isWebAddress, normalizeUrl, searchUrl } from '../../core/url';
 import { sortedByOrder } from '../../core/util';
 import type { Capabilities } from '../../platform/capabilities';
 
-export type ResultGroup = 'tabs' | 'items' | 'archive' | 'actions' | 'web';
+export type ResultGroup = 'tabs' | 'items' | 'archive' | 'bookmarks' | 'history' | 'actions' | 'web';
 
 export const GROUP_TITLES: Record<ResultGroup, string> = {
   tabs: 'Open tabs',
   items: 'Favorites and pinned',
   archive: 'Archive',
+  bookmarks: 'Bookmarks',
+  history: 'History',
   actions: 'Actions',
   web: 'Web',
 };
 
-export const GROUP_ORDER: readonly ResultGroup[] = ['tabs', 'items', 'archive', 'actions', 'web'];
+export const GROUP_ORDER: readonly ResultGroup[] = ['tabs', 'items', 'archive', 'bookmarks', 'history', 'actions', 'web'];
 
 export type ResultAction =
   | { do: 'focusTab'; tabId: number }
@@ -53,6 +65,14 @@ export interface Result {
   /** The keys of the command's shortcut, when it has one. */
   shortcut: string[];
   action: ResultAction;
+  /** A command whose title or alias is the whole query: Return runs it (X6). */
+  whole?: true;
+}
+
+/** A bookmark or a visited page, as the browser's own search returned it. */
+export interface BrowserHit {
+  title: string;
+  url: string;
 }
 
 export interface ResultSources {
@@ -65,6 +85,10 @@ export interface ResultSources {
   origin: { tabId: number | null; windowId: number | null };
   /** chrome.commands names to the shortcut the browser reports for each. */
   shortcuts: Readonly<Record<string, string>>;
+  /** What the browser's bookmark search returned for the query; absent while the source is off. */
+  bookmarks?: readonly BrowserHit[];
+  /** What the browser's history search returned for the query, most recent first; absent while the source is off. */
+  history?: readonly BrowserHit[];
 }
 
 export interface ResultLimits {
@@ -72,10 +96,12 @@ export interface ResultLimits {
   items: number;
   archive: number;
   actions: number;
+  bookmarks?: number;
+  history?: number;
 }
 
 /** How many of each group are listed once something is typed, and with nothing typed. */
-export const TYPED_LIMITS: ResultLimits = { tabs: 8, items: 6, archive: 5, actions: 6 };
+export const TYPED_LIMITS: ResultLimits = { tabs: 8, items: 6, archive: 5, actions: 6, bookmarks: 5, history: 5 };
 export const IDLE_LIMITS: ResultLimits = { tabs: 8, items: 6, archive: 0, actions: 40 };
 
 /** Where a result lives, in a word or two: a site's host, or what kind of page it is. */
@@ -140,6 +166,8 @@ interface ActionRow {
   space?: Space;
   tab?: LiveTab;
   title: string;
+  /** Every phrase that is this row in full, compared with `phraseKey`. */
+  phrases: string[];
 }
 
 export function buildResults(query: string, sources: ResultSources, limits?: ResultLimits): Result[] {
@@ -151,13 +179,14 @@ export function buildResults(query: string, sources: ResultSources, limits?: Res
   const userWindows = new Set(Object.values(live.windows).filter((win) => win.kind === 'normal' || win.kind === 'mini').map((win) => win.id));
   const originTab = origin.tabId !== null ? live.tabs[origin.tabId] : undefined;
   const results: Result[] = [];
+  const rank = { typos: settingValue(doc.settings, 'commandBarTypos') === true };
 
   // 1. Open tabs.
   let tabs = Object.values(live.tabs).filter((tab) => userWindows.has(tab.windowId) && tab.closing === undefined);
   // With nothing typed the tab you are on is not a place to go.
   if (!typed) tabs = tabs.filter((tab) => tab.id !== origin.tabId);
   tabs.sort((a, b) => b.lastViewed - a.lastViewed);
-  for (const { value: tab } of fuzzyRank(typed, tabs, (tab) => ({ title: tab.title, url: tab.url }), limit.tabs)) {
+  for (const { value: tab } of fuzzyRank(typed, tabs, (tab) => ({ title: tab.title, url: tab.url }), limit.tabs, rank)) {
     results.push({
       key: `tab-${tab.id}`,
       group: 'tabs',
@@ -176,9 +205,9 @@ export function buildResults(query: string, sources: ResultSources, limits?: Res
     for (const tab of Object.values(live.tabs)) if (tab.itemId) open.add(tab.itemId);
     const items = sortedByOrder(doc.items.filter((item: Item) => item.kind !== 'folder' && !open.has(item.id) && Boolean(item.url)));
     // Favorites first, then each Space's pinned tabs in Space order.
-    const rank = new Map(spaces.map((space, index) => [space.id, index + 1]));
-    items.sort((a, b) => (a.kind === 'favorite' ? 0 : (rank.get(a.spaceId ?? '') ?? 99)) - (b.kind === 'favorite' ? 0 : (rank.get(b.spaceId ?? '') ?? 99)));
-    for (const { value: item } of fuzzyRank(typed, items, (item) => ({ title: displayTitle(item), url: item.url ?? null }), limit.items)) {
+    const spaceRank = new Map(spaces.map((space, index) => [space.id, index + 1]));
+    items.sort((a, b) => (a.kind === 'favorite' ? 0 : (spaceRank.get(a.spaceId ?? '') ?? 99)) - (b.kind === 'favorite' ? 0 : (spaceRank.get(b.spaceId ?? '') ?? 99)));
+    for (const { value: item } of fuzzyRank(typed, items, (item) => ({ title: displayTitle(item), url: item.url ?? null }), limit.items, rank)) {
       results.push({
         key: `item-${item.id}`,
         group: 'items',
@@ -194,7 +223,7 @@ export function buildResults(query: string, sources: ResultSources, limits?: Res
 
   // 3. The archive, once something is typed.
   if (typed && limit.archive > 0 && archive.length > 0) {
-    for (const { value: entry } of fuzzyRank(typed, archive, (entry) => entry, limit.archive)) {
+    for (const { value: entry } of fuzzyRank(typed, archive, (entry) => entry, limit.archive, rank)) {
       results.push({
         key: `archive-${entry.id}`,
         group: 'archive',
@@ -208,7 +237,41 @@ export function buildResults(query: string, sources: ResultSources, limits?: Res
     }
   }
 
-  // 4. Actions.
+  // 4. The browser's bookmarks and history, when each is on. A page already listed above is not listed again.
+  if (typed) {
+    const listed = new Set<string>();
+    for (const result of results) if (result.url) listed.add(normalizeUrl(result.url));
+    for (const tab of Object.values(live.tabs)) listed.add(normalizeUrl(tab.url));
+    const groups: [ResultGroup, readonly BrowserHit[] | undefined, number][] = [
+      ['bookmarks', sources.bookmarks, limit.bookmarks ?? 0],
+      ['history', sources.history, limit.history ?? 0],
+    ];
+    for (const [group, hits, max] of groups) {
+      if (!hits || max <= 0) continue;
+      const fresh: BrowserHit[] = [];
+      for (const hit of hits) {
+        const address = normalizeUrl(hit.url);
+        if (!address || listed.has(address)) continue;
+        listed.add(address);
+        fresh.push(hit);
+      }
+      // The browser searched for an earlier keystroke, perhaps: only what matches what is typed now is shown.
+      fuzzyRank(typed, fresh, (hit) => hit, max).forEach(({ value: hit }, index) => {
+        results.push({
+          key: `${group}-${index}`,
+          group,
+          title: hit.title || hit.url,
+          detail: placeOf(hit.url),
+          url: hit.url,
+          icon: 'site',
+          shortcut: [],
+          action: { do: 'openAddress', url: hit.url },
+        });
+      });
+    }
+  }
+
+  // 5. Actions.
   const currentSpaceId = originTab?.spaceId ?? (origin.windowId !== null ? live.windows[origin.windowId]?.activeSpaceId : null) ?? live.activeSpaceId;
   const actions: ActionRow[] = [];
   for (const command of commandsFor(sources, originTab)) {
@@ -217,22 +280,25 @@ export function buildResults(query: string, sources: ResultSources, limits?: Res
       if (!originTab) continue;
       for (const tab of tabs) {
         if (tab.id === originTab.id || tab.windowId !== originTab.windowId || live.windows[tab.windowId]?.kind !== 'normal') continue;
-        actions.push({ command, tab, title: `${command.title} ${tab.title || tab.url || 'a new tab'}` });
+        const name = tab.title || tab.url || 'a new tab';
+        actions.push({ command, tab, title: `${command.title} ${name}`, phrases: commandPhrases(command).map((phrase) => `${phrase} ${name}`) });
       }
       continue;
     }
     if (!command.perSpace) {
-      actions.push({ command, title: command.title });
+      actions.push({ command, title: command.title, phrases: commandPhrases(command) });
       continue;
     }
     for (const space of spaces) {
       // Going to, or moving a tab to, the Space it is already in is not offered.
       if (space.id === currentSpaceId) continue;
-      actions.push({ command, space, title: `${command.title}: ${space.name}` });
+      actions.push({ command, space, title: `${command.title}: ${space.name}`, phrases: commandPhrases(command).flatMap((phrase) => [`${phrase}: ${space.name}`, `${phrase} ${space.name}`]) });
     }
   }
-  for (const { value: row } of fuzzyRank(typed, actions, (row) => ({ title: row.title, url: row.command.keywords ?? null }), limit.actions)) {
+  const whole = phraseKey(typed);
+  for (const { value: row } of fuzzyRank(typed, actions, (row) => ({ title: row.title, url: `${row.command.keywords ?? ''} ${(row.command.aliases ?? []).join(' ')}` }), limit.actions, rank)) {
     results.push({
+      ...(whole !== '' && row.phrases.some((phrase) => phraseKey(phrase) === whole) ? { whole: true as const } : {}),
       key: `action-${row.command.id}${row.space ? `-${row.space.id}` : ''}${row.tab ? `-${row.tab.id}` : ''}`,
       group: 'actions',
       title: row.title,
@@ -244,7 +310,7 @@ export function buildResults(query: string, sources: ResultSources, limits?: Res
     });
   }
 
-  // 5. Open the address, and search the web.
+  // 6. Open the address, and search the web.
   if (typed) {
     const address = addressFromInput(typed);
     if (address) {
@@ -254,6 +320,20 @@ export function buildResults(query: string, sources: ResultSources, limits?: Res
     results.push({ key: 'web-search', group: 'web', title: `Search the web for “${typed}”`, detail: hostOf(search) ?? '', url: search, icon: 'search', shortcut: [], action: { do: 'openAddress', url: search } });
   }
   return results;
+}
+
+/**
+ * The result Return acts on before the user has moved (X6): a command the
+ * whole query names, otherwise the first result that is not a command. With
+ * nothing typed it is simply the first result.
+ */
+export function defaultSelection(results: readonly Result[], query: string): number {
+  if (results.length === 0) return 0;
+  if (!query.trim()) return 0;
+  const named = results.findIndex((result) => result.whole === true);
+  if (named >= 0) return named;
+  const other = results.findIndex((result) => result.group !== 'actions');
+  return other >= 0 ? other : 0;
 }
 
 /** The results split into their groups, in order, for drawing. */

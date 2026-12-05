@@ -1,0 +1,90 @@
+{
+  "description": "The smallest realistic file: one profile, one Space with a colour (index 2, green) and an icon (the SF Symbol 'house'). The 2 pins every Space shows become favorites. The Space's 2 square pins (listed: false) come first in its pinned zone, then its folder with the row inside it, then its 2 loose rows: folders before rows, whatever the order of the 'pins' list. The 2 open tabs are not imported and are counted.",
+  "counts": {
+    "spaces": 1,
+    "folders": 1,
+    "pinnedTabs": 5,
+    "favorites": 2
+  },
+  "skipped": {
+    "openTabs": 2,
+    "duplicates": 0,
+    "other": 0
+  },
+  "spaces": [
+    {
+      "name": "Home",
+      "color": "#33A873",
+      "icon": "symbol:house",
+      "searchProfile": "Personal"
+    }
+  ],
+  "items": [
+    {
+      "space": null,
+      "kind": "favorite",
+      "title": "Example Mail",
+      "customTitle": null,
+      "url": "https://mail.example.com/",
+      "folderPath": []
+    },
+    {
+      "space": null,
+      "kind": "favorite",
+      "title": "Calendar",
+      "customTitle": null,
+      "url": "https://calendar.example.com/",
+      "folderPath": []
+    },
+    {
+      "space": "Home",
+      "kind": "pin",
+      "title": "Example News",
+      "customTitle": null,
+      "url": "https://news.example.org/",
+      "folderPath": []
+    },
+    {
+      "space": "Home",
+      "kind": "pin",
+      "title": "Weather",
+      "customTitle": null,
+      "url": "https://weather.example.net/today?city=lisbon",
+      "folderPath": []
+    },
+    {
+      "space": "Home",
+      "kind": "folder",
+      "title": "Cooking",
+      "customTitle": null,
+      "url": null,
+      "folderPath": []
+    },
+    {
+      "space": "Home",
+      "kind": "pin",
+      "title": "Weeknight dinners",
+      "customTitle": null,
+      "url": "https://recipes.example.net/collections/weeknight",
+      "folderPath": [
+        "Cooking"
+      ]
+    },
+    {
+      "space": "Home",
+      "kind": "pin",
+      "title": "Recipes index",
+      "customTitle": null,
+      "url": "https://recipes.example.net/",
+      "folderPath": []
+    },
+    {
+      "space": "Home",
+      "kind": "pin",
+      "title": "Online banking",
+      "customTitle": null,
+      "url": "https://bank.example.com/accounts",
+      "folderPath": []
+    }
+  ]
+}

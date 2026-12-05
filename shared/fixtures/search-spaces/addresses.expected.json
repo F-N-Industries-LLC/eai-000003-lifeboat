@@ -1,0 +1,88 @@
+{
+  "description": "Addresses, by the rules of Arc import. Only http and https are imported, whatever the case of the scheme and with surrounding white space removed; 6 others (data, ftp, javascript, about, an empty address, file) are counted under other. A user name and password inside an address are removed and nothing else about it changes. A pin with no title takes its cleaned address as its title. A second pin with the same normalised address in the same Space is dropped and counted under duplicates. Both open tabs are counted, whatever their address.",
+  "counts": {
+    "spaces": 1,
+    "folders": 0,
+    "pinnedTabs": 7,
+    "favorites": 1
+  },
+  "skipped": {
+    "openTabs": 2,
+    "duplicates": 1,
+    "other": 6
+  },
+  "spaces": [
+    {
+      "name": "Links",
+      "color": "#4285F5",
+      "icon": "symbol:book",
+      "searchProfile": "Personal"
+    }
+  ],
+  "items": [
+    {
+      "space": null,
+      "kind": "favorite",
+      "title": "Admin console",
+      "customTitle": null,
+      "url": "https://admin.example.com/",
+      "folderPath": []
+    },
+    {
+      "space": "Links",
+      "kind": "pin",
+      "title": "Wiki",
+      "customTitle": null,
+      "url": "https://intranet.example.com/wiki/Home",
+      "folderPath": []
+    },
+    {
+      "space": "Links",
+      "kind": "pin",
+      "title": "Profile page",
+      "customTitle": null,
+      "url": "https://social.example.org/@sam",
+      "folderPath": []
+    },
+    {
+      "space": "Links",
+      "kind": "pin",
+      "title": "Compose",
+      "customTitle": null,
+      "url": "https://mail.example.com/compose?to=sam@example.org",
+      "folderPath": []
+    },
+    {
+      "space": "Links",
+      "kind": "pin",
+      "title": "Staging",
+      "customTitle": null,
+      "url": "http://staging.example.com:8080/status#top",
+      "folderPath": []
+    },
+    {
+      "space": "Links",
+      "kind": "pin",
+      "title": "https://untitled.example.com/x",
+      "customTitle": null,
+      "url": "https://untitled.example.com/x",
+      "folderPath": []
+    },
+    {
+      "space": "Links",
+      "kind": "pin",
+      "title": "Shouting",
+      "customTitle": null,
+      "url": "HTTPS://Example.COM/Path",
+      "folderPath": []
+    },
+    {
+      "space": "Links",
+      "kind": "pin",
+      "title": "Padded",
+      "customTitle": null,
+      "url": "https://padded.example.com/a",
+      "folderPath": []
+    }
+  ]
+}

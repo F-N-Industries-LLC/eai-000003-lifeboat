@@ -106,7 +106,12 @@ export interface RoutingFallback {
   [unknown: string]: unknown;
 }
 
-/** Feature ids from the schema's `settings.modules` description. */
+/**
+ * Feature ids. The first fourteen are the schema's `settings.modules` list. The
+ * rest belong to the additions of build document section X; the schema lets
+ * `modules` hold any id, a product keeps the ids it does not know, and a
+ * missing id means on, as for every other.
+ */
 export type ModuleId =
   | 'spaces'
   | 'sidebar'
@@ -121,7 +126,13 @@ export type ModuleId =
   | 'splitView'
   | 'boosts'
   | 'media'
-  | 'pairing';
+  | 'pairing'
+  | 'recentTabs'
+  | 'multiSelect'
+  | 'otherImports'
+  | 'openInBrowser'
+  | 'guide'
+  | 'diagnostics';
 
 export const MODULE_IDS: readonly ModuleId[] = [
   'spaces',
@@ -138,6 +149,12 @@ export const MODULE_IDS: readonly ModuleId[] = [
   'boosts',
   'media',
   'pairing',
+  'recentTabs',
+  'multiSelect',
+  'otherImports',
+  'openInBrowser',
+  'guide',
+  'diagnostics',
 ];
 
 export interface Settings {
@@ -155,6 +172,22 @@ export interface Settings {
   searchEngine?: string;
   shortcuts?: Record<string, string>;
   modules?: Record<string, boolean>;
+  /** Text size of the sidebar (build document X5.2). Default medium. */
+  sidebarTextSize?: SidebarTextSize;
+  /** Resting the pointer on a collapsed folder lists what is inside (X5.3). Default true. */
+  folderHoverPreview?: boolean;
+  /** Going past the last Space comes round to the first, and the other way (X5.6). Default true. */
+  spaceWrapAround?: boolean;
+  /** The command bar forgives one typing mistake in a word (X6). Default true. */
+  commandBarTypos?: boolean;
+  /** The browser's bookmarks are a source of the command bar (X9.2). Default false; needs the browser's permission. */
+  bookmarksInCommandBar?: boolean;
+  /** The browser's history is a source of the command bar (X9.2). Default false; needs the browser's permission. */
+  historyInCommandBar?: boolean;
+  /** Tabs that only launch another app are archived and closed a minute after they open (X9.5). Default false. */
+  closeHandoffTabs?: boolean;
+  /** The user's own hand-off patterns, beside the built-in ones: `host/path` with `*` for anything. */
+  handoffPatterns?: string[];
   /**
    * When each setting last changed, for merging with the paired app key by key (pairing protocol,
    * "Loose ends, decided"). Keys are setting names; an entry of `shortcuts` or `modules` is
@@ -164,7 +197,10 @@ export interface Settings {
   [unknown: string]: unknown;
 }
 
-/** The defaults named in the schema's descriptions. A missing key means these. */
+export type SidebarTextSize = 'small' | 'medium' | 'large' | 'larger';
+export const SIDEBAR_TEXT_SIZES: readonly SidebarTextSize[] = ['small', 'medium', 'large', 'larger'];
+
+/** The defaults named in the schema's descriptions, and those of the section X settings. A missing key means these. */
 export const SETTINGS_DEFAULTS = {
   appearance: 'system',
   sidebarMode: 'floating',
@@ -177,6 +213,13 @@ export const SETTINGS_DEFAULTS = {
   spacePerWindow: false,
   checkForUpdates: true,
   searchEngine: 'https://www.google.com/search?q=%s',
+  sidebarTextSize: 'medium',
+  folderHoverPreview: true,
+  spaceWrapAround: true,
+  commandBarTypos: true,
+  bookmarksInCommandBar: false,
+  historyInCommandBar: false,
+  closeHandoffTabs: false,
 } as const satisfies Settings;
 
 /**
@@ -251,6 +294,10 @@ export function displayTitle(item: Pick<Item, 'title' | 'customTitle' | 'url'>):
 export const MAX_FOLDER_DEPTH = 3;
 /** The favorites grid holds up to 12. */
 export const MAX_FAVORITES = 12;
+/** Clear asks first when it would archive more than this many tabs (build document X9.4). */
+export const CLEAR_CONFIRM_ABOVE = 5;
+/** A hand-off tab is archived and closed this long after it opens (X9.5). */
+export const HANDOFF_CLOSE_MS = 60_000;
 /** Destructive actions can be undone for 10 seconds. */
 export const UNDO_WINDOW_MS = 10_000;
 /** Tombstones older than 90 days may be dropped. */

@@ -1,0 +1,135 @@
+{
+  "description": "A file as Chrome (and Edge, Brave, Vivaldi, Opera and Chromium) exports it: CRLF line ends, 4 spaces of indent, ADD_DATE and ICON attributes, and the whole bookmarks bar inside one folder marked PERSONAL_TOOLBAR_FOLDER=\"true\". That folder is not created: its contents take its place at the top. What Chrome keeps under 'Other bookmarks' and 'Mobile bookmarks' is written straight into the outer list, after the bar. Chrome escapes a title with &amp; &lt; &gt; &quot; and &#39;, and leaves '&' in an address as it is.",
+  "exportedBy": "chrome",
+  "counts": {
+    "folders": 3,
+    "pinnedTabs": 12
+  },
+  "skipped": {
+    "duplicates": 0,
+    "nonWeb": 0
+  },
+  "items": [
+    {
+      "kind": "pin",
+      "title": "Inbox – Example Mail",
+      "customTitle": null,
+      "url": "https://mail.example.com/inbox",
+      "folderPath": []
+    },
+    {
+      "kind": "pin",
+      "title": "Team Calendar",
+      "customTitle": null,
+      "url": "https://calendar.example.com/week",
+      "folderPath": []
+    },
+    {
+      "kind": "folder",
+      "title": "Work",
+      "customTitle": null,
+      "url": null,
+      "folderPath": []
+    },
+    {
+      "kind": "pin",
+      "title": "Issue tracker",
+      "customTitle": null,
+      "url": "https://tracker.example.com/board?view=mine&sort=updated",
+      "folderPath": [
+        "Work"
+      ]
+    },
+    {
+      "kind": "folder",
+      "title": "Docs",
+      "customTitle": null,
+      "url": null,
+      "folderPath": [
+        "Work"
+      ]
+    },
+    {
+      "kind": "pin",
+      "title": "API reference",
+      "customTitle": null,
+      "url": "https://developer.example.org/api/v2",
+      "folderPath": [
+        "Work",
+        "Docs"
+      ]
+    },
+    {
+      "kind": "pin",
+      "title": "Design system",
+      "customTitle": null,
+      "url": "https://design.example.org/system",
+      "folderPath": [
+        "Work",
+        "Docs"
+      ]
+    },
+    {
+      "kind": "pin",
+      "title": "CI dashboard",
+      "customTitle": null,
+      "url": "https://ci.example.com/pipelines",
+      "folderPath": [
+        "Work"
+      ]
+    },
+    {
+      "kind": "pin",
+      "title": "Example News",
+      "customTitle": null,
+      "url": "https://news.example.org/",
+      "folderPath": []
+    },
+    {
+      "kind": "pin",
+      "title": "Weeknight dinners",
+      "customTitle": null,
+      "url": "https://recipes.example.net/collections/weeknight",
+      "folderPath": []
+    },
+    {
+      "kind": "folder",
+      "title": "Travel",
+      "customTitle": null,
+      "url": null,
+      "folderPath": []
+    },
+    {
+      "kind": "pin",
+      "title": "Flight search",
+      "customTitle": null,
+      "url": "https://flights.example.net/search",
+      "folderPath": [
+        "Travel"
+      ]
+    },
+    {
+      "kind": "pin",
+      "title": "Lisbon city guide",
+      "customTitle": null,
+      "url": "https://travel.example.org/guides/lisbon",
+      "folderPath": [
+        "Travel"
+      ]
+    },
+    {
+      "kind": "pin",
+      "title": "Sam's \"quoted\" search & more <beta>",
+      "customTitle": null,
+      "url": "https://search.example.com/?q=%22quoted%22&lang=en",
+      "folderPath": []
+    },
+    {
+      "kind": "pin",
+      "title": "Library holds",
+      "customTitle": null,
+      "url": "https://library.example.org/account/holds",
+      "folderPath": []
+    }
+  ]
+}

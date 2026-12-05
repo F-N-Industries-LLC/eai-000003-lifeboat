@@ -45,6 +45,10 @@ export interface Capabilities {
   downloads: boolean;
   /** Alarms can wake the service worker. */
   alarms: boolean;
+  /** The browser's bookmarks can be searched, once the user allows it (optional `bookmarks`). */
+  bookmarks: boolean;
+  /** The browser's history can be searched, once the user allows it (optional `history`). */
+  history: boolean;
 }
 
 type Loose = Record<string, unknown> | undefined;
@@ -87,6 +91,8 @@ export function capabilities(): Capabilities {
     nativeMessaging: declared('nativeMessaging'),
     downloads: declared('downloads'),
     alarms: has('alarms', 'create'),
+    bookmarks: declared('bookmarks'),
+    history: declared('history'),
   };
 }
 

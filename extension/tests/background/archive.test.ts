@@ -91,6 +91,101 @@ describe('the archive check', () => {
   });
 });
 
+describe('the archive check: wall-clock time, sound and split pairs (X7)', () => {
+  it('counts the hours the browser spent quit', async () => {
+    const { worker, advance } = await setUp(['https://active.example.com/', 'https://old.example.com/article']);
+    advance(2 * HOUR);
+    await worker.tick();
+    // Quit for ten hours and a bit: the worker is gone and so is every tab id.
+    advance(10 * HOUR + 60_000);
+    await worker.restartBrowser();
+    const urls = () => [...worker.fake.tabs.values()].map((t) => t.url);
+    // The restore itself archived nothing, and the tab's clock did not start again.
+    expect(urls()).toContain('https://old.example.com/article');
+    const record = Object.values((await worker.live()).tabs).find((t) => t.url === 'https://old.example.com/article')!;
+    expect(Date.now() - record.lastViewed).toBeGreaterThanOrEqual(12 * HOUR);
+
+    await worker.tick();
+    expect(urls()).not.toContain('https://old.example.com/article');
+    expect((await worker.archive())[0]).toMatchObject({ url: 'https://old.example.com/article', reason: 'auto' });
+    // The tab that was on screen came back on screen, and stays.
+    expect(urls()).toContain('https://active.example.com/');
+  });
+
+  it('never archives a tab that is playing sound, and gives it a whole period once the sound stops', async () => {
+    const { worker, windowId, advance } = await setUp(['https://active.example.com/', 'https://music.example.com/player', 'https://old.example.com/']);
+    const [, music, old] = worker.fake.tabsIn(windowId);
+    worker.fake.setAudible(music!.id, true);
+    await worker.settle();
+    advance(30 * 24 * HOUR);
+    await worker.tick();
+    expect(worker.fake.tabs.has(music!.id)).toBe(true);
+    expect(worker.fake.tabs.has(old!.id)).toBe(false);
+
+    worker.fake.setAudible(music!.id, false);
+    await worker.settle();
+    advance(11 * HOUR);
+    await worker.tick();
+    expect(worker.fake.tabs.has(music!.id)).toBe(true);
+    advance(HOUR + 60_000);
+    await worker.tick();
+    expect(worker.fake.tabs.has(music!.id)).toBe(false);
+  });
+
+  async function withPair() {
+    let now = Date.UTC(2026, 11, 1, 9, 0, 0);
+    vi.spyOn(Date, 'now').mockImplementation(() => now);
+    const worker = await boot({ windows: [['https://active.example.com/', 'https://left.example.com/', 'https://right.example.com/', 'https://alone.example.com/']], now: () => now, with: ['splitView'] });
+    const windowId = [...worker.fake.windows.keys()][0] as number;
+    const [active, left, right, alone] = worker.fake.tabsIn(windowId).map((t) => t.id) as [number, number, number, number];
+    await worker.ask('split.create', { tabId: left, withTabId: right });
+    worker.fake.userActivates(active);
+    await worker.settle();
+    return { worker, active, left, right, alone, advance: (ms: number) => (now += ms) };
+  }
+
+  it('archives a split pair together once both halves are due', async () => {
+    const { worker, left, right, alone, advance } = await withPair();
+    advance(12 * HOUR + 60_000);
+    await worker.tick();
+    expect([left, right, alone].map((id) => worker.fake.tabs.has(id))).toEqual([false, false, false]);
+    expect((await worker.archive()).map((e) => e.url).sort()).toEqual(['https://alone.example.com/', 'https://left.example.com/', 'https://right.example.com/']);
+  });
+
+  it('leaves the whole pair open while one half is on screen, was looked at lately, or is playing', async () => {
+    for (const keep of ['active', 'recent', 'audible'] as const) {
+      const { worker, active, left, right, alone, advance } = await withPair();
+      advance(11 * HOUR);
+      if (keep === 'recent') {
+        worker.fake.userActivates(right);
+        await worker.settle();
+        worker.fake.userActivates(active);
+        await worker.settle();
+      }
+      if (keep === 'audible') worker.fake.setAudible(right, true);
+      if (keep === 'active') worker.fake.userActivates(right);
+      await worker.settle();
+      advance(HOUR + 60_000);
+      await worker.tick();
+      expect([left, right].map((id) => worker.fake.tabs.has(id)), keep).toEqual([true, true]);
+      // A tab on its own is still judged on its own.
+      expect(worker.fake.tabs.has(alone), keep).toBe(false);
+      expect((await worker.archive()).map((e) => e.url), keep).toEqual(['https://alone.example.com/']);
+      vi.restoreAllMocks();
+    }
+  });
+
+  it('leaves the second half open when the first will not close', async () => {
+    const { worker, left, right, advance } = await withPair();
+    worker.fake.failRemove.add(left);
+    advance(12 * HOUR + 60_000);
+    await worker.tick();
+    expect([left, right].map((id) => worker.fake.tabs.has(id))).toEqual([true, true]);
+    expect((await worker.archive()).map((e) => e.url)).toEqual(['https://alone.example.com/']);
+    expect(Object.values((await worker.live()).tabs).filter((t) => t.closing !== undefined)).toEqual([]);
+  });
+});
+
 describe('never lose a tab', () => {
   it('writes the archive entry before the tab is closed (F8 requirement 4)', async () => {
     const { worker, windowId, advance } = await setUp(['https://active.example.com/', 'https://old.example.com/']);

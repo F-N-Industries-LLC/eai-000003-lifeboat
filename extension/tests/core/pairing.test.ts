@@ -227,7 +227,7 @@ describe('merging the app’s document by id', () => {
     // The app never heard of the key and stamped nothing: that is not a removal.
     expect(mergeSettingsFromApp({ shortcuts: { 'tab.pin': 'Alt+P' }, futureSetting: 3 }, {})).toEqual({ shortcuts: { 'tab.pin': 'Alt+P' }, futureSetting: 3 });
     // A key only the app has is taken.
-    expect(mergeSettingsFromApp({}, { sidebarTextSize: 14, shortcuts: { 'help.guide': 'F1' } })).toEqual({ sidebarTextSize: 14, shortcuts: { 'help.guide': 'F1' } });
+    expect(mergeSettingsFromApp({}, { sidebarTextSize: 'large', shortcuts: { 'help.guide': 'F1' } })).toEqual({ sidebarTextSize: 'large', shortcuts: { 'help.guide': 'F1' } });
   });
 
   it('a change made here stamps exactly the settings it changed', () => {

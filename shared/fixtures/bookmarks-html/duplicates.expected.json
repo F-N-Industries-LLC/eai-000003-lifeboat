@@ -1,0 +1,62 @@
+{
+  "description": "The same address more than once. Addresses are compared after normalising (scheme and host in lower case, a leading 'www.' dropped, the fragment dropped, a closing '/' dropped; the query and the rest of the path kept). The whole import goes into one Space, so the first link with an address wins wherever the later ones are, and each later one is counted under duplicates. A folder left with nothing in it is still created.",
+  "exportedBy": "other",
+  "counts": {
+    "folders": 2,
+    "pinnedTabs": 4
+  },
+  "skipped": {
+    "duplicates": 4,
+    "nonWeb": 0
+  },
+  "items": [
+    {
+      "kind": "pin",
+      "title": "Example page",
+      "customTitle": null,
+      "url": "https://example.com/page",
+      "folderPath": []
+    },
+    {
+      "kind": "folder",
+      "title": "Later",
+      "customTitle": null,
+      "url": null,
+      "folderPath": []
+    },
+    {
+      "kind": "pin",
+      "title": "Plain http is another address",
+      "customTitle": null,
+      "url": "http://example.com/page",
+      "folderPath": [
+        "Later"
+      ]
+    },
+    {
+      "kind": "pin",
+      "title": "A query makes another address",
+      "customTitle": null,
+      "url": "https://example.com/page?x=1",
+      "folderPath": [
+        "Later"
+      ]
+    },
+    {
+      "kind": "pin",
+      "title": "A capital in the path makes another address",
+      "customTitle": null,
+      "url": "https://example.com/Page",
+      "folderPath": [
+        "Later"
+      ]
+    },
+    {
+      "kind": "folder",
+      "title": "Only repeats",
+      "customTitle": null,
+      "url": null,
+      "folderPath": []
+    }
+  ]
+}

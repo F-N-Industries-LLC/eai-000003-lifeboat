@@ -1,0 +1,35 @@
+{
+  "description": "Only http and https links are taken, whatever the case of the scheme, and with white space around the address removed. Everything else is counted under nonWeb: javascript:, file:, place:, data:, chrome:, edge:, about:, mailto:, ftp:, feed:, an empty HREF, a link with no HREF and an address with no scheme.",
+  "exportedBy": "other",
+  "counts": {
+    "folders": 0,
+    "pinnedTabs": 3
+  },
+  "skipped": {
+    "duplicates": 0,
+    "nonWeb": 13
+  },
+  "items": [
+    {
+      "kind": "pin",
+      "title": "Kept",
+      "customTitle": null,
+      "url": "https://example.com/kept",
+      "folderPath": []
+    },
+    {
+      "kind": "pin",
+      "title": "Scheme in capitals",
+      "customTitle": null,
+      "url": "HTTPS://Example.COM/Shouting",
+      "folderPath": []
+    },
+    {
+      "kind": "pin",
+      "title": "Padded, plain http",
+      "customTitle": null,
+      "url": "http://plain.example.net/a",
+      "folderPath": []
+    }
+  ]
+}

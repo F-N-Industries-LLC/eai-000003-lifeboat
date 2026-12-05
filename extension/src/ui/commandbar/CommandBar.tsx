@@ -15,7 +15,7 @@ import { applyTheme, useAccess, useStored } from '../shared/hooks';
 import { ArchiveIcon, BoltIcon, GlobeIcon, SearchIcon } from '../shared/icons';
 import { SiteIcon, SiteIcons } from '../shared/site-icon';
 import type { Result } from './results';
-import { buildResults, groupResults } from './results';
+import { buildResults, defaultSelection, groupResults } from './results';
 
 export interface Origin {
   tabId: number | null;
@@ -44,13 +44,16 @@ export function CommandBar({ initial, origin, surface }: BarProps) {
   const [query, setQuery] = useState('');
   const [archive, setArchive] = useState<ArchiveEntry[]>([]);
   const [shortcuts, setShortcuts] = useState<Record<string, string>>({});
-  const [selected, setSelected] = useState(0);
+  // Where the user has moved to; null until they move, and again after each keystroke.
+  const [chosen, setSelected] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
 
   const results = useMemo(() => buildResults(query, { doc, live, archive, caps, origin, shortcuts }), [query, doc, live, archive, caps, origin, shortcuts]);
   const sections = useMemo(() => groupResults(results), [results]);
+  // Until the user moves, Return acts on a command only when the whole query names it (X6).
+  const selected = chosen ?? defaultSelection(results, query);
   const current = results[Math.min(selected, results.length - 1)];
   const canMini = caps.windows && isModuleOn(doc.settings, 'miniWindow') && settingValue(doc.settings, 'miniWindowEnabled');
 
@@ -83,7 +86,7 @@ export function CommandBar({ initial, origin, surface }: BarProps) {
     return () => window.removeEventListener('blur', onBlur);
   }, [surface]);
 
-  useEffect(() => setSelected(0), [query]);
+  useEffect(() => setSelected(null), [query]);
   useEffect(() => {
     if (current) listRef.current?.querySelector(`#${CSS.escape(current.key)}`)?.scrollIntoView?.({ block: 'nearest' });
   }, [current?.key]);

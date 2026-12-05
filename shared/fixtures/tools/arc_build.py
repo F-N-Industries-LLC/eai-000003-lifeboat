@@ -1,6 +1,6 @@
 """Writes the Arc sidebar samples and their hand-declared expected results.
 
-Usage: python3 -I arc_build.py <output directory>
+Usage: python3 -I -B arc_build.py <output directory>
 
 Every expected result below is written out by hand (or, for plain trees, listed straight from the
 declared tree). arc_ref.py is a separate reader that only sees the JSON; check_all.py compares them.

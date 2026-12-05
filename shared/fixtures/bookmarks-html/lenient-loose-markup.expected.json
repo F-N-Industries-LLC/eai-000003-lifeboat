@@ -1,0 +1,93 @@
+{
+  "description": "Markup a careful writer would not produce, read all the same. No NETSCAPE doctype (a <dl> is enough). Tags and attribute names in lower case; attribute values in single quotes or with no quotes; spaces around '='; attributes in any order. A link inside a comment is not a link. <address> is not <a>. A link that is never closed ends where the next entry begins. The toolbar marker is recognised in any case. Closing tags with nothing left to close are passed over. A link with no <DT> is still a link. Of two HREFs the first counts. Lists still open at the end of the file are closed there.",
+  "exportedBy": "other",
+  "counts": {
+    "folders": 2,
+    "pinnedTabs": 8
+  },
+  "skipped": {
+    "duplicates": 0,
+    "nonWeb": 0
+  },
+  "items": [
+    {
+      "kind": "pin",
+      "title": "Single-quoted address",
+      "customTitle": null,
+      "url": "https://example.com/single-quoted",
+      "folderPath": []
+    },
+    {
+      "kind": "pin",
+      "title": "Unquoted address",
+      "customTitle": null,
+      "url": "https://example.com/unquoted",
+      "folderPath": []
+    },
+    {
+      "kind": "pin",
+      "title": "Spaces around the equals sign",
+      "customTitle": null,
+      "url": "https://example.com/spaced",
+      "folderPath": []
+    },
+    {
+      "kind": "pin",
+      "title": "A link that is never closed",
+      "customTitle": null,
+      "url": "https://example.com/unclosed",
+      "folderPath": []
+    },
+    {
+      "kind": "pin",
+      "title": "From the toolbar",
+      "customTitle": null,
+      "url": "https://example.com/from-the-toolbar",
+      "folderPath": []
+    },
+    {
+      "kind": "folder",
+      "title": "After the stray closing tags",
+      "customTitle": null,
+      "url": null,
+      "folderPath": []
+    },
+    {
+      "kind": "pin",
+      "title": "No DT before this one",
+      "customTitle": null,
+      "url": "https://example.com/no-dt",
+      "folderPath": [
+        "After the stray closing tags"
+      ]
+    },
+    {
+      "kind": "pin",
+      "title": "Two HREFs: the first counts",
+      "customTitle": null,
+      "url": "https://example.com/first-href",
+      "folderPath": [
+        "After the stray closing tags"
+      ]
+    },
+    {
+      "kind": "folder",
+      "title": "A list that is never closed",
+      "customTitle": null,
+      "url": null,
+      "folderPath": [
+        "After the stray closing tags"
+      ]
+    },
+    {
+      "kind": "pin",
+      "title": "Last link",
+      "customTitle": null,
+      "url": "https://example.com/last",
+      "folderPath": [
+        "After the stray closing tags",
+        "A list that is never closed"
+      ]
+    }
+  ]
+}

@@ -23,6 +23,8 @@ public struct LifeboatEnvironment: Sendable {
     /// How often the background check runs (auto-archive, idle mini windows, retention, daily
     /// backup, expired undo offers). Nil runs it only when `runHousekeeping()` is called.
     public var housekeepingInterval: TimeInterval?
+    /// Shows a file in the Finder ("Show the diagnostics log"). The app layer may replace it with NSWorkspace.
+    public var revealFile: @MainActor @Sendable (URL) -> Void
 
     public init(arcSidebarURL: URL = LifeboatEnvironment.defaultArcSidebarURL,
                 isArcRunning: @escaping @Sendable () async -> Bool = { ProcessList.isRunning(executableNamed: "Arc") },
@@ -31,7 +33,8 @@ public struct LifeboatEnvironment: Sendable {
                 pasteboard: any PasteboardWriter = SystemPasteboard(),
                 defaultBrowser: any DefaultBrowserProvider = NoDefaultBrowserProvider(),
                 pairingSocket: PairingSocketLocation = .inDataDirectory,
-                housekeepingInterval: TimeInterval? = 60) {
+                housekeepingInterval: TimeInterval? = 60,
+                revealFile: @escaping @MainActor @Sendable (URL) -> Void = { LifeboatEnvironment.revealInFinder($0) }) {
         self.arcSidebarURL = arcSidebarURL
         self.isArcRunning = isArcRunning
         self.openSystemURL = openSystemURL
@@ -40,11 +43,20 @@ public struct LifeboatEnvironment: Sendable {
         self.defaultBrowser = defaultBrowser
         self.pairingSocket = pairingSocket
         self.housekeepingInterval = housekeepingInterval
+        self.revealFile = revealFile
     }
 
     public static var defaultArcSidebarURL: URL {
         URL(fileURLWithPath: NSHomeDirectory())
             .appendingPathComponent("Library/Application Support/Arc/StorableSidebar.json")
+    }
+
+    /// Shows a file in the Finder, without AppKit.
+    public static func revealInFinder(_ url: URL) {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/open")
+        process.arguments = ["-R", url.path]
+        try? process.run()
     }
 
     /// Hands an address to macOS to open, without AppKit.
@@ -196,6 +208,49 @@ public final class LifeboatModel {
     /// The Boosts, by site.
     public internal(set) var boosts: [Boost] = []
 
+    // MARK: Observable state of the additions of build document section X
+
+    /// A panel the UI should show for one of the section X features. Separate from `panel` so that
+    /// code switching over `Panel` keeps compiling; the UI shows whichever of the two is set.
+    public internal(set) var auxiliaryPanel: AuxiliaryPanel?
+    /// The "Open With" chooser (X3): where a tab, item, archive entry or address may be opened.
+    public internal(set) var openWithMenu: OpenWithMenu?
+    /// The recent-tab picker while the user holds the modifier (X9 item 1). Nil when it is not showing.
+    public internal(set) var recentTabPicker: RecentTabPicker?
+    /// The open tabs the user has selected in the sidebar (X9 item 3).
+    public internal(set) var selection = TabSelection()
+    /// Set while Clear waits for the user to confirm how many tabs it will archive (X9 item 4).
+    public internal(set) var clearRequest: ClearRequest?
+    /// The getting-started checklist (X9 item 7).
+    public internal(set) var guide = GuideState()
+    /// Where an import of a bookmarks file or a search-spaces file stands (X2).
+    public internal(set) var sidebarImport: SidebarImportState = .idle
+    /// The sidebar comforts of X5 as the views need them.
+    public internal(set) var sidebarComfort = SidebarComfort()
+    /// Whether bookmarks and history can be searched from the command bar, and through which browsers (X9 item 2).
+    public internal(set) var externalSources = ExternalSourcesState()
+    /// The hand-off tabs Lifeboat is waiting to close (X9 item 5).
+    public internal(set) var handOffTabs: [HandOffTab] = []
+
+    /// The local diagnostics log (X9 item 8). Never holds an address or a title; never sent anywhere.
+    @ObservationIgnored public let diagnostics: DiagnosticsLog
+
+    @ObservationIgnored var pendingSidebarImport: PendingSidebarImport?
+    /// When each hand-off tab was first seen, by tab.
+    @ObservationIgnored var handOffFirstSeen: [TabRef: Date] = [:]
+    /// Tabs Lifeboat opened itself or the user kept: never treated as hand-off tabs.
+    @ObservationIgnored var handOffExempt: Set<TabRef> = []
+    @ObservationIgnored var externalSearchGeneration = 0
+    @ObservationIgnored var externalSearchTask: Task<Void, Never>?
+    @ObservationIgnored var externalResults: [CommandBarResult] = []
+    @ObservationIgnored var externalResultsQuery: String?
+    /// Seconds to wait after a keystroke before asking paired browsers for bookmarks and history.
+    @ObservationIgnored var externalSearchDelay: TimeInterval = 0.12
+    /// When each item was last looked at, for the folder hover preview. Kept on this Mac.
+    @ObservationIgnored var itemLastViewed: [ItemID: Date] = [:]
+    @ObservationIgnored var lastLoggedProblems: [BrowserID: String] = [:]
+    @ObservationIgnored var lastLoggedConnected: Set<BrowserID>?
+
     // MARK: Internals shared with the extensions
 
     @ObservationIgnored var pendingArcImport: PendingArcImport?
@@ -231,6 +286,8 @@ public final class LifeboatModel {
         if catalog != .standard { registry.adopt(catalog) }
         self.commands = registry
         self.session = BrowserSession(store: store, archive: archive, drivers: drivers)
+        self.diagnostics = DiagnosticsLog(directory: store.directory.appendingPathComponent("Logs", isDirectory: true),
+                                          clock: store.clock)
         // A data file or an archive that had to be recovered is said once, together.
         let notices = [store.recovery.message, (archive as? SQLiteArchive)?.recoveryMessage].compactMap { $0 }
         self.recoveryNotice = notices.isEmpty ? nil : notices.joined(separator: " ")

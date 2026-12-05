@@ -1,0 +1,6 @@
+{
+  "description": "'version' is 2, and the layout is one this reader does not know. The answer is that the file comes from a newer version of the exporting browser, not that it is damaged, so the version is checked before the rest of the shape. Refused; the part named is the version.",
+  "error": {
+    "part": "version"
+  }
+}

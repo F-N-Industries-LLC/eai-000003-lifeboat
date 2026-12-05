@@ -1,0 +1,123 @@
+{
+  "description": "A file as Safari exports it: tabs for indent, an <HTML> wrapper, a mixed-case <Title>, no outer <DL> at all (the top-level entries follow the <H1> directly), a bare FOLDED attribute on every folder, and no dates or icons. Safari marks nothing as the toolbar: its Favorites bar is a folder named 'Favorites' and stays a folder. 'Bookmarks Menu' is written even when empty and comes in as an empty folder. The Reading List is a folder whose heading carries id=\"com.apple.ReadingList\"; it is an ordinary folder for Lifeboat.",
+  "exportedBy": "safari",
+  "counts": {
+    "folders": 5,
+    "pinnedTabs": 8
+  },
+  "skipped": {
+    "duplicates": 0,
+    "nonWeb": 0
+  },
+  "items": [
+    {
+      "kind": "folder",
+      "title": "Favorites",
+      "customTitle": null,
+      "url": null,
+      "folderPath": []
+    },
+    {
+      "kind": "pin",
+      "title": "Inbox – Example Mail",
+      "customTitle": null,
+      "url": "https://mail.example.com/inbox",
+      "folderPath": [
+        "Favorites"
+      ]
+    },
+    {
+      "kind": "pin",
+      "title": "Team Calendar",
+      "customTitle": null,
+      "url": "https://calendar.example.com/week",
+      "folderPath": [
+        "Favorites"
+      ]
+    },
+    {
+      "kind": "folder",
+      "title": "News",
+      "customTitle": null,
+      "url": null,
+      "folderPath": [
+        "Favorites"
+      ]
+    },
+    {
+      "kind": "pin",
+      "title": "Example News",
+      "customTitle": null,
+      "url": "https://news.example.org/",
+      "folderPath": [
+        "Favorites",
+        "News"
+      ]
+    },
+    {
+      "kind": "pin",
+      "title": "Long reads",
+      "customTitle": null,
+      "url": "https://longreads.example.org/",
+      "folderPath": [
+        "Favorites",
+        "News"
+      ]
+    },
+    {
+      "kind": "folder",
+      "title": "Bookmarks Menu",
+      "customTitle": null,
+      "url": null,
+      "folderPath": []
+    },
+    {
+      "kind": "pin",
+      "title": "Weather",
+      "customTitle": null,
+      "url": "https://weather.example.net/today?city=lisbon",
+      "folderPath": []
+    },
+    {
+      "kind": "folder",
+      "title": "Travel",
+      "customTitle": null,
+      "url": null,
+      "folderPath": []
+    },
+    {
+      "kind": "pin",
+      "title": "Flight search",
+      "customTitle": null,
+      "url": "https://flights.example.net/search",
+      "folderPath": [
+        "Travel"
+      ]
+    },
+    {
+      "kind": "pin",
+      "title": "Lisbon city guide",
+      "customTitle": null,
+      "url": "https://travel.example.org/guides/lisbon",
+      "folderPath": [
+        "Travel"
+      ]
+    },
+    {
+      "kind": "folder",
+      "title": "Reading List",
+      "customTitle": null,
+      "url": null,
+      "folderPath": []
+    },
+    {
+      "kind": "pin",
+      "title": "On lifeboats",
+      "customTitle": null,
+      "url": "https://longreads.example.org/2026/on-lifeboats",
+      "folderPath": [
+        "Reading List"
+      ]
+    }
+  ]
+}

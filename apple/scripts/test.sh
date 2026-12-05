@@ -1,0 +1,66 @@
+#!/bin/bash
+# Runs every test on the Mac side: `swift test` in each package, then the app's own tests (which
+# need the built app around them) through xcodebuild.
+#
+#   apple/scripts/test.sh              everything
+#   apple/scripts/test.sh --packages   the packages only
+#   apple/scripts/test.sh --app        the app's tests only
+#
+# Nothing here touches a real browser: tests that do are opt-in behind LIFEBOAT_LIVE=1.
+set -uo pipefail
+
+apple="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$apple"
+
+if [ -z "${DEVELOPER_DIR:-}" ] && [ -d /Applications/Xcode.app/Contents/Developer ]; then
+  export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
+fi
+
+run_packages=1
+run_app=1
+case "${1:-}" in
+  --packages) run_app=0 ;;
+  --app) run_packages=0 ;;
+  "") ;;
+  *) echo "usage: $0 [--packages | --app]" >&2; exit 64 ;;
+esac
+
+failed=()
+
+if [ "$run_packages" = 1 ]; then
+  for package in Packages/BrowserDrivers Packages/LifeboatCore Packages/LifeboatUI SafariExtension; do
+    [ -f "$package/Package.swift" ] || continue
+    echo "==> swift test: $package"
+    if ! swift test --package-path "$package"; then
+      failed+=("$package")
+    fi
+  done
+fi
+
+if [ "$run_app" = 1 ]; then
+  echo "==> xcodebuild test: Lifeboat"
+  if ! command -v xcodegen >/dev/null 2>&1; then
+    echo "error: xcodegen is not installed. Install it with: brew install xcodegen" >&2
+    failed+=("Lifeboat app (xcodegen missing)")
+  else
+    xcodegen generate --quiet --spec project.yml
+    if ! xcodebuild \
+        -project Lifeboat.xcodeproj \
+        -scheme Lifeboat \
+        -configuration Debug \
+        -derivedDataPath build \
+        -skipPackagePluginValidation \
+        CODE_SIGN_IDENTITY="${CODE_SIGN_IDENTITY:--}" \
+        DEVELOPMENT_TEAM="${DEVELOPMENT_TEAM:-}" \
+        test; then
+      failed+=("Lifeboat app")
+    fi
+  fi
+fi
+
+echo
+if [ "${#failed[@]}" -gt 0 ]; then
+  echo "FAILED: ${failed[*]}"
+  exit 1
+fi
+echo "All tests passed."

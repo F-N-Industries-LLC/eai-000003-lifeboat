@@ -1,0 +1,6 @@
+{
+  "description": "JSON, but not a search-spaces file: 'format' says something else (here, a Lifeboat backup picked by mistake). Refused; the part named is the format.",
+  "error": {
+    "part": "format"
+  }
+}

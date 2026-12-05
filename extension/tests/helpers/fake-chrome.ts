@@ -367,7 +367,7 @@ export class FakeBrowser {
           resolve(structuredClone(response));
         }
       };
-      const sender = { id: 'lifeboat-test-extension-id', tab: this.toTab(tab), url: tab.url, frameId: 0 } as chrome.runtime.MessageSender;
+      const sender = { id: 'lifeboat-test-extension-id', tab: this.toTab(tab), url: tab.url, origin: /^https?:/.test(tab.url) ? new URL(tab.url).origin : 'null', frameId: 0 } as chrome.runtime.MessageSender;
       const results = this.events.message.fire(structuredClone(message) as never, sender, respond);
       if (!results.some((r) => r === true)) respond(undefined);
     });
@@ -837,7 +837,8 @@ export class FakeBrowser {
                 resolve(structuredClone(response));
               }
             };
-            const sender = { id: 'lifeboat-test-extension-id' } as chrome.runtime.MessageSender;
+            // As the browser reports one of the extension's own pages: its address is inside the extension.
+            const sender = { id: 'lifeboat-test-extension-id', url: 'chrome-extension://lifeboat-test-extension-id/sidepanel.html', origin: 'chrome-extension://lifeboat-test-extension-id' } as chrome.runtime.MessageSender;
             const results = ev.message.fire(structuredClone(message), sender, respond);
             // A listener that returns true answers later; otherwise nobody did.
             if (!results.some((r) => r === true)) respond(undefined);

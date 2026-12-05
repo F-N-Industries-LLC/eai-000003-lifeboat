@@ -125,14 +125,25 @@ public struct CommandDescriptor: Identifiable, Hashable, Sendable {
     public var defaultShortcut: Shortcut?
     /// The feature this command belongs to. It is inert while that feature is switched off.
     public var module: FeatureModule?
+    /// Other names the command answers to in the command bar. The whole typed phrase must equal the
+    /// title or one of these, ignoring case, for Return to run the command (build document X6).
+    public var aliases: [String]
 
     public init(id: String, title: String, category: String, defaultShortcut: String? = nil,
-                module: FeatureModule? = nil) {
+                module: FeatureModule? = nil, aliases: [String] = []) {
         self.id = id
         self.title = title
         self.category = category
         self.defaultShortcut = defaultShortcut.flatMap { Shortcut($0) }
         self.module = module
+        self.aliases = aliases
+    }
+
+    /// True when `phrase` is the command's title or one of its aliases, ignoring case and outer spaces.
+    public func isNamed(by phrase: String) -> Bool {
+        let typed = phrase.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard !typed.isEmpty else { return false }
+        return title.lowercased() == typed || aliases.contains { $0.lowercased() == typed }
     }
 }
 

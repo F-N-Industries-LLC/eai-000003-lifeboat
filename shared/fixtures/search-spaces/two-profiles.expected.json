@@ -1,0 +1,194 @@
+{
+  "description": "Three profiles. The pins every Space of a profile shows become favorites, profile by profile in file order: Personal's 9, then Work's. One of Work's repeats a Personal one once addresses are normalised and is dropped. Lifeboat shows at most 12, so Work's next 3 make 12. Each extra becomes a pinned tab at the end of the first Space of its own profile: Work's two go to 'Office' (where one is already pinned and is dropped), and the one from 'Side', a profile with no Space, goes to the first Space of the file, 'Home'. Each Space reports the name of its profile. A pin with the same address as a favorite is kept.",
+  "counts": {
+    "spaces": 4,
+    "folders": 0,
+    "pinnedTabs": 7,
+    "favorites": 12
+  },
+  "skipped": {
+    "openTabs": 0,
+    "duplicates": 2,
+    "other": 0
+  },
+  "spaces": [
+    {
+      "name": "Home",
+      "color": "#33A873",
+      "icon": "symbol:house",
+      "searchProfile": "Personal"
+    },
+    {
+      "name": "Reading",
+      "color": "#9E66E6",
+      "icon": "symbol:book",
+      "searchProfile": "Personal"
+    },
+    {
+      "name": "Office",
+      "color": "#4285F5",
+      "icon": "symbol:briefcase",
+      "searchProfile": "Work"
+    },
+    {
+      "name": "Lab",
+      "color": "#F59E33",
+      "icon": "symbol:terminal",
+      "searchProfile": "Work"
+    }
+  ],
+  "items": [
+    {
+      "space": null,
+      "kind": "favorite",
+      "title": "Example Mail",
+      "customTitle": null,
+      "url": "https://mail.example.com/",
+      "folderPath": []
+    },
+    {
+      "space": null,
+      "kind": "favorite",
+      "title": "Calendar",
+      "customTitle": null,
+      "url": "https://calendar.example.com/",
+      "folderPath": []
+    },
+    {
+      "space": null,
+      "kind": "favorite",
+      "title": "Example Chat",
+      "customTitle": null,
+      "url": "https://chat.example.com/",
+      "folderPath": []
+    },
+    {
+      "space": null,
+      "kind": "favorite",
+      "title": "Drive",
+      "customTitle": null,
+      "url": "https://drive.example.com/my-files",
+      "folderPath": []
+    },
+    {
+      "space": null,
+      "kind": "favorite",
+      "title": "Maps",
+      "customTitle": null,
+      "url": "https://maps.example.org/",
+      "folderPath": []
+    },
+    {
+      "space": null,
+      "kind": "favorite",
+      "title": "Music",
+      "customTitle": null,
+      "url": "https://music.example.net/player",
+      "folderPath": []
+    },
+    {
+      "space": null,
+      "kind": "favorite",
+      "title": "Video",
+      "customTitle": null,
+      "url": "https://video.example.net/",
+      "folderPath": []
+    },
+    {
+      "space": null,
+      "kind": "favorite",
+      "title": "Notes",
+      "customTitle": null,
+      "url": "https://notes.example.org/",
+      "folderPath": []
+    },
+    {
+      "space": null,
+      "kind": "favorite",
+      "title": "Tasks",
+      "customTitle": null,
+      "url": "https://tasks.example.com/today",
+      "folderPath": []
+    },
+    {
+      "space": null,
+      "kind": "favorite",
+      "title": "Work mail",
+      "customTitle": null,
+      "url": "https://mail.example.com/?account=work",
+      "folderPath": []
+    },
+    {
+      "space": null,
+      "kind": "favorite",
+      "title": "Issue tracker",
+      "customTitle": null,
+      "url": "https://tracker.example.com/board",
+      "folderPath": []
+    },
+    {
+      "space": null,
+      "kind": "favorite",
+      "title": "Wiki",
+      "customTitle": null,
+      "url": "https://wiki.example.com/home",
+      "folderPath": []
+    },
+    {
+      "space": "Home",
+      "kind": "pin",
+      "title": "Example News",
+      "customTitle": null,
+      "url": "https://news.example.org/",
+      "folderPath": []
+    },
+    {
+      "space": "Home",
+      "kind": "pin",
+      "title": "Side notes",
+      "customTitle": null,
+      "url": "https://notes.example.org/side",
+      "folderPath": []
+    },
+    {
+      "space": "Reading",
+      "kind": "pin",
+      "title": "Long reads",
+      "customTitle": null,
+      "url": "https://longreads.example.org/",
+      "folderPath": []
+    },
+    {
+      "space": "Office",
+      "kind": "pin",
+      "title": "Example Mail",
+      "customTitle": null,
+      "url": "https://mail.example.com/",
+      "folderPath": []
+    },
+    {
+      "space": "Office",
+      "kind": "pin",
+      "title": "Sprint board",
+      "customTitle": null,
+      "url": "https://tracker.example.com/sprints/current",
+      "folderPath": []
+    },
+    {
+      "space": "Office",
+      "kind": "pin",
+      "title": "Time tracking",
+      "customTitle": null,
+      "url": "https://time.example.com/week",
+      "folderPath": []
+    },
+    {
+      "space": "Lab",
+      "kind": "pin",
+      "title": "Experiments",
+      "customTitle": null,
+      "url": "https://lab.example.org/experiments",
+      "folderPath": []
+    }
+  ]
+}

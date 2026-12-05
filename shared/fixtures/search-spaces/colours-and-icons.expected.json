@@ -1,0 +1,104 @@
+{
+  "description": "Colour and icon. 'colour' is an index into the export's palette: 1 blue, 2 green, 3 orange, 4 red, 5 violet, each with a fixed #RRGGBB. Index 0 means no colour, and so does an index outside 0 to 5 (a newer version's, or a negative one): the Space then takes Lifeboat's fallback colour for its position, as in Arc import. A gradient with at least two readable '#RRGGBB' colours wins over the index and gives its first readable colour, in upper case; with fewer, the index stands. 'icon' is an SF Symbol name and becomes 'symbol:<name>' unchanged, whether or not it is one of the 24 the exporter offers; a missing or empty icon is null.",
+  "counts": {
+    "spaces": 13,
+    "folders": 0,
+    "pinnedTabs": 1,
+    "favorites": 0
+  },
+  "skipped": {
+    "openTabs": 0,
+    "duplicates": 0,
+    "other": 0
+  },
+  "spaces": [
+    {
+      "name": "No colour",
+      "color": "#3B82F6",
+      "icon": null,
+      "searchProfile": "Personal"
+    },
+    {
+      "name": "Blue",
+      "color": "#4285F5",
+      "icon": "symbol:briefcase",
+      "searchProfile": "Personal"
+    },
+    {
+      "name": "Green",
+      "color": "#33A873",
+      "icon": "symbol:leaf",
+      "searchProfile": "Personal"
+    },
+    {
+      "name": "Orange",
+      "color": "#F59E33",
+      "icon": "symbol:cup.and.saucer",
+      "searchProfile": "Personal"
+    },
+    {
+      "name": "Red",
+      "color": "#E65466",
+      "icon": "symbol:heart",
+      "searchProfile": "Personal"
+    },
+    {
+      "name": "Violet",
+      "color": "#9E66E6",
+      "icon": "symbol:chevron.left.forwardslash.chevron.right",
+      "searchProfile": "Personal"
+    },
+    {
+      "name": "From a newer Search",
+      "color": "#14B8A6",
+      "icon": "symbol:building.2",
+      "searchProfile": "Personal"
+    },
+    {
+      "name": "Negative",
+      "color": "#64748B",
+      "icon": null,
+      "searchProfile": "Personal"
+    },
+    {
+      "name": "Gradient",
+      "color": "#FF7A59",
+      "icon": "symbol:paintpalette",
+      "searchProfile": "Personal"
+    },
+    {
+      "name": "Short gradient",
+      "color": "#E65466",
+      "icon": "symbol:film",
+      "searchProfile": "Personal"
+    },
+    {
+      "name": "Unreadable gradient",
+      "color": "#F59E0B",
+      "icon": "symbol:camera",
+      "searchProfile": "Personal"
+    },
+    {
+      "name": "Gradient past a bad entry",
+      "color": "#0A0B0C",
+      "icon": "symbol:sparkles",
+      "searchProfile": "Personal"
+    },
+    {
+      "name": "Another symbol",
+      "color": "#F59E33",
+      "icon": "symbol:figure.surfing",
+      "searchProfile": "Personal"
+    }
+  ],
+  "items": [
+    {
+      "space": "No colour",
+      "kind": "pin",
+      "title": "Start",
+      "customTitle": null,
+      "url": "https://start.example.org/",
+      "folderPath": []
+    }
+  ]
+}

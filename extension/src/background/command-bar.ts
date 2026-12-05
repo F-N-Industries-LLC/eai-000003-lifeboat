@@ -7,27 +7,30 @@ import { emitToTab } from '../bus/bus';
 import { markdownLink } from '../core/url';
 import { hasAccess } from '../platform/permissions';
 import { centredOver, focusTab, getTab, isArchivable, tabUrl } from './browser';
+import { markGuideStep } from './guide';
 import { readHandoff, writeHandoff } from './panel';
 import { loadLive, updateLive } from './state';
 
 const BAR_WIDTH = 680;
 const BAR_HEIGHT = 460;
 
-function pageUrl(name: string, params: Record<string, string | number | null | undefined>): string {
+export function pageUrl(name: string, params: Record<string, string | number | null | undefined>): string {
   const query = new URLSearchParams();
   for (const [key, value] of Object.entries(params)) if (value !== null && value !== undefined) query.set(key, String(value));
   return `${chrome.runtime.getURL(name)}?${query.toString()}`;
 }
 
-async function openToolWindow(kind: 'commandBar' | 'tool', url: string, bounds: { left?: number; top?: number; width: number; height: number }, origin: chrome.tabs.Tab | undefined): Promise<void> {
+/** Opens a small window of Lifeboat's own and writes down that it is not one of the user's. Returns its id. */
+export async function openToolWindow(kind: 'commandBar' | 'tool', url: string, bounds: { left?: number; top?: number; width: number; height: number }, origin: chrome.tabs.Tab | undefined): Promise<number | null> {
   const created = await chrome.windows.create({ type: 'popup', url, focused: true, ...bounds });
-  if (created?.id === undefined) return;
+  if (created?.id === undefined) return null;
   const id = created.id;
   await updateLive((state) => {
     state.windows[id] = { id, kind, activeSpaceId: null, mru: [], origin: { tabId: origin?.id ?? null, windowId: origin?.windowId ?? null } };
     // The tool's own tab is not a tab of the user's.
     for (const tab of created.tabs ?? []) if (tab.id !== undefined) delete state.tabs[tab.id];
   });
+  return id;
 }
 
 /** Closes any command bar that is open: its window, and the overlay in a tab. */
@@ -52,6 +55,7 @@ export async function closeCommandBar(tabId?: number): Promise<boolean> {
 /** The command-bar shortcut: opens it, or closes it if it is already open. */
 export async function toggleCommandBar(tab: chrome.tabs.Tab | undefined): Promise<'overlay' | 'window' | 'closed'> {
   if (await closeCommandBar()) return 'closed';
+  await markGuideStep('commandBar');
   const url = tab ? tabUrl(tab) : '';
 
   if (tab?.id !== undefined && isArchivable(url) && (await hasAccess('overlay'))) {

@@ -1,0 +1,74 @@
+{
+  "exported" : "2026-12-04T22:10:00Z",
+  "format" : "search-spaces",
+  "profiles" : [
+    {
+      "everySpace" : [
+        {
+          "listed" : false,
+          "title" : "Example Mail",
+          "url" : "https://mail.example.com/"
+        },
+        {
+          "listed" : false,
+          "title" : "Calendar",
+          "url" : "https://calendar.example.com/"
+        }
+      ],
+      "name" : "Personal",
+      "spaces" : [
+        {
+          "colour" : 2,
+          "folders" : [
+            {
+              "id" : "D0AE11A0-A9EF-5E0C-8DD8-49F1867938C6",
+              "name" : "Cooking"
+            }
+          ],
+          "groups" : [],
+          "icon" : "house",
+          "name" : "Home",
+          "pins" : [
+            {
+              "listed" : false,
+              "title" : "Example News",
+              "url" : "https://news.example.org/"
+            },
+            {
+              "listed" : true,
+              "title" : "Recipes index",
+              "url" : "https://recipes.example.net/"
+            },
+            {
+              "listed" : false,
+              "title" : "Weather",
+              "url" : "https://weather.example.net/today?city=lisbon"
+            },
+            {
+              "folder" : "D0AE11A0-A9EF-5E0C-8DD8-49F1867938C6",
+              "listed" : true,
+              "title" : "Weeknight dinners",
+              "url" : "https://recipes.example.net/collections/weeknight"
+            },
+            {
+              "listed" : true,
+              "title" : "Online banking",
+              "url" : "https://bank.example.com/accounts"
+            }
+          ],
+          "tabs" : [
+            {
+              "title" : "Train times",
+              "url" : "https://rail.example.net/departures"
+            },
+            {
+              "title" : "Film listings",
+              "url" : "https://cinema.example.org/tonight"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "version" : 1
+}

@@ -47,6 +47,16 @@ export const OPTIONAL_ACCESS = {
     permissions: ['scripting'],
     reason: 'Lets Lifeboat add its page features to the sites you choose.',
   },
+  /** The browser's bookmarks as a source of the command bar (X9.2). */
+  bookmarks: {
+    permissions: ['bookmarks'],
+    reason: 'Lets Lifeboat search your browser’s bookmarks from the command bar. Nothing is copied, kept or sent anywhere.',
+  },
+  /** The browser's history as a source of the command bar (X9.2). */
+  history: {
+    permissions: ['history'],
+    reason: 'Lets Lifeboat search the pages you have visited from the command bar. Nothing is copied, kept or sent anywhere.',
+  },
 } as const satisfies Record<string, OptionalAccess>;
 
 export type OptionalAccessId = keyof typeof OPTIONAL_ACCESS;

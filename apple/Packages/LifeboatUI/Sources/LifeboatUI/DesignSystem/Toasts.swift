@@ -115,6 +115,14 @@ public final class ToastCenter {
         }
     }
 
+    /// Says more exactly what the action behind the showing Undo toast did ("Archived 9 open
+    /// tabs" for Clear). Does nothing when no Undo toast is showing.
+    public func describeCurrentUndo(as message: String) {
+        guard var toast = current, toast.kind == .undo else { return }
+        toast.message = message
+        current = toast
+    }
+
     public func show(message: String, kind: Toast.Kind = .info) {
         show(Toast(id: UUID().uuidString, kind: kind, message: message,
                    expiresAt: clock().addingTimeInterval(Self.standardDuration)))

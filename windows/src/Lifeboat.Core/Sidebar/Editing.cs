@@ -70,7 +70,7 @@ public static partial class SpaceEditing
         {
             Id = editor.NewId(),
             Name = trimmed,
-            Color = color ?? ArcImport.ArcImporter.FallbackPalette[document.Spaces.Count % ArcImport.ArcImporter.FallbackPalette.Count],
+            Color = color ?? Import.Palette.Fallback[document.Spaces.Count % Import.Palette.Fallback.Count],
             Icon = string.IsNullOrEmpty(icon) ? null : icon,
             HomeBrowser = homeBrowser,
             Profile = safari ? null : profile,

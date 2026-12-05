@@ -29,6 +29,11 @@ export interface CommandContext {
   spaceId?: Id;
   /** For commands listed once per open tab: the tab that was chosen. */
   targetTabId?: number;
+  /**
+   * How the command was asked for: `key` when the browser reported its
+   * shortcut being pressed, otherwise one of Lifeboat's own pages asked.
+   */
+  trigger?: 'key' | 'page';
 }
 
 /**
@@ -63,8 +68,15 @@ export interface FeatureModule {
    * `guard(id, fn)` so it is skipped while the module is switched off.
    */
   register?(): void;
-  /** Answers to bus requests. */
+  /** Answers to bus requests. Privileged: only the extension's own pages may send these (build document X9.9). */
   handlers?: Handlers;
+  /**
+   * The few requests the module's content scripts may send as well. Each must
+   * be harmless in the hands of a hostile page: it acts only on the sender's
+   * own tab or site, taken from `sender` and never from the payload. The full
+   * list is pinned by tests/bus/privilege.test.ts.
+   */
+  contentHandlers?: Handlers;
   /** What each of the module's commands does, by command id. */
   commands?: Record<string, CommandHandler>;
   /** The pairing-protocol commands this module carries out, by protocol name. */

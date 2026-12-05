@@ -119,6 +119,13 @@ public final class SidebarViewState {
         return layout
     }
 
+    /// The rows that are built as views right now: those in the band around the visible part of
+    /// the list. Everything outside it is arithmetic only, which is what keeps a list of five
+    /// hundred tabs as quick as a list of twenty.
+    public var builtRange: Range<Int> {
+        layout.indices(from: band.top, to: band.bottom)
+    }
+
     // MARK: Opening, closing, returning
 
     /// A click or Return on a row: a favorite or pinned item opens or jumps to its one tab, an
@@ -156,7 +163,12 @@ public final class SidebarViewState {
     /// Clear: archives every open tab of the Space except the active one. Returns how many.
     @discardableResult
     public func clear() async -> Int {
-        await model.run { try await self.model.clearOpenTabs() } ?? 0
+        let count = await model.run { try await self.model.clearOpenTabs() } ?? 0
+        if count > 0 {
+            toasts.sync()
+            toasts.describeCurrentUndo(as: count == 1 ? "Archived 1 open tab" : "Archived \(count) open tabs")
+        }
+        return count
     }
 
     // MARK: Pinning and filing

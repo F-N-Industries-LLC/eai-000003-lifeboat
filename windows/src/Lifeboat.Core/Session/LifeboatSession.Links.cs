@@ -1,5 +1,6 @@
 using Lifeboat.Core.ArcImport;
 using Lifeboat.Core.Backup;
+using Lifeboat.Core.Import;
 using Lifeboat.Core.Model;
 using Lifeboat.Core.Routing;
 using Lifeboat.Core.Sidebar;
@@ -469,18 +470,47 @@ public sealed partial class LifeboatSession
         }, Now);
 
     /// <summary>Apply an Arc import. It opens no tabs. One Undo removes everything it added.</summary>
-    public UndoEntry? ApplyArcImport(ArcImportPlan plan)
+    public UndoEntry? ApplyArcImport(ArcImportPlan plan) => ApplySidebarImport(plan, "Arc import");
+
+    /// <summary>
+    /// Apply an import of any kind (Arc, a bookmarks file, a search-spaces file). Only what the plan
+    /// adds is taken from it, so an edit made since the preview is kept; nothing that was already here
+    /// is modified, except that a record the plan matched by name or address takes the source id it
+    /// was matched with. It opens no tabs. One Undo removes everything it added.
+    /// </summary>
+    /// <returns>The Undo entry, or null when the plan changes nothing.</returns>
+    public UndoEntry? ApplySidebarImport(SidebarImportPlan plan, string label)
     {
-        if (plan.AddedIds.Count == 0) return null;
+        if (plan.ChangesNothing) return null;
         var added = plan.AddedIds.ToHashSet(StringComparer.Ordinal);
+        var adopted = new List<AdoptedId>();
         Store.Update(editor =>
         {
-            // Only what the plan adds is taken from it, so an edit made since the preview is kept.
             var document = editor.Document;
             foreach (var space in plan.Document.Spaces.Where(s => added.Contains(s.Id) && document.Space(s.Id) is null))
                 document.Spaces.Add(LifeboatJson.Clone(space));
             foreach (var item in plan.Document.Items.Where(i => added.Contains(i.Id) && document.Item(i.Id) is null))
+            {
+                // A parent or Space deleted since the preview leaves nowhere to put the item.
+                if (item.Kind != ItemKind.Favorite && document.Space(item.SpaceId) is null) continue;
+                if (item.ParentId is not null && document.Item(item.ParentId) is null) continue;
                 document.Items.Add(LifeboatJson.Clone(item));
+            }
+            if (plan.IdProperty is not { } property) return;
+            foreach (var adoption in plan.Adopted)
+            {
+                if (adoption.IsSpace)
+                {
+                    if (document.Space(adoption.RecordId) is not { } space || SourceIds.Of(space, property) is not null) continue;
+                    SourceIds.Give(space, property, adoption.SourceId);
+                }
+                else
+                {
+                    if (document.Item(adoption.RecordId) is not { } item || SourceIds.Of(item, property) is not null) continue;
+                    SourceIds.Give(item, property, adoption.SourceId);
+                }
+                adopted.Add(adoption);
+            }
         });
         lock (_gate)
         {
@@ -488,7 +518,8 @@ public sealed partial class LifeboatSession
             SaveDeviceStateLocked();
         }
         RaiseChanged();
-        return Undo.Push("Arc import", () =>
+        if (added.Count == 0 && adopted.Count == 0) return null;
+        return Undo.Push(label, () =>
         {
             Store.Update(editor =>
             {
@@ -504,6 +535,15 @@ public sealed partial class LifeboatSession
                     if (document.Items.Any(i => i.SpaceId == space.Id)) continue;
                     document.Spaces.Remove(space);
                     editor.Tombstone(space.Id);
+                }
+                if (plan.IdProperty is not { } property) return;
+                foreach (var adoption in adopted)
+                {
+                    if (adoption.IsSpace)
+                    {
+                        if (document.Space(adoption.RecordId) is { } space && SourceIds.Of(space, property) == adoption.SourceId) SourceIds.Take(space, property);
+                    }
+                    else if (document.Item(adoption.RecordId) is { } item && SourceIds.Of(item, property) == adoption.SourceId) SourceIds.Take(item, property);
                 }
             });
             return Task.CompletedTask;

@@ -1,0 +1,6 @@
+{
+  "description": "Chrome's own 'Bookmarks' file, which is JSON, picked by mistake in place of an exported HTML file. Refused; the part named is the format.",
+  "error": {
+    "part": "format"
+  }
+}

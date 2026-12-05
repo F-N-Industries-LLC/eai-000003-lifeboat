@@ -1,0 +1,88 @@
+{
+  "description": "Empty folders are imported, as in Arc import: a heading with an empty list, a heading with no list at all (the link after it is its sibling, not its child), a folder that holds only links that are not web addresses, an empty folder inside a folder, two headings in a row (the first is empty, the second gets the list), and a heading at the very end.",
+  "exportedBy": "other",
+  "counts": {
+    "folders": 8,
+    "pinnedTabs": 2
+  },
+  "skipped": {
+    "duplicates": 0,
+    "nonWeb": 2
+  },
+  "items": [
+    {
+      "kind": "folder",
+      "title": "Empty, with a list",
+      "customTitle": null,
+      "url": null,
+      "folderPath": []
+    },
+    {
+      "kind": "folder",
+      "title": "Empty, with no list",
+      "customTitle": null,
+      "url": null,
+      "folderPath": []
+    },
+    {
+      "kind": "pin",
+      "title": "After the folder with no list",
+      "customTitle": null,
+      "url": "https://example.com/after",
+      "folderPath": []
+    },
+    {
+      "kind": "folder",
+      "title": "Only bookmarklets",
+      "customTitle": null,
+      "url": null,
+      "folderPath": []
+    },
+    {
+      "kind": "folder",
+      "title": "Outer",
+      "customTitle": null,
+      "url": null,
+      "folderPath": []
+    },
+    {
+      "kind": "folder",
+      "title": "Inner, empty",
+      "customTitle": null,
+      "url": null,
+      "folderPath": [
+        "Outer"
+      ]
+    },
+    {
+      "kind": "folder",
+      "title": "Two headings in a row",
+      "customTitle": null,
+      "url": null,
+      "folderPath": []
+    },
+    {
+      "kind": "folder",
+      "title": "The second one gets the list",
+      "customTitle": null,
+      "url": null,
+      "folderPath": []
+    },
+    {
+      "kind": "pin",
+      "title": "In the second one",
+      "customTitle": null,
+      "url": "https://example.com/second",
+      "folderPath": [
+        "The second one gets the list"
+      ]
+    },
+    {
+      "kind": "folder",
+      "title": "Last, with no list",
+      "customTitle": null,
+      "url": null,
+      "folderPath": []
+    }
+  ]
+}

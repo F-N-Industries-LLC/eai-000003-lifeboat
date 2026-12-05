@@ -1,147 +1,107 @@
 using System.Globalization;
 using System.Text.Json;
-using Lifeboat.Core.Backup;
+using Lifeboat.Core.Import;
 using Lifeboat.Core.Model;
 using Lifeboat.Core.Sidebar;
 
 namespace Lifeboat.Core.ArcImport;
 
 /// <summary>The part of an Arc sidebar file that could not be read. A refused import changes nothing.</summary>
-public enum ArcRefusalPart { Json, Sidebar, Spaces, Items }
+public enum ArcRefusalPart { Size, Json, Sidebar, Spaces }
 
-public sealed record ArcCounts(int Spaces, int Folders, int PinnedTabs, int Favorites)
+/// <summary>What the summary names as not imported (F2 requirement 8, X1 item 1).</summary>
+public sealed record ArcSkipped(int UnpinnedTabs, int Easels, int Boosts, int SplitViews, int Duplicates, int Orphans, int Other);
+
+/// <summary>A Space of the file, for the preview.</summary>
+/// <param name="ArcProfile">The Arc profile the Space was on: "Default", or the profile's folder name.</param>
+/// <param name="ArcId">Arc's own id of the Space, kept so that a later import finds the same Space again.</param>
+/// <param name="Note">Null, or <see cref="NoPinnedSection"/> when the file does not say where the Space's pinned tabs are.</param>
+public sealed record ArcSpaceInfo(string Name, string Color, string? Icon, string ArcProfile = ArcSpaceInfo.DefaultProfile, string? ArcId = null, string? Note = null)
 {
-    /// <summary>What the preview reads, for example "3 Spaces, 40 pinned tabs".</summary>
-    public string PreviewText()
-    {
-        var parts = new List<string> { Plural(Spaces, "Space", "Spaces"), Plural(PinnedTabs, "pinned tab", "pinned tabs") };
-        if (Folders > 0) parts.Add(Plural(Folders, "folder", "folders"));
-        if (Favorites > 0) parts.Add(Plural(Favorites, "favorite", "favorites"));
-        return string.Join(", ", parts);
-    }
+    public const string DefaultProfile = "Default";
+    public const string NoPinnedSection = "noPinnedSection";
 
-    private static string Plural(int count, string one, string many) =>
-        $"{count.ToString(CultureInfo.InvariantCulture)} {(count == 1 ? one : many)}";
-}
-
-/// <summary>What the summary names as not imported (F2 requirement 8).</summary>
-public sealed record ArcSkipped(int UnpinnedTabs, int Easels, int Boosts, int SplitViews, int Duplicates, int Other);
-
-public sealed record ArcSpaceInfo(string Name, string Color, string? Icon);
-
-/// <summary>One imported item, in the shape of the shared expected-result files.</summary>
-public sealed record ArcRow(string? Space, ItemKind Kind, string Title, string? CustomTitle, string? Url, IReadOnlyList<string> FolderPath)
-{
-    public bool Equals(ArcRow? other) =>
-        other is not null && Space == other.Space && Kind == other.Kind && Title == other.Title &&
-        CustomTitle == other.CustomTitle && Url == other.Url && FolderPath.SequenceEqual(other.FolderPath);
-
-    public override int GetHashCode() => HashCode.Combine(Space, Kind, Title, Url);
-
-    /// <summary>Every item of a document as rows: favorites first, then each Space depth first.</summary>
-    public static IReadOnlyList<ArcRow> FromDocument(LifeboatDocument document) =>
-        BackupMerger.InTreeOrder(document)
-            .Select(item => new ArcRow(document.Space(item.SpaceId)?.Name, item.Kind, item.Title, item.CustomTitle, item.Url, document.FolderPath(item)))
-            .ToArray();
+    /// <summary>What the preview says beside a Space that is imported empty (X1 item 2), or null.</summary>
+    public string? NoteText => Note == NoPinnedSection
+        ? "Arc's file does not say where this Space's pinned tabs are, so it is imported empty."
+        : null;
 }
 
 /// <summary>What importing a sidebar file brings in, with every listed Space ticked or some left out.</summary>
 public sealed class ArcImportResult
 {
-    public required ArcCounts Counts { get; init; }
+    public required ImportCounts Counts { get; init; }
     public required ArcSkipped Skipped { get; init; }
     public required IReadOnlyList<ArcSpaceInfo> Spaces { get; init; }
-    public required IReadOnlyList<ArcRow> Items { get; init; }
+    public required IReadOnlyList<ImportRow> Items { get; init; }
     /// <summary>Favorites beyond the twelfth that had no ticked Space to become pinned tabs in. Zero unless every Space is unticked.</summary>
     public int FavoritesNotPlaced { get; init; }
+    /// <summary>The same content as trees, for the planner.</summary>
+    public required SidebarImport Import { get; init; }
 }
 
 /// <summary>A sidebar file that was read. Nothing has been imported yet.</summary>
 public sealed class ArcSidebar
 {
-    internal sealed class Node
-    {
-        public required bool IsFolder;
-        public required string Title;
-        public string? CustomTitle;
-        public string? Url;
-        public List<Node> Children = [];
-    }
-
     internal sealed class SpaceData
     {
         public required ArcSpaceInfo Info;
-        public List<Node> Pinned = [];
+        /// <summary>The pinned section as Arc has it, folders nested as deep as the reader went.</summary>
+        public List<ImportNode> Pinned = [];
     }
 
     internal List<SpaceData> SpaceList { get; } = [];
-    internal List<Node> FavoriteList { get; } = [];
-    internal ArcSkipped BaseSkipped { get; set; } = new(0, 0, 0, 0, 0, 0);
+    /// <summary>Every profile's favorites, the default profile first, each address once.</summary>
+    internal List<ImportNode> FavoriteList { get; } = [];
+    internal ArcSkipped BaseSkipped { get; set; } = new(0, 0, 0, 0, 0, 0, 0);
 
     /// <summary>Every Space in the file, in sidebar order, for the preview's tick list.</summary>
     public IReadOnlyList<ArcSpaceInfo> Spaces => SpaceList.Select(s => s.Info).ToArray();
 
     /// <summary>
-    /// The import with the given Spaces left out (none by default). Favorites beyond the twelfth
-    /// become pinned tabs at the end of the first Space that is being imported.
+    /// The import with the given Spaces left out (none by default). The first twelve favorites stay
+    /// favorites; each extra becomes a pinned tab at the end of the first imported Space of its own
+    /// Arc profile, or of the first imported Space when its profile has none.
     /// </summary>
     public ArcImportResult Resolve(IReadOnlySet<string>? untickedSpaces = null)
     {
         var ticked = SpaceList.Where(s => untickedSpaces is null || !untickedSpaces.Contains(s.Info.Name)).ToList();
-        var rows = new List<ArcRow>();
         var duplicates = 0;
 
-        var favorites = FavoriteList.Take(SidebarRules.MaxFavorites).ToList();
-        var extra = FavoriteList.Skip(SidebarRules.MaxFavorites).ToList();
-        rows.AddRange(favorites.Select(f => new ArcRow(null, ItemKind.Favorite, f.Title, f.CustomTitle, f.Url, [])));
-
-        var notPlaced = ticked.Count == 0 ? extra.Count : 0;
-        for (var index = 0; index < ticked.Count; index++)
+        var import = new SidebarImport { IdProperty = SourceIds.Arc };
+        import.Favorites.AddRange(FavoriteList.Take(SidebarRules.MaxFavorites));
+        var seen = new List<HashSet<string>>(ticked.Count);
+        foreach (var space in ticked)
         {
-            var space = ticked[index];
-            var spaceRows = new List<ArcRow>();
-            Flatten(space.Info.Name, space.Pinned, [], spaceRows);
-            if (index == 0)
+            var addresses = new HashSet<string>(StringComparer.Ordinal);
+            import.Spaces.Add(new ImportSpace
             {
-                var pinned = spaceRows.Where(r => r.Kind == ItemKind.Pin).Select(r => Address.Normalize(r.Url)).ToHashSet(StringComparer.Ordinal);
-                foreach (var favorite in extra)
-                {
-                    if (!pinned.Add(Address.Normalize(favorite.Url)))
-                    {
-                        duplicates++;
-                        continue;
-                    }
-                    spaceRows.Add(new ArcRow(space.Info.Name, ItemKind.Pin, favorite.Title, favorite.CustomTitle, favorite.Url, []));
-                }
-            }
-            rows.AddRange(spaceRows);
+                Name = space.Info.Name, Color = space.Info.Color, Icon = space.Info.Icon, SourceId = space.Info.ArcId,
+                Profile = space.Info.ArcProfile, Nodes = SidebarImport.Shape(space.Pinned, addresses, ref duplicates),
+            });
+            seen.Add(addresses);
         }
 
+        var notPlaced = 0;
+        foreach (var extra in FavoriteList.Skip(SidebarRules.MaxFavorites))
+        {
+            var at = ticked.FindIndex(s => s.Info.ArcProfile == extra.Profile);
+            if (at < 0) at = ticked.Count > 0 ? 0 : -1;
+            if (at < 0) notPlaced++;
+            else if (seen[at].Add(Address.Normalize(extra.Url))) import.Spaces[at].Nodes.Add(extra);
+            else duplicates++;
+        }
+
+        var rows = import.Rows();
         return new ArcImportResult
         {
             Spaces = ticked.Select(s => s.Info).ToArray(),
             Items = rows,
-            Counts = new ArcCounts(
-                ticked.Count,
-                rows.Count(r => r.Kind == ItemKind.Folder),
-                rows.Count(r => r.Kind == ItemKind.Pin),
-                rows.Count(r => r.Kind == ItemKind.Favorite)),
+            Counts = ImportCounts.Of(ticked.Count, rows),
             Skipped = BaseSkipped with { Duplicates = BaseSkipped.Duplicates + duplicates },
             FavoritesNotPlaced = notPlaced,
+            Import = import,
         };
-    }
-
-    private static void Flatten(string space, List<Node> nodes, IReadOnlyList<string> path, List<ArcRow> rows)
-    {
-        foreach (var node in nodes)
-        {
-            if (node.IsFolder)
-            {
-                rows.Add(new ArcRow(space, ItemKind.Folder, node.Title, null, null, path));
-                Flatten(space, node.Children, [.. path, node.Title], rows);
-            }
-            else rows.Add(new ArcRow(space, ItemKind.Pin, node.Title, node.CustomTitle, node.Url, path));
-        }
     }
 }
 
@@ -163,34 +123,47 @@ public sealed class ArcParseOutcome
         RefusedPart = part,
         Message = part switch
         {
+            ArcRefusalPart.Size => "This file is too large to be Arc's sidebar: it is over 64 MB. Nothing was changed.",
             ArcRefusalPart.Json => "Arc's sidebar file could not be read: the file itself is damaged or cut off. Nothing was changed.",
             ArcRefusalPart.Sidebar => "This file has no Arc sidebar in it: the sidebar part is missing. Nothing was changed.",
-            ArcRefusalPart.Spaces => "Arc's sidebar file could not be imported: its list of Spaces is missing or incomplete. Nothing was changed.",
-            _ => "Arc's sidebar file could not be imported: some tabs or folders in its list of items belong to a folder that is no longer there. Nothing was changed.",
+            _ => "Arc's sidebar file could not be imported: its list of Spaces is empty. Nothing was changed.",
         },
     };
 }
 
 /// <summary>
-/// Reads Arc's StorableSidebar.json (F2). The format and every rule applied here are fixed by
-/// shared/fixtures/arc/FORMAT.md; anything that page does not recognise is refused, skipped and
-/// counted, or ignored exactly as it says.
+/// Reads Arc's StorableSidebar.json (F2, X1). The format and every rule applied here are fixed by
+/// shared/fixtures/arc/FORMAT.md. A real sidebar is never refused over one stray item: only a file
+/// that is too large, is not JSON, holds no sidebar or holds no Space is refused; everything else
+/// is imported, skipped and counted, or ignored exactly as that page says.
 /// </summary>
 public static class ArcImporter
 {
     public const string DefaultSpaceId = "thebrowser.company.defaultPersonalSpaceID";
 
-    public static readonly IReadOnlyList<string> FallbackPalette =
-        ["#3B82F6", "#EF4444", "#F59E0B", "#10B981", "#8B5CF6", "#EC4899", "#14B8A6", "#64748B"];
+    public static IReadOnlyList<string> FallbackPalette => Palette.Fallback;
+
+    /// <summary>Read a sidebar file from disk. The length is checked before the file is read, and the file is only ever opened for reading.</summary>
+    /// <exception cref="IOException">The file could not be opened.</exception>
+    public static ArcParseOutcome ReadFile(string path, string? boostsFolder = null)
+    {
+        var bytes = ImportLimits.ReadFile(path);
+        return bytes is null ? ArcParseOutcome.Refused(ArcRefusalPart.Size) : Parse(bytes.AsMemory(), boostsFolder);
+    }
 
     /// <param name="bytes">The file's bytes.</param>
     /// <param name="boostsFolder">Arc's Boosts folder, when one was found beside the file. Only counted, never read.</param>
-    public static ArcParseOutcome Parse(ReadOnlySpan<byte> bytes, string? boostsFolder = null)
+    public static ArcParseOutcome Parse(ReadOnlySpan<byte> bytes, string? boostsFolder = null) =>
+        bytes.Length > ImportLimits.MaxBytes ? ArcParseOutcome.Refused(ArcRefusalPart.Size) : Parse(bytes.ToArray().AsMemory(), boostsFolder);
+
+    public static ArcParseOutcome Parse(ReadOnlyMemory<byte> bytes, string? boostsFolder = null)
     {
+        if (bytes.Length > ImportLimits.MaxBytes) return ArcParseOutcome.Refused(ArcRefusalPart.Size);
+        if (bytes.Span.StartsWith(System.Text.Encoding.UTF8.Preamble)) bytes = bytes[System.Text.Encoding.UTF8.Preamble.Length..];
         JsonDocument document;
         try
         {
-            document = JsonDocument.Parse(LifeboatJson.WithoutBom(bytes).ToArray(), new JsonDocumentOptions { MaxDepth = 256 });
+            document = JsonDocument.Parse(bytes, new JsonDocumentOptions { MaxDepth = 1024 });
         }
         catch (JsonException)
         {
@@ -205,22 +178,36 @@ public static class ArcImporter
                 !sidebarElement.TryGetProperty("containers", out var containers) || containers.ValueKind != JsonValueKind.Array)
                 return ArcParseOutcome.Refused(ArcRefusalPart.Sidebar);
 
-            JsonElement? main = null;
+            // The main sidebar: the container object right after the first "global" marker; failing that, the one with the most Spaces.
             var list = containers.EnumerateArray().ToList();
+            JsonElement? main = null;
             for (var i = 0; i < list.Count; i++)
             {
                 if (list[i].ValueKind != JsonValueKind.Object || !list[i].TryGetProperty("global", out _)) continue;
-                if (i + 1 < list.Count) main = list[i + 1];
+                if (i + 1 < list.Count && IsContainer(list[i + 1])) main = list[i + 1];
                 break;
             }
-            if (main is not { ValueKind: JsonValueKind.Object } mainSidebar ||
-                !mainSidebar.TryGetProperty("spaces", out var spacesArray) || spacesArray.ValueKind != JsonValueKind.Array ||
-                !mainSidebar.TryGetProperty("items", out var itemsArray) || itemsArray.ValueKind != JsonValueKind.Array)
-                return ArcParseOutcome.Refused(ArcRefusalPart.Sidebar);
-
-            return new Reader(mainSidebar, spacesArray, itemsArray, boostsFolder).Read();
+            if (main is null)
+            {
+                var most = -1;
+                foreach (var candidate in list)
+                {
+                    if (!IsContainer(candidate)) continue;
+                    var count = candidate.GetProperty("spaces").EnumerateArray().Count(e => e.ValueKind == JsonValueKind.Object);
+                    if (count <= most) continue;
+                    main = candidate;
+                    most = count;
+                }
+            }
+            if (main is not { } mainSidebar) return ArcParseOutcome.Refused(ArcRefusalPart.Sidebar);
+            return new Reader(mainSidebar, mainSidebar.GetProperty("spaces"), mainSidebar.GetProperty("items"), boostsFolder).Read();
         }
     }
+
+    private static bool IsContainer(JsonElement element) =>
+        element.ValueKind == JsonValueKind.Object &&
+        element.TryGetProperty("spaces", out var spaces) && spaces.ValueKind == JsonValueKind.Array &&
+        element.TryGetProperty("items", out var items) && items.ValueKind == JsonValueKind.Array;
 
     public static int CountBoosts(string? boostsFolder)
     {
@@ -236,7 +223,21 @@ public static class ArcImporter
         }
     }
 
+    /// <summary>"Default", or the folder name of a custom profile, written with or without the "_0" wrapper.</summary>
+    internal static string ProfileName(JsonElement? value)
+    {
+        if (value is not { ValueKind: JsonValueKind.Object } profile ||
+            !profile.TryGetProperty("custom", out var custom) || custom.ValueKind != JsonValueKind.Object)
+            return ArcSpaceInfo.DefaultProfile;
+        var inner = custom.TryGetProperty("_0", out var wrapped) && wrapped.ValueKind == JsonValueKind.Object ? wrapped : custom;
+        return inner.TryGetProperty("directoryBasename", out var name) && name.ValueKind == JsonValueKind.String && name.GetString()!.Length > 0
+            ? name.GetString()!
+            : ArcSpaceInfo.DefaultProfile;
+    }
+
     private enum Kind { Tab, Folder, LiveFolder, SplitView, Easel, Other }
+
+    private enum Walk { Pinned, Favorites, Unpinned }
 
     private sealed class Reader(JsonElement main, JsonElement spacesArray, JsonElement itemsArray, string? boostsFolder)
     {
@@ -244,49 +245,10 @@ public static class ArcImporter
         private readonly List<(string Id, JsonElement Item)> _fileOrder = [];
         private readonly Dictionary<string, List<string>> _byParent = new(StringComparer.Ordinal);
         private readonly HashSet<string> _visited = new(StringComparer.Ordinal);
-        private int _unpinned, _easels, _splitViews, _duplicates, _other;
+        private int _unpinned, _easels, _splitViews, _duplicates, _orphans, _other;
 
         public ArcParseOutcome Read()
         {
-            var spaces = spacesArray.EnumerateArray().Where(e => e.ValueKind == JsonValueKind.Object).ToList();
-            if (spaces.Count == 0) return ArcParseOutcome.Refused(ArcRefusalPart.Spaces);
-
-            var sectionIds = new HashSet<string>(StringComparer.Ordinal);
-            var sections = new List<(string Pinned, string? Unpinned)>();
-            foreach (var space in spaces)
-            {
-                string? pinned = null, unpinned = null;
-                foreach (var key in (string[])["containerIDs", "newContainerIDs"])
-                {
-                    if (!space.TryGetProperty(key, out var array) || array.ValueKind != JsonValueKind.Array) continue;
-                    var elements = array.EnumerateArray().ToList();
-                    for (var i = 0; i + 1 < elements.Count; i++)
-                    {
-                        if (elements[i + 1].ValueKind != JsonValueKind.String) continue;
-                        var id = elements[i + 1].GetString()!;
-                        if (IsMarker(elements[i], "pinned"))
-                        {
-                            sectionIds.Add(id);
-                            pinned ??= id;
-                        }
-                        else if (IsMarker(elements[i], "unpinned"))
-                        {
-                            sectionIds.Add(id);
-                            unpinned ??= id;
-                        }
-                    }
-                }
-                if (pinned is null) return ArcParseOutcome.Refused(ArcRefusalPart.Spaces);
-                sections.Add((pinned, unpinned));
-            }
-
-            var favoriteRoots = new List<string>();
-            if (main.TryGetProperty("topAppsContainerIDs", out var topApps) && topApps.ValueKind == JsonValueKind.Array)
-                foreach (var element in topApps.EnumerateArray())
-                    if (element.ValueKind == JsonValueKind.String && !favoriteRoots.Contains(element.GetString()!))
-                        favoriteRoots.Add(element.GetString()!);
-            sectionIds.UnionWith(favoriteRoots);
-
             foreach (var element in itemsArray.EnumerateArray())
             {
                 if (element.ValueKind != JsonValueKind.Object) continue;
@@ -303,62 +265,107 @@ public static class ArcImporter
                 children.Add(id);
             }
 
-            // A tab or folder whose parent is nowhere in the file would be lost without a word: refuse.
+            var spaces = spacesArray.EnumerateArray().Where(e => e.ValueKind == JsonValueKind.Object).ToList();
+            if (spaces.Count == 0) return ArcParseOutcome.Refused(ArcRefusalPart.Spaces);
+
+            // Sections: newContainerIDs first, containerIDs for what it lacks, label by label.
+            var knownSections = new HashSet<string>(StringComparer.Ordinal);
+            var sections = new List<(string? Pinned, string? Unpinned)>();
+            foreach (var space in spaces)
+            {
+                string? pinned = null, unpinned = null;
+                foreach (var key in (string[])["newContainerIDs", "containerIDs"])
+                {
+                    if (!space.TryGetProperty(key, out var array) || array.ValueKind != JsonValueKind.Array) continue;
+                    var elements = array.EnumerateArray().ToList();
+                    for (var i = 0; i + 1 < elements.Count; i++)
+                    {
+                        if (elements[i + 1].ValueKind != JsonValueKind.String) continue;
+                        var id = elements[i + 1].GetString()!;
+                        if (IsLabel(elements[i], "pinned"))
+                        {
+                            knownSections.Add(id);
+                            pinned ??= id;
+                        }
+                        if (IsLabel(elements[i], "unpinned"))
+                        {
+                            knownSections.Add(id);
+                            unpinned ??= id;
+                        }
+                    }
+                }
+                sections.Add((pinned, unpinned));
+            }
+            var profiles = spaces.Select(s => ProfileName(s.TryGetProperty("profile", out var p) ? p : null)).ToList();
+
+            // Favorites roots, each on the profile written just before it.
+            var favoriteRoots = new List<(string Id, string Profile)>();
+            if (main.TryGetProperty("topAppsContainerIDs", out var topApps) && topApps.ValueKind == JsonValueKind.Array)
+            {
+                var elements = topApps.EnumerateArray().ToList();
+                for (var i = 0; i < elements.Count; i++)
+                {
+                    if (elements[i].ValueKind != JsonValueKind.String) continue;
+                    var id = elements[i].GetString()!;
+                    if (favoriteRoots.Any(r => r.Id == id)) continue;
+                    var profile = i > 0 && elements[i - 1].ValueKind == JsonValueKind.Object ? ProfileName(elements[i - 1]) : ArcSpaceInfo.DefaultProfile;
+                    favoriteRoots.Add((id, profile));
+                }
+            }
+            knownSections.UnionWith(favoriteRoots.Select(r => r.Id));
+            var profileOrder = new List<string> { ArcSpaceInfo.DefaultProfile };
+            foreach (var (_, profile) in favoriteRoots)
+                if (!profileOrder.Contains(profile)) profileOrder.Add(profile);
+
+            // A tab or folder whose parent is neither an item nor a section anyone names cannot be placed: counted, never a reason to refuse.
             foreach (var (_, item) in _fileOrder)
             {
                 if (!item.TryGetProperty("data", out var data) || data.ValueKind != JsonValueKind.Object) continue;
                 if (!data.TryGetProperty("tab", out _) && !data.TryGetProperty("list", out _)) continue;
                 var parent = ParentOf(item);
-                if (parent is not null && !_items.ContainsKey(parent) && !sectionIds.Contains(parent))
-                    return ArcParseOutcome.Refused(ArcRefusalPart.Items);
+                if (parent is not null && !_items.ContainsKey(parent) && !knownSections.Contains(parent)) _orphans++;
             }
 
             var sidebar = new ArcSidebar();
 
-            // Favorites: every profile's, in order, with repeats dropped.
-            var candidates = new List<ArcSidebar.Node>();
-            foreach (var root in favoriteRoots) WalkFavorites(root, candidates);
+            // Favorites: profile by profile, the default profile first, each address once.
             var seen = new HashSet<string>(StringComparer.Ordinal);
-            foreach (var favorite in candidates)
+            foreach (var profile in profileOrder)
+            foreach (var (root, rootProfile) in favoriteRoots)
             {
-                if (seen.Add(Address.Normalize(favorite.Url))) sidebar.FavoriteList.Add(favorite);
-                else _duplicates++;
+                if (rootProfile != profile) continue;
+                var found = new List<ImportNode>();
+                WalkSection(root, Walk.Favorites, 1, found, profile);
+                foreach (var favorite in found)
+                {
+                    if (seen.Add(Address.Normalize(favorite.Url))) sidebar.FavoriteList.Add(favorite);
+                    else _duplicates++;
+                }
             }
 
             var names = new List<string>();
             for (var index = 0; index < spaces.Count; index++)
             {
                 var space = spaces[index];
+                var (pinned, unpinned) = sections[index];
                 var data = new ArcSidebar.SpaceData
                 {
-                    Info = new ArcSpaceInfo(NameOf(space, index, names), ColorOf(space, index), IconOf(space)),
+                    Info = new ArcSpaceInfo(
+                        NameOf(space, index, names), ColorOf(space, index), IconOf(space), profiles[index],
+                        space.TryGetProperty("id", out var spaceId) && spaceId.ValueKind == JsonValueKind.String ? spaceId.GetString() : null,
+                        pinned is null ? ArcSpaceInfo.NoPinnedSection : null),
                 };
                 names.Add(data.Info.Name);
-                WalkPinned(sections[index].Pinned, 1, data.Pinned);
-                var pinnedSeen = new HashSet<string>(StringComparer.Ordinal);
-                DropRepeats(data.Pinned, pinnedSeen);
-                if (sections[index].Unpinned is { } unpinned) WalkUnpinned(unpinned);
+                if (pinned is not null) WalkSection(pinned, Walk.Pinned, 1, data.Pinned, null);
+                if (unpinned is not null) WalkSection(unpinned, Walk.Unpinned, 1, [], null);
                 sidebar.SpaceList.Add(data);
             }
 
-            sidebar.BaseSkipped = new ArcSkipped(_unpinned, _easels, CountBoosts(boostsFolder), _splitViews, _duplicates, _other);
+            sidebar.BaseSkipped = new ArcSkipped(_unpinned, _easels, CountBoosts(boostsFolder), _splitViews, _duplicates, _orphans, _other);
             return ArcParseOutcome.Ok(sidebar);
         }
 
-        private void DropRepeats(List<ArcSidebar.Node> nodes, HashSet<string> seen)
-        {
-            for (var i = 0; i < nodes.Count; i++)
-            {
-                if (nodes[i].IsFolder) DropRepeats(nodes[i].Children, seen);
-                else if (!seen.Add(Address.Normalize(nodes[i].Url)))
-                {
-                    nodes.RemoveAt(i--);
-                    _duplicates++;
-                }
-            }
-        }
-
-        private static bool IsMarker(JsonElement element, string label) =>
+        private static bool IsLabel(JsonElement element, string label) =>
             (element.ValueKind == JsonValueKind.String && element.GetString() == label) ||
             (element.ValueKind == JsonValueKind.Object && element.TryGetProperty(label, out _));
 
@@ -389,7 +396,7 @@ public static class ArcImporter
             return result;
         }
 
-        private Kind KindOf(JsonElement item)
+        private static Kind KindOf(JsonElement item)
         {
             if (!item.TryGetProperty("data", out var data) || data.ValueKind != JsonValueKind.Object) return Kind.Other;
             if (data.TryGetProperty("tab", out _)) return Kind.Tab;
@@ -400,84 +407,66 @@ public static class ArcImporter
             return Kind.Other;
         }
 
-        /// <summary>Counts the kinds that are skipped wherever they are. True when the kind was one of them.</summary>
-        private bool CountSkippedKind(Kind kind)
-        {
-            switch (kind)
-            {
-                case Kind.SplitView: _splitViews++; return true;
-                case Kind.Easel: _easels++; return true;
-                case Kind.LiveFolder or Kind.Other: _other++; return true;
-                default: return false;
-            }
-        }
-
-        private ArcSidebar.Node? TabNode(JsonElement item)
+        private static ImportNode? TabNode(string id, JsonElement item, string? profile)
         {
             var tab = item.GetProperty("data").GetProperty("tab");
             var url = tab.ValueKind == JsonValueKind.Object ? Text(tab, "savedURL") : "";
-            if (!url.StartsWith("http://", StringComparison.OrdinalIgnoreCase) && !url.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
-                return null;
+            if (url.Length == 0 || !ImportAddresses.IsImportable(url)) return null;
+            url = ImportAddresses.StripCredentials(url);
             var title = Text(tab, "savedTitle");
             if (title.Length == 0) title = url;
             var custom = Text(item, "title");
-            return new ArcSidebar.Node { IsFolder = false, Title = title, Url = url, CustomTitle = custom.Length > 0 && custom != title ? custom : null };
+            return new ImportNode
+            {
+                IsFolder = false, Title = title, Url = url, CustomTitle = custom.Length > 0 && custom != title ? custom : null,
+                SourceId = id, Profile = profile,
+            };
         }
 
-        private void WalkPinned(string parentId, int level, List<ArcSidebar.Node> into)
+        /// <summary>
+        /// Walk a section. <paramref name="level"/> is the level of the parent's children: 1 for a
+        /// section's own items. The recursion is bounded by <see cref="ImportLimits.MaxWalkLevel"/>
+        /// and by each item being visited at most once.
+        /// </summary>
+        private void WalkSection(string parentId, Walk mode, int level, List<ImportNode> into, string? profile)
         {
             foreach (var id in Children(parentId))
             {
                 if (!_visited.Add(id)) continue;
                 var item = _items[id];
-                var kind = KindOf(item);
-                if (CountSkippedKind(kind)) continue;
-                if (kind == Kind.Tab)
+                switch (KindOf(item))
                 {
-                    if (TabNode(item) is { } node) into.Add(node);
-                    else _other++;
-                    continue;
+                    case Kind.Tab:
+                        if (mode == Walk.Unpinned) _unpinned++;
+                        else if (TabNode(id, item, profile) is { } node) into.Add(node);
+                        else _other++;
+                        break;
+                    case Kind.Folder:
+                        if (level > ImportLimits.MaxWalkLevel)
+                        {
+                            // Too deep to follow: skipped whole, counted once.
+                            _other++;
+                            break;
+                        }
+                        if (mode == Walk.Pinned)
+                        {
+                            var name = Text(item, "title");
+                            var folder = new ImportNode { IsFolder = true, Title = name.Length > 0 ? name : "Untitled Folder", SourceId = id };
+                            into.Add(folder);
+                            WalkSection(id, mode, level + 1, folder.Children, profile);
+                        }
+                        else WalkSection(id, mode, level + 1, into, profile);
+                        break;
+                    case Kind.SplitView:
+                        _splitViews++;
+                        break;
+                    case Kind.Easel:
+                        _easels++;
+                        break;
+                    default:
+                        _other++;
+                        break;
                 }
-                if (level > SidebarRules.MaxFolderDepth)
-                {
-                    // Too deep to be a folder: its contents take its place.
-                    WalkPinned(id, level + 1, into);
-                    continue;
-                }
-                var name = Text(item, "title");
-                var folder = new ArcSidebar.Node { IsFolder = true, Title = name.Length > 0 ? name : "Untitled Folder" };
-                into.Add(folder);
-                WalkPinned(id, level + 1, folder.Children);
-            }
-        }
-
-        private void WalkUnpinned(string parentId)
-        {
-            foreach (var id in Children(parentId))
-            {
-                if (!_visited.Add(id)) continue;
-                var item = _items[id];
-                var kind = KindOf(item);
-                if (CountSkippedKind(kind)) continue;
-                if (kind == Kind.Tab) _unpinned++;
-                else WalkUnpinned(id);
-            }
-        }
-
-        private void WalkFavorites(string parentId, List<ArcSidebar.Node> into)
-        {
-            foreach (var id in Children(parentId))
-            {
-                if (!_visited.Add(id)) continue;
-                var item = _items[id];
-                var kind = KindOf(item);
-                if (CountSkippedKind(kind)) continue;
-                if (kind == Kind.Tab)
-                {
-                    if (TabNode(item) is { } node) into.Add(node);
-                    else _other++;
-                }
-                else WalkFavorites(id, into);
             }
         }
 
@@ -490,7 +479,9 @@ public static class ArcImporter
         {
             var name = Text(space, "title");
             if (name.Length == 0)
-                name = Text(space, "id") == DefaultSpaceId ? "Personal" : $"Space {(index + 1).ToString(CultureInfo.InvariantCulture)}";
+                name = space.TryGetProperty("id", out var id) && id.ValueKind == JsonValueKind.String && id.GetString() == DefaultSpaceId
+                    ? "Personal"
+                    : $"Space {(index + 1).ToString(CultureInfo.InvariantCulture)}";
             if (!taken.Contains(name, StringComparer.OrdinalIgnoreCase)) return name;
             for (var n = 2; ; n++)
             {
@@ -539,16 +530,17 @@ public static class ArcImporter
                             if (ColorFrom(element) is { } gradient) return gradient;
                 }
             }
-            return FallbackPalette[index % FallbackPalette.Count];
+            return Palette.Fallback[index % Palette.Fallback.Count];
         }
 
+        /// <summary>The emoji as Arc wrote it (variation selector included), the older code point, or "symbol:" and Arc's icon name. The emoji wins over a name.</summary>
         private static string? IconOf(JsonElement space)
         {
             if (Path(space, "customInfo", "iconType") is not { ValueKind: JsonValueKind.Object } icon) return null;
             if (icon.TryGetProperty("emoji_v2", out var v2) && v2.ValueKind == JsonValueKind.String && v2.GetString()!.Length > 0)
                 return v2.GetString();
             if (icon.TryGetProperty("emoji", out var emoji) && emoji.ValueKind == JsonValueKind.Number && emoji.TryGetInt32(out var codePoint) &&
-                codePoint is >= 0 and <= 0x10FFFF and not (>= 0xD800 and <= 0xDFFF))
+                codePoint is > 0 and <= 0x10FFFF and not (>= 0xD800 and <= 0xDFFF))
                 return char.ConvertFromUtf32(codePoint);
             if (icon.TryGetProperty("icon", out var name) && name.ValueKind == JsonValueKind.String && name.GetString()!.Length > 0)
                 return "symbol:" + name.GetString();
@@ -557,8 +549,16 @@ public static class ArcImporter
     }
 }
 
-/// <summary>The home browser the user chose for an imported Space (F2 requirement 4).</summary>
-public sealed record SpaceHome(string Browser, string? Profile = null, string? ProfileName = null);
+/// <summary>Comparing icons: an emoji is the same with or without the variation selector U+FE0F (X1 item 8).</summary>
+public static class Emoji
+{
+    public const char VariationSelector16 = '\uFE0F';
+
+    /// <summary>The icon with every U+FE0F removed, for comparison only. What is stored keeps the selector.</summary>
+    public static string? Comparable(string? icon) => icon?.Replace(VariationSelector16.ToString(), "", StringComparison.Ordinal);
+
+    public static bool Same(string? a, string? b) => string.Equals(Comparable(a), Comparable(b), StringComparison.Ordinal);
+}
 
 public sealed class ArcImportOptions
 {
@@ -570,145 +570,29 @@ public sealed class ArcImportOptions
     public required SpaceHome DefaultHome { get; init; }
 }
 
-/// <summary>What an import would add to this device. Nothing has been changed yet.</summary>
-public sealed class ArcImportPlan
+/// <summary>What an Arc import would add to this device. Nothing has been changed yet.</summary>
+public sealed class ArcImportPlan : SidebarImportPlan
 {
     /// <summary>The file's contents with the chosen Spaces, as the preview shows them.</summary>
     public required ArcImportResult Preview { get; init; }
-    /// <summary>The device's document as it will be.</summary>
-    public required LifeboatDocument Document { get; init; }
-    /// <summary>What this import adds. Everything that was already there is left as it is.</summary>
-    public required ArcCounts Added { get; init; }
-    public required IReadOnlyList<ArcRow> AddedRows { get; init; }
-    /// <summary>Ids of the Spaces and items this import creates, for Undo.</summary>
-    public required IReadOnlyList<string> AddedIds { get; init; }
 }
 
 public static class ArcImportPlanner
 {
     /// <summary>
-    /// Work out what importing adds to a device. Importing twice creates no duplicates: a Space
-    /// matches by name, a pinned tab by Space and address, a folder by Space, parent and name, and a
-    /// favorite by address (F2 requirement 6). Import opens no tabs.
+    /// Work out what importing adds to a device. Importing twice creates no duplicates, and a record
+    /// that carries its Arc id is found again even after the user renamed, moved or re-addressed it
+    /// (FORMAT.md, "Importing again"). Import opens no tabs.
     /// </summary>
     public static ArcImportPlan Plan(LifeboatDocument device, ArcSidebar sidebar, ArcImportOptions options, DateTimeOffset now)
     {
         var preview = sidebar.Resolve(options.UntickedSpaces);
-        var document = device.Clone();
-        var stamp = LifeboatJson.Stamp(now);
-        var addedRows = new List<ArcRow>();
-        var addedIds = new List<string>();
-        var spacesAdded = 0;
-
-        var spaceIds = new Dictionary<string, string>(StringComparer.Ordinal);
-        var matchedSpaces = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var info in preview.Spaces)
-        {
-            var existing = document.SpacesInOrder().FirstOrDefault(s =>
-                !matchedSpaces.Contains(s.Id) && string.Equals(s.Name.Trim(), info.Name.Trim(), StringComparison.OrdinalIgnoreCase));
-            if (existing is null)
-            {
-                var home = options.Homes is not null && options.Homes.TryGetValue(info.Name, out var chosen) ? chosen : options.DefaultHome;
-                var isSafari = new Drivers.BrowserId(home.Browser).IsSafari;
-                existing = new Space
-                {
-                    Id = LifeboatJson.NewId(),
-                    Name = info.Name,
-                    Color = info.Color,
-                    Icon = info.Icon,
-                    HomeBrowser = home.Browser,
-                    Profile = isSafari ? null : home.Profile,
-                    ProfileName = isSafari ? null : home.ProfileName,
-                    ArchivePeriod = ArchivePeriod.Hours12,
-                    Order = BackupMerger.NextOrder(document.Spaces.Select(s => s.Order)),
-                    UpdatedAt = stamp,
-                };
-                document.Spaces.Add(existing);
-                document.Tombstones?.RemoveAll(t => t.Id == existing.Id);
-                addedIds.Add(existing.Id);
-                spacesAdded++;
-            }
-            matchedSpaces.Add(existing.Id);
-            spaceIds[info.Name] = existing.Id;
-        }
-
-        Item Add(ItemKind kind, string? spaceId, string? parentId, ArcRow row, ArcRow reported)
-        {
-            var item = new Item
-            {
-                Id = LifeboatJson.NewId(),
-                Kind = kind,
-                SpaceId = spaceId,
-                ParentId = parentId,
-                Title = row.Title,
-                CustomTitle = kind == ItemKind.Folder ? null : row.CustomTitle,
-                Url = kind == ItemKind.Folder ? null : row.Url,
-                Collapsed = kind == ItemKind.Folder ? false : null,
-                Order = kind == ItemKind.Favorite
-                    ? BackupMerger.NextOrder(document.Favorites().Select(i => i.Order))
-                    : BackupMerger.NextOrder(document.Children(spaceId!, parentId).Select(i => i.Order)),
-                UpdatedAt = stamp,
-            };
-            document.Items.Add(item);
-            addedIds.Add(item.Id);
-            addedRows.Add(reported);
-            return item;
-        }
-
-        // Favorites. One that does not fit the grid of twelve waits to become a pinned tab.
-        var waiting = new List<ArcRow>();
-        foreach (var row in preview.Items.Where(r => r.Kind == ItemKind.Favorite))
-        {
-            if (document.Favorites().Any(f => Address.Same(f.Url, row.Url))) continue;
-            if (document.Favorites().Count() < SidebarRules.MaxFavorites) Add(ItemKind.Favorite, null, null, row, row);
-            else waiting.Add(row);
-        }
-
-        // Each Space's pinned zone, top to bottom.
-        var folderIds = new Dictionary<string, string>(StringComparer.Ordinal);
-        var matchedFolders = new HashSet<string>(StringComparer.Ordinal);
-        static string Key(string space, IEnumerable<string> path) => space + "\u0000" + string.Join("\u0000", path);
-        foreach (var row in preview.Items.Where(r => r.Kind != ItemKind.Favorite))
-        {
-            var spaceId = spaceIds[row.Space!];
-            var parentId = row.FolderPath.Count == 0 ? null : folderIds[Key(row.Space!, row.FolderPath)];
-            if (row.Kind == ItemKind.Folder)
-            {
-                var folder = document.Children(spaceId, parentId).FirstOrDefault(i =>
-                    i.Kind == ItemKind.Folder && !matchedFolders.Contains(i.Id) &&
-                    string.Equals(i.Title, row.Title, StringComparison.OrdinalIgnoreCase));
-                folder ??= Add(ItemKind.Folder, spaceId, parentId, row, row);
-                matchedFolders.Add(folder.Id);
-                folderIds[Key(row.Space!, [.. row.FolderPath, row.Title])] = folder.Id;
-                continue;
-            }
-            if (document.Items.Any(i => i.Kind == ItemKind.Pin && i.SpaceId == spaceId && Address.Same(i.Url, row.Url))) continue;
-            Add(ItemKind.Pin, spaceId, parentId, row, row);
-        }
-
-        // Favorites that did not fit, at the end of the first imported Space unless already pinned there.
-        if (preview.Spaces.Count > 0)
-        {
-            var first = preview.Spaces[0].Name;
-            var spaceId = spaceIds[first];
-            foreach (var row in waiting)
-            {
-                if (document.Items.Any(i => i.Kind == ItemKind.Pin && i.SpaceId == spaceId && Address.Same(i.Url, row.Url))) continue;
-                Add(ItemKind.Pin, spaceId, null, row, row with { Space = first, Kind = ItemKind.Pin });
-            }
-        }
-
+        var plan = SidebarImportPlanner.Plan(device, preview.Import, new SidebarImportOptions { Homes = options.Homes, DefaultHome = options.DefaultHome }, now);
         return new ArcImportPlan
         {
-            Preview = preview,
-            Document = document,
-            AddedRows = addedRows,
-            AddedIds = addedIds,
-            Added = new ArcCounts(
-                spacesAdded,
-                addedRows.Count(r => r.Kind == ItemKind.Folder),
-                addedRows.Count(r => r.Kind == ItemKind.Pin),
-                addedRows.Count(r => r.Kind == ItemKind.Favorite)),
+            Preview = preview, Document = plan.Document, Added = plan.Added, AddedRows = plan.AddedRows, AddedIds = plan.AddedIds,
+            Adopted = plan.Adopted, AlreadyHere = plan.AlreadyHere, FavoritesNotPlaced = plan.FavoritesNotPlaced + preview.FavoritesNotPlaced,
+            IdProperty = plan.IdProperty,
         };
     }
 }
@@ -764,6 +648,8 @@ public static class ArcRunningCheck
 {
     public const string ProcessName = "Arc";
     public const string Message = "Arc is running. Quit Arc before importing, because Arc may be writing its sidebar file.";
+    /// <summary>What goes with the Import Anyway choice (X1 item 10).</summary>
+    public const string ImportAnywayNote = "You can also import anyway: Lifeboat only reads Arc's file and never changes it, but the copy it reads may be a few seconds old.";
 
     /// <param name="isProcessRunning">Says whether a process of this name runs. Null asks the system.</param>
     public static bool IsArcRunning(Func<string, bool>? isProcessRunning = null) => (isProcessRunning ?? SystemCheck)(ProcessName);

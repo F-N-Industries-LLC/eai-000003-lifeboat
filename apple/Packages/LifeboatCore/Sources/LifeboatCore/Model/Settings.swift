@@ -18,6 +18,13 @@ public enum FeatureModule: String, Codable, Sendable, CaseIterable, Identifiable
     case boosts
     case media
     case pairing
+    // Build document section X. The ids are the ones the extension stores under `settings.modules`.
+    case recentTabs
+    case multiSelect
+    case otherImports
+    case openInBrowser
+    case guide
+    case diagnostics
 
     public var id: String { rawValue }
 
@@ -37,6 +44,12 @@ public enum FeatureModule: String, Codable, Sendable, CaseIterable, Identifiable
         case .boosts: return "Boosts"
         case .media: return "Media controls"
         case .pairing: return "Pairing with the extension"
+        case .recentTabs: return "Recent-tab picker"
+        case .multiSelect: return "Selecting several tabs"
+        case .otherImports: return "Bookmarks and other imports"
+        case .openInBrowser: return "Open in another browser"
+        case .guide: return "Getting-started guide"
+        case .diagnostics: return "Diagnostics log"
         }
     }
 }
@@ -47,6 +60,30 @@ public enum Appearance: String, Codable, Sendable, CaseIterable {
 
 public enum SidebarMode: String, Codable, Sendable, CaseIterable {
     case floating, dockedLeft, dockedRight
+}
+
+/// The text size of the sidebar. The raw values are shared with the extension.
+public enum SidebarTextSize: String, Codable, Sendable, CaseIterable {
+    case small, medium, large, larger
+
+    /// What row text is multiplied by.
+    public var scale: Double {
+        switch self {
+        case .small: return 0.9
+        case .medium: return 1
+        case .large: return 1.15
+        case .larger: return 1.3
+        }
+    }
+
+    public var title: String {
+        switch self {
+        case .small: return "Small"
+        case .medium: return "Medium"
+        case .large: return "Large"
+        case .larger: return "Larger"
+        }
+    }
 }
 
 /// How long archive entries are kept.
@@ -70,6 +107,9 @@ public struct Settings: JSONRecord {
         case appearance, sidebarMode, compactSidebar, connectedBrowsers, miniWindowEnabled, miniWindowBrowser
         case miniWindowIdleHours, archiveRetentionDays, commandBarReplacesNewTab, spacePerWindow, checkForUpdates
         case searchEngine, shortcuts, modules
+        // Build document section X. The names are shared with the extension.
+        case sidebarTextSize, folderHoverPreview, spaceWrapAround, commandBarTypos, bookmarksInCommandBar
+        case historyInCommandBar, closeHandoffTabs, handoffPatterns, sidebarEdgeReveal
     }
 
     public static let defaultSearchEngine = "https://www.google.com/search?q=%s"
@@ -160,6 +200,83 @@ public struct Settings: JSONRecord {
         allowed.remove(charactersIn: "&+=?#")
         let encoded = query.addingPercentEncoding(withAllowedCharacters: allowed) ?? query
         return URL(string: searchEngine.replacingOccurrences(of: "%s", with: encoded))
+    }
+
+    // MARK: Section X settings
+
+    /// The text size of the sidebar (X5 item 2). Default medium.
+    public var sidebarTextSize: SidebarTextSize {
+        get { raw.string("sidebarTextSize").flatMap(SidebarTextSize.init(rawValue:)) ?? .medium }
+        set { raw["sidebarTextSize"] = .string(newValue.rawValue) }
+    }
+
+    /// Resting the pointer on a collapsed folder lists what is inside (X5 item 3). Default true.
+    public var folderHoverPreview: Bool {
+        get { raw.bool("folderHoverPreview") ?? true }
+        set { raw["folderHoverPreview"] = .bool(newValue) }
+    }
+
+    /// Going past the last Space comes round to the first, and the other way (X5 item 6). Default true.
+    public var spaceWrapAround: Bool {
+        get { raw.bool("spaceWrapAround") ?? true }
+        set { raw["spaceWrapAround"] = .bool(newValue) }
+    }
+
+    /// The command bar forgives one typing mistake in a word (X6). Default true.
+    public var commandBarTypos: Bool {
+        get { raw.bool("commandBarTypos") ?? true }
+        set { raw["commandBarTypos"] = .bool(newValue) }
+    }
+
+    /// A paired browser's bookmarks are a source of the command bar (X9 item 2). Default false.
+    public var bookmarksInCommandBar: Bool {
+        get { raw.bool("bookmarksInCommandBar") ?? false }
+        set { raw["bookmarksInCommandBar"] = .bool(newValue) }
+    }
+
+    /// A paired browser's history is a source of the command bar (X9 item 2). Default false.
+    public var historyInCommandBar: Bool {
+        get { raw.bool("historyInCommandBar") ?? false }
+        set { raw["historyInCommandBar"] = .bool(newValue) }
+    }
+
+    /// Tabs that only launch another app are archived and closed a minute after they open (X9 item 5). Default false.
+    public var closeHandoffTabs: Bool {
+        get { raw.bool("closeHandoffTabs") ?? false }
+        set { raw["closeHandoffTabs"] = .bool(newValue) }
+    }
+
+    /// The user's own hand-off patterns beside the built-in ones: `host/path` with `*` for anything.
+    public var handoffPatterns: [String] {
+        get { (raw["handoffPatterns"]?.arrayValue ?? []).compactMap(\.stringValue) }
+        set { raw["handoffPatterns"] = .array(newValue.map(JSONValue.string)) }
+    }
+
+    /// Showing the sidebar by resting the pointer on the screen edge (X5 item 8). Mac and Windows
+    /// apps only; needs Accessibility permission. Default false.
+    public var sidebarEdgeReveal: Bool {
+        get { raw.bool("sidebarEdgeReveal") ?? false }
+        set { raw["sidebarEdgeReveal"] = .bool(newValue) }
+    }
+
+    /// When each setting last changed, for merging with a paired extension key by key (pairing
+    /// protocol, "Loose ends, decided"). Keys are setting names; an entry of `shortcuts` or
+    /// `modules` is `shortcuts.<id>` or `modules.<id>`. A key missing here counts as oldest.
+    public var settingsUpdatedAt: [String: Date] {
+        get {
+            var result: [String: Date] = [:]
+            for (key, value) in raw["settingsUpdatedAt"]?.objectValue ?? [:] {
+                if let time = value.stringValue.flatMap(LifeboatTime.parse) { result[key] = time }
+            }
+            return result
+        }
+        set {
+            if newValue.isEmpty {
+                raw["settingsUpdatedAt"] = nil
+            } else {
+                raw["settingsUpdatedAt"] = .object(newValue.mapValues { .string(LifeboatTime.format($0)) })
+            }
+        }
     }
 
     // MARK: Shortcuts

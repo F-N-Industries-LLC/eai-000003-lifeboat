@@ -1,0 +1,142 @@
+{
+  "description": "Importing chrome.html into a Space that already holds the items in 'existing' (the same row shape; this is the Space's pinned zone before the import). A link whose normalised address is already pinned anywhere in the Space is not added again and is counted under duplicates. A folder with the same parent and the same name, compared without regard to case, is used as it is, so 'Work' is not created a second time and its new links go into the existing 'work'. 'added' lists what the import adds, in file order, with folderPath as the file names the folders. Nothing already in the Space changes. Importing the same file again then adds nothing at all.",
+  "sample": "chrome.html",
+  "existing": [
+    {
+      "kind": "pin",
+      "title": "News (already pinned)",
+      "customTitle": null,
+      "url": "https://www.news.example.org",
+      "folderPath": []
+    },
+    {
+      "kind": "folder",
+      "title": "work",
+      "customTitle": null,
+      "url": null,
+      "folderPath": []
+    },
+    {
+      "kind": "pin",
+      "title": "CI",
+      "customTitle": null,
+      "url": "https://ci.example.com/pipelines/",
+      "folderPath": [
+        "work"
+      ]
+    },
+    {
+      "kind": "pin",
+      "title": "Flights",
+      "customTitle": null,
+      "url": "https://flights.example.net/search#results",
+      "folderPath": []
+    },
+    {
+      "kind": "pin",
+      "title": "Standup notes",
+      "customTitle": null,
+      "url": "https://docs.example.com/d/standup-notes",
+      "folderPath": []
+    }
+  ],
+  "addedCounts": {
+    "folders": 2,
+    "pinnedTabs": 9
+  },
+  "added": [
+    {
+      "kind": "pin",
+      "title": "Inbox – Example Mail",
+      "customTitle": null,
+      "url": "https://mail.example.com/inbox",
+      "folderPath": []
+    },
+    {
+      "kind": "pin",
+      "title": "Team Calendar",
+      "customTitle": null,
+      "url": "https://calendar.example.com/week",
+      "folderPath": []
+    },
+    {
+      "kind": "pin",
+      "title": "Issue tracker",
+      "customTitle": null,
+      "url": "https://tracker.example.com/board?view=mine&sort=updated",
+      "folderPath": [
+        "Work"
+      ]
+    },
+    {
+      "kind": "folder",
+      "title": "Docs",
+      "customTitle": null,
+      "url": null,
+      "folderPath": [
+        "Work"
+      ]
+    },
+    {
+      "kind": "pin",
+      "title": "API reference",
+      "customTitle": null,
+      "url": "https://developer.example.org/api/v2",
+      "folderPath": [
+        "Work",
+        "Docs"
+      ]
+    },
+    {
+      "kind": "pin",
+      "title": "Design system",
+      "customTitle": null,
+      "url": "https://design.example.org/system",
+      "folderPath": [
+        "Work",
+        "Docs"
+      ]
+    },
+    {
+      "kind": "pin",
+      "title": "Weeknight dinners",
+      "customTitle": null,
+      "url": "https://recipes.example.net/collections/weeknight",
+      "folderPath": []
+    },
+    {
+      "kind": "folder",
+      "title": "Travel",
+      "customTitle": null,
+      "url": null,
+      "folderPath": []
+    },
+    {
+      "kind": "pin",
+      "title": "Lisbon city guide",
+      "customTitle": null,
+      "url": "https://travel.example.org/guides/lisbon",
+      "folderPath": [
+        "Travel"
+      ]
+    },
+    {
+      "kind": "pin",
+      "title": "Sam's \"quoted\" search & more <beta>",
+      "customTitle": null,
+      "url": "https://search.example.com/?q=%22quoted%22&lang=en",
+      "folderPath": []
+    },
+    {
+      "kind": "pin",
+      "title": "Library holds",
+      "customTitle": null,
+      "url": "https://library.example.org/account/holds",
+      "folderPath": []
+    }
+  ],
+  "skipped": {
+    "duplicates": 3,
+    "nonWeb": 0
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "description": "An old export that is not UTF-8: the bytes are ISO-8859-1, so the file fails to decode as UTF-8. It is then read with every byte standing for the character of the same number (ISO-8859-1), never refused over its encoding. What the META line claims is not consulted.",
+  "exportedBy": "other",
+  "counts": {
+    "folders": 1,
+    "pinnedTabs": 2
+  },
+  "skipped": {
+    "duplicates": 0,
+    "nonWeb": 0
+  },
+  "items": [
+    {
+      "kind": "folder",
+      "title": "Cafés in München",
+      "customTitle": null,
+      "url": null,
+      "folderPath": []
+    },
+    {
+      "kind": "pin",
+      "title": "Café Zürich",
+      "customTitle": null,
+      "url": "https://example.com/caf%E9",
+      "folderPath": [
+        "Cafés in München"
+      ]
+    },
+    {
+      "kind": "pin",
+      "title": "Señor Año ¿qué tal?",
+      "customTitle": null,
+      "url": "https://example.org/ano",
+      "folderPath": [
+        "Cafés in München"
+      ]
+    }
+  ]
+}

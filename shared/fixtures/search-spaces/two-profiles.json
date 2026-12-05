@@ -1,0 +1,172 @@
+{
+  "exported" : "2026-12-04T22:10:00Z",
+  "format" : "search-spaces",
+  "profiles" : [
+    {
+      "everySpace" : [
+        {
+          "listed" : false,
+          "title" : "Example Mail",
+          "url" : "https://mail.example.com/"
+        },
+        {
+          "listed" : false,
+          "title" : "Calendar",
+          "url" : "https://calendar.example.com/"
+        },
+        {
+          "listed" : false,
+          "title" : "Example Chat",
+          "url" : "https://chat.example.com/"
+        },
+        {
+          "listed" : false,
+          "title" : "Drive",
+          "url" : "https://drive.example.com/my-files"
+        },
+        {
+          "listed" : false,
+          "title" : "Maps",
+          "url" : "https://maps.example.org/"
+        },
+        {
+          "listed" : false,
+          "title" : "Music",
+          "url" : "https://music.example.net/player"
+        },
+        {
+          "listed" : false,
+          "title" : "Video",
+          "url" : "https://video.example.net/"
+        },
+        {
+          "listed" : false,
+          "title" : "Notes",
+          "url" : "https://notes.example.org/"
+        },
+        {
+          "listed" : false,
+          "title" : "Tasks",
+          "url" : "https://tasks.example.com/today"
+        }
+      ],
+      "name" : "Personal",
+      "spaces" : [
+        {
+          "colour" : 2,
+          "folders" : [],
+          "groups" : [],
+          "icon" : "house",
+          "name" : "Home",
+          "pins" : [
+            {
+              "listed" : true,
+              "title" : "Example News",
+              "url" : "https://news.example.org/"
+            }
+          ],
+          "tabs" : []
+        },
+        {
+          "colour" : 5,
+          "folders" : [],
+          "groups" : [],
+          "icon" : "book",
+          "name" : "Reading",
+          "pins" : [
+            {
+              "listed" : true,
+              "title" : "Long reads",
+              "url" : "https://longreads.example.org/"
+            }
+          ],
+          "tabs" : []
+        }
+      ]
+    },
+    {
+      "everySpace" : [
+        {
+          "listed" : false,
+          "title" : "Work mail",
+          "url" : "https://mail.example.com/?account=work"
+        },
+        {
+          "listed" : false,
+          "title" : "Issue tracker",
+          "url" : "https://tracker.example.com/board"
+        },
+        {
+          "listed" : false,
+          "title" : "Team calendar",
+          "url" : "HTTPS://WWW.calendar.example.com/#week"
+        },
+        {
+          "listed" : false,
+          "title" : "Wiki",
+          "url" : "https://wiki.example.com/home"
+        },
+        {
+          "listed" : false,
+          "title" : "Current sprint",
+          "url" : "https://tracker.example.com/sprints/current/"
+        },
+        {
+          "listed" : false,
+          "title" : "Time tracking",
+          "url" : "https://time.example.com/week"
+        }
+      ],
+      "name" : "Work",
+      "spaces" : [
+        {
+          "colour" : 1,
+          "folders" : [],
+          "groups" : [],
+          "icon" : "briefcase",
+          "name" : "Office",
+          "pins" : [
+            {
+              "listed" : false,
+              "title" : "Example Mail",
+              "url" : "https://mail.example.com/"
+            },
+            {
+              "listed" : true,
+              "title" : "Sprint board",
+              "url" : "https://tracker.example.com/sprints/current"
+            }
+          ],
+          "tabs" : []
+        },
+        {
+          "colour" : 3,
+          "folders" : [],
+          "groups" : [],
+          "icon" : "terminal",
+          "name" : "Lab",
+          "pins" : [
+            {
+              "listed" : true,
+              "title" : "Experiments",
+              "url" : "https://lab.example.org/experiments"
+            }
+          ],
+          "tabs" : []
+        }
+      ]
+    },
+    {
+      "everySpace" : [
+        {
+          "listed" : false,
+          "title" : "Side notes",
+          "url" : "https://notes.example.org/side"
+        }
+      ],
+      "name" : "Side",
+      "spaces" : []
+    }
+  ],
+  "version" : 1
+}

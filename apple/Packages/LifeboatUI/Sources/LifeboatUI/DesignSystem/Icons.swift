@@ -172,19 +172,29 @@ public struct SiteIcon: View {
             .background(RoundedRectangle(cornerRadius: side * 0.3, style: .continuous).fill(theme.tileFill.color))
     }
 
-    /// The letter a tile shows: the first letter of the site's name, or of the title when the
-    /// address has no host.
-    public static func letter(title: String, url: String) -> String {
-        if let host = URLComponents(string: url)?.host?.lowercased() {
-            var name = host
-            for prefix in ["www.", "m.", "app.", "mail.", "docs."] where name.hasPrefix(prefix) && name.count > prefix.count + 2 {
-                name.removeFirst(prefix.count)
-                break
-            }
-            if let first = name.first(where: { $0.isLetter || $0.isNumber }) { return String(first).uppercased() }
+    /// The letter a tile shows: the first letter of the site's name ("G" for mail.google.com, "B"
+    /// for www.bbc.co.uk), or of the title when the address has no host.
+    public nonisolated static func letter(title: String, url: String) -> String {
+        if let host = URLComponents(string: url)?.host?.lowercased(), let name = siteName(ofHost: host),
+           let first = name.first(where: { $0.isLetter || $0.isNumber }) {
+            return String(first).uppercased()
         }
         if let first = title.first(where: { $0.isLetter || $0.isNumber }) { return String(first).uppercased() }
         return "•"
+    }
+
+    /// The part of a host that names the site: the label before the ending ("google" in
+    /// mail.google.com, "bbc" in www.bbc.co.uk, "localhost" in localhost). A numeric address is
+    /// its own name.
+    nonisolated static func siteName(ofHost host: String) -> String? {
+        let labels = host.split(separator: ".").map(String.init)
+        guard !labels.isEmpty else { return nil }
+        if labels.allSatisfy({ $0.allSatisfy(\.isNumber) }) || host.contains(":") { return host }
+        guard labels.count >= 2 else { return labels[0] }
+        var index = labels.count - 2
+        // Endings in two parts: co.uk, com.au, co.jp.
+        if labels.count >= 3, labels[labels.count - 1].count == 2, labels[index].count <= 3 { index -= 1 }
+        return labels[index]
     }
 }
 

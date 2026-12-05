@@ -27,6 +27,8 @@ export interface Handoff {
    * page cannot embed it on its own.
    */
   overlay?: { tabId: number; at: number };
+  /** The same kind of ticket for the recent-tab picker drawn over a page. */
+  recentOverlay?: { tabId: number; at: number };
 }
 
 export async function readHandoff(): Promise<Handoff> {

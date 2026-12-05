@@ -1,0 +1,15 @@
+{
+  "exported" : "2026-12-04T22:10:00Z",
+  "format" : "search-spaces",
+  "version" : 2,
+  "windows" : [
+    {
+      "spaces" : [
+        {
+          "tint" : "#33A873",
+          "title" : "Home"
+        }
+      ]
+    }
+  ]
+}

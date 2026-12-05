@@ -1,0 +1,6 @@
+{
+  "description": "A well-formed file with a favorite in it but no Space in any profile. As with an Arc sidebar that has no Spaces, there is nowhere to import to. Refused; the part named is the Spaces.",
+  "error": {
+    "part": "spaces"
+  }
+}

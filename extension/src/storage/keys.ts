@@ -12,7 +12,11 @@
  *   lifeboat.boost:<site>  one site's Boost, compiled, for the page to read before it paints
  *   lifeboat.media   the tabs that are playing (E5)
  *   lifeboat.pairing the state of the link with the Lifeboat app (E6)
+ *   lifeboat.log     the diagnostics log: no address and no title in it (X9.8)
+ *   lifeboat.guide   the getting-started guide's ticks (X9.7)
+ *   lifeboat.handoffTabs  hand-off tabs waiting out their minute (X9.5)
  * storage.session (cleared when the browser restarts):
+ *   lifeboat.recent    the recent-tab picker's walk in progress (X9.1)
  *   lifeboat.session   a stamp that tells a service-worker restart from a browser restart
  *   lifeboat.handoff   short-lived values passed between the worker and a page it opens
  * IndexedDB "lifeboat-archive": the archive (src/storage/archive-db.ts).
@@ -32,6 +36,14 @@ export const KEYS = {
   boosts: 'lifeboat.boosts',
   media: 'lifeboat.media',
   pairing: 'lifeboat.pairing',
+  /** The diagnostics log (X9.8): no address and no title, see src/core/diagnostics.ts. */
+  log: 'lifeboat.log',
+  /** The getting-started guide: what is ticked, and whether it was dismissed (X9.7). */
+  guide: 'lifeboat.guide',
+  /** Hand-off tabs waiting out their minute, by tab id (X9.5). Emptied when the browser starts. */
+  handoffTabs: 'lifeboat.handoffTabs',
+  /** storage.session: the recent-tab picker's walk in progress (X9.1). */
+  recent: 'lifeboat.recent',
 } as const;
 
 /** The key a page reads at document start to learn its site's Boost. */

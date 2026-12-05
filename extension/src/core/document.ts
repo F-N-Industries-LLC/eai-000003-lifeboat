@@ -11,6 +11,7 @@
 import { LifeboatError } from './errors';
 import type { ArchivePeriod, Boost, Id, Item, ItemKind, LifeboatDocument, ModuleId, Rule, Settings, Space, Tombstone } from './model';
 import { MAX_FAVORITES, MAX_FOLDER_DEPTH, TOMBSTONE_MAX_AGE_MS } from './model';
+import { ruleValueForSaving } from './routing';
 import { normalizeUrl } from './url';
 import { newId, nextOrder, orderForIndex, parseTime, sortedByOrder, toTime } from './util';
 
@@ -472,7 +473,8 @@ export function createRule(doc: LifeboatDocument, input: NewRule, now: number): 
   const rule: Rule = {
     id: newId(),
     matchType: input.matchType,
-    matchValue: input.matchValue,
+    // A host typed as an address, or with `www.` or `*.`, is saved as the bare host (X8).
+    matchValue: ruleValueForSaving(input.matchType, input.matchValue),
     sourceApp: input.sourceApp ?? null,
     destinationKind: input.destinationKind,
     destinationValue: input.destinationKind === 'miniWindow' ? null : (input.destinationValue ?? null),
@@ -491,6 +493,7 @@ export function updateRule(doc: LifeboatDocument, id: Id, patch: RulePatch, now:
   const rule = doc.rules.find((r) => r.id === id);
   if (!rule) throw new LifeboatError('noRule', 'That rule no longer exists.');
   const next = { ...rule, ...patch };
+  if (patch.matchValue !== undefined || patch.matchType !== undefined) next.matchValue = ruleValueForSaving(next.matchType, next.matchValue);
   if (next.destinationKind === 'miniWindow') next.destinationValue = null;
   // Switching a rule on or off is always allowed, even when its Space is gone.
   if (Object.keys(patch).some((key) => key !== 'enabled')) assertRule(doc, next);

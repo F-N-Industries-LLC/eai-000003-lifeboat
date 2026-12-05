@@ -1,0 +1,6 @@
+{
+  "description": "simple.json cut off in the middle of an address. It is not JSON, so the import is refused and the part named is the file itself.",
+  "error": {
+    "part": "json"
+  }
+}

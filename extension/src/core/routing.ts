@@ -129,3 +129,26 @@ export function extensionRuleSupport(rule: Pick<Rule, 'sourceApp' | 'destination
   if (rule.destinationKind === 'profile') return 'profileDestination';
   return 'ok';
 }
+
+/**
+ * What a host typed into a rule is stored as (shared/schema/README.md, routing
+ * rule 9): the scheme, any sign-in part, the path and a trailing slash go, a
+ * leading `*.` and a leading `www.` go, and the rest is lowercased. So
+ * `https://www.Example.com/x`, `example.com` and `*.example.com` are all kept
+ * as `example.com`. Matching itself is unchanged.
+ */
+export function normalizeRuleHost(value: string): string {
+  let host = value.trim();
+  host = host.replace(/^[a-z][a-z0-9+.-]*:\/\//i, '');
+  host = host.replace(/[/?#].*$/, '');
+  host = host.replace(/^[^@]*@/, '');
+  host = host.toLowerCase();
+  host = host.replace(/^\*\./, '');
+  host = host.replace(/^www\./, '');
+  return host;
+}
+
+/** A rule's value as it is saved: host rules are normalised, the others are kept as typed. */
+export function ruleValueForSaving(matchType: Rule['matchType'], value: string): string {
+  return matchType === 'hostIs' || matchType === 'hostEndsWith' ? normalizeRuleHost(value) : value;
+}

@@ -1,0 +1,6 @@
+{
+  "description": "A file with nothing in it. Refused; the part named is the format.",
+  "error": {
+    "part": "format"
+  }
+}

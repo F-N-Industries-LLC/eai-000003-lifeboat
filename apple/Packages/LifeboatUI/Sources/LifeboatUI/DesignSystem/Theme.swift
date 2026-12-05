@@ -42,7 +42,16 @@ public struct LifeboatTheme: Equatable, Sendable {
     public var base: RGB { neutralBase.mixed(with: spaceColor, tintAmount) }
     /// A surface that sits above the base: the active row, cards, fields.
     public var raised: RGB {
-        isDark ? base.mixed(with: .white, isHighContrast ? 0.2 : 0.13) : RGB.white.mixed(with: base, isHighContrast ? 0 : 0.08)
+        guard isDark else { return RGB.white.mixed(with: base, isHighContrast ? 0 : 0.08) }
+        // Lifted towards white, but never so far that the text on it drops under 7 to 1 (a very
+        // pale Space colour has already lightened the base).
+        var amount = isHighContrast ? 0.2 : 0.13
+        var surface = base.mixed(with: .white, amount)
+        while amount > 0.02, textPrimary.contrast(with: surface) < 7 {
+            amount -= 0.02
+            surface = base.mixed(with: .white, amount)
+        }
+        return surface
     }
     /// The background of windows that are not tinted by a Space: the command bar and the archive.
     public var window: RGB { isDark ? RGB(hex: "#222326")! : RGB(hex: "#FBFAF9")! }
@@ -55,8 +64,14 @@ public struct LifeboatTheme: Equatable, Sendable {
     private func ink(_ amount: Double, on background: RGB) -> RGB { background.mixed(with: inkBase, amount) }
 
     public var textPrimary: RGB { ink(isHighContrast ? 1 : 0.92, on: base) }
-    public var textSecondary: RGB { ink(isHighContrast ? 0.82 : 0.6, on: base) }
-    public var textTertiary: RGB { ink(isHighContrast ? 0.68 : 0.42, on: base) }
+    /// Secondary text keeps at least 4.5 to 1 against the base whatever the Space's colour (7 to 1
+    /// with increased contrast); the quietest text, used for captions and counts, at least 3 to 1.
+    public var textSecondary: RGB {
+        ink(isHighContrast ? 0.82 : 0.6, on: base).readable(on: base, ratio: isHighContrast ? 7 : 4.5)
+    }
+    public var textTertiary: RGB {
+        ink(isHighContrast ? 0.68 : 0.42, on: base).readable(on: base, ratio: isHighContrast ? 4.5 : 3)
+    }
     /// Hairlines between zones.
     public var separator: RGB { ink(isHighContrast ? 0.45 : (isDark ? 0.14 : 0.1), on: base) }
     /// The background of a row under the pointer.

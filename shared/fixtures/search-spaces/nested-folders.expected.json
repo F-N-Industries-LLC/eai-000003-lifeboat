@@ -1,0 +1,229 @@
+{
+  "description": "Folders. A folder says which folder it is in with 'parent', and a row says which folder it is in with 'folder'; the lists are flat and in no tree order. The pinned zone is built level by level: the square pins first, then at each level the folders in the order of the 'folders' list, then the rows in the order of the 'pins' list. Folders nest 5 deep here; the level-4 and level-5 folders are not created and their rows land in the level-3 folder, in order, as in Arc import. An empty folder is kept, a folder with no name is 'Untitled Folder', and a live folder (one with a 'feed') is skipped and counted under other: its fetched posts are not imported and a row that names it sits at the top level. The 3 open tabs and their tab group are not imported.",
+  "counts": {
+    "spaces": 1,
+    "folders": 6,
+    "pinnedTabs": 15,
+    "favorites": 0
+  },
+  "skipped": {
+    "openTabs": 3,
+    "duplicates": 0,
+    "other": 1
+  },
+  "spaces": [
+    {
+      "name": "Studio",
+      "color": "#9E66E6",
+      "icon": "symbol:paintpalette",
+      "searchProfile": "Personal"
+    }
+  ],
+  "items": [
+    {
+      "space": "Studio",
+      "kind": "pin",
+      "title": "Canvas",
+      "customTitle": null,
+      "url": "https://canvas.example.com/",
+      "folderPath": []
+    },
+    {
+      "space": "Studio",
+      "kind": "pin",
+      "title": "Palette",
+      "customTitle": null,
+      "url": "https://design.example.org/palettes",
+      "folderPath": []
+    },
+    {
+      "space": "Studio",
+      "kind": "folder",
+      "title": "Reference",
+      "customTitle": null,
+      "url": null,
+      "folderPath": []
+    },
+    {
+      "space": "Studio",
+      "kind": "pin",
+      "title": "HTML standard",
+      "customTitle": null,
+      "url": "https://standards.example.org/html",
+      "folderPath": [
+        "Reference"
+      ]
+    },
+    {
+      "space": "Studio",
+      "kind": "folder",
+      "title": "Clients",
+      "customTitle": null,
+      "url": null,
+      "folderPath": []
+    },
+    {
+      "space": "Studio",
+      "kind": "folder",
+      "title": "Northwind",
+      "customTitle": null,
+      "url": null,
+      "folderPath": [
+        "Clients"
+      ]
+    },
+    {
+      "space": "Studio",
+      "kind": "folder",
+      "title": "Design",
+      "customTitle": null,
+      "url": null,
+      "folderPath": [
+        "Clients",
+        "Northwind"
+      ]
+    },
+    {
+      "space": "Studio",
+      "kind": "pin",
+      "title": "Rejected palette",
+      "customTitle": null,
+      "url": "https://files.example.net/northwind/palette-v1",
+      "folderPath": [
+        "Clients",
+        "Northwind",
+        "Design"
+      ]
+    },
+    {
+      "space": "Studio",
+      "kind": "pin",
+      "title": "Old logo drafts",
+      "customTitle": null,
+      "url": "https://files.example.net/northwind/logo-drafts",
+      "folderPath": [
+        "Clients",
+        "Northwind",
+        "Design"
+      ]
+    },
+    {
+      "space": "Studio",
+      "kind": "pin",
+      "title": "Old moodboard",
+      "customTitle": null,
+      "url": "https://boards.example.com/b/northwind-2025",
+      "folderPath": [
+        "Clients",
+        "Northwind",
+        "Design"
+      ]
+    },
+    {
+      "space": "Studio",
+      "kind": "pin",
+      "title": "Design board",
+      "customTitle": null,
+      "url": "https://boards.example.com/b/northwind-design",
+      "folderPath": [
+        "Clients",
+        "Northwind",
+        "Design"
+      ]
+    },
+    {
+      "space": "Studio",
+      "kind": "pin",
+      "title": "Design handoff",
+      "customTitle": null,
+      "url": "https://docs.example.com/northwind/handoff",
+      "folderPath": [
+        "Clients",
+        "Northwind",
+        "Design"
+      ]
+    },
+    {
+      "space": "Studio",
+      "kind": "pin",
+      "title": "Northwind brief",
+      "customTitle": null,
+      "url": "https://docs.example.com/northwind/brief",
+      "folderPath": [
+        "Clients",
+        "Northwind"
+      ]
+    },
+    {
+      "space": "Studio",
+      "kind": "pin",
+      "title": "Northwind invoices",
+      "customTitle": null,
+      "url": "https://finance.example.com/clients/northwind",
+      "folderPath": [
+        "Clients",
+        "Northwind"
+      ]
+    },
+    {
+      "space": "Studio",
+      "kind": "pin",
+      "title": "Client list",
+      "customTitle": null,
+      "url": "https://crm.example.com/clients",
+      "folderPath": [
+        "Clients"
+      ]
+    },
+    {
+      "space": "Studio",
+      "kind": "folder",
+      "title": "Empty for now",
+      "customTitle": null,
+      "url": null,
+      "folderPath": []
+    },
+    {
+      "space": "Studio",
+      "kind": "folder",
+      "title": "Untitled Folder",
+      "customTitle": null,
+      "url": null,
+      "folderPath": []
+    },
+    {
+      "space": "Studio",
+      "kind": "pin",
+      "title": "Loose note",
+      "customTitle": null,
+      "url": "https://notes.example.org/n/loose",
+      "folderPath": [
+        "Untitled Folder"
+      ]
+    },
+    {
+      "space": "Studio",
+      "kind": "pin",
+      "title": "Project overview",
+      "customTitle": null,
+      "url": "https://docs.example.com/projects/overview",
+      "folderPath": []
+    },
+    {
+      "space": "Studio",
+      "kind": "pin",
+      "title": "Feed reader",
+      "customTitle": null,
+      "url": "https://reader.example.org/",
+      "folderPath": []
+    },
+    {
+      "space": "Studio",
+      "kind": "pin",
+      "title": "Last row",
+      "customTitle": null,
+      "url": "https://example.com/last-row",
+      "folderPath": []
+    }
+  ]
+}

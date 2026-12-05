@@ -1,6 +1,6 @@
-"""Writes the backup fixtures (shared/fixtures/backup). Throwaway tooling, not part of the product.
+"""Writes the backup fixtures (shared/fixtures/backup). Not part of the product.
 
-Usage: python3 -I backup_build.py <output directory>
+Usage: python3 -I -B backup_build.py <output directory>
 
 merge.expected.json and expected-results.json are written out by hand below. merge_ref.py is a
 separate implementation of the Merge rules; check_all.py compares the two.

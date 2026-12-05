@@ -1,0 +1,168 @@
+{
+  "description": "Folders nested 5 deep. Lifeboat folders nest at most 3 deep, so the level-4 folder 'Archive 2025' and the level-5 folder 'Rejected' are not created: their links take the folder's place, in order, inside the level-3 folder 'Design'. A branch exactly 3 deep is untouched. The same rule as for Arc import.",
+  "exportedBy": "other",
+  "counts": {
+    "folders": 6,
+    "pinnedTabs": 10
+  },
+  "skipped": {
+    "duplicates": 0,
+    "nonWeb": 0
+  },
+  "items": [
+    {
+      "kind": "pin",
+      "title": "Project overview",
+      "customTitle": null,
+      "url": "https://docs.example.com/projects/overview",
+      "folderPath": []
+    },
+    {
+      "kind": "folder",
+      "title": "Clients",
+      "customTitle": null,
+      "url": null,
+      "folderPath": []
+    },
+    {
+      "kind": "pin",
+      "title": "Client list",
+      "customTitle": null,
+      "url": "https://crm.example.com/clients",
+      "folderPath": [
+        "Clients"
+      ]
+    },
+    {
+      "kind": "folder",
+      "title": "Northwind",
+      "customTitle": null,
+      "url": null,
+      "folderPath": [
+        "Clients"
+      ]
+    },
+    {
+      "kind": "pin",
+      "title": "Northwind brief",
+      "customTitle": null,
+      "url": "https://docs.example.com/northwind/brief",
+      "folderPath": [
+        "Clients",
+        "Northwind"
+      ]
+    },
+    {
+      "kind": "folder",
+      "title": "Design",
+      "customTitle": null,
+      "url": null,
+      "folderPath": [
+        "Clients",
+        "Northwind"
+      ]
+    },
+    {
+      "kind": "pin",
+      "title": "Design board",
+      "customTitle": null,
+      "url": "https://boards.example.com/b/northwind-design",
+      "folderPath": [
+        "Clients",
+        "Northwind",
+        "Design"
+      ]
+    },
+    {
+      "kind": "pin",
+      "title": "Old logo drafts",
+      "customTitle": null,
+      "url": "https://files.example.net/northwind/logo-drafts",
+      "folderPath": [
+        "Clients",
+        "Northwind",
+        "Design"
+      ]
+    },
+    {
+      "kind": "pin",
+      "title": "Rejected palette",
+      "customTitle": null,
+      "url": "https://files.example.net/northwind/palette-v1",
+      "folderPath": [
+        "Clients",
+        "Northwind",
+        "Design"
+      ]
+    },
+    {
+      "kind": "pin",
+      "title": "Old moodboard",
+      "customTitle": null,
+      "url": "https://boards.example.com/b/northwind-2025",
+      "folderPath": [
+        "Clients",
+        "Northwind",
+        "Design"
+      ]
+    },
+    {
+      "kind": "pin",
+      "title": "Design handoff",
+      "customTitle": null,
+      "url": "https://docs.example.com/northwind/handoff",
+      "folderPath": [
+        "Clients",
+        "Northwind",
+        "Design"
+      ]
+    },
+    {
+      "kind": "pin",
+      "title": "Northwind invoices",
+      "customTitle": null,
+      "url": "https://finance.example.com/clients/northwind",
+      "folderPath": [
+        "Clients",
+        "Northwind"
+      ]
+    },
+    {
+      "kind": "folder",
+      "title": "Reference",
+      "customTitle": null,
+      "url": null,
+      "folderPath": []
+    },
+    {
+      "kind": "folder",
+      "title": "Standards",
+      "customTitle": null,
+      "url": null,
+      "folderPath": [
+        "Reference"
+      ]
+    },
+    {
+      "kind": "folder",
+      "title": "Web",
+      "customTitle": null,
+      "url": null,
+      "folderPath": [
+        "Reference",
+        "Standards"
+      ]
+    },
+    {
+      "kind": "pin",
+      "title": "HTML standard",
+      "customTitle": null,
+      "url": "https://standards.example.org/html",
+      "folderPath": [
+        "Reference",
+        "Standards",
+        "Web"
+      ]
+    }
+  ]
+}

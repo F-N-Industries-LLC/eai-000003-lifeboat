@@ -1,0 +1,15 @@
+{
+  "exported" : "2026-12-04T22:10:00Z",
+  "format" : "search-spaces",
+  "profiles" : [
+    {
+      "everySpace" : [
+        {
+          "listed" : false,
+          "title" : "Example Mail",
+          "url" : "https://mail.example.com/"
+        },
+        {
+          "listed" : false,
+          "title" : "Calendar",
+          "url" : "https://calendar.example.com

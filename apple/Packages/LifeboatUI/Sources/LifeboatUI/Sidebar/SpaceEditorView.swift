@@ -70,7 +70,7 @@ private struct SpaceEditorForm: View {
                     .accessibilityLabel("Space name")
             }
 
-            field("Colour") {
+            field("Color") {
                 HStack(spacing: LBSpacing.m) {
                     ForEach(LifeboatModel.spacePalette, id: \.self) { hex in
                         ColorSwatch(hex: hex, isSelected: hex.caseInsensitiveCompare(space.color) == .orderedSame) {
@@ -257,7 +257,7 @@ private struct ColorSwatch: View {
     static func name(of hex: String) -> String {
         let names = ["#3B82F6": "Blue", "#EF4444": "Red", "#F59E0B": "Amber", "#10B981": "Green",
                      "#8B5CF6": "Purple", "#EC4899": "Pink", "#14B8A6": "Teal", "#64748B": "Slate"]
-        return names[hex.uppercased()] ?? "Colour \(hex)"
+        return names[hex.uppercased()] ?? "Color \(hex)"
     }
 }
 

@@ -1,0 +1,189 @@
+{
+  "description": "Titles and addresses with HTML entities and with text outside ASCII. Six named entities are decoded, in any case: &amp; &lt; &gt; &quot; &apos; &nbsp;, and so are numbered ones (&#39; &#x1F6DF;), in one pass, so &amp;lt; becomes the text '&lt;'. Every other named entity (&eacute; &copy;) and every unusable number stays as written, and so does a bare '&'. Addresses are decoded the same way. Markup inside a title is removed, runs of white space (no-break spaces included) become one space, and the ends are trimmed. A link with no title takes its address; a folder with none is 'Untitled Folder'. Text is kept as written: nothing is recomposed, so 'e' with a combining accent stays two characters.",
+  "exportedBy": "other",
+  "counts": {
+    "folders": 2,
+    "pinnedTabs": 21
+  },
+  "skipped": {
+    "duplicates": 0,
+    "nonWeb": 0
+  },
+  "items": [
+    {
+      "kind": "folder",
+      "title": "R&D <internal>",
+      "customTitle": null,
+      "url": null,
+      "folderPath": []
+    },
+    {
+      "kind": "pin",
+      "title": "Tom's \"best\" picks",
+      "customTitle": null,
+      "url": "https://example.com/picks",
+      "folderPath": [
+        "R&D <internal>"
+      ]
+    },
+    {
+      "kind": "pin",
+      "title": "🛟 Lifeboat drill 🚢",
+      "customTitle": null,
+      "url": "https://example.com/drill",
+      "folderPath": [
+        "R&D <internal>"
+      ]
+    },
+    {
+      "kind": "pin",
+      "title": "&lt;not a tag&gt;",
+      "customTitle": null,
+      "url": "https://example.com/escaped",
+      "folderPath": [
+        "R&D <internal>"
+      ]
+    },
+    {
+      "kind": "pin",
+      "title": "Caf&eacute; menu &copy; 2026",
+      "customTitle": null,
+      "url": "https://example.com/menu",
+      "folderPath": [
+        "R&D <internal>"
+      ]
+    },
+    {
+      "kind": "pin",
+      "title": "&#0; &#xD800; &#1114112; &#; &#x; & &amp",
+      "customTitle": null,
+      "url": "https://example.com/odd",
+      "folderPath": [
+        "R&D <internal>"
+      ]
+    },
+    {
+      "kind": "pin",
+      "title": "& <b> \"loud\" 'quiet' AbC",
+      "customTitle": null,
+      "url": "https://example.com/caps",
+      "folderPath": [
+        "R&D <internal>"
+      ]
+    },
+    {
+      "kind": "pin",
+      "title": "An address with &amp; in it",
+      "customTitle": null,
+      "url": "https://example.com/search?q=a&b=c",
+      "folderPath": []
+    },
+    {
+      "kind": "pin",
+      "title": "An address with a bare &",
+      "customTitle": null,
+      "url": "https://example.com/p?a=1&copy=2&lt=3",
+      "folderPath": []
+    },
+    {
+      "kind": "pin",
+      "title": "An address with other entities",
+      "customTitle": null,
+      "url": "https://example.com/q?say=\"hi\"&x=1",
+      "folderPath": []
+    },
+    {
+      "kind": "pin",
+      "title": "日本語のブックマーク",
+      "customTitle": null,
+      "url": "https://example.org/wiki/%E6%97%A5%E6%9C%AC%E8%AA%9E",
+      "folderPath": []
+    },
+    {
+      "kind": "pin",
+      "title": "مرحبا بالعالم",
+      "customTitle": null,
+      "url": "https://example.org/wiki/مرحبا",
+      "folderPath": []
+    },
+    {
+      "kind": "pin",
+      "title": "Zürich – Fahrpläne 🚆",
+      "customTitle": null,
+      "url": "https://rail.example.net/fahrplan?von=Köln",
+      "folderPath": []
+    },
+    {
+      "kind": "pin",
+      "title": "Ελληνικά και العربية",
+      "customTitle": null,
+      "url": "https://example.org/el",
+      "folderPath": []
+    },
+    {
+      "kind": "pin",
+      "title": "Café au lait",
+      "customTitle": null,
+      "url": "https://example.org/cafe",
+      "folderPath": []
+    },
+    {
+      "kind": "pin",
+      "title": "👨‍👩‍👧 Family album",
+      "customTitle": null,
+      "url": "https://example.org/family",
+      "folderPath": []
+    },
+    {
+      "kind": "pin",
+      "title": "Bold and italic title",
+      "customTitle": null,
+      "url": "https://example.com/markup",
+      "folderPath": []
+    },
+    {
+      "kind": "pin",
+      "title": "Spread over two lines",
+      "customTitle": null,
+      "url": "https://example.com/lines",
+      "folderPath": []
+    },
+    {
+      "kind": "pin",
+      "title": "Padded with nbsp",
+      "customTitle": null,
+      "url": "https://example.com/nbsp",
+      "folderPath": []
+    },
+    {
+      "kind": "pin",
+      "title": "https://untitled.example.com/x",
+      "customTitle": null,
+      "url": "https://untitled.example.com/x",
+      "folderPath": []
+    },
+    {
+      "kind": "pin",
+      "title": "https://blank.example.com/y",
+      "customTitle": null,
+      "url": "https://blank.example.com/y",
+      "folderPath": []
+    },
+    {
+      "kind": "folder",
+      "title": "Untitled Folder",
+      "customTitle": null,
+      "url": null,
+      "folderPath": []
+    },
+    {
+      "kind": "pin",
+      "title": "Inside a folder with no name",
+      "customTitle": null,
+      "url": "https://example.com/in-untitled",
+      "folderPath": [
+        "Untitled Folder"
+      ]
+    }
+  ]
+}

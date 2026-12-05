@@ -1,0 +1,108 @@
+{
+  "exported" : "2026-12-04T22:10:00Z",
+  "format" : "search-spaces",
+  "profiles" : [
+    {
+      "everySpace" : [
+        {
+          "listed" : false,
+          "title" : "Admin console",
+          "url" : "https://root:toor@admin.example.com/"
+        },
+        {
+          "listed" : false,
+          "title" : "Scratch text",
+          "url" : "data:text/plain,hello"
+        }
+      ],
+      "name" : "Personal",
+      "spaces" : [
+        {
+          "colour" : 1,
+          "folders" : [],
+          "groups" : [],
+          "icon" : "book",
+          "name" : "Links",
+          "pins" : [
+            {
+              "listed" : false,
+              "title" : "Wiki",
+              "url" : "https://sam:hunter2@intranet.example.com/wiki/Home"
+            },
+            {
+              "listed" : false,
+              "title" : "FTP site",
+              "url" : "ftp://files.example.com/pub"
+            },
+            {
+              "listed" : true,
+              "title" : "Profile page",
+              "url" : "https://social.example.org/@sam"
+            },
+            {
+              "listed" : true,
+              "title" : "Compose",
+              "url" : "https://mail.example.com/compose?to=sam@example.org"
+            },
+            {
+              "listed" : true,
+              "title" : "Staging",
+              "url" : "http://deploy:p%40ss@staging.example.com:8080/status#top"
+            },
+            {
+              "listed" : true,
+              "title" : "Bookmarklet",
+              "url" : "javascript:void(0)"
+            },
+            {
+              "listed" : true,
+              "title" : "Blank",
+              "url" : "about:blank"
+            },
+            {
+              "listed" : true,
+              "title" : "Nothing",
+              "url" : ""
+            },
+            {
+              "listed" : true,
+              "title" : "",
+              "url" : "https://sam:secret@untitled.example.com/x"
+            },
+            {
+              "listed" : true,
+              "title" : "Wiki again",
+              "url" : "https://intranet.example.com/wiki/Home/"
+            },
+            {
+              "listed" : true,
+              "title" : "Shouting",
+              "url" : "HTTPS://Example.COM/Path"
+            },
+            {
+              "listed" : true,
+              "title" : "Padded",
+              "url" : "  https://padded.example.com/a  "
+            },
+            {
+              "listed" : true,
+              "title" : "Local notes",
+              "url" : "file:///Users/sam/notes.txt"
+            }
+          ],
+          "tabs" : [
+            {
+              "title" : "New tab",
+              "url" : "about:blank"
+            },
+            {
+              "title" : "Search",
+              "url" : "https://search.example.com/?q=lifeboats"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "version" : 1
+}

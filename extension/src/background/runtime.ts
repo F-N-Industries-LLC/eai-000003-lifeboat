@@ -4,7 +4,7 @@
  * here is derived from the list of modules; nothing is remembered between
  * events.
  */
-import { handle } from '../bus/bus';
+import { handle, handleFromContent } from '../bus/bus';
 import { availableCommands, commandByManifestName, findCommand } from '../core/commands';
 import { LifeboatError } from '../core/errors';
 import type { LifeboatDocument } from '../core/model';
@@ -140,7 +140,10 @@ export async function tick(features: readonly FeatureModule[], now = Date.now())
  */
 export function installRuntime(features: readonly FeatureModule[]): void {
   installed = features;
-  for (const feature of features) if (feature.handlers) handle(feature.handlers);
+  for (const feature of features) {
+    if (feature.handlers) handle(feature.handlers);
+    if (feature.contentHandlers) handleFromContent(feature.contentHandlers);
+  }
   handle({
     'command.run': async ({ id, spaceId, tabId, windowId, targetTabId }) => {
       // Asked for from a page of ours in answer to a key press or click: the panel may still be opened now.
@@ -170,7 +173,7 @@ export function installRuntime(features: readonly FeatureModule[]): void {
       // Opening the side panel is only allowed in direct response to the key
       // press, so it happens before anything asynchronous.
       if (PANEL_COMMANDS[command.id]) openSidePanelNow(tab?.windowId);
-      void quietly(`command ${command.id}`, () => runCommand(features, command.id, tab ? { tab, windowId: tab.windowId } : {}));
+      void quietly(`command ${command.id}`, () => runCommand(features, command.id, tab ? { tab, windowId: tab.windowId, trigger: 'key' } : { trigger: 'key' }));
     });
   }
 

@@ -1,6 +1,7 @@
-# The Xcode project is generated from this file: `xcodegen generate` in this directory.
-# Lifeboat.xcodeproj is not hand-edited. Adding a Swift file never needs a change here,
-# because targets take whole folders and all logic lives in the local packages.
+# The Xcode project is generated from this file: `scripts/build.sh`, or `xcodegen generate` in
+# this directory. Lifeboat.xcodeproj is not hand-edited and not kept in the repository. Adding a
+# Swift file never needs a change here, because targets take whole folders and all logic lives in
+# the local packages.
 name: Lifeboat
 options:
   bundleIdPrefix: app.lifeboat
@@ -8,6 +9,9 @@ options:
     macOS: "14.0"
   createIntermediateGroups: true
   generateEmptyDirectories: true
+# The Safari web extension's target is described by the folder that owns it.
+include:
+  - SafariExtension/target.yml
 settings:
   base:
     SWIFT_VERSION: "6.0"
@@ -28,7 +32,13 @@ targets:
     type: application
     platform: macOS
     sources:
-      - path: App
+      - path: App/Sources
+      # Images and other resources the app target itself carries, once there are any.
+      - path: App/Resources
+        optional: true
+      # The app icon is drawn once, in shared/brand, for every product.
+      - path: ../shared/brand/Lifeboat.icns
+        buildPhase: resources
     dependencies:
       - package: LifeboatCore
         product: LifeboatCore
@@ -38,21 +48,26 @@ targets:
         product: BrowserDriverKit
       - package: LifeboatUI
         product: LifeboatUI
+      # lifeboat-host goes beside the app's own executable, where the manifests point.
       - target: LifeboatNativeHost
         embed: false
         copy:
           destination: executables
+      # "Lifeboat Extension.appex" goes in Contents/PlugIns.
+      - target: LifeboatSafariExtension
     info:
       path: App/Info.plist
       properties:
         CFBundleDisplayName: Lifeboat
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleIconFile: Lifeboat
         LSMinimumSystemVersion: $(MACOSX_DEPLOYMENT_TARGET)
         LSApplicationCategoryType: public.app-category.productivity
         NSHumanReadableCopyright: "Open source. No account, no telemetry."
         NSAppleEventsUsageDescription: "Lifeboat lists, opens, focuses and closes tabs in the browsers you connect. It never reads page content."
         NSPrincipalClass: NSApplication
+        NSHighResolutionCapable: true
         CFBundleURLTypes:
           - CFBundleURLName: Web addresses
             CFBundleTypeRole: Viewer
@@ -80,19 +95,23 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.lifeboat.Lifeboat
         PRODUCT_NAME: Lifeboat
-        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         CODE_SIGN_STYLE: Manual
         CODE_SIGN_IDENTITY: "-"
         DEVELOPMENT_TEAM: ""
         COMBINE_HIDPI_IMAGES: YES
+      configs:
+        # A debug build is signed to run on this Mac only, and the tests are loaded into it. The
+        # hardened runtime would refuse to load them, so it is for release builds.
+        Debug:
+          ENABLE_HARDENED_RUNTIME: NO
   LifeboatNativeHost:
     type: tool
     platform: macOS
     sources:
-      - path: NativeHost
+      - path: App/NativeHost
     dependencies:
       - package: LifeboatCore
-        product: LifeboatCore
+        product: LifeboatHostKit
     settings:
       base:
         PRODUCT_NAME: lifeboat-host
@@ -101,16 +120,41 @@ targets:
         CODE_SIGN_IDENTITY: "-"
         DEVELOPMENT_TEAM: ""
         SKIP_INSTALL: YES
+  # Tests that need the built app around them: its Info.plist, what is embedded in it, and that
+  # the entry point stays out of the way of a test run.
+  LifeboatAppTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: App/Tests
+    dependencies:
+      - target: Lifeboat
+      - package: LifeboatUI
+        product: LifeboatUI
+      - package: LifeboatCore
+        product: LifeboatCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.lifeboat.LifeboatAppTests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/Lifeboat.app/Contents/MacOS/Lifeboat
+        BUNDLE_LOADER: $(TEST_HOST)
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: "-"
+        DEVELOPMENT_TEAM: ""
+        ENABLE_HARDENED_RUNTIME: NO
 schemes:
   Lifeboat:
     build:
       targets:
         Lifeboat: all
         LifeboatNativeHost: all
+        LifeboatAppTests: [test]
     run:
       config: Debug
     test:
       config: Debug
-      targets: []
+      targets:
+        - LifeboatAppTests
     archive:
       config: Release

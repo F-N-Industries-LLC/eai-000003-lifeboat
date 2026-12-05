@@ -256,12 +256,16 @@ export const mediaFeature: FeatureModule = {
     }
   },
 
-  handlers: {
+  // The page's own script says what its own tab is playing. It cannot speak for another tab.
+  contentHandlers: {
     'media.report': async ({ state }, sender) => {
       const doc = await loadDocument();
       if (sender.tab?.id === undefined || !isModuleOn(doc.settings, 'media')) return;
       await report(sender.tab.id, sender.tab, state);
     },
+  },
+
+  handlers: {
     'media.control': ({ tabId, action }) => controlMedia(tabId, action),
     'media.attach': async ({ tabId }) => {
       if (!(await attach(tabId))) throw new LifeboatError('needsAccess', 'Lifeboat needs access to this site to control its player.');

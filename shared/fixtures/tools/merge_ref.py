@@ -1,6 +1,6 @@
 """Reference implementation of 'Import: Merge' from shared/schema/README.md.
 
-Throwaway: it exists to cross-check merge.expected.json, which was written by hand.
+It exists to cross-check merge.expected.json, which was written by hand.
 """
 import copy
 from datetime import datetime
