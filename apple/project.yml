@@ -67,6 +67,9 @@ targets:
         LSApplicationCategoryType: public.app-category.productivity
         NSHumanReadableCopyright: "Open source. No account, no telemetry."
         NSAppleEventsUsageDescription: "Lifeboat lists, opens, focuses and closes tabs in the browsers you connect. It never reads page content."
+        # The update check's feed (a GitHub "latest release" API address). The placeholder makes
+        # no request at all; a release build sets LIFEBOAT_UPDATE_FEED_URL (see App/README.md).
+        LifeboatUpdateFeedURL: $(LIFEBOAT_UPDATE_FEED_URL)
         NSPrincipalClass: NSApplication
         NSHighResolutionCapable: true
         CFBundleURLTypes:
@@ -96,6 +99,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.lifeboat.Lifeboat
         PRODUCT_NAME: Lifeboat
+        LIFEBOAT_UPDATE_FEED_URL: "https://api.github.com/repos/OWNER/REPOSITORY/releases/latest"
         CODE_SIGN_STYLE: Manual
         CODE_SIGN_IDENTITY: "-"
         DEVELOPMENT_TEAM: ""

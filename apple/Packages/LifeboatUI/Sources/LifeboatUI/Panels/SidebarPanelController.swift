@@ -4,6 +4,13 @@ import BrowserDriverKit
 import LifeboatCore
 import SwiftUI
 
+/// Where docking stands, observable.
+@MainActor
+@Observable
+public final class DockingStatus {
+    public internal(set) var docking: SidebarPanelController.Docking = .floating
+}
+
 /// The sidebar's window. It floats where the user put it, or docks to the left or right edge of
 /// the browser window and follows it as it moves, resizes, is minimised and comes back. It shows
 /// and hides with the model's `isSidebarVisible`, remembers its size and position per mode, and
@@ -25,6 +32,8 @@ public final class SidebarPanelController: NSObject, NSWindowDelegate {
     public let panel: LifeboatPanel
     public let state: SidebarViewState
     public private(set) var docking: Docking = .floating
+    /// `docking`, for views that redraw when it changes (the settings window).
+    public let dockingStatus = DockingStatus()
     /// Called when `docking` changes.
     public var onDockingChange: (@MainActor (Docking) -> Void)?
 
@@ -156,6 +165,7 @@ public final class SidebarPanelController: NSObject, NSWindowDelegate {
     private func setDocking(_ value: Docking) {
         guard docking != value else { return }
         docking = value
+        dockingStatus.docking = value
         installContent()
         onDockingChange?(value)
     }

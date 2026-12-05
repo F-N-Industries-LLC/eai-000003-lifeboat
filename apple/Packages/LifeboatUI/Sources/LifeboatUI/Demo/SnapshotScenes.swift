@@ -7,7 +7,7 @@ import LifeboatCore
 /// later features add their scenes to `all`.
 @MainActor
 public enum SnapshotScenes {
-    public static var all: [SnapshotScene] { sidebar + commandBar + archive + panels + setup + imports + settings }
+    public static var all: [SnapshotScene] { sidebar + commandBar + archive + panels + setup + imports + settings + miniWindow }
 
     enum SceneError: Error, CustomStringConvertible {
         case missing(String)

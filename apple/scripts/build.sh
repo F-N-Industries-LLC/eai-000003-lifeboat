@@ -4,6 +4,7 @@
 #   apple/scripts/build.sh                       a debug build, signed to run on this Mac
 #   CONFIGURATION=Release apple/scripts/build.sh a release build
 #   CODE_SIGN_IDENTITY="Developer ID Application: ..." DEVELOPMENT_TEAM=ABCDE12345 apple/scripts/build.sh
+#   LIFEBOAT_UPDATE_FEED_URL=https://api.github.com/repos/<owner>/<repo>/releases/latest apple/scripts/build.sh
 #
 # The Xcode project is generated from apple/project.yml each time; it is never edited by hand.
 # Everything built goes under apple/build.
@@ -28,6 +29,12 @@ fi
 
 configuration="${CONFIGURATION:-Debug}"
 
+# The update check's feed. Unset keeps the placeholder in project.yml, which makes no request.
+extra=()
+if [ -n "${LIFEBOAT_UPDATE_FEED_URL:-}" ]; then
+  extra+=("LIFEBOAT_UPDATE_FEED_URL=$LIFEBOAT_UPDATE_FEED_URL")
+fi
+
 xcodegen generate --quiet --spec project.yml
 
 xcodebuild \
@@ -38,6 +45,7 @@ xcodebuild \
   -skipPackagePluginValidation \
   CODE_SIGN_IDENTITY="${CODE_SIGN_IDENTITY:--}" \
   DEVELOPMENT_TEAM="${DEVELOPMENT_TEAM:-}" \
+  ${extra[@]+"${extra[@]}"} \
   build "$@"
 
 echo

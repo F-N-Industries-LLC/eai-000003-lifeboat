@@ -89,6 +89,45 @@ struct AppBundleTests {
         #expect(LaunchOptions(arguments: ["--demo", "--snapshot"]).problem != nil)
         // Arguments macOS and Xcode add are not Lifeboat's to reject.
         #expect(LaunchOptions(arguments: ["-NSDocumentRevisionsDebugMode", "YES"]).problem == nil)
+        // --only picks scenes, so it needs --snapshot.
+        #expect(LaunchOptions(arguments: ["--demo", "--snapshot", "/tmp/p", "--only", "setup-,settings-"]).sceneFilter
+                == ["setup-", "settings-"])
+        #expect(LaunchOptions(arguments: ["--demo", "--only", "setup-"]).problem != nil)
+    }
+
+    /// The update check reads its feed from Info.plist. The shipped placeholder makes no request.
+    @Test func declaresTheUpdateFeed() throws {
+        let feed = try #require(bundle.object(forInfoDictionaryKey: UpdateChecker.Configuration.infoKey) as? String)
+        #expect(!feed.isEmpty)
+        let configuration = UpdateChecker.Configuration(bundle: bundle)
+        if feed == UpdateChecker.Configuration.placeholder {
+            #expect(configuration.feedURL == nil, "the placeholder never reaches the network")
+        } else {
+            #expect(configuration.feedURL?.scheme == "https")
+        }
+        #expect(configuration.currentVersion == bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String)
+    }
+
+    /// The pairing manifests point at the host inside this bundle.
+    @Test func manifestsPointAtTheBundledHost() throws {
+        let path = NativeHostInstaller.bundledHostPath(in: bundle)
+        #expect(FileManager.default.isExecutableFile(atPath: path))
+        let manifest = NativeHostManifest.contents(hostPath: path)
+        let object = try #require(try JSONSerialization.jsonObject(with: manifest) as? [String: Any])
+        #expect(object["path"] as? String == path)
+        #expect(object["name"] as? String == "com.lifeboat.host")
+    }
+
+    /// The Safari extension carries the built web extension and the handler, and may reach the
+    /// pairing socket from its sandbox.
+    @Test func safariExtensionCarriesTheWebExtension() throws {
+        let appex = try #require(bundle.builtInPlugInsURL?.appendingPathComponent("Lifeboat Extension.appex"))
+        let extensionBundle = try #require(Bundle(url: appex))
+        let manifest = try #require(extensionBundle.url(forResource: "manifest", withExtension: "json"))
+        let object = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: manifest)) as? [String: Any])
+        #expect(object["manifest_version"] as? Int == 3)
+        let point = (extensionBundle.object(forInfoDictionaryKey: "NSExtension") as? [String: Any])?["NSExtensionPointIdentifier"] as? String
+        #expect(point == "com.apple.Safari.web-extension")
     }
 }
 

@@ -63,6 +63,8 @@ public final class AppController {
     public let settings: SettingsWindowController
     /// The one-time question when an extension asks to pair.
     public let pairingPrompt: PairingPromptController
+    /// The controls on a live mini window.
+    public let miniWindowBar: MiniWindowBarController
     /// The stand-in browser window of demo mode, which the docked sidebar follows.
     public private(set) var demoBrowser: DemoBrowserWindow?
 
@@ -101,7 +103,9 @@ public final class AppController {
         settings.activates = options.activates
         pairingPrompt = PairingPromptController(model: model, screens: services.screens)
         pairingPrompt.activates = options.activates
+        miniWindowBar = MiniWindowBarController(model: model, screens: services.screens, frontmost: frontmost)
         registerScreens()
+        menus.onContinueSetup = { [weak setupWindow] in setupWindow?.show() }
     }
 
     /// The windows this layer adds to the panel router: the Arc import, and backup import and export.
@@ -159,6 +163,7 @@ public final class AppController {
         setupWindow.start()
         auxiliary.start()
         pairingPrompt.start()
+        miniWindowBar.start()
         if options.appliesActivationPolicy {
             loops.append(ObservationLoop { [weak self] in self?.applyAppearance() })
         }
@@ -182,6 +187,7 @@ public final class AppController {
         setupWindow.stop()
         auxiliary.stop()
         pairingPrompt.stop()
+        miniWindowBar.stop()
         settings.close()
         system.updates?.stop()
         sidebar.stop()

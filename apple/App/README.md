@@ -15,6 +15,15 @@ The bundle around the packages. There is no logic here.
 - `Info.plist` and `Lifeboat.entitlements` are written by XcodeGen from `../project.yml`. Change
   them there.
 
+The update check's feed is the Info.plist key `LifeboatUpdateFeedURL`, set from the build
+setting `LIFEBOAT_UPDATE_FEED_URL` in `../project.yml`. Its shipped value is the placeholder
+`https://api.github.com/repos/OWNER/REPOSITORY/releases/latest`, with which no request is ever
+made. A release sets the real feed on the command line:
+
+```sh
+LIFEBOAT_UPDATE_FEED_URL=https://api.github.com/repos/<owner>/<repo>/releases/latest apple/scripts/build.sh
+```
+
 Build, test and run:
 
 ```sh

@@ -531,6 +531,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
+				LIFEBOAT_UPDATE_FEED_URL = "https://api.github.com/repos/OWNER/REPOSITORY/releases/latest";
 				PRODUCT_BUNDLE_IDENTIFIER = app.lifeboat.Lifeboat;
 				PRODUCT_NAME = Lifeboat;
 				SDKROOT = macosx;
@@ -782,6 +783,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
+				LIFEBOAT_UPDATE_FEED_URL = "https://api.github.com/repos/OWNER/REPOSITORY/releases/latest";
 				PRODUCT_BUNDLE_IDENTIFIER = app.lifeboat.Lifeboat;
 				PRODUCT_NAME = Lifeboat;
 				SDKROOT = macosx;

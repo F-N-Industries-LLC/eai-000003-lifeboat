@@ -13,6 +13,8 @@ public final class MenuController: NSObject, NSMenuDelegate, NSMenuItemValidatio
     private let statusMenu = NSMenu(title: "Lifeboat")
     /// Called by "Quit Lifeboat". The shell sets it; the default asks the app to terminate.
     public var onQuit: @MainActor () -> Void = { NSApp.terminate(nil) }
+    /// Reopens the setup window. While setup was never finished, the status menu offers it first.
+    public var onContinueSetup: (@MainActor () -> Void)?
 
     /// The category whose commands live in the application menu.
     static let applicationCategory = "Lifeboat"
@@ -182,6 +184,12 @@ public final class MenuController: NSObject, NSMenuDelegate, NSMenuItemValidatio
         let rows = model.commandRows
         let byID = Dictionary(rows.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
 
+        if model.needsSetup, onContinueSetup != nil {
+            let setup = NSMenuItem(title: "Continue Setup…", action: #selector(continueSetup(_:)), keyEquivalent: "")
+            setup.target = self
+            menu.addItem(setup)
+            menu.addItem(.separator())
+        }
         for id in Self.statusCommands {
             if let row = byID[id] { menu.addItem(item(for: row)) }
         }
@@ -341,6 +349,10 @@ public final class MenuController: NSObject, NSMenuDelegate, NSMenuItemValidatio
                 }
             }
         }
+    }
+
+    @objc private func continueSetup(_ sender: Any?) {
+        onContinueSetup?()
     }
 
     @objc private func quit(_ sender: Any?) {

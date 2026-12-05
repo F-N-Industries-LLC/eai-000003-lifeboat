@@ -307,7 +307,14 @@ struct PanelTests {
     @Test("a panel nobody has registered is dismissed, and registering one shows it")
     func routerRegistration() async throws {
         try await withStage { stage in
-            let router = stage.controller.panels
+            // A router of its own, with only the built-in panels: the app's router has every
+            // window registered by now.
+            #expect(stage.controller.panels.isRegistered(.settings))
+            stage.controller.panels.stop()
+            let router = PanelRouter(model: stage.model, screens: stage.controller.services.screens)
+            router.activates = false
+            router.start()
+            defer { router.stop() }
             #expect(!router.isRegistered(.settings))
             var unhandled: [Panel] = []
             let model = stage.model

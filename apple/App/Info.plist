@@ -67,6 +67,8 @@
 	<string>public.app-category.productivity</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>$(MACOSX_DEPLOYMENT_TARGET)</string>
+	<key>LifeboatUpdateFeedURL</key>
+	<string>$(LIFEBOAT_UPDATE_FEED_URL)</string>
 	<key>NSAppleEventsUsageDescription</key>
 	<string>Lifeboat lists, opens, focuses and closes tabs in the browsers you connect. It never reads page content.</string>
 	<key>NSHighResolutionCapable</key>

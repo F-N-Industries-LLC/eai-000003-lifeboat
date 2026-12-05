@@ -306,7 +306,7 @@ struct SpacesPane: View {
                 }
                 .padding(LBSpacing.m)
             }
-            .frame(width: 240)
+            .frame(width: 210)
             Divider()
             Group {
                 if let id = context.selectedSpace ?? model.spaces.first?.id {
@@ -374,7 +374,7 @@ private struct DockingAccessRow: View {
     let context: SettingsContext
 
     var body: some View {
-        switch context.sidebar.docking {
+        switch context.sidebar.dockingStatus.docking {
         case .needsAccess(let asked):
             VStack(alignment: .leading, spacing: 6) {
                 Text(asked ? SidebarPanelController.accessWaiting : SidebarPanelController.accessExplanation)

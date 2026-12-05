@@ -39,6 +39,8 @@ public final class DemoWorld {
         public var populates = true
         public var chrome: FakeBrowserDriver?
         public var safari: FakeBrowserDriver?
+        /// A Unix socket for extensions to pair over. Nil keeps pairing closed.
+        public var pairingSocketPath: String?
 
         public init() {}
 
@@ -92,7 +94,7 @@ public final class DemoWorld {
             openSystemURL: { log.append($0) },
             pasteboard: pasteboard,
             defaultBrowser: FakeDefaultBrowser(.isDefault),
-            pairingSocket: .disabled,
+            pairingSocket: options.pairingSocketPath.map { .path($0) } ?? .disabled,
             housekeepingInterval: options.housekeepingInterval)
         model = try LifeboatModel(directory: directory, drivers: [chrome, safari], environment: environment,
                                   clock: { clock.now })

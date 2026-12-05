@@ -95,9 +95,16 @@ public final class LifeboatAppDelegate: NSObject, NSApplicationDelegate {
         return false
     }
 
-    /// Files and addresses macOS hands over without a "get URL" event.
+    /// Files and addresses macOS hands over without a "get URL" event. A Lifeboat backup file
+    /// opened from the Finder goes to the backup import window, never to a browser.
     public func application(_ application: NSApplication, open urls: [URL]) {
-        for url in urls { links.receive(url) }
+        for url in urls {
+            if url.isFileURL, url.lastPathComponent.lowercased().hasSuffix(".lifeboat.json"), let controller {
+                controller.imports.openBackup(url)
+            } else {
+                links.receive(url)
+            }
+        }
     }
 
     /// Quitting waits for the data to be written.

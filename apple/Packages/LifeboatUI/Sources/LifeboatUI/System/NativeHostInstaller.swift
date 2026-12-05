@@ -67,7 +67,7 @@ public final class NativeHostInstaller {
     }
 
     /// `lifeboat-host` beside the app's own executable, where project.yml embeds it.
-    public static func bundledHostPath(in bundle: Bundle) -> String {
+    public nonisolated static func bundledHostPath(in bundle: Bundle) -> String {
         let executable = bundle.executableURL ?? bundle.bundleURL.appendingPathComponent("Contents/MacOS/Lifeboat")
         return executable.deletingLastPathComponent().appendingPathComponent("lifeboat-host").path
     }

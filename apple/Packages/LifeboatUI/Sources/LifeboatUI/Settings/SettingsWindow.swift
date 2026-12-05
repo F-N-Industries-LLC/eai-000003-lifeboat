@@ -152,20 +152,13 @@ public struct SettingsView: View {
         self.context = context
     }
 
-    public static let size = NSSize(width: 780, height: 580)
+    public static let size = NSSize(width: 900, height: 620)
 
     public var body: some View {
         ThemedRoot(spaceHex: nil, isTinted: false) {
             HStack(spacing: 0) {
-                List(SettingsSection.allCases, selection: Binding(get: { context.section }, set: { if let new = $0 { context.section = new } })) { section in
-                    Label(section.title, systemImage: section.symbol)
-                        .tag(section)
-                        .accessibilityLabel(section.title)
-                }
-                .listStyle(.sidebar)
-                .frame(width: 200)
-                .padding(.top, 28)
-                .background(Color(nsColor: .windowBackgroundColor).opacity(0.6))
+                SettingsSidebar(selection: $context.section)
+                    .frame(width: 200)
                 Divider()
                 VStack(spacing: 0) {
                     if let problem = context.problem {
@@ -182,6 +175,59 @@ public struct SettingsView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
+    }
+}
+
+/// The list of sections. Drawn by hand rather than as a sidebar List, so that it looks the same
+/// in an inactive window and in the snapshots, which cannot draw vibrancy.
+private struct SettingsSidebar: View {
+    @Binding var selection: SettingsSection
+    @Environment(\.lbTheme) private var theme
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 2) {
+                ForEach(SettingsSection.allCases) { section in
+                    let isSelected = section == selection
+                    Button {
+                        selection = section
+                    } label: {
+                        HStack(spacing: LBSpacing.m) {
+                            Image(systemName: section.symbol)
+                                .font(.system(size: 13))
+                                .frame(width: 20)
+                                .foregroundStyle(isSelected ? Color.white : Color.secondary)
+                            Text(section.title)
+                                .font(.system(size: 13, weight: isSelected ? .semibold : .regular))
+                                .foregroundStyle(isSelected ? Color.white : Color.primary)
+                            Spacer(minLength: 0)
+                        }
+                        .padding(.horizontal, LBSpacing.m)
+                        .frame(height: 28)
+                        .background(RoundedRectangle(cornerRadius: 6, style: .continuous)
+                            .fill(isSelected ? Color.accentColor : Color.clear))
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(section.title)
+                    .accessibilityAddTraits(isSelected ? [.isSelected, .isButton] : .isButton)
+                }
+            }
+            .padding(.horizontal, LBSpacing.m)
+            .padding(.top, 40)
+        }
+        .frame(maxHeight: .infinity)
+        .background(Color(nsColor: .underPageBackgroundColor).opacity(0.5).ignoresSafeArea())
+        // Up and down move between sections, as in System Settings.
+        .onKeyPress(.upArrow) { move(by: -1) }
+        .onKeyPress(.downArrow) { move(by: 1) }
+    }
+
+    private func move(by step: Int) -> KeyPress.Result {
+        let all = SettingsSection.allCases
+        guard let index = all.firstIndex(of: selection) else { return .ignored }
+        selection = all[(index + step + all.count) % all.count]
+        return .handled
     }
 }
 
@@ -258,7 +304,7 @@ public final class SettingsWindowController {
         }
         let context = self.context
         let made = ManagedWindow(title: "Lifeboat Settings", size: SettingsView.size, resizable: true,
-                                 minimumSize: NSSize(width: 700, height: 460), frameKey: "settings", frames: frames,
+                                 minimumSize: NSSize(width: 860, height: 500), frameKey: "settings", frames: frames,
                                  screens: screens) {
             SettingsView(context: context)
         }
