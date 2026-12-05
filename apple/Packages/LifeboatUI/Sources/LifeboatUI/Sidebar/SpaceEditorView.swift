@@ -138,7 +138,7 @@ private struct SpaceEditorForm: View {
                             }
                             .labelsHidden()
                             .pickerStyle(.menu)
-                            .fixedSize()
+                            .frame(maxWidth: .infinity, alignment: .leading)
                         }
                     } else if let note = choice.note {
                         Label(note, systemImage: "info.circle")
@@ -159,7 +159,9 @@ private struct SpaceEditorForm: View {
                 }
                 .labelsHidden()
                 .pickerStyle(.segmented)
-                .fixedSize()
+                // Takes the width it is given rather than its ideal width, so it never
+                // pushes the form past the window's padding.
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
 
             Spacer(minLength: 0)

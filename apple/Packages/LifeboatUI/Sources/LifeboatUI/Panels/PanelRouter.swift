@@ -118,7 +118,7 @@ public final class PanelRouter: NSObject, NSWindowDelegate {
         }
         register(.spaceEditor) { model, panel in
             guard case .spaceEditor(let id) = panel else { return nil }
-            return PanelPresentation(title: "Edit Space", size: NSSize(width: 400, height: 540), style: .utility) {
+            return PanelPresentation(title: "Edit Space", size: NSSize(width: 460, height: 600), style: .utility) {
                 SpaceEditorView(model: model, spaceID: id) { model.dismissPanel() }
             }
         }
