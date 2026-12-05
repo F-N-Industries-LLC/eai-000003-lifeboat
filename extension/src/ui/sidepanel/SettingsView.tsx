@@ -8,17 +8,20 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import { request } from '../../bus/bus';
 import { COMMANDS, manifestName, shortcutParts } from '../../core/commands';
-import type { MatchType, ModuleId, Rule, Settings, Space } from '../../core/model';
+import { BUILT_IN_HANDOFFS, cleanHandoffPatterns } from '../../core/handoff';
+import type { MatchType, ModuleId, Rule, Settings, SidebarTextSize, Space } from '../../core/model';
 import { isModuleOn, MATCH_TYPES, settingValue } from '../../core/model';
 import type { RouteResult } from '../../core/routing';
 import { extensionRuleSupport, ruleHasBrokenPattern } from '../../core/routing';
 import { sortedByOrder } from '../../core/util';
+import { browserId, browserName } from '../../platform/browser-id';
 import { capabilityNotes } from '../../platform/capabilities';
 import type { OptionalAccessId } from '../../platform/permissions';
 import { canRequest, heldFromInstall, OPTIONAL_ACCESS } from '../../platform/permissions';
 import { useAccess } from '../shared/hooks';
 import { ChevronIcon, PlusIcon, TrashIcon } from '../shared/icons';
 import type { PanelContext } from './slots';
+import { textSizeOf } from './model';
 import { contributionsFor, moduleInfoList } from './slots';
 
 const MATCH_LABELS: Record<MatchType, string> = { contains: 'Address contains', startsWith: 'Address starts with', hostIs: 'Host is', hostEndsWith: 'Host ends with', regex: 'Regular expression' };
@@ -64,6 +67,75 @@ function AccessRow({ id, title, unavailable }: { id: OptionalAccessId; title: st
   );
 }
 
+/**
+ * The browser's bookmarks or history as a source of the command bar (build
+ * document X9.2). Off until turned on; the browser's permission is asked for
+ * at that moment, from this click, and given back when it is turned off.
+ */
+function SourceRow({ id, title, on, set, context }: { id: 'bookmarks' | 'history'; title: string; on: boolean; set(value: boolean): Promise<void>; context: PanelContext }) {
+  const access = useAccess(id);
+  const possible = canRequest(id) || heldFromInstall(id);
+  const turn = (value: boolean): void => {
+    if (!value) {
+      void set(false).then(() => access.revoke());
+      return;
+    }
+    // The browser only shows its question when asked straight from a click.
+    void access.ask().then((granted) => {
+      if (granted) void set(true);
+      else context.notify(`The browser did not give Lifeboat access to your ${id}, so they stay out of the command bar.`);
+    });
+  };
+  return (
+    <SettingRow
+      title={title}
+      note={OPTIONAL_ACCESS[id].reason}
+      limit={possible ? (on && !access.granted ? 'The browser’s permission has been taken away since. Turn this off and on again to ask for it.' : null) : `This browser gives extensions no access to its ${id}.`}
+      control={<Switch checked={on && access.granted} disabled={!possible} label={title} onChange={turn} />}
+    />
+  );
+}
+
+/** Hand-off tabs (X9.5): the switch, what is built in, and the user's own patterns, one to a line. */
+function HandoffSettings({ settings, set, context }: { settings: Settings; set(patch: Partial<Settings>): Promise<void>; context: PanelContext }) {
+  const on = settingValue(settings, 'closeHandoffTabs');
+  const saved = cleanHandoffPatterns(Array.isArray(settings.handoffPatterns) ? settings.handoffPatterns : []);
+  return (
+    <>
+      <SettingRow
+        title="Close leftover hand-off tabs"
+        note="A tab that only exists to launch another app, such as a Zoom join link, is archived and closed 60 seconds after it opens."
+        limit="Never a pinned tab, a tab that has moved on to another page, or the only tab in its window."
+        control={<Switch checked={on} label="Close leftover hand-off tabs" onChange={(value) => void set({ closeHandoffTabs: value })} />}
+      />
+      {on ? (
+        <div class="setting stacked">
+          <label class="setting-title" for="handoff-patterns">
+            Your own patterns
+          </label>
+          <span class="hint">
+            One to a line: a host and the start of a path, with * for anything, such as <code>meet.example.com/launch/*</code>. Built in: {BUILT_IN_HANDOFFS.map((entry) => `${entry.name} (${entry.shown})`).join(', ')}.
+          </span>
+          <textarea
+            id="handoff-patterns"
+            class="field patterns"
+            spellcheck={false}
+            defaultValue={saved.join('\n')}
+            onChange={(event) => {
+              const field = event.currentTarget as HTMLTextAreaElement;
+              const typed = field.value.split('\n').map((line) => line.trim()).filter(Boolean);
+              const clean = cleanHandoffPatterns(typed);
+              field.value = clean.join('\n');
+              if (clean.length < typed.length) context.notify(`${typed.length - clean.length} ${typed.length - clean.length === 1 ? 'line was' : 'lines were'} not a pattern Lifeboat can use, and ${typed.length - clean.length === 1 ? 'was' : 'were'} left out.`);
+              void set({ handoffPatterns: clean });
+            }}
+          />
+        </div>
+      ) : null}
+    </>
+  );
+}
+
 export function SettingsView({ context, action }: { context: PanelContext; action?: string | undefined }) {
   const { doc, caps, run } = context;
   // A command such as "Open link routing" names the section to show.
@@ -91,9 +163,39 @@ export function SettingsView({ context, action }: { context: PanelContext; actio
             </select>
           }
         />
-        <SettingRow title="Compact rows" note="Fit more tabs on screen." control={<Switch checked={settingValue(settings, 'compactSidebar')} label="Compact rows" onChange={(value) => void set({ compactSidebar: value })} />} />
         <AccessRow id="siteIcons" title="Show site icons" {...(notes.favicons ? { unavailable: notes.favicons } : {})} />
       </Section>
+
+      {on('sidebar') ? (
+        <Section id="sidebar" title="Sidebar">
+          <SettingRow
+            title="Icons only"
+            note="Shows every pinned and open tab as an icon, so far more fit. Names appear on hover and are read out as before. “Switch the sidebar between full and icons only” is a command you can give a shortcut."
+            control={<Switch checked={settingValue(settings, 'compactSidebar')} label="Icons only" onChange={(value) => void set({ compactSidebar: value })} />}
+          />
+          <SettingRow
+            title="Text size"
+            control={
+              <select class="field" aria-label="Text size" value={textSizeOf(settings)} onChange={(event) => void set({ sidebarTextSize: (event.currentTarget as HTMLSelectElement).value as SidebarTextSize })}>
+                <option value="small">Small</option>
+                <option value="medium">Medium</option>
+                <option value="large">Large</option>
+                <option value="larger">Larger</option>
+              </select>
+            }
+          />
+          <SettingRow
+            title="Preview a closed folder"
+            note="Rest the pointer on a closed folder, or press V on it, to see what is inside, most recently viewed first."
+            control={<Switch checked={settingValue(settings, 'folderHoverPreview')} label="Preview a closed folder" onChange={(value) => void set({ folderHoverPreview: value })} />}
+          />
+          <p class="limit" id="sidebar-browser-decides">
+            {caps.sidePanel
+              ? `${browserName(browserId())} decides where the sidebar sits and how wide it is, not Lifeboat. Choose the left or right edge in the browser’s own settings, under Appearance, “Side panel position”, and drag the panel’s inner edge to change its width. The browser sets a smallest width, so even with icons only the panel cannot shrink to a strip, and it cannot float as its own window, show when the pointer rests on the screen edge, or tap the trackpad as you drag. The Lifeboat app does those.`
+              : 'This browser has no side panel, so the sidebar opens from the toolbar button at a size the browser fixes, or in a tab.'}
+          </p>
+        </Section>
+      ) : null}
 
       <Section id="features" title="Features">
         <p class="hint">Switch off anything you do not use. The rest keeps working.</p>
@@ -110,7 +212,12 @@ export function SettingsView({ context, action }: { context: PanelContext; actio
             limit={caps.tabGroups ? (notes.tabsMove ?? null) : (notes.tabGroups ?? null)}
             control={<Switch checked={!caps.tabGroups || settingValue(settings, 'spacePerWindow')} disabled={!caps.tabGroups} label="Give each Space its own window" onChange={(value) => void set({ spacePerWindow: value })} />}
           />
-          <p class="hint">Each Space’s colour, icon and archive time are set from the Space itself: double-click it at the foot of the sidebar.</p>
+          <SettingRow
+            title="Wrap around at the ends"
+            note="Going past the last Space, by swipe or shortcut, comes round to the first. Off: it stops at each end."
+            control={<Switch checked={settingValue(settings, 'spaceWrapAround')} label="Wrap around at the ends" onChange={(value) => void set({ spaceWrapAround: value })} />}
+          />
+          <p class="hint">Each Space’s colour, icon and archive time are set from the Space itself: double-click it at the foot of the sidebar, or press E on it in the list that opens from the Space’s name at the top.</p>
         </Section>
       ) : null}
 
@@ -140,6 +247,10 @@ export function SettingsView({ context, action }: { context: PanelContext; actio
               </select>
             }
           />
+          <p class="hint">
+            The clock is the real one: a tab left untouched for longer than its Space’s archive time is archived even if the browser was closed for part of that time, at the first check after it starts again. A tab that is playing sound is never archived, and the two tabs of a Split View are archived together or not at all.
+          </p>
+          <HandoffSettings settings={settings} set={set} context={context} />
           <div class="setting-links">
             <button type="button" class="btn" onClick={() => context.go('archive')}>
               Open the archive
@@ -156,6 +267,14 @@ export function SettingsView({ context, action }: { context: PanelContext; actio
           {on('commandBar') ? (
             <>
               <AccessRow id="overlay" title="Open the command bar over the page" unavailable="This browser cannot draw the command bar over a page, so it opens in a small window." />
+              <SettingRow
+                title="Forgive small typing mistakes"
+                note="One wrong, missing or swapped letter in a word of four letters or more still finds its result, listed after the exact matches."
+                control={<Switch checked={settingValue(settings, 'commandBarTypos')} label="Forgive small typing mistakes" onChange={(value) => void set({ commandBarTypos: value })} />}
+              />
+              <SourceRow id="bookmarks" title="Search the browser’s bookmarks" on={settingValue(settings, 'bookmarksInCommandBar')} set={(value) => set({ bookmarksInCommandBar: value })} context={context} />
+              <SourceRow id="history" title="Search the browser’s history" on={settingValue(settings, 'historyInCommandBar')} set={(value) => set({ historyInCommandBar: value })} context={context} />
+              <p class="hint">Bookmarks and history appear as their own groups after archived pages. While either is on, a paired Lifeboat app can search it too.</p>
               <SettingRow
                 title="Search the web with"
                 note="The address used for “Search the web”. %s stands for what you typed."

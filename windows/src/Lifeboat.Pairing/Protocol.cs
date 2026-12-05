@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using Lifeboat.Drivers;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -68,6 +69,8 @@ public static class CommandNames
     public const string SplitSwap = "split.swap";
     public const string BoostsSetEnabled = "boosts.setEnabled";
     public const string BoostsSetAllEnabled = "boosts.setAllEnabled";
+    public const string BookmarksSearch = "bookmarks.search";
+    public const string HistorySearch = "history.search";
 
     public static IReadOnlyList<string> All { get; } =
     [
@@ -132,6 +135,36 @@ public sealed class PairingMessage
         if (data is not null) payload["data"] = data;
         return new PairingMessage(MessageTypes.Result, payload, replyTo: request.Id);
     }
+}
+
+/// <summary>The error strings a receiver may rely on (pairing protocol, "Loose ends, decided").</summary>
+public static class PairingErrors
+{
+    /// <summary>The receiver knows the request but cannot do it here, or the source is not turned on.</summary>
+    public const string Unsupported = "unsupported";
+    /// <summary>A message of a type, or a command of a name, the receiver does not know.</summary>
+    public const string Unknown = "unknown";
+    /// <summary>The message is of a newer protocol than the receiver reads.</summary>
+    public const string Version = "version";
+    /// <summary>The tab, window, Space or Boost named does not exist.</summary>
+    public const string NotFound = "notFound";
+    /// <summary>The browser or the user refused.</summary>
+    public const string Denied = "denied";
+    /// <summary>Anything else. A human-readable <c>detail</c> may accompany it.</summary>
+    public const string Failed = "failed";
+
+    public static IReadOnlyList<string> All { get; } = [Unsupported, Unknown, Version, NotFound, Denied, Failed];
+
+    /// <summary>What a failed command means to the driver that sent it. The detail is kept for the user, never parsed.</summary>
+    public static DriverException ToException(string error, string? detail = null) => error switch
+    {
+        Unsupported or Unknown => new DriverException(DriverErrorKind.Unsupported, detail ?? error),
+        Version => new DriverException(DriverErrorKind.Unsupported, "The extension speaks another protocol version."),
+        NotFound or "tabNotFound" or "noTab" => new DriverException(DriverErrorKind.TabNotFound, detail ?? error),
+        "windowNotFound" or "noWindow" => new DriverException(DriverErrorKind.WindowNotFound, detail ?? error),
+        Denied => new DriverException(DriverErrorKind.AccessDenied, detail ?? error),
+        _ => new DriverException(DriverErrorKind.Failed, detail ?? error),
+    };
 }
 
 /// <summary>The framing on both hops: a 32-bit little-endian length, then that many bytes of UTF-8 JSON.</summary>

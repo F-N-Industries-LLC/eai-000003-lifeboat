@@ -69,6 +69,28 @@ public enum PairingCommand {
     public static let splitSwap = "split.swap"
     public static let boostsSetEnabled = "boosts.setEnabled"
     public static let boostsSetAllEnabled = "boosts.setAllEnabled"
+    public static let bookmarksSearch = "bookmarks.search"
+    public static let historySearch = "history.search"
+
+    /// Commands an extension answers `unsupported` only for now: the user has not turned the
+    /// source on there yet. They are asked again, where every other `unsupported` is remembered.
+    static let askedAgain: Set<String> = [bookmarksSearch, historySearch]
+}
+
+/// The error strings of a `result` that a receiver may rely on (pairing protocol, "Loose ends, decided").
+public enum PairingErrorCode {
+    /// The browser cannot carry the command out.
+    public static let unsupported = "unsupported"
+    /// The message type or the command is not one this side knows.
+    public static let unknown = "unknown"
+    /// The message is from a newer protocol.
+    public static let version = "version"
+    /// The tab, window, Space or Boost named does not exist.
+    public static let notFound = "notFound"
+    /// The browser or the user refused.
+    public static let denied = "denied"
+    /// Anything else. A human-readable `detail` may accompany it.
+    public static let failed = "failed"
 }
 
 /// One message: `{ "v": 1, "type": "...", "id": "...", "replyTo": "...", "payload": {} }`.

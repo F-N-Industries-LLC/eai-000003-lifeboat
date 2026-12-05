@@ -405,7 +405,10 @@ public sealed partial class LifeboatSession
         var spaces = Document.SpacesInOrder().ToList();
         if (spaces.Count == 0) return Task.CompletedTask;
         var index = spaces.FindIndex(s => s.Id == ActiveSpaceId);
-        var next = spaces[((index < 0 ? 0 : index + step) % spaces.Count + spaces.Count) % spaces.Count];
+        var wanted = index < 0 ? 0 : index + step;
+        // Past the last Space comes round to the first only when the user wants that (X5 item 6).
+        if ((wanted < 0 || wanted >= spaces.Count) && !Document.Settings.SpaceWrapAround) return Task.CompletedTask;
+        var next = spaces[(wanted % spaces.Count + spaces.Count) % spaces.Count];
         return ActivateSpaceAsync(next.Id, true, cancellationToken);
     }
 
@@ -479,7 +482,11 @@ public sealed partial class LifeboatSession
     /// Move an open tab to another Space (F3 requirement 6). If that Space uses a different browser,
     /// or a window of its own, the page is reopened there and the original is closed.
     /// </summary>
-    public async Task MoveTabToSpaceAsync(TabRef tabRef, string spaceId, CancellationToken cancellationToken = default)
+    public Task MoveTabToSpaceAsync(TabRef tabRef, string spaceId, CancellationToken cancellationToken = default) =>
+        MoveTabCoreAsync(tabRef, spaceId, cancellationToken);
+
+    /// <summary>Move a tab and say what it is called afterwards: the same reference, a new one when the page was reopened, or null when the browser did not say.</summary>
+    private async Task<TabRef?> MoveTabCoreAsync(TabRef tabRef, string spaceId, CancellationToken cancellationToken)
     {
         var target = Document.Space(spaceId) ?? throw new LifeboatException(LifeboatError.NotFound, "That Space no longer exists.");
         LiveTab tab;
@@ -488,7 +495,7 @@ public sealed partial class LifeboatSession
         {
             if (!_tabs.TryGetValue(tabRef, out var found)) throw new LifeboatException(LifeboatError.NotFound, "That tab is no longer open.");
             tab = found;
-            if (tab.SpaceId == spaceId) return;
+            if (tab.SpaceId == spaceId) return tabRef;
             targetWindow = FindWindowForSpaceLocked(target, anyProfile: false);
         }
         var sameBrowser = target.HomeBrowser == tab.Browser.Value;
@@ -516,12 +523,12 @@ public sealed partial class LifeboatSession
                 SaveDeviceStateLocked();
             }
             RaiseChanged();
-            return;
+            lock (_gate) return _tabs.Values.FirstOrDefault(t => t.Browser == tabRef.Browser && t.Ref.Id == tabRef.Id)?.Ref;
         }
 
         // Reopen there first; close here only once that worked. The page is never without a tab.
-        await OpenInSpaceCoreAsync(target, tab.Url, itemId: null, activate: false, cancellationToken).ConfigureAwait(false);
-        if (driver is null) return;
+        var reopened = await OpenInSpaceCoreAsync(target, tab.Url, itemId: null, activate: false, cancellationToken).ConfigureAwait(false);
+        if (driver is null) return reopened;
         lock (_gate) _closingByUs.Add(tabRef);
         try
         {
@@ -537,6 +544,7 @@ public sealed partial class LifeboatSession
             lock (_gate) _closingByUs.Remove(tabRef);
         }
         RaiseChanged();
+        return reopened;
     }
 
     // ---- Opening pages in a Space ----

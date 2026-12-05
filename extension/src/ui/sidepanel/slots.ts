@@ -63,7 +63,7 @@ export interface MenuContribution {
   module: ModuleId;
   requires?: (keyof Capabilities)[];
   /** Returns the entry for this row, or null to leave it out. */
-  entry(row: TabRow | ItemRow, context: PanelContext): { label: string; run(): void | Promise<void> } | null;
+  entry(row: TabRow | ItemRow, context: PanelContext): { label: string; run(): void | Promise<void>; disabled?: boolean; note?: string } | null;
 }
 
 export interface ViewContribution {

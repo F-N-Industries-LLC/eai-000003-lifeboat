@@ -89,6 +89,7 @@ public extension LifeboatModel {
         guard !doomed.isEmpty || !waiting.isEmpty else { return 0 }
         let closed = doomed.isEmpty ? [] : try await session.close(doomed.map(\.ref), archiving: .clear)
         let waitingEntries = try await session.archiveParkedTabs(waiting.map(\.id), reason: .clear)
+        diagnostics.record(.tabsCleared, DiagnosticField(.count, .count(closed.count + waiting.count)))
         let session = self.session
         let archive = self.archive
         registerBrowserUndo("Clear") { [weak self] in
@@ -100,7 +101,7 @@ public extension LifeboatModel {
         return closed.count + waiting.count
     }
 
-    private func registerReopen(_ title: String, _ closed: [ClosedTab]) {
+    internal func registerReopen(_ title: String, _ closed: [ClosedTab]) {
         guard !closed.isEmpty else { return }
         let session = self.session
         registerBrowserUndo(title) { [weak self] in
@@ -190,7 +191,7 @@ public extension LifeboatModel {
     }
 
     /// After undo puts the document back, the tabs are linked as they were before.
-    private func attachRelink(_ undoID: UUID?, _ links: [(tab: TabRef, item: ItemID?)]) {
+    internal func attachRelink(_ undoID: UUID?, _ links: [(tab: TabRef, item: ItemID?)]) {
         guard let undoID else { return }
         let session = self.session
         store.undoStack.attach(to: undoID) { [weak self] in
@@ -322,7 +323,7 @@ public extension LifeboatModel {
         try setFolderCollapsed(id, !(try item(id)).isCollapsed)
     }
 
-    private func checkFolder(_ id: ItemID, in space: SpaceID) throws {
+    internal func checkFolder(_ id: ItemID, in space: SpaceID) throws {
         guard let folder = document.item(id), folder.kind == .folder, folder.spaceId == space else {
             throw LifeboatError.invalidMove("That folder is not in this Space.")
         }
@@ -368,11 +369,16 @@ public extension LifeboatModel {
         refresh()
     }
 
-    /// Deletes a favorite, a pinned item, or a folder with everything in it. Open tabs of deleted
-    /// items stay open as ordinary tabs. Can be undone.
+    /// Deletes a favorite or a pinned item. Its open tab stays open as an ordinary tab. Deleting a
+    /// folder removes the folder alone: its contents move up into its place (build document X5
+    /// item 10); `deleteFolderAndItems` is the other choice. Can be undone.
     func deleteItem(_ id: ItemID) throws {
         try require(.sidebar)
         let item = try item(id)
+        if item.kind == .folder {
+            try deleteFolder(id, keepingContents: true)
+            return
+        }
         let doomed = Set(document.subtree(of: id).map(\.id))
         let links = session.allTabs.compactMap { tab -> (tab: TabRef, item: ItemID?)? in
             guard let linked = tab.itemId, doomed.contains(linked) else { return nil }

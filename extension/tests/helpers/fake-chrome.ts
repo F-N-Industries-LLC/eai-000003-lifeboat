@@ -158,6 +158,9 @@ export class FakeBrowser {
   nativeReply: ((message: unknown) => unknown) | null = null;
   readonly nativeMessages: unknown[] = [];
   /** Tab ids the browser will refuse to close. */
+  /** The browser's own bookmarks and history, reachable only once the permission is granted, as in a real browser. */
+  bookmarkNodes: { id: string; title: string; url?: string }[] = [];
+  historyItems: { id: string; title?: string; url?: string; lastVisitTime?: number }[] = [];
   readonly failRemove = new Set<number>();
   /** When true, the browser refuses tab-group changes as if a tab were being dragged. */
   dragging = false;
@@ -496,6 +499,23 @@ export class FakeBrowser {
     const manifest = buildManifest(target, { version: '1.0.0' });
     const ev = this.events;
     const has = (name: string): boolean => !this.without.has(name);
+    const granted = this.granted;
+    const bookmarksApi = {
+      search: async (query: string) => {
+        const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+        return this.bookmarkNodes.filter((node) => words.every((word) => `${node.title} ${node.url ?? ''}`.toLowerCase().includes(word))).map((node) => structuredClone(node));
+      },
+    };
+    const historyApi = {
+      search: async (query: { text: string; startTime?: number; maxResults?: number }) => {
+        const words = query.text.toLowerCase().split(/\s+/).filter(Boolean);
+        return this.historyItems
+          .filter((item) => (item.lastVisitTime ?? 0) >= (query.startTime ?? this.clock() - 86_400_000))
+          .filter((item) => words.every((word) => `${item.title ?? ''} ${item.url ?? ''}`.toLowerCase().includes(word)))
+          .slice(0, query.maxResults ?? 100)
+          .map((item) => structuredClone(item));
+      },
+    };
 
     const tabsApi = {
       TAB_ID_NONE: -1,
@@ -893,6 +913,13 @@ export class FakeBrowser {
           this.events.permissionsRemoved.fire(query);
           return true;
         },
+      },
+      // Like the real thing, these namespaces do not exist until the permission is held.
+      get bookmarks() {
+        return granted.has('bookmarks') ? bookmarksApi : undefined;
+      },
+      get history() {
+        return granted.has('history') ? historyApi : undefined;
       },
       scripting: {
         registerContentScripts: async (scripts: { id: string }[]) => {

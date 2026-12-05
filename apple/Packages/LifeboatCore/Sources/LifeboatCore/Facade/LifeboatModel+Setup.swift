@@ -45,6 +45,8 @@ public enum OptionalAccess: String, Sendable, CaseIterable {
     case accessibilityForNewTabTakeover
     /// Being the default browser, for links from other apps.
     case defaultBrowser
+    /// Accessibility, for showing the sidebar when the pointer rests on the screen edge (build document X5 item 8).
+    case accessibilityForEdgeReveal
 }
 
 public extension LifeboatModel {
@@ -87,6 +89,7 @@ public extension LifeboatModel {
         let settings = document.settings
         if settings.isEnabled(.sidebar), settings.sidebarMode != .floating { result.insert(.accessibilityForDockedSidebar) }
         if settings.isEnabled(.commandBar), settings.commandBarReplacesNewTab { result.insert(.accessibilityForNewTabTakeover) }
+        if settings.isEnabled(.sidebar), settings.sidebarEdgeReveal { result.insert(.accessibilityForEdgeReveal) }
         if settings.isEnabled(.routing) || (settings.isEnabled(.miniWindow) && settings.miniWindowEnabled) {
             result.insert(.defaultBrowser)
         }

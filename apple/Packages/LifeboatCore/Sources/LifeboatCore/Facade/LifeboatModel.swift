@@ -240,6 +240,7 @@ public final class LifeboatModel {
     @ObservationIgnored var handOffFirstSeen: [TabRef: Date] = [:]
     /// Tabs Lifeboat opened itself or the user kept: never treated as hand-off tabs.
     @ObservationIgnored var handOffExempt: Set<TabRef> = []
+    @ObservationIgnored var handOffLastChecked: Date?
     @ObservationIgnored var externalSearchGeneration = 0
     @ObservationIgnored var externalSearchTask: Task<Void, Never>?
     @ObservationIgnored var externalResults: [CommandBarResult] = []
@@ -443,6 +444,15 @@ public final class LifeboatModel {
         refreshCurrentTab()
         refreshMiniWindows(document: document, connections: allConnections)
         refreshPairedState(settings: document.settings)
+        refreshItemViewTimes()
+        refreshSidebarComfort(settings: document.settings)
+        refreshExternalSources(settings: document.settings)
+        refreshHandOffTabs()
+        refreshSelection()
+        refreshRecentTabPicker()
+        refreshOpenWithMenu()
+        refreshGuide()
+        refreshDiagnostics(connections: allConnections)
         refreshCommandBar()
     }
 

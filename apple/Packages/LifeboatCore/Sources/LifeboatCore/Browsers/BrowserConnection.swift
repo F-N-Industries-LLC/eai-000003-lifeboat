@@ -49,6 +49,12 @@ public enum LifeboatError: Error, Equatable, Sendable {
     /// The paired extension cannot do this in its browser.
     case extensionUnsupported(BrowserID, String)
     case pairingRequestNotFound
+    /// A `lifeboat://` link was refused. Nothing was done.
+    case appLinkRefused(AppLinkRefusal)
+    /// The file chosen for an import could not be used. Nothing was changed.
+    case importFailed(String)
+    /// There is nothing selected to act on.
+    case nothingSelected
 
     public var message: String {
         switch self {
@@ -101,6 +107,9 @@ public enum LifeboatError: Error, Equatable, Sendable {
         case .extensionUnsupported(let browser, let what):
             return "\(BrowserCatalog.displayName(for: browser)) cannot do this (\(what))."
         case .pairingRequestNotFound: return "That pairing request is no longer waiting."
+        case .appLinkRefused(let refusal): return refusal.message
+        case .importFailed(let detail): return detail
+        case .nothingSelected: return "Nothing is selected."
         }
     }
 }

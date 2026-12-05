@@ -448,6 +448,37 @@ export function deleteItem(doc: LifeboatDocument, id: Id, now: number): RemovedR
   return { spaces: [], items: removed, rules: [] };
 }
 
+/**
+ * Deletes a folder and keeps what was in it (build document X5.5): its items
+ * move up into the folder's place, in their order. Returns the folder that was
+ * removed and the moved items as they were, which is what Undo needs.
+ */
+export function dissolveFolder(doc: LifeboatDocument, id: Id, now: number): { removed: RemovedRecords; before: Item[] } {
+  const folder = findItem(doc, id);
+  if (!folder) throw new LifeboatError('noItem', 'That item no longer exists.');
+  if (folder.kind !== 'folder' || !folder.spaceId) return { removed: deleteItem(doc, id, now), before: [] };
+  const parentId = folder.parentId ?? null;
+  const children = childrenOf(doc, folder.spaceId, folder.id);
+  const before = children.map((child) => ({ ...child }));
+  const at = childrenOf(doc, folder.spaceId, parentId).findIndex((sibling) => sibling.id === folder.id);
+  children.forEach((child, offset) => {
+    moveItem(doc, child.id, { parentId, index: at + 1 + offset }, now);
+  });
+  return { removed: deleteItem(doc, id, now), before };
+}
+
+/** Puts items back where they were before a folder was dissolved, for Undo. Items that are gone are skipped. */
+export function restorePlacement(doc: LifeboatDocument, before: readonly Item[], now: number): void {
+  for (const was of before) {
+    const item = findItem(doc, was.id);
+    if (!item) continue;
+    if (was.parentId && !findItem(doc, was.parentId)) continue;
+    item.parentId = was.parentId ?? null;
+    item.order = was.order;
+    touch(item, now);
+  }
+}
+
 /** The favorite or pin in `spaceId` (or any favorite) saved at this address. */
 export function itemForAddress(doc: LifeboatDocument, url: string, spaceId: Id | null): Item | undefined {
   const wanted = normalizeUrl(url);

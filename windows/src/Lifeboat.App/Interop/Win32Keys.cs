@@ -120,6 +120,8 @@ internal sealed class Win32KeyboardHook : IKeyboardHook, IDisposable
 
     private static bool IsDown(int key) => (GetAsyncKeyState(key) & 0x8000) != 0;
 
+    HotkeyModifiers IKeyboardHook.HeldModifiers => HeldModifiers();
+
     internal static HotkeyModifiers HeldModifiers()
     {
         var held = HotkeyModifiers.None;

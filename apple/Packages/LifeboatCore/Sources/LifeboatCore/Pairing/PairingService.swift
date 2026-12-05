@@ -44,6 +44,10 @@ final class PairingService {
         /// document, so the broadcast that the merge itself sets off leaves this peer out.
         var isAwaitingMergedDocument = false
         var inbox: AsyncStream<PairingEnvelope>.Continuation?
+        /// The token this connection was just given, kept in memory for a moment in case a
+        /// greeting sent before the confirmation arrived is still on its way.
+        var issuedToken: String?
+        var confirmedAt: Date?
 
         init(connection: PairingConnection) {
             id = connection.id
@@ -183,7 +187,8 @@ final class PairingService {
             if envelope.payload["ok"]?.boolValue == true {
                 waiting.resume(returning: envelope.payload["data"]?.objectValue ?? [:])
             } else {
-                waiting.resume(throwing: CommandFailure(message: envelope.payload["error"]?.stringValue ?? "failed"))
+                waiting.resume(throwing: CommandFailure(message: envelope.payload["error"]?.stringValue ?? PairingErrorCode.failed,
+                                                        detail: envelope.payload["detail"]?.stringValue))
             }
         case PairingMessageType.pong:
             break
@@ -199,14 +204,18 @@ final class PairingService {
 
     private struct CommandFailure: Error {
         var message: String
+        var detail: String?
     }
+
+    /// How long after a confirmation a greeting without the token is taken to have crossed it.
+    static let greetingGrace: TimeInterval = 3
 
     /// What became of a message, for the `result` a message with an `id` expects.
     private enum Outcome {
         case handled
         /// A state message from an extension that is not paired (yet, or any more).
         case unpaired
-        /// A type this version does not know. Ignored, as the protocol says.
+        /// A type this version does not know. With an id it is answered `unknown`; without one it is ignored.
         case unknown
     }
 
@@ -218,7 +227,7 @@ final class PairingService {
         switch outcome {
         case .handled: payload = ["ok": true, "data": .object([:])]
         case .unpaired: payload = ["ok": false, "error": "unpaired"]
-        case .unknown: payload = ["ok": false, "error": "unsupported"]
+        case .unknown: payload = ["ok": false, "error": .string(PairingErrorCode.unknown)]
         }
         peer.connection.send(PairingEnvelope(type: PairingMessageType.result, replyTo: id, payload: payload))
     }
@@ -230,7 +239,7 @@ final class PairingService {
             peer.origin = envelope.payload["origin"]?.stringValue
             return .handled
         case PairingMessageType.hello:
-            handleHello(envelope.payload, from: peer)
+            await handleHello(envelope.payload, from: peer)
             return .handled
         case PairingMessageType.tabsSnapshot, PairingMessageType.mediaState, PairingMessageType.dataChanged,
              PairingMessageType.archiveAdded, PairingMessageType.linkRouted:
@@ -265,7 +274,7 @@ final class PairingService {
 
     // MARK: Handshake
 
-    private func handleHello(_ payload: JSONObject, from peer: Peer) {
+    private func handleHello(_ payload: JSONObject, from peer: Peer) async {
         guard let hello = ExtensionHello(json: payload) else { return }
         peer.hello = hello
         guard let model = owner else { return }
@@ -293,12 +302,37 @@ final class PairingService {
             peer.isFirstSync = !(known["synced"]?.boolValue ?? false)
             sendWelcome(to: peer, paired: true, needsConfirmation: false)
             didPair(peer)
-        } else if peer.stage == .paired, peer.pairKey != nil {
-            // The extension greets again while it waits (its retry alarm), and one such greeting
-            // can cross the confirmation on its way: this connection is already paired, so the
-            // user is not asked a second time.
-            sendWelcome(to: peer, paired: true, needsConfirmation: false)
-            peer.connection.send(PairingEnvelope(type: PairingMessageType.snapshotRequest))
+        } else if peer.stage == .paired, let key = peer.pairKey {
+            let now = owner?.now ?? Date()
+            if let token = peer.issuedToken, let confirmedAt = peer.confirmedAt,
+               now.timeIntervalSince(confirmedAt) <= Self.greetingGrace {
+                // The extension greets again while it waits (its retry alarm), and this greeting
+                // was sent before the confirmation reached it. It gets the same token once more,
+                // and the user is not asked a second time for the answer just given.
+                sendWelcome(to: peer, paired: true, needsConfirmation: false)
+                peer.connection.send(PairingEnvelope(type: PairingMessageType.pairConfirmed, payload: ["token": .string(token)]))
+                peer.connection.send(PairingEnvelope(type: PairingMessageType.snapshotRequest))
+            } else {
+                // A greeting without a token this app knows, on a connection that is paired: the
+                // extension no longer holds its token, so this is a fresh pairing request and the
+                // user is asked again. The pair it had is forgotten, and until the user answers
+                // its browser is seen without the extension.
+                peer.issuedToken = nil
+                peer.confirmedAt = nil
+                removeRecord(key)
+                peer.pairKey = nil
+                peer.stage = .awaitingConfirmation
+                peer.hasExchangedData = false
+                peer.lastSentDocument = nil
+                await release(peer)
+                if !peers.values.contains(where: { $0.stage == .paired }) {
+                    pingTask?.cancel()
+                    pingTask = nil
+                }
+                sendWelcome(to: peer, paired: false, needsConfirmation: true)
+                owner?.diagnostics.record(.pairingChanged, DiagnosticField(.paired, .flag(false)), DiagnosticField(.reason, .code("askedAgain")))
+                owner?.refresh()
+            }
         } else {
             peer.stage = .awaitingConfirmation
             sendWelcome(to: peer, paired: false, needsConfirmation: true)
@@ -331,6 +365,8 @@ final class PairingService {
         peer.pairKey = key
         peer.isFirstSync = true
         peer.connectsBrowser = true
+        peer.issuedToken = token
+        peer.confirmedAt = owner?.now ?? Date()
         peer.connection.send(PairingEnvelope(type: PairingMessageType.pairConfirmed, payload: ["token": .string(token)]))
         didPair(peer)
     }
@@ -526,16 +562,36 @@ final class PairingService {
                 }
             }
         } catch let failure as CommandFailure {
-            let message = failure.message
-            if message == "unsupported" {
-                // The browser cannot do this: the control is hidden or labelled from now on.
-                if let browser = peer.browser, unsupportedCommands[browser, default: []].insert(name).inserted { owner?.refresh() }
-                throw DriverError.unsupported(name)
+            throw translate(failure, command: name, from: peer)
+        }
+    }
+
+    /// What a failed `result` means, by the error strings the protocol fixes.
+    private func translate(_ failure: CommandFailure, command name: String, from peer: Peer) -> DriverError {
+        let detail = failure.detail.flatMap { $0.isEmpty ? nil : $0 }
+        switch failure.message {
+        case PairingErrorCode.unsupported, PairingErrorCode.unknown:
+            // The browser cannot do this, or its extension does not know the command: the control
+            // is hidden or labelled from now on. A source the user may yet turn on is asked again.
+            if !PairingCommand.askedAgain.contains(name), let browser = peer.browser,
+               unsupportedCommands[browser, default: []].insert(name).inserted {
+                owner?.refresh()
             }
-            let lowered = message.lowercased()
-            if lowered.contains("no tab with id") { throw DriverError.tabNotFound }
-            if lowered.contains("no window with id") { throw DriverError.windowNotFound }
-            throw DriverError.failed(message)
+            return .unsupported(name)
+        case PairingErrorCode.notFound:
+            return name.hasPrefix("windows.") ? .windowNotFound : .tabNotFound
+        case PairingErrorCode.denied:
+            return .accessDenied
+        case PairingErrorCode.version:
+            return .failed(detail ?? "The extension speaks another version of the pairing protocol.")
+        case PairingErrorCode.failed:
+            return .failed(detail ?? "failed")
+        default:
+            // Older extensions put the browser's own words in `error`.
+            let lowered = failure.message.lowercased()
+            if lowered.contains("no tab with id") { return .tabNotFound }
+            if lowered.contains("no window with id") { return .windowNotFound }
+            return .failed(detail ?? failure.message)
         }
     }
 
@@ -645,7 +701,8 @@ final class PairingService {
         // Between copies that descend from the same document, ids are the only match. At first
         // pairing the two were made apart, so the full Merge rules apply.
         let plan = BackupImporter.plan(file: incoming, mode: .merge, device: model.document,
-                                       options: MergeOptions(matchByIDOnly: !peer.isFirstSync, keepJavaScriptEnabled: true))
+                                       options: MergeOptions(matchByIDOnly: !peer.isFirstSync, keepJavaScriptEnabled: true,
+                                                             mergesSettingsByTime: true))
         peer.isAwaitingMergedDocument = true
         defer { peer.isAwaitingMergedDocument = false }
         do {

@@ -397,7 +397,9 @@ public static class BackupMerger
         result.Tombstones = tombstones.Values.Where(t => !alive.Contains(t.Id)).ToList();
 
         // ---- Settings: the file wins only for keys this device has never changed ----
-        MergeSettings(result.Settings.Raw, incoming.Settings.Raw);
+        // Between a paired app and extension each key goes to whichever side changed it later (pairing protocol, "Loose ends, decided").
+        if (importing) MergeSettings(result.Settings.Raw, incoming.Settings.Raw);
+        else result.Settings.MergeFrom(incoming.Settings);
 
         // ---- Unknown top-level properties ----
         foreach (var (key, value) in incoming.Extra ?? [])
@@ -484,6 +486,8 @@ public static class BackupMerger
     {
         foreach (var (key, value) in theirs)
         {
+            // When a key changed is this device's own record; a file's times say nothing about it.
+            if (key == Settings.UpdatedAtKey) continue;
             if (!mine.ContainsKey(key))
             {
                 mine[key] = value?.DeepClone();

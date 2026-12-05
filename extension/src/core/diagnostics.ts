@@ -104,7 +104,7 @@ export function cleanLog(value: unknown): LogEntry[] {
 
 /** One line of the log as settings shows it, without the time. */
 export function describeLogEntry(entry: LogEntry): string {
-  const parts = [LOG_EVENTS[entry.event]];
+  const parts: string[] = [LOG_EVENTS[entry.event]];
   if (entry.count !== undefined) parts.push(`(${entry.count})`);
   const detail = [entry.module, entry.code].filter(Boolean).join(', ');
   return detail ? `${parts.join(' ')}: ${detail}` : parts.join(' ');

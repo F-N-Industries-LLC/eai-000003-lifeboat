@@ -367,7 +367,7 @@ public sealed class PairingConnection : IExtensionLink
         if (_state != PairingState.Paired)
         {
             if (message.Id is not null)
-                await SendAsync(PairingMessage.ResultFor(message, false, KnownFromExtension.Contains(message.Type) ? "notPaired" : "unsupported"), cancellationToken)
+                await SendAsync(PairingMessage.ResultFor(message, false, KnownFromExtension.Contains(message.Type) ? PairingErrors.Denied : PairingErrors.Unknown), cancellationToken)
                     .ConfigureAwait(false);
             return;
         }
@@ -399,9 +399,9 @@ public sealed class PairingConnection : IExtensionLink
                 break;
 
             default:
-                // An unknown type is ignored. One that expects an answer gets one, so the sender does not wait for nothing.
+                // An unknown type is ignored. One that carries an id is answered "unknown", so the sender does not wait for nothing.
                 if (message.Id is not null)
-                    await SendAsync(PairingMessage.ResultFor(message, false, "unsupported"), cancellationToken).ConfigureAwait(false);
+                    await SendAsync(PairingMessage.ResultFor(message, false, PairingErrors.Unknown), cancellationToken).ConfigureAwait(false);
                 break;
         }
     }
@@ -435,8 +435,19 @@ public sealed class PairingConnection : IExtensionLink
         if (token is not null && _server.Tokens.IsKnown(Browser, token))
         {
             await SendWelcomeAsync(paired: true, needsConfirmation: false, cancellationToken).ConfigureAwait(false);
-            await BecomePairedAsync(driver!, fresh: false, cancellationToken).ConfigureAwait(false);
+            if (_state != PairingState.Paired) await BecomePairedAsync(driver!, fresh: false, cancellationToken).ConfigureAwait(false);
             return;
+        }
+
+        // A hello with no token, or one this app does not know, on a connection that is already paired is a fresh
+        // pairing request: the pairing it had is over and the user is asked again (pairing protocol, "Loose ends, decided").
+        if (_state == PairingState.Paired)
+        {
+            // The tabs this connection reported are no longer Lifeboat's to see until the user says yes again.
+            if (_driver is { } was) _ = was.DetachAsync(this);
+            _driver = null;
+            _firstDataSeen = false;
+            SetState(PairingState.Connecting);
         }
 
         await SendWelcomeAsync(paired: false, needsConfirmation: true, cancellationToken).ConfigureAwait(false);
@@ -633,15 +644,9 @@ public sealed class PairingConnection : IExtensionLink
             waiting.TrySetResult(payload?["data"] as JsonObject);
             return;
         }
-        var error = ExtensionPayloads.Text(payload?["error"]) ?? "failed";
-        waiting.TrySetException(error switch
-        {
-            "unsupported" => new DriverException(DriverErrorKind.Unsupported, error),
-            "version" => new DriverException(DriverErrorKind.Unsupported, "The extension speaks another protocol version."),
-            "tabNotFound" or "noTab" => new DriverException(DriverErrorKind.TabNotFound, error),
-            "windowNotFound" or "noWindow" => new DriverException(DriverErrorKind.WindowNotFound, error),
-            _ => new DriverException(DriverErrorKind.Failed, error),
-        });
+        var error = ExtensionPayloads.Text(payload?["error"]) ?? PairingErrors.Failed;
+        var detail = ExtensionPayloads.Text(payload?["detail"]);
+        waiting.TrySetException(PairingErrors.ToException(error, detail));
     }
 
     /// <summary>Close the connection. The host exits and the extension carries on alone with its full copy.</summary>

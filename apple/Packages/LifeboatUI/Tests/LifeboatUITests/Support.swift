@@ -86,3 +86,33 @@ func eventually(timeout: TimeInterval = 3, _ condition: @MainActor () -> Bool) a
     }
     return condition()
 }
+
+// MARK: - Reading a window the way VoiceOver does
+
+/// Everything a window says to assistive technology: the labels, titles and values of every
+/// element in it, in order. This is how the tests read the real views without a screen.
+@MainActor
+func spokenText(in window: NSWindow) -> [String] {
+    guard let root = window.contentView else { return [] }
+    root.layoutSubtreeIfNeeded()
+    var result: [String] = []
+    var seen = 0
+    func visit(_ element: Any, depth: Int) {
+        guard depth < 40, seen < 5_000 else { return }
+        seen += 1
+        guard let object = element as? NSObject else { return }
+        if let accessible = object as? NSAccessibilityProtocol {
+            for text in [accessible.accessibilityLabel(), accessible.accessibilityTitle(), accessible.accessibilityValue() as? String] {
+                if let text, !text.isEmpty, result.last != text { result.append(text) }
+            }
+            for child in accessible.accessibilityChildren() ?? [] { visit(child, depth: depth + 1) }
+        }
+    }
+    visit(root, depth: 0)
+    return result
+}
+
+@MainActor
+func speaks(_ window: NSWindow, _ text: String) -> Bool {
+    spokenText(in: window).contains { $0.localizedCaseInsensitiveContains(text) }
+}

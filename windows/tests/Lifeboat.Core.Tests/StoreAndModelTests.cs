@@ -262,7 +262,9 @@ public class ModelTests
     public void Every_feature_the_schema_names_is_a_module_that_can_be_switched_off()
     {
         Assert.Equal(
-            ["spaces", "sidebar", "miniWindow", "routing", "commandBar", "quickKeys", "autoArchive", "arcImport", "backup", "peek", "splitView", "boosts", "media", "pairing"],
+            ["spaces", "sidebar", "miniWindow", "routing", "commandBar", "quickKeys", "autoArchive", "arcImport", "backup", "peek", "splitView", "boosts", "media", "pairing",
+                // Build document section X: the ids the three products share for the additions.
+                "recentTabs", "multiSelect", "otherImports", "openInBrowser", "guide", "diagnostics"],
             Modules.All);
     }
 }

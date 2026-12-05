@@ -25,6 +25,8 @@ public final class SidebarPanelController: NSObject, NSWindowDelegate {
     public let panel: LifeboatPanel
     public let state: SidebarViewState
     public private(set) var docking: Docking = .floating
+    /// Called when `docking` changes.
+    public var onDockingChange: (@MainActor (Docking) -> Void)?
 
     private let model: LifeboatModel
     private let follower: any WindowFollower
@@ -155,6 +157,7 @@ public final class SidebarPanelController: NSObject, NSWindowDelegate {
         guard docking != value else { return }
         docking = value
         installContent()
+        onDockingChange?(value)
     }
 
     private func show() {

@@ -46,8 +46,10 @@ internal sealed class ProcessPaths
 }
 
 /// <summary>Top-level windows of the desktop, read and moved with user32 and the Desktop Window Manager. All frames are physical pixels.</summary>
-internal sealed class Win32NativeWindows(ProcessPaths paths) : INativeWindows
+internal sealed class Win32NativeWindows(ProcessPaths paths) : INativeWindows, IPointerProbe
 {
+    public (int X, int Y)? Position => GetCursorPos(out var point) ? (point.X, point.Y) : null;
+
     public IReadOnlyList<NativeWindow> TopLevelWindows()
     {
         var found = new List<NativeWindow>(64);

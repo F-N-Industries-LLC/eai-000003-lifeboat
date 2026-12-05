@@ -39,6 +39,15 @@
             <DataTemplate DataType="{x:Type vm:TabPickerViewModel}">
                 <views:TabPickerView />
             </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:ChoicePickerViewModel}">
+                <views:ChoicePickerView />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:RecentTabsViewModel}">
+                <views:RecentTabsView />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:FileImportViewModel}">
+                <views:FileImportView />
+            </DataTemplate>
             <DataTemplate DataType="{x:Type vm:ConfirmViewModel}">
                 <views:ConfirmView />
             </DataTemplate>

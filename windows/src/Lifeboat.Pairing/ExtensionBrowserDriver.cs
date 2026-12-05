@@ -37,7 +37,7 @@ public interface IExtensionLink
 /// user declined pairing; BrowserNotRunning when it was paired before and the browser is closed;
 /// NotDetermined otherwise (no extension, or not paired yet).
 /// </summary>
-public sealed class ExtensionBrowserDriver : IBrowserDriver, IExtensionFeatures
+public sealed class ExtensionBrowserDriver : IBrowserDriver, IExtensionFeatures, IExtensionSources
 {
     private sealed class LinkState
     {
@@ -428,6 +428,30 @@ public sealed class ExtensionBrowserDriver : IBrowserDriver, IExtensionFeatures
 
     public Task SetAllBoostsEnabledAsync(bool enabled, CancellationToken cancellationToken = default) =>
         SendToAllAsync(CommandNames.BoostsSetAllEnabled, () => new JsonObject { ["enabled"] = enabled }, cancellationToken);
+
+    // ---- The browser's own bookmarks and history (X9 item 2) ----
+
+    public Task<IReadOnlyList<BrowserPage>> SearchBookmarksAsync(string query, int limit = 20, CancellationToken cancellationToken = default) =>
+        SearchAsync(CommandNames.BookmarksSearch, query, limit, cancellationToken);
+
+    public Task<IReadOnlyList<BrowserPage>> SearchHistoryAsync(string query, int limit = 20, CancellationToken cancellationToken = default) =>
+        SearchAsync(CommandNames.HistorySearch, query, limit, cancellationToken);
+
+    private async Task<IReadOnlyList<BrowserPage>> SearchAsync(string command, string query, int limit, CancellationToken cancellationToken)
+    {
+        var link = AnyLink() ?? throw new DriverException(DriverErrorKind.AccessNotDetermined, "No paired extension is connected.");
+        var data = await link.SendCommandAsync(command, new JsonObject { ["query"] = query, ["limit"] = limit }, cancellationToken).ConfigureAwait(false);
+        var pages = new List<BrowserPage>();
+        if (data?["items"] is not JsonArray items) return pages;
+        foreach (var node in items)
+        {
+            if (node is not JsonObject item || ExtensionPayloads.Text(item["url"]) is not { Length: > 0 } url) continue;
+            DateTimeOffset? visited = ExtensionPayloads.Text(item["lastVisited"]) is { } text && LifeboatJson.TryParseTime(text, out var time) ? time : null;
+            pages.Add(new BrowserPage(ExtensionPayloads.Text(item["title"]) is { Length: > 0 } title ? title : url, url, visited));
+            if (pages.Count >= limit) break;
+        }
+        return pages;
+    }
 
     // ---- Routing commands to the right extension ----
 

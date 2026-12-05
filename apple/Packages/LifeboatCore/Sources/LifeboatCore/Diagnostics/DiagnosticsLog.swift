@@ -71,9 +71,11 @@ public struct DiagnosticCode: Sendable, Equatable, ExpressibleByStringLiteral {
         if mirror.displayStyle == .enum, let label = mirror.children.first?.label {
             // A case with a payload shows its name as the child's label.
             text = Self.clean(label)
-        } else if mirror.displayStyle == .enum, !(error is any CustomStringConvertible) {
+        } else if mirror.displayStyle == .enum, !(type(of: error) is any CustomStringConvertible.Type) {
             // A case without one prints as its own name, unless the type words itself.
-            text = Self.clean(String(describing: error).prefix { $0.isLetter || $0.isNumber }.description)
+            let name = String(describing: error).prefix { $0.isLetter || $0.isNumber }
+            // Only a short single word is a case name; anything longer is not trusted to be one.
+            text = name.count <= 40 && name.count == String(describing: error).count ? Self.clean(String(name)) : Self.clean(String(describing: type(of: error)))
         } else {
             text = Self.clean(String(describing: type(of: error)))
         }

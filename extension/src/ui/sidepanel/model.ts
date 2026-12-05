@@ -7,7 +7,8 @@
 import { childrenOf, favorites as favoritesOf, findItem, findSpace, levelOf, spacesInOrder } from '../../core/document';
 import type { MoveTarget } from '../../core/document';
 import type { Id, Item, LifeboatDocument, Space } from '../../core/model';
-import { displayTitle, MAX_FAVORITES, MAX_FOLDER_DEPTH } from '../../core/model';
+import { displayTitle, MAX_FAVORITES, MAX_FOLDER_DEPTH, SIDEBAR_TEXT_SIZES } from '../../core/model';
+import type { Settings, SidebarTextSize } from '../../core/model';
 import { normalizeUrl } from '../../core/url';
 import type { LiveState, LiveTab } from '../../background/state';
 import { activeSpaceOf } from '../../background/state';
@@ -47,6 +48,8 @@ export interface ItemRow extends RowBase {
   expanded?: boolean;
   /** How many items are inside, for a folder. */
   childCount?: number;
+  /** Shown although its folder is closed, because its tab is the one on screen (build document X5.9). */
+  peeking?: boolean;
 }
 
 export interface TabRow extends RowBase {
@@ -94,6 +97,16 @@ export interface PanelModel {
   openCount: number;
 }
 
+/** The sidebar's text size. Anything this product does not know (another product may write its own values) reads as medium. */
+export function textSizeOf(settings: Settings): SidebarTextSize {
+  const value = settings.sidebarTextSize;
+  return (SIDEBAR_TEXT_SIZES as readonly unknown[]).includes(value) ? (value as SidebarTextSize) : 'medium';
+}
+
+/** How tall a row is at each text size, and how big an icon's square is when the sidebar shows icons only. */
+export const ROW_HEIGHTS: Record<SidebarTextSize, number> = { small: 28, medium: 32, large: 36, larger: 42 };
+export const TILE_SIZES: Record<SidebarTextSize, number> = { small: 34, medium: 38, large: 44, larger: 50 };
+
 export const EMPTY_PINNED = 'Pin the tabs you come back to every day. Drag a tab up here, or press P on it.';
 export const EMPTY_OPEN = 'No open tabs in this Space. Press + to open one.';
 
@@ -119,35 +132,54 @@ export function buildPanel(doc: LifeboatDocument, live: LiveState, windowId: num
 
   const rows: Row[] = [];
   const pinned: Row[] = [];
+  const rowFor = (item: Item, level: number, posInSet: number, setSize: number): ItemRow => {
+    const tab = item.kind === 'folder' ? null : tabOf(live, item);
+    const row: ItemRow = {
+      key: `i:${item.id}`,
+      type: 'item',
+      zone: 'pinned',
+      item,
+      title: displayTitle(item),
+      level,
+      posInSet,
+      setSize,
+      tab,
+      away: isAway(item, tab),
+      active: tab !== null && tab.id === activeTabId,
+    };
+    if (item.kind === 'splitPair' && tab && splitRows) {
+      const second = Object.values(live.tabs).find((other) => other.itemId === item.id && other.half === 2 && !other.closing);
+      if (second) {
+        row.partner = second;
+        row.active = row.active || second.id === activeTabId;
+      }
+    }
+    return row;
+  };
+  /** The item somewhere inside a folder whose tab is the one on screen. */
+  const activeInside = (folderId: Id): Item | null => {
+    for (const child of childrenOf(doc, space.id, folderId)) {
+      if (child.kind === 'folder') {
+        const found = activeInside(child.id);
+        if (found) return found;
+      } else if (activeTabId !== null && live.tabs[activeTabId]?.itemId === child.id && !live.tabs[activeTabId]?.closing) return child;
+    }
+    return null;
+  };
   const walk = (parentId: Id | null, level: number): void => {
     const siblings = childrenOf(doc, space.id, parentId);
     siblings.forEach((item, index) => {
-      const tab = item.kind === 'folder' ? null : tabOf(live, item);
-      const row: ItemRow = {
-        key: `i:${item.id}`,
-        type: 'item',
-        zone: 'pinned',
-        item,
-        title: displayTitle(item),
-        level,
-        posInSet: index + 1,
-        setSize: siblings.length,
-        tab,
-        away: isAway(item, tab),
-        active: tab !== null && tab.id === activeTabId,
-      };
-      if (item.kind === 'splitPair' && tab && splitRows) {
-        const second = Object.values(live.tabs).find((other) => other.itemId === item.id && other.half === 2 && !other.closing);
-        if (second) {
-          row.partner = second;
-          row.active = row.active || second.id === activeTabId;
-        }
-      }
+      const row = rowFor(item, level, index + 1, siblings.length);
       pinned.push(row);
       if (item.kind === 'folder') {
         row.expanded = !item.collapsed;
         row.childCount = childrenOf(doc, space.id, item.id).length;
         if (row.expanded) walk(item.id, level + 1);
+        else {
+          // A closed folder still shows the one item whose tab is on screen (X5.9).
+          const current = activeInside(item.id);
+          if (current) pinned.push({ ...rowFor(current, level + 1, 1, 1), active: true, peeking: true });
+        }
       }
     });
   };
@@ -214,9 +246,12 @@ export type PanelAction =
   | { type: 'item.move'; id: Id; target: MoveTarget }
   | { type: 'item.unpin'; id: Id }
   | { type: 'tab.pin'; tabId: number; kind: 'pin' | 'favorite'; spaceId?: Id; parentId?: Id | null; index?: number }
-  | { type: 'tab.reorder'; tabId: number; beforeTabId: number | null };
+  | { type: 'tab.reorder'; tabId: number; beforeTabId: number | null }
+  /** The same two for several selected tabs at once, in their order (build document X9.3). */
+  | { type: 'tabs.pin'; tabIds: number[]; kind: 'pin' | 'favorite'; spaceId?: Id; parentId?: Id | null; index?: number }
+  | { type: 'tabs.reorder'; tabIds: number[]; beforeTabId: number | null };
 
-export type DragSource = { kind: 'tab'; tabId: number } | { kind: 'item'; id: Id };
+export type DragSource = { kind: 'tab'; tabId: number } | { kind: 'item'; id: Id } | { kind: 'tabs'; tabIds: number[] };
 export type DropPosition = 'before' | 'after' | 'inside';
 export type DropTarget = { zone: 'favorites'; index: number } | { zone: 'row'; row: Row; position: DropPosition };
 
@@ -266,6 +301,7 @@ function fitsInFolder(doc: LifeboatDocument, parentId: Id | null, moving: Item |
 export function dropAction(doc: LifeboatDocument, model: PanelModel, source: DragSource, target: DropTarget): PanelAction | null {
   const space = model.space;
   if (!space) return null;
+  if (source.kind === 'tabs') return dropMany(doc, model, space, source.tabIds, target);
   const moving = source.kind === 'item' ? (findItem(doc, source.id) ?? null) : null;
   if (source.kind === 'item' && !moving) return null;
 
@@ -295,6 +331,150 @@ export function dropAction(doc: LifeboatDocument, model: PanelModel, source: Dra
   if (source.kind === 'tab') return { type: 'tab.pin', tabId: source.tabId, kind: 'pin', spaceId: space.id, parentId: slot.parentId, ...(slot.index !== undefined ? { index: slot.index } : {}) };
   const kind = moving?.kind === 'favorite' ? { kind: 'pin' as const } : {};
   return { type: 'item.move', id: source.id, target: { spaceId: space.id, parentId: slot.parentId, ...(slot.index !== undefined ? { index: slot.index } : {}), ...kind } };
+}
+
+/** Dropping several selected tabs: they land together, in the order they had. */
+function dropMany(doc: LifeboatDocument, model: PanelModel, space: Space, tabIds: number[], target: DropTarget): PanelAction | null {
+  if (tabIds.length === 0) return null;
+  if (target.zone === 'favorites') {
+    if (model.favorites.length + tabIds.length > MAX_FAVORITES) return null;
+    return { type: 'tabs.pin', tabIds, kind: 'favorite', index: target.index };
+  }
+  const { row, position } = target;
+  const inOpenZone = row.zone === 'open' && !(row.type === 'section' && position === 'before');
+  if (inOpenZone) {
+    if (row.type !== 'tab') return { type: 'tabs.reorder', tabIds, beforeTabId: null };
+    if (tabIds.includes(row.tab.id)) return null;
+    if (position === 'before') return { type: 'tabs.reorder', tabIds, beforeTabId: row.tab.id };
+    const others = model.rows.filter((r): r is TabRow => r.type === 'tab' && !tabIds.includes(r.tab.id));
+    const next = others[others.findIndex((r) => r.tab.id === row.tab.id) + 1];
+    return { type: 'tabs.reorder', tabIds, beforeTabId: next?.tab.id ?? null };
+  }
+  const slot = slotAt(doc, space, row, position, null);
+  if (!slot || !fitsInFolder(doc, slot.parentId, null)) return null;
+  return { type: 'tabs.pin', tabIds, kind: 'pin', spaceId: space.id, parentId: slot.parentId, ...(slot.index !== undefined ? { index: slot.index } : {}) };
+}
+
+// ───────────────────────────── selecting several tabs (X9.3) ─────────────────────────────
+
+export interface Selection {
+  /** The selected tabs, in no particular order. */
+  tabIds: number[];
+  /** Where a Shift-click measures from. */
+  anchor: number | null;
+}
+
+export const NO_SELECTION: Selection = { tabIds: [], anchor: null };
+
+/** The open tabs of the Space on show, top to bottom: what can be selected. */
+export function selectableTabs(model: PanelModel): number[] {
+  return model.rows.filter((row): row is TabRow => row.type === 'tab').map((row) => row.tab.id);
+}
+
+/**
+ * What a Ctrl/Cmd-click (`toggle`) or a Shift-click (`range`) on a tab makes
+ * of the selection. A range runs from the anchor to the tab, and replaces
+ * whatever range was there before, as in any list.
+ */
+export function selectionAfter(order: number[], current: Selection, tabId: number, mode: 'toggle' | 'range'): Selection {
+  if (!order.includes(tabId)) return current;
+  if (mode === 'toggle') {
+    const has = current.tabIds.includes(tabId);
+    return { tabIds: has ? current.tabIds.filter((id) => id !== tabId) : [...current.tabIds, tabId], anchor: tabId };
+  }
+  const anchor = current.anchor !== null && order.includes(current.anchor) ? current.anchor : tabId;
+  const [from, to] = [order.indexOf(anchor), order.indexOf(tabId)].sort((a, b) => a - b) as [number, number];
+  return { tabIds: order.slice(from, to + 1), anchor };
+}
+
+/** The selection as it stands now: tabs that have gone are dropped, and the rest are in sidebar order, each with its Split View partner. */
+export function selectedInOrder(model: PanelModel, selection: Selection): number[] {
+  const out: number[] = [];
+  for (const row of model.rows) {
+    if (row.type !== 'tab' || !selection.tabIds.includes(row.tab.id)) continue;
+    out.push(row.tab.id);
+    if (row.partner) out.push(row.partner.id);
+  }
+  return out;
+}
+
+/** The keyboard equivalent of dragging several selected tabs one place up or down; past the divider they are pinned. */
+export function keyboardMoveMany(model: PanelModel, tabIds: number[], direction: 'up' | 'down'): PanelAction | null {
+  const space = model.space;
+  const order = selectableTabs(model);
+  const chosen = order.filter((id) => tabIds.includes(id));
+  if (!space || chosen.length === 0) return null;
+  const others = order.filter((id) => !tabIds.includes(id));
+  const firstAt = order.indexOf(chosen[0] as number);
+  const lastAt = order.indexOf(chosen[chosen.length - 1] as number);
+  if (direction === 'up') {
+    const above = order.slice(0, firstAt).filter((id) => others.includes(id));
+    const before = above[above.length - 1];
+    // Already together at the top: one more step up crosses the divider.
+    if (before === undefined) return lastAt - firstAt + 1 === chosen.length ? { type: 'tabs.pin', tabIds: selectedInOrder(model, { tabIds, anchor: null }), kind: 'pin', spaceId: space.id, parentId: null } : { type: 'tabs.reorder', tabIds: chosen, beforeTabId: others[0] ?? null };
+    return { type: 'tabs.reorder', tabIds: chosen, beforeTabId: before };
+  }
+  const below = order.slice(lastAt + 1).filter((id) => others.includes(id));
+  if (below.length === 0) return lastAt - firstAt + 1 === chosen.length ? null : { type: 'tabs.reorder', tabIds: chosen, beforeTabId: null };
+  return { type: 'tabs.reorder', tabIds: chosen, beforeTabId: below[1] ?? null };
+}
+
+// ───────────────────────────── a closed folder's preview (X5.3) ─────────────────────────────
+
+export interface PreviewEntry {
+  item: Item;
+  title: string;
+  tab: LiveTab | null;
+  active: boolean;
+}
+
+/**
+ * What resting the pointer on a closed folder shows: every pinned tab inside
+ * it, however deep, the most recently viewed first. Those that are not open
+ * follow in their own order.
+ */
+export function folderPreview(doc: LifeboatDocument, live: LiveState, model: PanelModel, folderId: Id): PreviewEntry[] {
+  const space = model.space;
+  if (!space) return [];
+  const found: PreviewEntry[] = [];
+  const walk = (parentId: Id): void => {
+    for (const item of childrenOf(doc, space.id, parentId)) {
+      if (item.kind === 'folder') walk(item.id);
+      else {
+        const tab = tabOf(live, item);
+        found.push({ item, title: displayTitle(item), tab, active: tab !== null && tab.id === model.activeTabId });
+      }
+    }
+  };
+  walk(folderId);
+  const viewed = (entry: PreviewEntry): number => entry.tab?.lastViewed ?? 0;
+  return found.map((entry, index) => ({ entry, index })).sort((a, b) => viewed(b.entry) - viewed(a.entry) || a.index - b.index).map(({ entry }) => entry);
+}
+
+// ───────────────────────────── icons only (X5.1) ─────────────────────────────
+
+/**
+ * How the rows are laid out when the sidebar shows icons only: each heading
+ * (and each "nothing here" note) has a line to itself, and the icons between
+ * them fill lines of `perLine`. Each line lists indexes into `rows`.
+ */
+export function compactLines(rows: Row[], perLine: number): number[][] {
+  const size = Math.max(1, Math.floor(perLine));
+  const lines: number[][] = [];
+  let open: number[] | null = null;
+  rows.forEach((row, index) => {
+    if (row.type === 'section' || row.type === 'empty') {
+      lines.push([index]);
+      open = null;
+      return;
+    }
+    if (!open || open.length >= size) {
+      open = [];
+      lines.push(open);
+    }
+    open.push(index);
+  });
+  return lines;
 }
 
 export type MoveDirection = 'up' | 'down' | 'in' | 'out';

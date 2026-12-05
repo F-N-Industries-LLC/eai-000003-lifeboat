@@ -76,6 +76,36 @@ public partial class TabPickerView : UserControl
     }
 }
 
+public partial class ChoicePickerView : UserControl
+{
+    public ChoicePickerView() => InitializeComponent();
+
+    private void Choices_Loaded(object sender, RoutedEventArgs e) => ListFocus.OnSelected(Choices);
+
+    private void Row_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+    {
+        if (DataContext is ChoicePickerViewModel model && sender is ListBoxItem { DataContext: Choice choice }) model.PickCommand.Execute(choice);
+    }
+}
+
+public partial class RecentTabsView : UserControl
+{
+    public RecentTabsView() => InitializeComponent();
+
+    private void Choices_Loaded(object sender, RoutedEventArgs e) => ListFocus.OnSelected(Choices);
+
+    /// <summary>One click switches: the picker is a list to choose from, not one to select in.</summary>
+    private void Row_Click(object sender, MouseButtonEventArgs e)
+    {
+        if (DataContext is RecentTabsViewModel model && sender is ListBoxItem { DataContext: TabChoice choice }) model.PickCommand.Execute(choice);
+    }
+}
+
+public partial class FileImportView : UserControl
+{
+    public FileImportView() => InitializeComponent();
+}
+
 public partial class ArchiveView : UserControl
 {
     public ArchiveView() => InitializeComponent();

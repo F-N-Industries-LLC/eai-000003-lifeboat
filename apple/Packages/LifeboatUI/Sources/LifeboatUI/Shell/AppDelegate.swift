@@ -115,6 +115,19 @@ public final class LifeboatAppDelegate: NSObject, NSApplicationDelegate {
 @MainActor
 public enum LifeboatApplication {
     private static var delegate: LifeboatAppDelegate?
+    private static var signalSources: [any DispatchSourceSignal] = []
+
+    /// `kill` and Ctrl-C quit the app the way the Quit command does, so what is unsaved is
+    /// written and the demo's temporary folder is removed.
+    private static func quitOnSignals() {
+        for number in [SIGTERM, SIGINT] {
+            signal(number, SIG_IGN)
+            let source = DispatchSource.makeSignalSource(signal: number, queue: .main)
+            source.setEventHandler { MainActor.assumeIsolated { NSApp.terminate(nil) } }
+            source.resume()
+            signalSources.append(source)
+        }
+    }
 
     public static func main(options: LaunchOptions = .current,
                             onReady: (@MainActor (AppController) -> Void)? = nil) -> Never {
@@ -124,7 +137,8 @@ public enum LifeboatApplication {
         Self.delegate = delegate
         app.delegate = delegate
         // A snapshot run shows nothing in the Dock and takes nothing from the user.
-        app.setActivationPolicy(options.snapshotDirectory != nil ? .prohibited : .regular)
+        app.setActivationPolicy(options.snapshotDirectory != nil ? .accessory : .regular)
+        if !LifeboatAppDelegate.isHostingTests { quitOnSignals() }
         app.run()
         exit(0)
     }

@@ -1,0 +1,76 @@
+import BrowserDriverKit
+import Foundation
+
+// Carrying out `lifeboat://` links (build document X4). The app layer registers the scheme and
+// hands every such link to `openAppLink`. A refused link changes nothing at all.
+
+/// What a `lifeboat://` link did.
+public struct AppLinkOutcome: Equatable, Sendable {
+    public var link: AppLink
+    /// For an open link: where the address opened.
+    public var opened: LinkOutcome?
+}
+
+public extension LifeboatModel {
+    /// Reads a `lifeboat://` link against this Mac's Spaces and browsers, without doing anything.
+    func appLink(_ text: String) -> Result<AppLink, AppLinkRefusal> {
+        var profiles: [BrowserID: [String]] = [:]
+        for connection in session.connections where connection.hasDriver {
+            profiles[connection.id] = connection.profiles.map(\.directory)
+        }
+        return AppLinkParser.parse(text, document: document, profiles: profiles)
+    }
+
+    /// Carries out a `lifeboat://` link. A link that is refused throws `LifeboatError.appLinkRefused`
+    /// and has no side effects. An open link goes straight to the destination it names (the mini
+    /// window, else the browser and profile, else the Space, else the active Space) and is not
+    /// passed through the routing rules. A command link runs only a command on the allow-list.
+    @discardableResult
+    func openAppLink(_ text: String) async throws -> AppLinkOutcome {
+        let link: AppLink
+        switch appLink(text) {
+        case .success(let parsed): link = parsed
+        case .failure(let refusal):
+            diagnostics.record(.appLinkRefused, DiagnosticField(.reason, .code(DiagnosticCode(refusal))))
+            throw LifeboatError.appLinkRefused(refusal)
+        }
+        switch link {
+        case .open(let url, _, _, _, _):
+            let destination = link.destination ?? .activeSpace
+            defer { refresh() }
+            let outcome = try await deliver(url, to: destination, decision: RouteDecision(ruleID: nil, destination: destination), note: nil)
+            diagnostics.record(.appLinkAccepted, DiagnosticField(.kind, .code("open")), DiagnosticField(.place, .code(Self.code(for: outcome.place))))
+            return AppLinkOutcome(link: link, opened: outcome)
+        case .space(let id):
+            try await activateSpace(id)
+            diagnostics.record(.appLinkAccepted, DiagnosticField(.kind, .code("space")))
+            return AppLinkOutcome(link: link, opened: nil)
+        case .command(let id):
+            // Checked again here: nothing but the allow-list ever reaches the registry from a link.
+            guard AppLinkParser.allowedCommands.contains(id) else {
+                diagnostics.record(.appLinkRefused, DiagnosticField(.reason, .code(DiagnosticCode(AppLinkRefusal.commandNotAllowed))))
+                throw LifeboatError.appLinkRefused(.commandNotAllowed)
+            }
+            try await perform(id)
+            diagnostics.record(.appLinkAccepted, DiagnosticField(.kind, .code("command")), DiagnosticField(.command, .command(id)))
+            return AppLinkOutcome(link: link, opened: nil)
+        }
+    }
+
+    /// The one way in for anything macOS hands the app to open: a `lifeboat://` link is carried
+    /// out as one, and everything else is a link that arrived from another app. Returns where an
+    /// address opened, or nil for a link that switched a Space or ran a command.
+    @discardableResult
+    func urlArrived(_ text: String, from source: SourceApp? = nil) async throws -> LinkOutcome? {
+        if AppLinkParser.isAppLink(text) { return try await openAppLink(text).opened }
+        return try await linkArrived(text, from: source)
+    }
+
+    internal static func code(for place: LinkOutcome.Place) -> DiagnosticCode {
+        switch place {
+        case .space: return "space"
+        case .browser(_, let profile): return profile == nil ? "browser" : "profile"
+        case .miniWindow: return "miniWindow"
+        }
+    }
+}

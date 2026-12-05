@@ -241,7 +241,27 @@ public extension LifeboatModel {
     /// The open tabs that are due now, longest unviewed first.
     var tabsDueForArchive: [LiveTab] {
         guard document.settings.isEnabled(.autoArchive) else { return [] }
-        return AutoArchivePlanner.dueTabs(session.allTabs, periods: archivePeriods, now: now)
+        return AutoArchivePlanner.dueTabs(session.allTabs, periods: archivePeriods, now: now, playing: tabsPlayingAudio,
+                                          splitPartners: splitPartners)
+    }
+
+    /// The tabs a paired extension reports as making sound, or as having a player that is playing
+    /// (build document X7). Empty for a browser that is not paired: there Lifeboat cannot tell.
+    var tabsPlayingAudio: Set<TabRef> {
+        var playing = Set(tabDetails.filter { $0.value.isAudible }.keys)
+        for player in mediaPlayers where player.isPlaying {
+            if let tab = player.tab { playing.insert(tab) }
+        }
+        return playing
+    }
+
+    /// For each tab a paired extension reports as one half of a split view, the other half.
+    var splitPartners: [TabRef: TabRef] {
+        var partners: [TabRef: TabRef] = [:]
+        for (ref, details) in tabDetails {
+            if let other = details.splitWith { partners[ref] = other }
+        }
+        return partners
     }
 
     /// When the next tab becomes due. Nil when none will as things stand.
@@ -263,6 +283,7 @@ public extension LifeboatModel {
         let due = tabsDueForArchive
         guard !due.isEmpty else { return [] }
         let closed = (try? await session.close(due.map(\.ref), archiving: .auto)) ?? []
+        if !closed.isEmpty { diagnostics.record(.autoArchiveRan, DiagnosticField(.count, .count(closed.count))) }
         refresh()
         if !closed.isEmpty { await syncArchiveViews() }
         return closed
@@ -276,7 +297,9 @@ public extension LifeboatModel {
     /// backup is written if one is due.
     func runHousekeeping() async {
         store.undoStack.prune(now: now)
+        session.heartbeat()
         await runAutoArchive()
+        await closeHandOffTabs()
         await closeIdleMiniWindows()
         if !session.unarchived.isEmpty { _ = await session.retryArchive() }
         if lastRetentionPurge.map({ now.timeIntervalSince($0) >= 3600 }) ?? true { await purgeExpiredArchive() }

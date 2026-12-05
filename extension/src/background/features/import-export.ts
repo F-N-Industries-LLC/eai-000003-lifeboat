@@ -15,7 +15,9 @@ import { addArchiveEntries, allArchiveEntries } from '../../storage/archive-db';
 import { loadDocument, updateDocument } from '../../storage/store';
 import { archiveAndClose } from '../archive';
 import { automaticBackup, runDailyBackup } from '../backups';
+import { record } from '../diagnostics';
 import type { FeatureModule } from '../feature';
+import { markGuideStep } from '../guide';
 import { activateSpace, refreshGroupsOf } from '../layout';
 import { showPanel } from '../panel';
 import { activeSpaceOf, groupTitle, layoutOf, loadLive, updateLive } from '../state';
@@ -120,6 +122,8 @@ export const arcImportFeature: FeatureModule = {
         }
         return applied;
       });
+      await markGuideStep('arcImport');
+      await record('import.arc', { count: outcome.added });
       return { added: outcome.added };
     },
   },
@@ -134,7 +138,11 @@ export const backupFeature: FeatureModule = {
 
   handlers: {
     'backup.preview': async ({ text, mode }) => previewImport(await loadDocument(), read(text), mode, Date.now()),
-    'backup.apply': ({ text, mode }) => importBackup(text, mode),
+    'backup.apply': async ({ text, mode }) => {
+      const outcome = await importBackup(text, mode);
+      await record('import.backup', { code: mode });
+      return outcome;
+    },
     'backup.export': async ({ includeArchive }) => {
       const now = Date.now();
       const file = exportBackup(await loadDocument(), {
@@ -147,6 +155,7 @@ export const backupFeature: FeatureModule = {
         // Never hand the user a file another copy of Lifeboat would refuse.
         throw new LifeboatError('backup.invalid', `The backup could not be written: ${issues[0]?.path ?? ''} ${issues[0]?.message ?? ''}.`);
       }
+      await record('backup.exported');
       return { fileName: backupFileName(now), text: serializeBackup(file) };
     },
     'backup.automatic': async ({ date }) => {

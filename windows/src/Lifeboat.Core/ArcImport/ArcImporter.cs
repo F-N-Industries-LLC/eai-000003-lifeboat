@@ -591,7 +591,7 @@ public static class ArcImportPlanner
         return new ArcImportPlan
         {
             Preview = preview, Document = plan.Document, Added = plan.Added, AddedRows = plan.AddedRows, AddedIds = plan.AddedIds,
-            Adopted = plan.Adopted, AlreadyHere = plan.AlreadyHere, FavoritesNotPlaced = plan.FavoritesNotPlaced + preview.FavoritesNotPlaced,
+            Adopted = plan.Adopted, AlreadyHere = plan.AlreadyHere, AddedRowsAsInFile = plan.AddedRowsAsInFile, PinsAlreadyHere = plan.PinsAlreadyHere, FavoritesNotPlaced = plan.FavoritesNotPlaced + preview.FavoritesNotPlaced,
             IdProperty = plan.IdProperty,
         };
     }

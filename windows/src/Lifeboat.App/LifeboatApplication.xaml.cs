@@ -86,6 +86,7 @@ public partial class LifeboatApplication : Application
             Hotkeys = _hotkeys,
             KeyboardHook = _keyboardHook,
             NativeWindows = nativeWindows,
+            Pointer = nativeWindows,
             WindowEvents = _windowEvents,
             Foreground = new Win32ForegroundProbe(paths),
             Registry = new WindowsRegistry(),

@@ -382,9 +382,6 @@
   box-shadow: inset 0 0 0 2px var(--accent);
 }
 
-.compact .row {
-  font-size: 12.5px;
-}
 
 /* ── Space switcher ─────────────────────────────────────── */
 
@@ -1429,4 +1426,451 @@
   display: flex;
   align-items: center;
   gap: 6px;
+}
+
+/* ── Text size (X5.2) ───────────────────────────────────── */
+
+.text-small .tree,
+.text-small .favorites {
+  font-size: 12px;
+}
+.text-large .tree,
+.text-large .favorites {
+  font-size: 15px;
+}
+.text-larger .tree,
+.text-larger .favorites {
+  font-size: 17px;
+}
+.text-large .row .site-icon,
+.text-larger .row .site-icon {
+  transform: scale(1.15);
+}
+
+/* ── Icons only (X5.1) ──────────────────────────────────── */
+
+.line {
+  position: absolute;
+  top: 0;
+  left: 6px;
+  right: 6px;
+  display: flex;
+  align-items: stretch;
+}
+.line > .row {
+  position: relative;
+  left: auto;
+  right: auto;
+  flex: none;
+}
+.line > .row.section,
+.line > .row.empty {
+  flex: 1;
+  min-width: 0;
+}
+.row.tile {
+  justify-content: center;
+  padding: 0;
+  gap: 0;
+}
+.row.tile > .title,
+.row.tile > .row-actions,
+.row.tile > .twisty {
+  display: none;
+}
+.row.tile > .count {
+  position: absolute;
+  right: 2px;
+  bottom: 1px;
+  padding: 0 3px;
+  border-radius: 6px;
+  background: var(--surface-base);
+  font-size: 9.5px;
+  line-height: 1.3;
+}
+.row.tile.active::before {
+  left: 5px;
+  right: 5px;
+  top: auto;
+  bottom: 2px;
+  width: auto;
+  height: 3px;
+}
+.row.tile.nested {
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+  border-radius: 0;
+}
+.row.tile.nested.active,
+.row.tile.selected {
+  border-radius: 7px;
+}
+.row.tile.drop-before::after,
+.row.tile.drop-after::after {
+  top: 4px;
+  bottom: 4px;
+  left: -1px;
+  right: auto;
+  width: 2px;
+  height: auto;
+}
+.row.tile.drop-after::after {
+  left: auto;
+  right: -1px;
+}
+/* A name being typed needs room: the square opens out over its line. */
+.row.tile:has(.rename) {
+  position: absolute;
+  left: 0;
+  right: 0;
+  width: auto !important;
+  z-index: 3;
+  padding: 0 6px;
+  gap: 8px;
+  background: var(--surface-base);
+  box-shadow: var(--shadow-small);
+}
+
+/* ── A closed folder: the item on screen, and the preview ── */
+
+.row.peeking {
+  font-style: normal;
+}
+.row.peeking::after {
+  content: '';
+  position: absolute;
+  left: calc(2px + var(--level, 0) * 16px - 6px);
+  top: 2px;
+  bottom: 50%;
+  width: 7px;
+  border-left: 1.5px solid var(--line);
+  border-bottom: 1.5px solid var(--line);
+  border-bottom-left-radius: 5px;
+  pointer-events: none;
+}
+.row.tile.peeking::after {
+  display: none;
+}
+
+.folder-preview {
+  position: fixed;
+  z-index: 55;
+  display: flex;
+  flex-direction: column;
+  width: min(250px, calc(100vw - 16px));
+  max-height: min(60vh, 340px);
+  overflow-y: auto;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-base);
+  box-shadow: var(--shadow);
+  animation: pop 110ms var(--ease);
+}
+.folder-preview-title {
+  padding: 4px 8px 3px;
+  color: var(--faint);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.folder-preview .hint {
+  padding: 4px 8px 6px;
+}
+.preview-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  min-height: 28px;
+  padding: 3px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  text-align: left;
+}
+.preview-item:hover,
+.preview-item:focus-visible {
+  background: var(--hover);
+}
+.preview-item .title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.preview-item.closed .title {
+  color: var(--muted);
+}
+.preview-item.active {
+  background: var(--selected);
+  font-weight: 600;
+}
+
+/* ── Several tabs selected (X9.3) ───────────────────────── */
+
+.row.selected {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.row.selected:hover {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+}
+.selection-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  margin: 4px 8px 6px;
+  padding: 5px 5px 5px 12px;
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--line));
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--accent) 9%, var(--surface-base));
+  animation: pop 110ms var(--ease);
+}
+.selection-count {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.btn.small {
+  min-height: 24px;
+  padding: 0 9px;
+  font-size: var(--small);
+}
+
+/* ── The Space drawer (X5.5) ────────────────────────────── */
+
+.space-caret {
+  margin-left: -3px;
+  color: var(--faint);
+  font-size: 10px;
+}
+.space-button.plain:hover {
+  background: transparent;
+}
+.scrim.drawer-scrim {
+  align-items: flex-start;
+  justify-content: flex-start;
+  padding: 44px 8px 8px;
+}
+.dialog.drawer {
+  width: min(300px, 100%);
+  max-height: calc(100% - 8px);
+  display: flex;
+  flex-direction: column;
+  padding: 6px;
+}
+.dialog.drawer .dialog-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.drawer-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-height: 0;
+  overflow-y: auto;
+}
+.drawer-space {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex: none;
+  min-height: 34px;
+  padding: 0 4px 0 8px;
+  border-radius: 8px;
+  cursor: default;
+  user-select: none;
+}
+.drawer-space:hover {
+  background: var(--hover);
+}
+.drawer-space.selected {
+  background: color-mix(in srgb, var(--chip) 20%, var(--surface-base));
+  font-weight: 650;
+}
+.drawer-space.drop {
+  box-shadow: inset 0 2px 0 var(--accent);
+}
+.drawer-space:focus-visible {
+  outline-offset: -2px;
+}
+.drawer-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.drawer-count {
+  color: var(--faint);
+  font-size: var(--small);
+  font-variant-numeric: tabular-nums;
+}
+.drawer-space .icon-btn {
+  opacity: 0;
+}
+.drawer-space:hover .icon-btn,
+.drawer-space:focus-within .icon-btn,
+.drawer-space:focus-visible .icon-btn {
+  opacity: 1;
+}
+.drawer-add {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex: none;
+  min-height: 34px;
+  margin-top: 4px;
+  padding: 0 10px;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 8px 8px;
+  background: transparent;
+  color: var(--muted);
+  text-align: left;
+}
+.drawer-add:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+.drawer-add svg {
+  width: 16px;
+  height: 16px;
+}
+.drawer-keys {
+  margin: 2px 8px 4px;
+}
+
+/* ── The getting-started guide (X9.7) ───────────────────── */
+
+.guide {
+  flex: none;
+  margin: 2px 8px 8px;
+  padding: 8px 8px 8px 12px;
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--line));
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--accent) 7%, var(--surface-base));
+}
+.guide-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.guide-progress {
+  color: var(--muted);
+  font-size: var(--small);
+  font-variant-numeric: tabular-nums;
+}
+.guide-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 6px 0 2px;
+  padding: 0;
+  list-style: none;
+}
+.guide-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+}
+.guide-mark {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 1px;
+  border: 1.5px solid var(--faint);
+  border-radius: 50%;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+}
+.guide-step.done .guide-mark {
+  border-color: var(--ok);
+  background: var(--ok);
+  color: var(--surface-base);
+}
+.guide-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  gap: 1px;
+}
+.guide-title {
+  font-weight: 600;
+}
+.guide-step.done .guide-title {
+  color: var(--muted);
+  font-weight: 500;
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in srgb, var(--muted) 50%, transparent);
+}
+.guide-step .btn {
+  flex: none;
+  margin-right: 4px;
+}
+.guide-done {
+  margin-top: 4px;
+}
+
+/* ── The diagnostics log (X9.8) ─────────────────────────── */
+
+.log {
+  max-height: 260px;
+  margin: 8px 0 0;
+  padding: 6px 8px;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-small);
+  background: var(--bg-base);
+  list-style: none;
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 1.55;
+}
+.log-line {
+  display: flex;
+  gap: 10px;
+}
+.log-line time {
+  flex: none;
+  color: var(--faint);
+}
+.log-line.error span {
+  color: var(--danger);
+}
+
+/* A menu entry with a second line: why it cannot be used. */
+.menu-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  white-space: normal;
+}
+.menu-note {
+  color: var(--faint);
+  font-size: 11px;
+  line-height: 1.3;
+}
+
+.patterns {
+  width: 100%;
+  min-height: 62px;
+  font-family: var(--mono);
+  font-size: 12px;
+  resize: vertical;
+}
+.setting.stacked {
+  flex-direction: column;
+  gap: 5px;
 }

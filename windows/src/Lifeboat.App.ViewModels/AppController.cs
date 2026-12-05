@@ -2,6 +2,8 @@ using Lifeboat.App.Platform;
 using Lifeboat.App.ViewModels;
 using Lifeboat.Core.Archive;
 using Lifeboat.Core.Commands;
+using Lifeboat.Core.Diagnostics;
+using Lifeboat.Core.Links;
 using Lifeboat.Core.Model;
 using Lifeboat.Core.Routing;
 using Lifeboat.Core.Session;
@@ -29,6 +31,8 @@ public sealed class AppPlatform
     public required IForegroundProbe Foreground { get; init; }
     public required IRegistry Registry { get; init; }
     public required IFileSystem Files { get; init; }
+    /// <summary>Where the pointer is. Null when the platform cannot say: the sidebar is then never shown at the screen edge.</summary>
+    public IPointerProbe? Pointer { get; init; }
     /// <summary>The full path of Lifeboat.exe: what the registry entries point at.</summary>
     public required string ExecutablePath { get; init; }
     public TimeProvider Clock { get; init; } = TimeProvider.System;
@@ -111,6 +115,10 @@ public sealed class AppController : ILifeboatShell, IAsyncDisposable
     private readonly PairingConfirmer _confirmer;
     private ITimer? _maintenanceTimer;
     private ITimer? _undoTimer;
+    private ITimer? _edgeTimer;
+    private ITimer? _handoffTimer;
+    private DateTimeOffset? _handoffAt;
+    private FileImportViewModel? _fileImport;
     private SettingsViewModel? _settings;
     private ArchiveViewModel? _archive;
     private SetupViewModel? _setup;
@@ -128,6 +136,11 @@ public sealed class AppController : ILifeboatShell, IAsyncDisposable
         _ui = platform.Ui;
 
         Commands = new CommandRegistry(_session, this);
+        Diagnostics = new DiagnosticsLog(_session.Store.Directory, platform.Clock, CommandRegistry.Catalog.Select(c => c.Id))
+        {
+            IsEnabled = _session.IsModuleEnabled(Modules.Diagnostics),
+        };
+        Commands.Ran += (id, ok) => Diagnostics.Write(DiagnosticEvent.CommandRan, new DiagnosticFacts(Command: id, Ok: ok));
         _dispatcher = new ShortcutDispatcher(_session, Commands);
         Hotkeys = new HotkeyManager(platform.Hotkeys, Commands, _dispatcher, e => _ui.Post(() => Notices!.Report(e)));
         Notices = new NoticeCenter(_session, _ui) { FixRequested = RunFixAsync };
@@ -140,13 +153,20 @@ public sealed class AppController : ILifeboatShell, IAsyncDisposable
             DefaultBrowser = new DefaultBrowserRegistration(platform.Registry, platform.ExecutablePath),
             StartAtLogin = new StartAtLogin(platform.Registry, platform.ExecutablePath),
             ExtensionIds = parts.ExtensionIds, NativeHost = parts.NativeHost, Hotkeys = Hotkeys, MiniWindows = parts.MiniWindows,
+            CanRevealAtEdge = platform.Pointer is not null, Diagnostics = Diagnostics,
         };
+        RecentTabs = new RecentTabSwitcher(Services, platform.KeyboardHook, platform.Clock);
+        RecentTabs.Shown += count => Diagnostics.Write(DiagnosticEvent.RecentTabsShown, new DiagnosticFacts(Count: count));
+        Edge = new EdgeReveal(platform.Pointer, platform.NativeWindows, platform.Clock, () => _session.Document.Settings.SidebarMode, () =>
+        {
+            if (_session.IsSetupCompleted && !Sidebar!.IsVisible) Sidebar.IsVisible = true;
+        });
         _confirmer = new PairingConfirmer(_ui, platform.Windows);
         Sidebar = new SidebarViewModel(Services);
         CommandBar = new CommandBarViewModel(Services);
         Foreground = new ForegroundTracker(_session, platform.WindowEvents, platform.Foreground, Resolver);
         Takeover = new NewTabTakeover(_dispatcher, platform.KeyboardHook, () => Foreground.ForegroundExecutable);
-        Dock = new DockFollower(_session, platform.NativeWindows, platform.WindowEvents, Resolver, () => parts.Preferences.SidebarWidth,
+        Dock = new DockFollower(_session, platform.NativeWindows, platform.WindowEvents, Resolver, () => SidebarWidth,
             handle => IsOwnWindow?.Invoke(handle) == true || (parts.MiniWindows?.IsMiniWindow(handle) ?? false));
 
         _settingsGate = new RefreshGate(_ui, SyncWithSettings);
@@ -180,8 +200,16 @@ public sealed class AppController : ILifeboatShell, IAsyncDisposable
     public DockFollower Dock { get; }
     public ForegroundTracker Foreground { get; }
     public BrowserResolver Resolver { get; }
+    /// <summary>The local diagnostics log (X9 item 8): no address and no title ever goes into it.</summary>
+    public DiagnosticsLog Diagnostics { get; }
+    /// <summary>The recent-tab picker's keyboard handling (X9 item 1).</summary>
+    public RecentTabSwitcher RecentTabs { get; }
+    /// <summary>Showing the sidebar at the screen edge (X5 item 8).</summary>
+    public EdgeReveal Edge { get; }
     public PairingServer? Pairing => Services.Pairing;
     public LifeboatSession Session => _session;
+    /// <summary>The sidebar's width in device-independent pixels: the user's own, or the fixed narrow one while it shows icons only (X5 item 1).</summary>
+    public double SidebarWidth => _session.Document.Settings.CompactSidebar ? SidebarViewModel.CompactWidth : _parts.Preferences.SidebarWidth;
     public ShellPreferences Preferences => _parts.Preferences;
 
     /// <summary>Set by the shell: true for a window that is Lifeboat's own, which the docked sidebar never attaches to.</summary>
@@ -211,6 +239,9 @@ public sealed class AppController : ILifeboatShell, IAsyncDisposable
             Services.DefaultBrowser.Repair();
             Services.StartAtLogin.Repair();
         });
+        Diagnostics.Write(DiagnosticEvent.AppStarted, new DiagnosticFacts(Count: _session.ConnectedBrowsers.Count));
+        if (_session.Store.LoadResult.SetAsidePaths.Count > 0)
+            Diagnostics.Write(DiagnosticEvent.DataFileRecovered, new DiagnosticFacts(Code: _session.Store.LoadResult.Outcome));
         if (_session.IsSetupCompleted) InstallNativeHost();
 
         Hotkeys.Apply();
@@ -225,6 +256,7 @@ public sealed class AppController : ILifeboatShell, IAsyncDisposable
         }
 
         _maintenanceTimer = _platform.Clock.CreateTimer(_ => RunMaintenance(), null, FirstMaintenance, MaintenanceInterval);
+        SyncTimers();
 
         if (_session.Store.LoadResult.SetAsidePaths.Count > 0)
             Notices.Show(_session.Store.LoadResult.Outcome == StoreLoadOutcome.RecoveredFromLastGoodCopy
@@ -261,6 +293,11 @@ public sealed class AppController : ILifeboatShell, IAsyncDisposable
     {
         foreach (var link in links)
         {
+            if (LifeboatLinks.IsLifeboatLink(link))
+            {
+                await OpenLifeboatLinkAsync(link).ConfigureAwait(true);
+                continue;
+            }
             if (!LaunchRequest.IsLink(link))
             {
                 Notices.Show("Lifeboat was handed something that is not a web address and did not open it.");
@@ -269,13 +306,55 @@ public sealed class AppController : ILifeboatShell, IAsyncDisposable
             try
             {
                 var outcome = await _session.OpenLinkAsync(link, source).ConfigureAwait(true);
+                Diagnostics.Write(DiagnosticEvent.LinkOpened, new DiagnosticFacts(Browser: outcome.Browser, Code: outcome.Place));
                 if (outcome.Note is { } note) _ui.Post(() => Notices.Show(note));
             }
             catch (Exception e) when (e is LifeboatException or DriverException or EditException or IOException or InvalidOperationException)
             {
+                Diagnostics.WriteFailure(e);
                 var (message, fix) = Errors.Describe(e);
                 _ui.Post(() => Notices.Show($"{link} could not be opened. {message}", fix));
             }
+        }
+    }
+
+    /// <summary>
+    /// A <c>lifeboat://</c> link (X4). It is checked against the allow-list of shared/schema/README.md
+    /// first: one that is not on it, names an address that is not http or https, or names a Space that
+    /// does not exist is refused with one sentence and nothing else happens. An allowed link goes
+    /// straight to where it says; routing rules are not asked.
+    /// </summary>
+    /// <returns>True when the link was allowed and carried out.</returns>
+    public async Task<bool> OpenLifeboatLinkAsync(string link)
+    {
+        if (!_session.IsSetupCompleted)
+        {
+            Diagnostics.Write(DiagnosticEvent.LinkRefused, new DiagnosticFacts(Code: LinkRefusal.NotALifeboatLink));
+            ShowSetup();
+            return false;
+        }
+        var parsed = link.Length <= LaunchRequest.MaxLifeboatLinkLength
+            ? LifeboatLinks.Parse(link, _session.Document, browser => _session.Driver(new BrowserId(browser)) is not null)
+            : new LifeboatLinkResult(null, LinkRefusal.NotALifeboatLink);
+        if (parsed.Link is not { } allowed)
+        {
+            var refusal = parsed.Refusal ?? LinkRefusal.NotALifeboatLink;
+            Diagnostics.Write(DiagnosticEvent.LinkRefused, new DiagnosticFacts(Code: refusal));
+            _ui.Post(() => Notices.Show(LifeboatLinks.Describe(refusal)));
+            return false;
+        }
+        try
+        {
+            var done = await LifeboatLinks.RunAsync(allowed, _session, Commands).ConfigureAwait(true);
+            Diagnostics.Write(DiagnosticEvent.LinkOpened, new DiagnosticFacts(Code: allowed.Kind, Ok: done));
+            return done;
+        }
+        catch (Exception e) when (e is LifeboatException or DriverException or EditException or IOException or InvalidOperationException)
+        {
+            Diagnostics.WriteFailure(e);
+            var (message, fix) = Errors.Describe(e);
+            _ui.Post(() => Notices.Show($"The Lifeboat link could not be carried out. {message}", fix));
+            return false;
         }
     }
 
@@ -303,9 +382,58 @@ public sealed class AppController : ILifeboatShell, IAsyncDisposable
         Hotkeys.Apply();
         Takeover.Sync();
         Dock.Recompute();
+        Diagnostics.IsEnabled = _session.IsModuleEnabled(Modules.Diagnostics);
+        SyncTimers();
     }
 
-    private void OnBackgroundError(Exception e) => _ui.Post(() => Notices.Report(e));
+    /// <summary>The timers that exist only while an option needs them: the pointer at the screen edge, and a hand-off tab's minute.</summary>
+    private void SyncTimers()
+    {
+        if (_disposed || !_started) return;
+        var settings = _session.Document.Settings;
+        var edge = settings.SidebarEdgeReveal && Edge.IsAvailable && settings.IsModuleEnabled(Modules.Sidebar);
+        if (edge && _edgeTimer is null)
+            _edgeTimer = _platform.Clock.CreateTimer(_ => _ui.Post(() => { if (!_disposed) Edge.Check(); }), null, EdgeReveal.PollInterval, EdgeReveal.PollInterval);
+        else if (!edge && _edgeTimer is not null)
+        {
+            _edgeTimer.Dispose();
+            _edgeTimer = null;
+        }
+
+        // A hand-off tab is closed a minute after it opens, not at the next round minute of maintenance.
+        var due = _session.NextHandoffDue;
+        if (due == _handoffAt) return;
+        _handoffAt = due;
+        _handoffTimer?.Dispose();
+        _handoffTimer = null;
+        if (due is not { } at) return;
+        var wait = at - _platform.Clock.GetUtcNow() + TimeSpan.FromMilliseconds(50);
+        _handoffTimer = _platform.Clock.CreateTimer(_ => _ = RunHandoffAsync(), null, wait < TimeSpan.Zero ? TimeSpan.Zero : wait, Timeout.InfiniteTimeSpan);
+    }
+
+    private async Task RunHandoffAsync()
+    {
+        if (_disposed) return;
+        try
+        {
+            await _session.RunHandoffCheckAsync().ConfigureAwait(false);
+        }
+        catch (Exception e) when (e is LifeboatException or DriverException or IOException or InvalidOperationException)
+        {
+            OnBackgroundError(e);
+        }
+        _ui.Post(() =>
+        {
+            _handoffAt = null;
+            SyncTimers();
+        });
+    }
+
+    private void OnBackgroundError(Exception e)
+    {
+        Diagnostics.WriteFailure(e);
+        _ui.Post(() => Notices.Report(e));
+    }
 
     private void OnPreferencesChanged() => _ui.Post(() =>
     {
@@ -446,6 +574,7 @@ public sealed class AppController : ILifeboatShell, IAsyncDisposable
 
     public void ShowCommandBar() => _ui.Post(() =>
     {
+        _session.NoteGuideStep(GuideStep.OpenCommandBar);
         CommandBar.Open(CommandBarMode.Everything);
         _platform.Windows.Show(CommandBar);
     });
@@ -572,6 +701,72 @@ public sealed class AppController : ILifeboatShell, IAsyncDisposable
         _platform.Windows.Show(_backup);
     });
 
+    // ---- Section X ----
+
+    /// <summary>"Select every open tab in the Space": the sidebar comes forward with all of them selected.</summary>
+    public void SelectAllOpenTabs() => _ui.Post(() =>
+    {
+        Sidebar.IsVisible = true;
+        Sidebar.SelectAllOpenTabs();
+    });
+
+    /// <summary>The recent-tab shortcut was pressed: open the picker, or move on in it when it is open (X9 item 1).</summary>
+    public void ShowRecentTabs() => _ui.Post(RecentTabs.Trigger);
+
+    public void PromptOpenWith(string url, string title) => _ui.Post(() => OpenWithActions.Ask(Services, url, title));
+
+    public void StartBookmarksImport() => _ui.Post(() =>
+    {
+        if (_fileImport is null)
+        {
+            var import = new FileImportViewModel(Services);
+            import.Imported += count => Diagnostics.Write(DiagnosticEvent.ImportApplied, new DiagnosticFacts(Count: count));
+            import.Closed += () => _fileImport = null;
+            _fileImport = import;
+        }
+        _platform.Windows.Show(_fileImport);
+    });
+
+    /// <summary>The guide lives in the sidebar: bring the sidebar forward with the checklist showing.</summary>
+    public void ShowGuide() => _ui.Post(() =>
+    {
+        if (!_session.IsSetupCompleted)
+        {
+            ShowSetup();
+            return;
+        }
+        Sidebar.IsVisible = true;
+        Sidebar.Refresh();
+    });
+
+    /// <summary>Open the diagnostics log in whatever Windows uses for text files; failing that, the folder it is in.</summary>
+    public void RevealDiagnosticsLog() => _ui.Post(() =>
+    {
+        if (!File.Exists(Diagnostics.Path)) Diagnostics.Write(DiagnosticEvent.CommandRan, new DiagnosticFacts(Command: CommandIds.HelpRevealLog, Ok: true));
+        if (_platform.Opener.Open(Diagnostics.Path) || _platform.Opener.Open(Diagnostics.Directory)) return;
+        Notices.Show($"The diagnostics log is at {Diagnostics.Path}.");
+    });
+
+    /// <summary>Clear would close more than a handful of tabs: say how many first (X9 item 4). Its Undo reopens every one of them.</summary>
+    public void PromptClear(string spaceId, int count) => _ui.Post(() =>
+    {
+        if (_session.Document.Space(spaceId) is not { } space) return;
+        _platform.Windows.Show(new ConfirmViewModel("Clear", LifeboatSession.ClearQuestion(count, space.Name), count == 1 ? "Clear 1 tab" : $"Clear {count} tabs",
+            () => _ = ClearAsync(spaceId)));
+    });
+
+    private async Task ClearAsync(string spaceId)
+    {
+        try
+        {
+            await _session.ClearAsync(spaceId).ConfigureAwait(true);
+        }
+        catch (Exception e) when (e is LifeboatException or DriverException or IOException)
+        {
+            OnBackgroundError(e);
+        }
+    }
+
     public void SetClipboardText(string text) => _ui.Post(() => _platform.Clipboard.SetText(text));
 
     public void Notify(string message, FixAction? fix = null) => _ui.Post(() => Notices.Show(message, fix));
@@ -585,6 +780,10 @@ public sealed class AppController : ILifeboatShell, IAsyncDisposable
         _disposed = true;
         _maintenanceTimer?.Dispose();
         _undoTimer?.Dispose();
+        _edgeTimer?.Dispose();
+        _handoffTimer?.Dispose();
+        RecentTabs.Dispose();
+        Diagnostics.Write(DiagnosticEvent.AppStopped);
         _session.Changed -= _settingsGate.Request;
         _session.BackgroundError -= OnBackgroundError;
         _session.Undo.Changed -= ScheduleUndoRefresh;

@@ -279,6 +279,76 @@ public struct Settings: JSONRecord {
         }
     }
 
+    /// The settings keys whose entries are stamped and merged one by one.
+    static let entryMergedKeys: Set<String> = [Key.shortcuts.rawValue, Key.modules.rawValue]
+    static let updatedAtKey = "settingsUpdatedAt"
+
+    /// The key, in the form `settingsUpdatedAt` uses, of every setting that differs between two
+    /// copies: a setting's name, or `shortcuts.<id>` and `modules.<id>` for one entry of those two.
+    static func changedKeys(from old: Settings, to new: Settings) -> [String] {
+        var changed: [String] = []
+        for key in Set(old.raw.keys).union(new.raw.keys).sorted() where key != updatedAtKey {
+            if entryMergedKeys.contains(key) {
+                let before = old.raw[key]?.objectValue ?? [:]
+                let after = new.raw[key]?.objectValue ?? [:]
+                for entry in Set(before.keys).union(after.keys).sorted() where before[entry] != after[entry] {
+                    changed.append("\(key).\(entry)")
+                }
+            } else if old.raw[key] != new.raw[key] {
+                changed.append(key)
+            }
+        }
+        return changed
+    }
+
+    /// Notes `time` against every setting that differs from `old`. The times `old` held stay.
+    mutating func stampChanges(since old: Settings, at time: Date) {
+        let changed = Settings.changedKeys(from: old, to: self)
+        guard !changed.isEmpty else { return }
+        var stamps = settingsUpdatedAt
+        for (key, value) in old.settingsUpdatedAt where stamps[key] == nil { stamps[key] = value }
+        for key in changed { stamps[key] = time }
+        settingsUpdatedAt = stamps
+    }
+
+    /// Merges another copy's settings into this one key by key, the later change winning by each
+    /// side's `settingsUpdatedAt` (pairing protocol, "Loose ends, decided"). A key missing from a
+    /// map counts as oldest. On a tie this copy's value stays, except that a setting this copy
+    /// has never held is taken from the other.
+    func merging(_ other: Settings) -> Settings {
+        var result = self
+        let mine = settingsUpdatedAt
+        let theirs = other.settingsUpdatedAt
+        var stamps = mine
+        func take(_ stampKey: String) -> Bool {
+            (theirs[stampKey] ?? .distantPast) > (mine[stampKey] ?? .distantPast)
+        }
+        for key in Set(raw.keys).union(other.raw.keys).sorted() where key != Settings.updatedAtKey {
+            if Settings.entryMergedKeys.contains(key) {
+                var entries = raw[key]?.objectValue ?? [:]
+                let incoming = other.raw[key]?.objectValue ?? [:]
+                for entry in Set(entries.keys).union(incoming.keys).sorted() {
+                    let stampKey = "\(key).\(entry)"
+                    if take(stampKey) {
+                        entries[entry] = incoming[entry]
+                        stamps[stampKey] = theirs[stampKey]
+                    } else if entries[entry] == nil, mine[stampKey] == nil, let value = incoming[entry] {
+                        entries[entry] = value
+                    }
+                }
+                if entries.isEmpty, raw[key] == nil, other.raw[key] == nil { continue }
+                result.raw[key] = .object(entries)
+            } else if take(key) {
+                result.raw[key] = other.raw[key]
+                stamps[key] = theirs[key]
+            } else if raw[key] == nil, mine[key] == nil, let value = other.raw[key] {
+                result.raw[key] = value
+            }
+        }
+        result.settingsUpdatedAt = stamps
+        return result
+    }
+
     // MARK: Shortcuts
 
     /// Command id to the stored shortcut string. An empty string means unbound. Commands that are

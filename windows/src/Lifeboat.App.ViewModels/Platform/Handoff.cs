@@ -64,7 +64,7 @@ public sealed record LaunchRequest(IReadOnlyList<string> Links, bool Background,
                         continue;
                 }
             }
-            if (IsLink(argument)) links.Add(argument);
+            if (IsLink(argument) || IsLifeboatLink(argument)) links.Add(argument);
             else ignored.Add(argument);
         }
         return new LaunchRequest(links, background, register, unregister, ignored) { Quit = quit };
@@ -72,6 +72,16 @@ public sealed record LaunchRequest(IReadOnlyList<string> Links, bool Background,
 
     public static bool IsLink(string text) =>
         Address.IsWeb(text) && Uri.TryCreate(text, UriKind.Absolute, out var uri) && uri.Host.Length > 0;
+
+    /// <summary>The longest <c>lifeboat://</c> link that is looked at. Longer ones are ignored like any other stray argument.</summary>
+    public const int MaxLifeboatLinkLength = 8192;
+
+    /// <summary>
+    /// True for a <c>lifeboat://</c> link (X4). It is carried to the running app, which checks it
+    /// against the allow-list; it is never handed to a browser.
+    /// </summary>
+    public static bool IsLifeboatLink(string text) =>
+        text.Length <= MaxLifeboatLinkLength && text.StartsWith(Lifeboat.Core.Links.LifeboatLinks.Scheme + "://", StringComparison.OrdinalIgnoreCase);
 }
 
 /// <summary>What a second Lifeboat process passes to the running one before it exits.</summary>
@@ -103,7 +113,7 @@ public sealed record HandoffMessage(IReadOnlyList<string> Links, bool Background
             if (node["v"] is not JsonValue version || !version.TryGetValue<int>(out var v) || v != Version) return null;
             var links = (node["links"] as JsonArray ?? [])
                 .Select(n => n is JsonValue value && value.TryGetValue<string>(out var s) ? s : null)
-                .OfType<string>().Where(LaunchRequest.IsLink).ToArray();
+                .OfType<string>().Where(l => LaunchRequest.IsLink(l) || LaunchRequest.IsLifeboatLink(l)).ToArray();
             var background = node["background"] is JsonValue b && b.TryGetValue<bool>(out var flag) && flag;
             SourceApp? source = null;
             if (node["source"] is JsonObject s2)

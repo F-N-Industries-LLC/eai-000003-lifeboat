@@ -879,7 +879,7 @@ public class F4_Sidebar
         Assert.Equal(folder.Id, world.Session.Document.Item(pin.Id)!.ParentId);
         Assert.Equal(tab, world.Session.TabOfItem(pin.Id)!.Ref);
 
-        var delete = world.Session.DeleteItem(folder.Id);
+        var delete = world.Session.DeleteFolderAndItems(folder.Id);
         Assert.Null(world.Session.Document.Item(folder.Id));
         Assert.Null(world.Session.Document.Item(pin.Id));
         Assert.Equal(1, chrome.State.Windows.Sum(w => w.Tabs.Count));

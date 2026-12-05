@@ -20,6 +20,8 @@ public sealed class CommandBarRowViewModel(CommandBarResult result, bool firstIn
         CommandBarSection.OpenTabs => "Open tabs",
         CommandBarSection.Pinned => "Favorites and pinned",
         CommandBarSection.Archive => "Archive",
+        CommandBarSection.Bookmarks => "Bookmarks",
+        CommandBarSection.History => "History",
         CommandBarSection.Actions => "Actions",
         _ => "Open",
     };
@@ -29,6 +31,8 @@ public sealed class CommandBarRowViewModel(CommandBarResult result, bool firstIn
         CommandBarResultKind.Tab => "▭",
         CommandBarResultKind.Item => "★",
         CommandBarResultKind.ArchiveEntry => "↺",
+        CommandBarResultKind.Bookmark => "☆",
+        CommandBarResultKind.HistoryEntry => "◷",
         CommandBarResultKind.Action => "⌘",
         CommandBarResultKind.OpenAddress => "↗",
         _ => "⌕",
@@ -48,6 +52,8 @@ public sealed class CommandBarRowViewModel(CommandBarResult result, bool firstIn
                 CommandBarResultKind.Tab => "open tab",
                 CommandBarResultKind.Item => "pinned",
                 CommandBarResultKind.ArchiveEntry => "archived page",
+                CommandBarResultKind.Bookmark => "bookmark",
+                CommandBarResultKind.HistoryEntry => "visited page",
                 CommandBarResultKind.Action => "action",
                 CommandBarResultKind.OpenAddress => "open address",
                 _ => "search the web",
@@ -70,21 +76,28 @@ public enum CommandBarMode
 
 /// <summary>
 /// The command bar (F7): a centred search panel. Typing queries the engine; Up and Down move the
-/// selection; Return carries out the selected row, Alt+Return opens an address in a mini window, and
-/// Escape closes the panel having done nothing.
+/// selection; Return carries out the selected row, Alt+Return shows where else the row's page can
+/// be opened (Open With, X3), and Escape closes the panel having done nothing. Return runs an
+/// action by itself only when its whole name was typed; otherwise the action is offered in the
+/// list and has to be chosen (X6).
 /// </summary>
-public sealed class CommandBarViewModel : ScreenViewModel
+public sealed partial class CommandBarViewModel : ScreenViewModel
 {
     private readonly AppServices _services;
     private string _query = "";
     private CommandBarRowViewModel? _selected;
     private CommandBarMode _mode;
+    private IReadOnlyList<CommandBarResult> _own = [];
+    private IReadOnlyList<CommandBarResult> _fromBrowsers = [];
+    private bool _moved;
+    private int _generation;
 
     public CommandBarViewModel(AppServices services)
     {
         _services = services;
         ExecuteCommand = new AsyncCommand(p => ExecuteAsync(p as CommandBarRowViewModel ?? Selected, alternate: false), null, services.Report);
         ExecuteAlternateCommand = new AsyncCommand(p => ExecuteAsync(p as CommandBarRowViewModel ?? Selected, alternate: true), null, services.Report);
+        OpenWithCommand = new RelayCommand(p => OpenWith(p as CommandBarRowViewModel ?? Selected));
         SelectNextCommand = new RelayCommand(() => MoveSelection(+1));
         SelectPreviousCommand = new RelayCommand(() => MoveSelection(-1));
         CloseCommand = new RelayCommand(RequestClose);
@@ -112,14 +125,16 @@ public sealed class CommandBarViewModel : ScreenViewModel
 
     public string Hint => _mode == CommandBarMode.MiniWindow
         ? "Enter opens a mini window · Esc closes"
-        : _services.Session.Document.Settings.MiniWindowEnabled && _services.Session.IsModuleEnabled(Modules.MiniWindow)
-            ? "Enter opens · Alt+Enter opens an address in a mini window · Esc closes"
+        : _services.Session.OpenWithChoices().Count > 0
+            ? "Enter opens · Alt+Enter chooses where to open · Esc closes"
             : "Enter opens · Esc closes";
 
     public string EmptyText => _query.Trim().Length == 0 ? "Nothing is open yet." : "Nothing matches.";
 
     public AsyncCommand ExecuteCommand { get; }
     public AsyncCommand ExecuteAlternateCommand { get; }
+    /// <summary>Show the Open With choices for a row's page (X3).</summary>
+    public RelayCommand OpenWithCommand { get; }
     public RelayCommand SelectNextCommand { get; }
     public RelayCommand SelectPreviousCommand { get; }
     public RelayCommand CloseCommand { get; }
@@ -139,9 +154,43 @@ public sealed class CommandBarViewModel : ScreenViewModel
 
     private void Requery()
     {
-        IReadOnlyList<CommandBarResult> results = _mode == CommandBarMode.MiniWindow
+        _own = _mode == CommandBarMode.MiniWindow
             ? _services.CommandBar.Query(_query).Where(r => r.Kind is CommandBarResultKind.OpenAddress or CommandBarResultKind.SearchWeb).ToArray()
             : _services.CommandBar.Query(_query);
+        _fromBrowsers = [];
+        _moved = false;
+        var generation = ++_generation;
+        Show();
+        // The browser's own bookmarks and history (X9 item 2) arrive a moment later and are put in after the archive.
+        if (_mode == CommandBarMode.Everything && _query.Trim().Length > 0 && _services.CommandBar.HasBrowserSources)
+            _ = AddBrowserSourcesAsync(_query, generation);
+    }
+
+    private async Task AddBrowserSourcesAsync(string query, int generation)
+    {
+        IReadOnlyList<CommandBarResult> found;
+        try
+        {
+            found = await _services.CommandBar.QueryBrowserSourcesAsync(query).ConfigureAwait(true);
+        }
+        catch (Exception e) when (e is Lifeboat.Drivers.DriverException or OperationCanceledException or IOException)
+        {
+            return;
+        }
+        if (found.Count == 0) return;
+        _services.Ui.Post(() =>
+        {
+            // The user has typed on since: these answer an older question.
+            if (generation != _generation) return;
+            _fromBrowsers = found;
+            Show();
+        });
+    }
+
+    private void Show()
+    {
+        var results = CommandBarEngine.WithSources(_own, _fromBrowsers);
+        var keep = _moved ? Selected?.Result : null;
         Results.Clear();
         CommandBarSection? section = null;
         foreach (var result in results)
@@ -149,7 +198,9 @@ public sealed class CommandBarViewModel : ScreenViewModel
             Results.Add(new CommandBarRowViewModel(result, result.Section != section));
             section = result.Section;
         }
-        Selected = Results.FirstOrDefault();
+        // What Return acts on before the selection is moved: never an action whose name was only partly typed (X6).
+        var at = _mode == CommandBarMode.MiniWindow ? (Results.Count > 0 ? 0 : -1) : CommandBarEngine.DefaultSelection(results);
+        Selected = keep is not null && Results.FirstOrDefault(r => r.Result == keep) is { } same ? same : at < 0 ? null : Results[at];
         Raise(nameof(HasResults));
         Raise(nameof(EmptyText));
     }
@@ -158,7 +209,8 @@ public sealed class CommandBarViewModel : ScreenViewModel
     public void MoveSelection(int by)
     {
         if (Results.Count == 0) return;
-        var index = Selected is null ? -1 : Results.IndexOf(Selected);
+        _moved = true;
+        var index = Selected is null ? (by > 0 ? -1 : 0) : Results.IndexOf(Selected);
         index = ((index + by) % Results.Count + Results.Count) % Results.Count;
         Selected = Results[index];
     }
@@ -167,10 +219,27 @@ public sealed class CommandBarViewModel : ScreenViewModel
     public async Task ExecuteAsync(CommandBarRowViewModel? row, bool alternate)
     {
         if (row is null) return;
+        // Alt+Return on a page: the choices of where to open it. With none to offer it keeps its old meaning, a mini window.
+        if (alternate && _mode == CommandBarMode.Everything && _services.CommandBar.OpenWithChoices(row.Result).Count > 0)
+        {
+            OpenWith(row);
+            return;
+        }
         RequestClose();
         var inMiniWindow = alternate || _mode == CommandBarMode.MiniWindow;
         if (!await _services.CommandBar.ExecuteAsync(row.Result, inMiniWindow).ConfigureAwait(true))
             _services.Notices.Show(row.Result.Kind == CommandBarResultKind.Action ? "There was nothing for that action to act on." : "That is no longer there.");
+    }
+}
+
+public sealed partial class CommandBarViewModel
+{
+    /// <summary>Close the bar and ask where the row's page should open (X3). The row itself is left as it is.</summary>
+    public void OpenWith(CommandBarRowViewModel? row)
+    {
+        if (row is null || !row.Result.HasPage) return;
+        RequestClose();
+        OpenWithActions.Ask(_services, row.Result.Url, row.Result.Title);
     }
 }
 
@@ -221,6 +290,7 @@ public sealed class ArchiveViewModel : ScreenViewModel, IDisposable
         _space = AllSpaces;
         _gate = new RefreshGate(services.Ui, Refresh);
         RestoreCommand = new AsyncCommand(p => p is ArchiveRowViewModel row ? RestoreAsync(row) : Task.CompletedTask, null, services.Report);
+        OpenWithCommand = new RelayCommand(p => { if (p is ArchiveRowViewModel row) OpenWithActions.Ask(services, row.Url, row.Title); });
         CopyAddressCommand = new RelayCommand(p => { if (p is ArchiveRowViewModel row) services.Clipboard.SetText(row.Url); });
         ShowMoreCommand = new RelayCommand(() =>
         {
@@ -271,6 +341,8 @@ public sealed class ArchiveViewModel : ScreenViewModel, IDisposable
         : "Archived pages are kept until you clear them.";
 
     public AsyncCommand RestoreCommand { get; }
+    /// <summary>Open an entry's page in another browser, a profile or the mini window (X3). The entry stays in the archive.</summary>
+    public RelayCommand OpenWithCommand { get; }
     public RelayCommand CopyAddressCommand { get; }
     public RelayCommand ShowMoreCommand { get; }
     public RelayCommand ClearCommand { get; }

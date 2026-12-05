@@ -39,14 +39,24 @@ public final class DemoBrowserWindow: NSObject, NSWindowDelegate {
         window.delegate = self
     }
 
+    /// Called when the stand-in becomes the key window, as a browser coming to the front would.
+    public var onBecomeKey: (@MainActor () -> Void)?
+
     public func show(activating: Bool = true) {
         if activating {
             window.makeKeyAndOrderFront(nil)
         } else {
             window.orderFrontRegardless()
         }
-        report(.moved(frame))
+        reportFrame()
     }
+
+    /// Tells the pretend window follower where the stand-in is now.
+    public func reportFrame() {
+        report(window.isMiniaturized ? .minimized : .moved(frame))
+    }
+
+    public func windowDidBecomeKey(_ notification: Notification) { onBecomeKey?() }
 
     public func close() {
         window.delegate = nil
@@ -98,7 +108,7 @@ private struct DemoBrowserBody: View {
                 Spacer().frame(width: 62)
                 HStack(spacing: LBSpacing.m) {
                     Image(systemName: "lock.fill").font(.system(size: 10)).foregroundStyle(theme.textTertiary.color)
-                    Text(tab.map { ArchiveAddress.short($0.url) } ?? "No tab in front")
+                    Text(tab.map { ArchiveText.shortAddress($0.url) } ?? "No tab in front")
                         .font(type.row).foregroundStyle(theme.textSecondary.color).lineLimit(1).truncationMode(.middle)
                 }
                 .frame(maxWidth: 520)
@@ -114,7 +124,7 @@ private struct DemoBrowserBody: View {
             VStack(spacing: LBSpacing.l) {
                 if let tab {
                     SiteIcon(title: tab.title, url: tab.url, side: 56)
-                    Text(tab.title.isEmpty ? ArchiveAddress.short(tab.url) : tab.title)
+                    Text(tab.title.isEmpty ? ArchiveText.shortAddress(tab.url) : tab.title)
                         .font(.system(size: 26, weight: .semibold)).foregroundStyle(theme.textPrimary.color)
                         .multilineTextAlignment(.center)
                 } else {
@@ -131,20 +141,5 @@ private struct DemoBrowserBody: View {
         .ignoresSafeArea(.container, edges: .top)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Pretend browser window of the Lifeboat demo")
-    }
-}
-
-/// How an address is written where there is little room.
-enum ArchiveAddress {
-    /// The address without its scheme, a leading "www." and a trailing slash.
-    static func short(_ address: String) -> String {
-        var text = address
-        for scheme in ["https://", "http://"] where text.hasPrefix(scheme) {
-            text.removeFirst(scheme.count)
-            break
-        }
-        if text.hasPrefix("www.") { text.removeFirst(4) }
-        if text.hasSuffix("/") { text.removeLast() }
-        return text
     }
 }

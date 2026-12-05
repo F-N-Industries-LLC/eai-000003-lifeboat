@@ -25,6 +25,8 @@ export const ALL_CAPS: Capabilities = {
   nativeMessaging: false,
   downloads: false,
   alarms: true,
+  bookmarks: false,
+  history: false,
 };
 
 export interface Scene {

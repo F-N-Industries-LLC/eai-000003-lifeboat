@@ -10,7 +10,7 @@ import { SPACE_PALETTE } from '../../core/document';
 import type { ArchivePeriod, Space } from '../../core/model';
 import { ARCHIVE_PERIODS } from '../../core/model';
 import { Dialog } from '../shared/dialog';
-import { PlusIcon } from '../shared/icons';
+import { PlusIcon, SettingsIcon } from '../shared/icons';
 import type { MenuState } from '../shared/menu';
 import { Menu } from '../shared/menu';
 import type { PanelContext } from './slots';
@@ -137,6 +137,132 @@ export function SpaceSwitcher({ context, onEdit, onNew }: { context: PanelContex
       </button>
       {menu ? <Menu menu={menu} onClose={() => setMenu(null)} /> : null}
     </nav>
+  );
+}
+
+/**
+ * The Space drawer (build document X5.5): every Space by name, opened from
+ * the Space mark at the top of the sidebar. Click or Return switches; drag,
+ * or Alt+Up and Alt+Down, reorders; E edits; the last button adds one.
+ */
+export function SpaceDrawer({ context, onClose, onEdit, onNew }: { context: PanelContext; onClose(): void; onEdit(space: Space): void; onNew(): void }) {
+  const { model, live, windowId, run } = context;
+  const { spaces, space: active } = model;
+  const ref = useRef<HTMLDivElement>(null);
+  const [dragId, setDragId] = useState<string | null>(null);
+  const [dropIndex, setDropIndex] = useState<number | null>(null);
+  const openIn = (space: Space): number => Object.values(live.tabs).filter((tab) => tab.spaceId === space.id && !tab.closing).length;
+  const focusAt = (index: number): void => {
+    requestAnimationFrame(() => ref.current?.querySelector<HTMLElement>(`[data-drawer-index="${index}"]`)?.focus());
+  };
+  const enter = (space: Space): void => {
+    onClose();
+    void run(() => request('space.activate', { id: space.id, ...(windowId !== null ? { windowId } : {}) }));
+  };
+  const reorder = (id: string, index: number): Promise<void> => run(() => request('space.reorder', { id, index }));
+  return (
+    <Dialog title="Spaces" onClose={onClose} variant="drawer" describedBy="drawer-keys">
+      <div ref={ref} class="drawer-list" role="listbox" aria-label="Spaces" aria-orientation="vertical">
+        {spaces.map((space, index) => {
+          const selected = space.id === active?.id;
+          const count = openIn(space);
+          return (
+            <div
+              key={space.id}
+              role="option"
+              tabIndex={0}
+              data-drawer-index={index}
+              {...(selected ? { 'data-autofocus': true } : {})}
+              class={`drawer-space${selected ? ' selected' : ''}${dropIndex === index ? ' drop' : ''}`}
+              style={{ '--chip': space.color }}
+              aria-selected={selected ? 'true' : 'false'}
+              aria-label={`${space.name}, ${count} open ${count === 1 ? 'tab' : 'tabs'}${selected ? ', current Space' : ''}`}
+              draggable
+              onClick={(event) => {
+                if (!(event.target as HTMLElement).closest('button')) enter(space);
+              }}
+              onDragStart={(event) => {
+                setDragId(space.id);
+                if (event.dataTransfer) {
+                  event.dataTransfer.effectAllowed = 'move';
+                  event.dataTransfer.setData('text/plain', space.name);
+                }
+              }}
+              onDragEnd={() => {
+                setDragId(null);
+                setDropIndex(null);
+              }}
+              onDragOver={(event) => {
+                if (!dragId || dragId === space.id) return;
+                event.preventDefault();
+                setDropIndex(index);
+              }}
+              onDrop={(event) => {
+                event.preventDefault();
+                const id = dragId;
+                setDragId(null);
+                setDropIndex(null);
+                if (id && id !== space.id) void reorder(id, index);
+              }}
+              onKeyDown={(event) => {
+                if ((event.target as HTMLElement).closest('button')) return;
+                const step = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0;
+                if (step !== 0) {
+                  const next = index + step;
+                  if (next < 0 || next >= spaces.length) return;
+                  event.preventDefault();
+                  if (event.altKey) void reorder(space.id, next);
+                  focusAt(next);
+                } else if (event.key === 'Home' || event.key === 'End') {
+                  event.preventDefault();
+                  focusAt(event.key === 'Home' ? 0 : spaces.length - 1);
+                } else if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault();
+                  enter(space);
+                } else if (event.key === 'F2' || event.key.toLowerCase() === 'e') {
+                  event.preventDefault();
+                  onClose();
+                  onEdit(space);
+                }
+              }}
+            >
+              <SpaceGlyph space={space} />
+              <span class="drawer-name">{space.name}</span>
+              <span class="drawer-count" aria-hidden="true">
+                {count || ''}
+              </span>
+              <button
+                type="button"
+                class="icon-btn"
+                tabIndex={-1}
+                aria-label={`Edit ${space.name}`}
+                title="Edit this Space (E)"
+                onClick={() => {
+                  onClose();
+                  onEdit(space);
+                }}
+              >
+                <SettingsIcon />
+              </button>
+            </div>
+          );
+        })}
+      </div>
+      <button
+        type="button"
+        class="drawer-add"
+        onClick={() => {
+          onClose();
+          onNew();
+        }}
+      >
+        <PlusIcon />
+        <span>New Space…</span>
+      </button>
+      <p id="drawer-keys" class="hint drawer-keys">
+        Return switches. Drag, or Alt with the up and down arrows, changes the order. E edits.
+      </p>
+    </Dialog>
   );
 }
 

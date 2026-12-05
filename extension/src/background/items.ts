@@ -2,7 +2,7 @@
  * Favorites, pinned items and open tabs (F4): opening an item or jumping to
  * its tab, pinning and unpinning, returning to the pinned address, closing.
  */
-import { createItem, deleteItem, findItem, findSpace, updateItem } from '../core/document';
+import { createItem, deleteItem, descendantsOf, dissolveFolder, findItem, findSpace, updateItem } from '../core/document';
 import { LifeboatError } from '../core/errors';
 import type { Id, Item, ItemKind, LifeboatDocument } from '../core/model';
 import { normalizeUrl } from '../core/url';
@@ -130,10 +130,24 @@ export async function pinTab(tabId: number, options: PinOptions = {}): Promise<I
   return item;
 }
 
-/** Removes a favorite, pinned item or folder. Open tabs stay open, as ordinary tabs. Can be undone. */
-export async function removeItem(id: Id, label?: string): Promise<UndoInfo> {
-  const before = findItem(await loadDocument(), id);
+/**
+ * Removes a favorite, pinned item or folder. Open tabs stay open, as ordinary
+ * tabs. Can be undone.
+ *
+ * A folder goes one of two ways (build document X5.5). `keep` deletes the
+ * folder alone and moves what was in it up into its place; `delete` takes
+ * everything inside with it. Either is put back whole by one Undo.
+ */
+export async function removeItem(id: Id, label?: string, contents: 'keep' | 'delete' = 'delete'): Promise<UndoInfo> {
+  const docBefore = await loadDocument();
+  const before = findItem(docBefore, id);
   if (!before) throw new LifeboatError('noItem', 'That item no longer exists.');
+  const name = before.customTitle?.trim() || before.title;
+  if (before.kind === 'folder' && contents === 'keep') {
+    const kept = descendantsOf(docBefore, id).length;
+    const { removed, before: placement } = await updateDocument((doc, now) => dissolveFolder(doc, id, now));
+    return pushUndo({ label: label ?? (kept > 0 ? `Deleted folder “${name}”, kept its ${kept === 1 ? 'item' : `${kept} items`}` : `Deleted folder “${name}”`), records: removed, placement });
+  }
   const records = await updateDocument((doc, now) => deleteItem(doc, id, now));
   const gone = new Set(records.items.map((item) => item.id));
   const relink = await updateLive((state) => {
@@ -146,9 +160,34 @@ export async function removeItem(id: Id, label?: string): Promise<UndoInfo> {
     }
     return links;
   });
-  const name = before.customTitle?.trim() || before.title;
+  const inside = records.items.length - 1;
   const verb = before.kind === 'folder' ? 'Deleted folder' : before.kind === 'favorite' ? 'Removed favorite' : 'Unpinned';
-  return pushUndo({ label: label ?? `${verb} “${name}”`, records, relink });
+  return pushUndo({ label: label ?? (before.kind === 'folder' && inside > 0 ? `${verb} “${name}” and its ${inside === 1 ? 'item' : `${inside} items`}` : `${verb} “${name}”`), records, relink });
+}
+
+/** Pins the tab if it is an ordinary tab, and unpins it if it is an item's tab (build document X9.6). */
+export async function togglePin(tabId: number): Promise<UndoInfo | Item> {
+  const itemId = (await loadLive()).tabs[tabId]?.itemId;
+  if (itemId && findItem(await loadDocument(), itemId)) return removeItem(itemId);
+  return pinTab(tabId);
+}
+
+/**
+ * Goes to the next or previous tab of the Space the window is showing, in the
+ * order of the browser's tab strip, coming round at the ends (X9.6).
+ */
+export async function stepTabInSpace(direction: 1 | -1, windowId: number | null | undefined): Promise<void> {
+  const [doc, live] = await Promise.all([loadDocument(), loadLive()]);
+  const target = windowId ?? live.lastFocusedWindowId;
+  if (target == null) return;
+  const strip = (await chrome.tabs.query({ windowId: target }).catch(() => [] as chrome.tabs.Tab[])).sort((a, b) => a.index - b.index);
+  const current = strip.find((tab) => tab.active);
+  const spaceId = (current?.id !== undefined ? live.tabs[current.id]?.spaceId : null) ?? activeSpaceOf(live, doc, target);
+  const inSpace = strip.filter((tab) => tab.id !== undefined && live.tabs[tab.id]?.spaceId === spaceId && live.tabs[tab.id]?.closing === undefined);
+  if (inSpace.length === 0) return;
+  const at = inSpace.findIndex((tab) => tab.id === current?.id);
+  const next = at < 0 ? inSpace[direction === 1 ? 0 : inSpace.length - 1] : inSpace[(at + direction + inSpace.length) % inSpace.length];
+  if (next?.id !== undefined && next.id !== current?.id) await focusTab(next.id);
 }
 
 /** Closes a tab from the sidebar. It is archived first, unless it is an item's tab on its saved address. */

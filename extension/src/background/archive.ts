@@ -20,6 +20,7 @@ import { addArchiveEntries, clearArchive, getArchiveEntry, pruneArchive, removeA
 import { loadDevice, loadDocument, updateDevice, withLock } from '../storage/store';
 import { CLOSING_LOCK } from './tracker';
 import { closeTabs, isArchivable, splitIdOf } from './browser';
+import { record } from './diagnostics';
 import type { LiveState, LiveTab } from './state';
 import { activeSpaceOf, loadLive, updateLive, validSpaceId } from './state';
 
@@ -60,6 +61,11 @@ export interface ClosedTab {
   windowId: number;
   /** The archive entry written for it, if it needed one. */
   entryId: Id | null;
+  /**
+   * Where the tab stood among its Space's tabs in its window, counting from 0,
+   * so that Undo can put it back in place (build document X9.4).
+   */
+  position?: number;
 }
 
 export interface CloseOptions {
@@ -93,6 +99,20 @@ async function closeLocked(tabIds: readonly number[], reason: ArchiveReason, opt
     plan.push({ record, entry: wanted ? makeEntry(record, doc, reason, now) : null });
   }
   if (plan.length === 0) return [];
+
+  // Where each tab stands among its Space's tabs, read from the tab strip itself before anything moves.
+  const positions = new Map<number, number>();
+  const strip = await chrome.tabs.query({}).catch(() => [] as chrome.tabs.Tab[]);
+  strip.sort((a, b) => a.windowId - b.windowId || a.index - b.index);
+  const counters = new Map<string, number>();
+  for (const tab of strip) {
+    const known = tab.id === undefined ? undefined : live.tabs[tab.id];
+    if (!known) continue;
+    const key = `${tab.windowId}:${known.spaceId ?? ''}`;
+    const at = counters.get(key) ?? 0;
+    positions.set(known.id, at);
+    counters.set(key, at + 1);
+  }
 
   // 1. The entries, before anything is closed.
   await addArchiveEntries(plan.flatMap((step) => (step.entry ? [step.entry] : [])));
@@ -137,6 +157,7 @@ async function closeLocked(tabIds: readonly number[], reason: ArchiveReason, opt
       ...(record.half ? { half: record.half } : {}),
       windowId: record.windowId,
       entryId: entry?.id ?? null,
+      ...(positions.has(record.id) ? { position: positions.get(record.id) as number } : {}),
     }));
 }
 
@@ -211,7 +232,9 @@ export async function runAutoArchive(now = Date.now()): Promise<number> {
     });
   }
   const groups = dueGroups(candidates, now);
-  return (await archiveAndClose(groups.flat(), 'auto', { together: groups.filter((group) => group.length > 1) })).length;
+  const closed = (await archiveAndClose(groups.flat(), 'auto', { together: groups.filter((group) => group.length > 1) })).length;
+  if (closed > 0) await record('archive.auto', { count: closed, module: 'autoArchive' });
+  return closed;
 }
 
 /** Archives and closes mini windows nobody has used for the configured time (F5 requirement 6). */
@@ -234,15 +257,19 @@ export async function archiveIdleMiniWindows(now = Date.now()): Promise<number> 
   return closed;
 }
 
-/** Clear: archives every open tab of a Space except each window's active tab and the pinned ones (F4 requirement 8). */
-export async function clearSpace(spaceId: Id): Promise<ClosedTab[]> {
+/** The tabs Clear would archive: every open tab of a Space except each window's active tab and the pinned ones (F4 requirement 8). */
+export async function clearableTabs(spaceId: Id): Promise<number[]> {
   const live = await loadLive();
   const tabs = await chrome.tabs.query({});
   const active = new Set(tabs.filter((tab) => tab.active).map((tab) => tab.id));
-  const ids = Object.values(live.tabs)
-    .filter((record) => record.spaceId === spaceId && record.itemId === null && !active.has(record.id) && live.windows[record.windowId]?.kind === 'normal')
+  return Object.values(live.tabs)
+    .filter((record) => record.spaceId === spaceId && record.itemId === null && record.closing === undefined && !active.has(record.id) && live.windows[record.windowId]?.kind === 'normal')
     .map((record) => record.id);
-  return archiveAndClose(ids, 'clear');
+}
+
+/** Clear: archives what `clearableTabs` lists. */
+export async function clearSpace(spaceId: Id): Promise<ClosedTab[]> {
+  return archiveAndClose(await clearableTabs(spaceId), 'clear');
 }
 
 export interface RestoreTarget {

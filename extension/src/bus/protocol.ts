@@ -51,7 +51,8 @@ export interface Requests {
   'item.update': { req: { id: Id; patch: ItemPatch }; res: Item };
   'item.rename': { req: { id: Id; name: string }; res: Item };
   'item.move': { req: { id: Id; target: MoveTarget }; res: Item };
-  'item.delete': { req: { id: Id }; res: UndoInfo };
+  /** For a folder, `contents: 'keep'` deletes the folder alone and moves its items up into its place (X5.5). */
+  'item.delete': { req: { id: Id; contents?: 'keep' | 'delete' }; res: UndoInfo };
   'item.unpin': { req: { id: Id }; res: UndoInfo | null };
   'item.returnToPinned': { req: { id: Id }; res: void };
   'tab.focus': { req: { tabId: number }; res: void };

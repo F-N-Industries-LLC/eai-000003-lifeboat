@@ -93,12 +93,16 @@ export function shortcutModifiers(shortcut: string | null | undefined): { alt: b
   };
 }
 
+const MODIFIER_KEYS = ['Alt', 'AltGraph', 'Control', 'Meta', 'OS'];
+
 /**
- * Whether a key event shows the shortcut's modifiers have been let go. Shift
- * is not counted on its own: it may be held to walk backwards.
+ * Whether a key-up event shows the shortcut's modifiers have been let go.
+ * Shift is not counted on its own: it may be held to walk backwards. When the
+ * browser does not say what the shortcut is (or writes it in a way this does
+ * not read), letting go of the last modifier held is taken as the release.
  */
-export function modifiersReleased(shortcut: string | null | undefined, event: { altKey: boolean; ctrlKey: boolean; metaKey: boolean }): boolean {
+export function modifiersReleased(shortcut: string | null | undefined, event: { altKey: boolean; ctrlKey: boolean; metaKey: boolean; key?: string }): boolean {
   const wanted = shortcutModifiers(shortcut);
-  if (!wanted.alt && !wanted.ctrl && !wanted.meta) return false;
+  if (!wanted.alt && !wanted.ctrl && !wanted.meta) return MODIFIER_KEYS.includes(event.key ?? '') && !event.altKey && !event.ctrlKey && !event.metaKey;
   return !((wanted.alt && event.altKey) || (wanted.ctrl && event.ctrlKey) || (wanted.meta && event.metaKey));
 }

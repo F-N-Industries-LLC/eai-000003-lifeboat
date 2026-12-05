@@ -20,8 +20,27 @@ public partial class SidebarView : UserControl
     private ListBoxItem? _pressedRow;
     private ListBoxItem? _markedRow;
     private bool _dragged;
+    private readonly System.Windows.Threading.DispatcherTimer _hover = new() { Interval = TimeSpan.FromMilliseconds(450) };
+    private readonly System.Windows.Threading.DispatcherTimer _hoverOut = new() { Interval = TimeSpan.FromMilliseconds(250) };
+    private ListBoxItem? _hovered;
+    private ListBoxItem? _pressedSpace;
 
-    public SidebarView() => InitializeComponent();
+    public SidebarView()
+    {
+        InitializeComponent();
+        _hover.Tick += (_, _) =>
+        {
+            _hover.Stop();
+            if (Model is not { } model || _hovered is not { DataContext: ItemRowViewModel { IsFolder: true, IsCollapsed: true } folder } row) return;
+            FolderPreviewPopup.PlacementTarget = row;
+            model.ShowFolderPreview(folder);
+        };
+        _hoverOut.Tick += (_, _) =>
+        {
+            _hoverOut.Stop();
+            Model?.HideFolderPreview();
+        };
+    }
 
     private SidebarViewModel? Model => DataContext as SidebarViewModel;
 
@@ -103,7 +122,8 @@ public partial class SidebarView : UserControl
         var payload = row.DataContext switch
         {
             ItemRowViewModel { IsEditing: false } item => DragPayload.OfItem(item.Id),
-            TabRowViewModel tab => DragPayload.OfTab(tab.Ref),
+            // A selected tab takes the rest of the selection with it (X9 item 3).
+            TabRowViewModel tab => Model?.DragOf(tab) ?? DragPayload.OfTab(tab.Ref),
             _ => null,
         };
         if (payload is null) return;
@@ -141,13 +161,125 @@ public partial class SidebarView : UserControl
         {
             case ItemRowViewModel { IsEditing: true }:
                 break;
-            case ItemRowViewModel or TabRowViewModel:
+            case TabRowViewModel tab:
+                // Ctrl and Shift select several tabs; a plain click goes to the tab (X9 item 3).
+                _ = ClickTabAsync(model, tab, Keyboard.Modifiers.HasFlag(ModifierKeys.Control), Keyboard.Modifiers.HasFlag(ModifierKeys.Shift));
+                break;
+            case ItemRowViewModel:
                 model.ActivateRowCommand.Execute(row);
                 break;
             case SpaceTileViewModel:
                 model.ActivateSpaceCommand.Execute(row);
                 break;
         }
+    }
+
+    private static async Task ClickTabAsync(SidebarViewModel model, TabRowViewModel tab, bool control, bool shift)
+    {
+        try
+        {
+            await model.ClickTabAsync(tab, control, shift);
+        }
+        catch (Exception failure) when (failure is not OutOfMemoryException)
+        {
+            model.Notices.Report(failure);
+        }
+    }
+
+    // ---- The folder preview (X5 item 3) ----
+
+    private void Row_MouseEnter(object sender, MouseEventArgs e)
+    {
+        _hoverOut.Stop();
+        _hover.Stop();
+        if (Model is not { OffersFolderPreview: true } || sender is not ListBoxItem { DataContext: ItemRowViewModel { IsFolder: true, IsCollapsed: true } } row) return;
+        _hovered = row;
+        _hover.Start();
+    }
+
+    private void Row_MouseLeave(object sender, MouseEventArgs e)
+    {
+        _hover.Stop();
+        if (ReferenceEquals(_hovered, sender)) _hoverOut.Start();
+    }
+
+    private void FolderPreview_MouseEnter(object sender, MouseEventArgs e) => _hoverOut.Stop();
+
+    private void FolderPreview_MouseLeave(object sender, MouseEventArgs e) => _hoverOut.Start();
+
+    private void FolderPreview_Click(object sender, MouseButtonEventArgs e)
+    {
+        if (Model is not { } model || IsOnInnerControl(e.OriginalSource) || RowOf(e.OriginalSource)?.DataContext is not ItemRowViewModel item) return;
+        model.HideFolderPreview();
+        model.ActivateRowCommand.Execute(item);
+    }
+
+    // ---- The Space drawer (X5 item 5) ----
+
+    private void Drawer_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        _dragged = false;
+        _pressedSpace = IsOnInnerControl(e.OriginalSource) ? null : RowOf(e.OriginalSource);
+        _pressedAt = e.GetPosition(this);
+    }
+
+    private void Drawer_PreviewMouseMove(object sender, MouseEventArgs e)
+    {
+        if (e.LeftButton != MouseButtonState.Pressed || _dragged || _pressedSpace is not { DataContext: SpaceTileViewModel tile } row) return;
+        var moved = e.GetPosition(this) - _pressedAt;
+        if (Math.Abs(moved.X) < SystemParameters.MinimumHorizontalDragDistance && Math.Abs(moved.Y) < SystemParameters.MinimumVerticalDragDistance) return;
+        _dragged = true;
+        try
+        {
+            DragDrop.DoDragDrop(row, new DataObject(typeof(SpaceTileViewModel), tile), DragDropEffects.Move);
+        }
+        finally
+        {
+            Mark(null, DropMarkPosition.None);
+            _pressedSpace = null;
+        }
+    }
+
+    private void Drawer_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        var pressed = _pressedSpace;
+        _pressedSpace = null;
+        if (_dragged || IsOnInnerControl(e.OriginalSource) || Model is not { } model) return;
+        if (RowOf(e.OriginalSource) is { DataContext: SpaceTileViewModel tile } row && ReferenceEquals(pressed, row)) model.PickSpaceInDrawerCommand.Execute(tile);
+    }
+
+    private void Drawer_DragOver(object sender, DragEventArgs e)
+    {
+        e.Handled = true;
+        var row = RowOf(e.OriginalSource);
+        var over = e.Data.GetDataPresent(typeof(SpaceTileViewModel)) && row?.DataContext is SpaceTileViewModel;
+        e.Effects = over ? DragDropEffects.Move : DragDropEffects.None;
+        Mark(over ? row : null, over && e.GetPosition(row).Y < row!.ActualHeight / 2 ? DropMarkPosition.Before : over ? DropMarkPosition.After : DropMarkPosition.None);
+    }
+
+    private void Drawer_Drop(object sender, DragEventArgs e)
+    {
+        e.Handled = true;
+        Mark(null, DropMarkPosition.None);
+        if (Model is not { } model || e.Data.GetData(typeof(SpaceTileViewModel)) is not SpaceTileViewModel moving) return;
+        if (RowOf(e.OriginalSource) is not { DataContext: SpaceTileViewModel onto } row) return;
+        model.DropSpace(moving.Id, onto.Id, e.GetPosition(row).Y < row.ActualHeight / 2 ? DropPosition.Before : DropPosition.After);
+    }
+
+    private void Drawer_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (Model is not { } model || Keyboard.FocusedElement is not ListBoxItem { DataContext: SpaceTileViewModel tile }) return;
+        var key = e.Key == Key.System ? e.SystemKey : e.Key;
+        if (key is Key.Enter or Key.Space && Keyboard.Modifiers == ModifierKeys.None) model.PickSpaceInDrawerCommand.Execute(tile);
+        else if (key == Key.Up && Keyboard.Modifiers == ModifierKeys.Alt) model.MoveSpaceUpCommand.Execute(tile);
+        else if (key == Key.Down && Keyboard.Modifiers == ModifierKeys.Alt) model.MoveSpaceDownCommand.Execute(tile);
+        else return;
+        e.Handled = true;
+    }
+
+    private void DrawerButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (Model is { } model) model.IsSpaceDrawerOpen = false;
     }
 
     // ---- Dropping ----
@@ -229,6 +361,19 @@ public partial class SidebarView : UserControl
             e.Handled = true;
             return;
         }
+        // Escape drops a selection of several tabs before it does anything else.
+        if (key == Key.Escape && modifiers == ModifierKeys.None && model.HasSelection)
+        {
+            model.ClearSelectionCommand.Execute(null);
+            e.Handled = true;
+            return;
+        }
+        if (key == Key.A && modifiers == ModifierKeys.Control && model.OffersMultiSelect && Keyboard.FocusedElement is ListBoxItem { DataContext: TabRowViewModel })
+        {
+            model.SelectAllCommand.Execute(null);
+            e.Handled = true;
+            return;
+        }
         if (key == Key.Escape && modifiers == ModifierKeys.None && !model.IsDocked)
         {
             model.HideCommand.Execute(null);
@@ -244,6 +389,7 @@ public partial class SidebarView : UserControl
                 if (key is Key.Enter or Key.Space && modifiers == ModifierKeys.None) model.ActivateRowCommand.Execute(item);
                 else if (key == Key.F2) model.BeginRenameCommand.Execute(item);
                 else if (key == Key.Delete && modifiers == ModifierKeys.None) model.DeleteItemCommand.Execute(item);
+                else if (key == Key.Delete && modifiers == ModifierKeys.Shift && item.IsFolder) model.DeleteFolderAndItemsCommand.Execute(item);
                 else if (key == Key.W && modifiers == ModifierKeys.Control && item.IsOpen) model.CloseTabCommand.Execute(item);
                 else if (key == Key.Up && modifiers == ModifierKeys.Alt) model.MoveUpCommand.Execute(item);
                 else if (key == Key.Down && modifiers == ModifierKeys.Alt) model.MoveDownCommand.Execute(item);
@@ -254,7 +400,10 @@ public partial class SidebarView : UserControl
                 else handled = false;
                 break;
             case TabRowViewModel tab:
-                if (key is Key.Enter or Key.Space && modifiers == ModifierKeys.None) model.ActivateRowCommand.Execute(tab);
+                if (key is Key.Enter && modifiers == ModifierKeys.None) model.ActivateRowCommand.Execute(tab);
+                // Space selects with the keyboard what Ctrl-click selects with the mouse; without the feature it goes to the tab.
+                else if (key is Key.Space && modifiers is ModifierKeys.None or ModifierKeys.Control or ModifierKeys.Shift)
+                    _ = ClickTabAsync(model, tab, control: model.OffersMultiSelect && modifiers != ModifierKeys.Shift, shift: modifiers == ModifierKeys.Shift);
                 else if ((key == Key.Delete && modifiers == ModifierKeys.None) || (key == Key.W && modifiers == ModifierKeys.Control)) model.CloseTabCommand.Execute(tab);
                 else if (key == Key.C && modifiers == ModifierKeys.Control) model.CopyAddressCommand.Execute(tab);
                 else if (key == Key.P && modifiers == ModifierKeys.Control) model.PinTabCommand.Execute(tab);
@@ -380,17 +529,30 @@ public partial class SidebarView : UserControl
             menu.Items.Add(new Separator());
             Add(menu, "Rename", model.BeginRenameCommand, item, "F2");
             Add(menu, "Copy address", model.CopyAddressCommand, item, "Ctrl+C");
+            if (model.OffersOpenWith) Add(menu, "Open with…", model.OpenWithCommand, item);
         }
         menu.Items.Add(new Separator());
         Add(menu, "Move up", model.MoveUpCommand, item, "Alt+Up");
         Add(menu, "Move down", model.MoveDownCommand, item, "Alt+Down");
         menu.Items.Add(new Separator());
         if (!item.IsFolder) Add(menu, item.IsFavorite ? "Remove from Favorites" : "Unpin", model.UnpinCommand, item);
-        Add(menu, item.IsFolder ? "Delete folder" : "Delete", model.DeleteItemCommand, item, "Delete");
+        // A folder's contents move up when it is deleted; taking them with it is a separate, explicit action (X5 item 10).
+        Add(menu, item.IsFolder ? "Delete folder, keep its items" : "Delete", model.DeleteItemCommand, item, "Delete");
+        if (item.IsFolder) Add(menu, "Delete folder and its items", model.DeleteFolderAndItemsCommand, item, "Shift+Delete");
     }
 
     private static void FillTabMenu(ContextMenu menu, SidebarViewModel model, TabRowViewModel tab)
     {
+        // Right-clicking one of several selected tabs offers what acts on all of them (X9 item 3).
+        if (tab.IsSelected && model.SelectionCount > 1)
+        {
+            if (model.HasSpaces) Add(menu, $"Pin {model.SelectionCount} tabs", model.PinSelectedCommand, null);
+            if (model.Spaces.Count > 1) Add(menu, $"Move {model.SelectionCount} tabs to Space…", model.MoveSelectedToSpaceCommand, null);
+            Add(menu, $"Close {model.SelectionCount} tabs", model.CloseSelectedCommand, null);
+            menu.Items.Add(new Separator());
+            Add(menu, "Clear the selection", model.ClearSelectionCommand, null, "Esc");
+            return;
+        }
         Add(menu, "Go to tab", model.ActivateRowCommand, tab, "Enter");
         menu.Items.Add(new Separator());
         if (model.HasSpaces) Add(menu, "Pin in this Space", model.PinTabCommand, tab, "Ctrl+P");
@@ -412,6 +574,8 @@ public partial class SidebarView : UserControl
         }
         menu.Items.Add(new Separator());
         Add(menu, "Copy address", model.CopyAddressCommand, tab, "Ctrl+C");
+        if (model.OffersOpenWith) Add(menu, "Open with…", model.OpenWithCommand, tab);
+        if (model.OffersMultiSelect) Add(menu, "Select every open tab", model.SelectAllCommand, null, "Ctrl+A");
         Add(menu, "Close tab", model.CloseTabCommand, tab, "Ctrl+W");
     }
 

@@ -396,10 +396,30 @@ public sealed partial class LifeboatSession
         List<LiveTab> due;
         lock (_gate)
         {
-            due = _tabs.Values.Where(t =>
-                    !t.IsMiniWindow && t.ItemId is null && !t.IsActive && t.Seen && t.SpaceId is not null &&
-                    document.Space(t.SpaceId)?.ArchivePeriod.Duration() is { } period && now - t.LastViewed >= period)
-                .OrderBy(t => t.LastViewed).ToList();
+            // A tab known to be playing audio is not due (X7). Only a paired extension can tell.
+            bool IsDue(LiveTab t) =>
+                !t.IsMiniWindow && t.ItemId is null && !t.IsActive && t.Seen && t.SpaceId is not null && t.Hints?.Audible != true &&
+                document.Space(t.SpaceId)?.ArchivePeriod.Duration() is { } period && now - t.LastViewed >= period;
+
+            // The two tabs of a split pair are due only when both are, and then go together (X7).
+            bool PairIsDue(LiveTab t)
+            {
+                if (t.Hints?.SplitWith is not { } otherId) return true;
+                var other = _tabs.Values.FirstOrDefault(o => o.Browser == t.Browser && o.Ref.Id == otherId);
+                return other is not null && IsDue(other);
+            }
+
+            due = _tabs.Values.Where(t => IsDue(t) && PairIsDue(t)).OrderBy(t => t.LastViewed).ToList();
+            // Partners sit next to each other in the archive, the one viewed longer ago first.
+            for (var i = 0; i < due.Count; i++)
+            {
+                if (due[i].Hints?.SplitWith is not { } otherId) continue;
+                var at = due.FindIndex(i + 1, o => o.Browser == due[i].Browser && o.Ref.Id == otherId);
+                if (at <= i + 1) continue;
+                var partner = due[at];
+                due.RemoveAt(at);
+                due.Insert(i + 1, partner);
+            }
         }
         var count = 0;
         foreach (var tab in due)
@@ -440,6 +460,7 @@ public sealed partial class LifeboatSession
     public async Task<MaintenanceReport> RunMaintenanceAsync(CancellationToken cancellationToken = default)
     {
         var tabs = await RunArchiveCheckAsync(cancellationToken).ConfigureAwait(false);
+        tabs += await RunHandoffCheckAsync(cancellationToken).ConfigureAwait(false);
         var minis = await RunMiniWindowCheckAsync(cancellationToken).ConfigureAwait(false);
         var expired = Archive.Prune(Now, Document.Settings.ArchiveRetentionDays);
         string? backup = null;
@@ -470,7 +491,27 @@ public sealed partial class LifeboatSession
         }, Now);
 
     /// <summary>Apply an Arc import. It opens no tabs. One Undo removes everything it added.</summary>
-    public UndoEntry? ApplyArcImport(ArcImportPlan plan) => ApplySidebarImport(plan, "Arc import");
+    public UndoEntry? ApplyArcImport(ArcImportPlan plan)
+    {
+        var undo = ApplySidebarImport(plan, "Arc import");
+        NoteGuideStep(GuideStep.ImportFromArc);
+        return undo;
+    }
+
+    // ---- Other imports (X2) ----
+
+    /// <summary>What importing a bookmarks file into one Space would add. Changes nothing.</summary>
+    public BookmarksImportPlan PlanBookmarksImport(BookmarksFile file, string spaceId) => BookmarksImporter.Plan(Document, file, spaceId, Now);
+
+    /// <summary>What importing a search-spaces file would add. Changes nothing.</summary>
+    public SearchImportPlan PlanSearchImport(SearchSpacesFile file, IReadOnlySet<string>? untickedSpaces = null, IReadOnlyDictionary<string, SpaceHome>? homes = null) =>
+        SearchSpacesImporter.Plan(Document, file, new SidebarImportOptions { Homes = homes, DefaultHome = new SpaceHome(DefaultHomeBrowser()) }, Now, untickedSpaces);
+
+    /// <summary>Apply a bookmarks import. It opens no tabs. One Undo removes everything it added.</summary>
+    public UndoEntry? ApplyBookmarksImport(BookmarksImportPlan plan) => ApplySidebarImport(plan, "Bookmarks import");
+
+    /// <summary>Apply a search-spaces import. It opens no tabs. One Undo removes everything it added.</summary>
+    public UndoEntry? ApplySearchImport(SearchImportPlan plan) => ApplySidebarImport(plan, "Spaces import");
 
     /// <summary>
     /// Apply an import of any kind (Arc, a bookmarks file, a search-spaces file). Only what the plan

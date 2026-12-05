@@ -23,6 +23,8 @@ public sealed class DefaultBrowserRegistration(IRegistry registry, string execut
     /// <summary>The page of Windows Settings where the default browser is chosen.</summary>
     public const string SettingsPage = "ms-settings:defaultapps";
     public static readonly IReadOnlyList<string> Schemes = ["http", "https"];
+    /// <summary>Lifeboat's own scheme (X4): <c>lifeboat://open</c>, <c>lifeboat://space/…</c>, <c>lifeboat://command/…</c>.</summary>
+    public const string SchemeKey = @"Software\Classes\" + Lifeboat.Core.Links.LifeboatLinks.Scheme;
 
     private static string UserChoiceKey(string scheme) =>
         $@"Software\Microsoft\Windows\Shell\Associations\UrlAssociations\{scheme}\UserChoice";
@@ -58,7 +60,28 @@ public sealed class DefaultBrowserRegistration(IRegistry registry, string execut
         registry.SetString(user, ProgIdKey + @"\shell\open\command", null, OpenCommand);
 
         registry.SetString(user, RegisteredApplicationsKey, AppName, CapabilitiesKey);
+        RegisterScheme();
     }
+
+    /// <summary>
+    /// Register the <c>lifeboat://</c> scheme for the current user (X4), so that other apps and
+    /// scripts can ask Lifeboat to open, switch and show. The link arrives the same way a web link
+    /// does: after "--", as one argument that can never be read as a switch. What it may do is
+    /// decided by the allow-list when it arrives, not here.
+    /// </summary>
+    public void RegisterScheme()
+    {
+        const RegistryHive user = RegistryHive.CurrentUser;
+        registry.SetString(user, SchemeKey, null, "URL:Lifeboat link");
+        registry.SetString(user, SchemeKey, "URL Protocol", "");
+        registry.SetString(user, SchemeKey + @"\DefaultIcon", null, Icon);
+        registry.SetString(user, SchemeKey + @"\shell\open\command", null, OpenCommand);
+    }
+
+    /// <summary>True when the <c>lifeboat://</c> scheme is registered and points at this executable.</summary>
+    public bool IsSchemeRegistered =>
+        registry.GetString(RegistryHive.CurrentUser, SchemeKey, "URL Protocol") is not null &&
+        registry.GetString(RegistryHive.CurrentUser, SchemeKey + @"\shell\open\command") == OpenCommand;
 
     /// <summary>Remove everything <see cref="Register"/> wrote. Windows then falls back to another browser by itself.</summary>
     public void Unregister()
@@ -67,6 +90,7 @@ public sealed class DefaultBrowserRegistration(IRegistry registry, string execut
         registry.DeleteValue(user, RegisteredApplicationsKey, AppName);
         registry.DeleteKey(user, ClientKey);
         registry.DeleteKey(user, ProgIdKey);
+        registry.DeleteKey(user, SchemeKey);
     }
 
     /// <summary>True when a registration is there at all, wherever it points: the user pressed "Make default" at some time.</summary>
@@ -75,7 +99,8 @@ public sealed class DefaultBrowserRegistration(IRegistry registry, string execut
     /// <summary>Bring an existing registration up to date with where the app is now. Writes nothing when there is none.</summary>
     public void Repair()
     {
-        if (HasRegistration && !IsRegistered) Register();
+        // An older version registered before the lifeboat:// scheme existed: it gets the scheme here.
+        if (HasRegistration && !(IsRegistered && IsSchemeRegistered)) Register();
     }
 
     /// <summary>True when the registration is there and points at this executable.</summary>

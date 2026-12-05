@@ -62,6 +62,17 @@ public static class CommandIds
     public const string MediaMute = "media.mute";
     public const string MediaJump = "media.jump";
     public const string MediaPictureInPicture = "media.pictureInPicture";
+    // Build document section X.
+    public const string SidebarToggleCompact = "sidebar.toggleCompact";
+    public const string SidebarSelectAll = "sidebar.selectAll";
+    public const string TabTogglePin = "tab.togglePin";
+    public const string TabNextInSpace = "tab.nextInSpace";
+    public const string TabPreviousInSpace = "tab.previousInSpace";
+    public const string TabShowRecent = "tab.showRecent";
+    public const string TabOpenInBrowser = "tab.openInBrowser";
+    public const string ImportBookmarks = "import.bookmarks";
+    public const string HelpGuide = "help.guide";
+    public const string HelpRevealLog = "help.revealLog";
 }
 
 /// <summary>What a command needs from a paired extension before it can run at all.</summary>
@@ -94,9 +105,21 @@ public enum SettingsSection
 /// <param name="PerSpace">True when the command bar lists it once per Space, with the Space as its argument.</param>
 /// <param name="Bindable">False for a command that only exists with an argument, so no key can run it. It is in no shortcut table and never stored.</param>
 /// <param name="Needs">What a paired extension must offer for the command to exist (constitution principle 5: hidden where it cannot work).</param>
+/// <param name="Aliases">Other whole names the command answers to. Typing one exactly, like the title, runs it on Return (X6).</param>
 public sealed record CommandDescriptor(
     string Id, string Title, string Category, string? DefaultShortcut = null, string? Module = null, string Keywords = "",
-    bool HiddenInCommandBar = false, bool PerSpace = false, bool Bindable = true, ExtensionNeed Needs = ExtensionNeed.None);
+    bool HiddenInCommandBar = false, bool PerSpace = false, bool Bindable = true, ExtensionNeed Needs = ExtensionNeed.None,
+    IReadOnlyList<string>? Aliases = null)
+{
+    /// <summary>True when the text is this command's whole name: its title or one of its aliases, ignoring case and outer spaces.</summary>
+    public bool IsNamedExactly(string text)
+    {
+        var typed = text.Trim();
+        if (typed.Length == 0) return false;
+        if (string.Equals(typed, Title, StringComparison.OrdinalIgnoreCase)) return true;
+        return Aliases is not null && Aliases.Any(a => string.Equals(typed, a, StringComparison.OrdinalIgnoreCase));
+    }
+}
 
 /// <summary>A command as the command bar offers it right now: a per-Space command appears once per Space, with the Space as its argument.</summary>
 public sealed record CommandAction(CommandDescriptor Command, string Title, string? Argument, Shortcut? Shortcut)
@@ -140,6 +163,20 @@ public interface ILifeboatShell
     void PromptExportBackup();
     void PromptImportBackup();
     void SetClipboardText(string text);
+    /// <summary>Select every open tab of the Space the sidebar shows (X9 item 3).</summary>
+    void SelectAllOpenTabs();
+    /// <summary>Show the recent-tab picker, or step it on when it is showing (X9 item 1).</summary>
+    void ShowRecentTabs();
+    /// <summary>Let the user pick where to open an address: the mini window, a browser, a profile (X3).</summary>
+    void PromptOpenWith(string url, string title);
+    /// <summary>Ask for a bookmarks file and a Space, then show the import preview (X2).</summary>
+    void StartBookmarksImport();
+    /// <summary>Show the getting-started guide in the sidebar (X9 item 7).</summary>
+    void ShowGuide();
+    /// <summary>Show the diagnostics log file in the file manager (X9 item 8).</summary>
+    void RevealDiagnosticsLog();
+    /// <summary>Say how many tabs Clear will archive and ask before acting, then call <c>ClearAsync</c> (X9 item 4).</summary>
+    void PromptClear(string spaceId, int count);
     /// <summary>Say one thing to the user, with the one action that fixes it when there is one.</summary>
     void Notify(string message, FixAction? fix = null);
 }
@@ -220,6 +257,23 @@ public sealed class CommandRegistry
             new(CommandIds.MediaMute, "Mute or unmute", "Media", null, Modules.Media, "silence sound", Needs: ExtensionNeed.Media),
             new(CommandIds.MediaJump, "Jump to the playing tab", "Media", null, Modules.Media, "go music video", Needs: ExtensionNeed.Media),
             new(CommandIds.MediaPictureInPicture, "Picture in picture", "Media", null, Modules.Media, "pip video float", Needs: ExtensionNeed.Media),
+            // Build document section X. Titles are the shared ones of shared/schema/commands.json.
+            new(CommandIds.SidebarToggleCompact, "Switch the sidebar between full and icons only", "Sidebar", "Ctrl+Alt+I", Modules.Sidebar,
+                "compact narrow small", Aliases: ["Compact sidebar", "Compact mode"]),
+            new(CommandIds.SidebarSelectAll, "Select every open tab in the Space", "Sidebar", null, Modules.MultiSelect, "all multiple several",
+                Aliases: ["Select all tabs"]),
+            new(CommandIds.TabTogglePin, "Pin or unpin the current tab", "Sidebar", "Ctrl+Alt+T", Modules.Sidebar, "toggle keep"),
+            new(CommandIds.TabNextInSpace, "Next tab in this Space", "Sidebar", "Ctrl+Alt+.", Modules.Sidebar, "forward down", Aliases: ["Next tab"]),
+            new(CommandIds.TabPreviousInSpace, "Previous tab in this Space", "Sidebar", "Ctrl+Alt+,", Modules.Sidebar, "back up", Aliases: ["Previous tab"]),
+            new(CommandIds.TabShowRecent, "Choose from recently used tabs (hold the modifier, repeat the key, release to switch)", "Quick keys", "Ctrl+Alt+R",
+                Modules.RecentTabs, "recent switcher picker last", Aliases: ["Recent tabs"]),
+            new(CommandIds.TabOpenInBrowser, "Open the current tab in another browser", "Lifeboat", null, Modules.OpenInBrowser, "open with profile send",
+                Aliases: ["Open with"]),
+            new(CommandIds.ImportBookmarks, "Import a bookmarks file", "Import", null, Modules.OtherImports, "html netscape chrome firefox safari edge",
+                Aliases: ["Import bookmarks"]),
+            new(CommandIds.HelpGuide, "Show the getting-started guide", "Lifeboat", null, Modules.Guide, "help first run checklist tour", Aliases: ["Guide"]),
+            new(CommandIds.HelpRevealLog, "Show the diagnostics log", "Lifeboat", null, Modules.Diagnostics, "log file troubleshoot support",
+                Aliases: ["Diagnostics log"]),
         ]);
         return commands;
     }
@@ -326,6 +380,23 @@ public sealed class CommandRegistry
     /// <param name="argument">The Space id, for a per-Space command.</param>
     public async Task<bool> RunAsync(string id, string? argument = null, CancellationToken cancellationToken = default)
     {
+        var ok = false;
+        try
+        {
+            ok = await RunCoreAsync(id, argument, cancellationToken).ConfigureAwait(false);
+            return ok;
+        }
+        finally
+        {
+            Ran?.Invoke(id, ok);
+        }
+    }
+
+    /// <summary>Raised after every run with the command's id and whether it did something. The diagnostics log listens.</summary>
+    public event Action<string, bool>? Ran;
+
+    private async Task<bool> RunCoreAsync(string id, string? argument, CancellationToken cancellationToken)
+    {
         if (!IsAvailable(id)) return false;
         var session = _session;
         switch (id)
@@ -337,7 +408,53 @@ public sealed class CommandRegistry
                 _shell.ToggleSidebar();
                 return true;
             case CommandIds.SidebarClear:
+                // More than a handful: say how many first (X9 item 4).
+                if (session.ActiveSpaceId is { } clearing && session.ClearCount(clearing) is var clearCount && clearCount > LifeboatSession.ClearConfirmationThreshold)
+                {
+                    _shell.PromptClear(clearing, clearCount);
+                    return true;
+                }
                 return await session.ClearAsync(null, cancellationToken).ConfigureAwait(false) is not null;
+            case CommandIds.SidebarToggleCompact:
+                session.UpdateSettings(settings => settings.CompactSidebar = !settings.CompactSidebar);
+                return true;
+            case CommandIds.SidebarSelectAll:
+                if (session.BuildSidebar().Open.Count == 0) return false;
+                _shell.SelectAllOpenTabs();
+                return true;
+            case CommandIds.TabTogglePin:
+                if (session.CurrentTab is not { IsMiniWindow: false } toggling) return false;
+                if (toggling.ItemId is null)
+                {
+                    session.PinTab(toggling.Ref);
+                    return true;
+                }
+                // A favorite is not a pinned tab: the toggle leaves it alone.
+                if (session.Document.Item(toggling.ItemId) is not { Kind: ItemKind.Pin }) return false;
+                session.UnpinItem(toggling.ItemId);
+                return true;
+            case CommandIds.TabNextInSpace:
+                return await session.FocusNeighbourTabAsync(+1, cancellationToken).ConfigureAwait(false);
+            case CommandIds.TabPreviousInSpace:
+                return await session.FocusNeighbourTabAsync(-1, cancellationToken).ConfigureAwait(false);
+            case CommandIds.TabShowRecent:
+                if (session.RecentTabs(2).Count < 2) return false;
+                _shell.ShowRecentTabs();
+                return true;
+            case CommandIds.TabOpenInBrowser:
+                if (session.CurrentTab is not { } elsewhere || !Address.IsWeb(elsewhere.Url) || session.OpenWithChoices().Count == 0) return false;
+                _shell.PromptOpenWith(elsewhere.Url, elsewhere.Title);
+                return true;
+            case CommandIds.ImportBookmarks:
+                _shell.StartBookmarksImport();
+                return true;
+            case CommandIds.HelpGuide:
+                session.ReopenGuide();
+                _shell.ShowGuide();
+                return true;
+            case CommandIds.HelpRevealLog:
+                _shell.RevealDiagnosticsLog();
+                return true;
             case CommandIds.SpaceNext:
                 await session.ActivateNextSpaceAsync(cancellationToken).ConfigureAwait(false);
                 return session.Document.Spaces.Count > 0;

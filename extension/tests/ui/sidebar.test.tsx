@@ -262,7 +262,7 @@ describe('the other views', () => {
     const features = [...(byText(page.root, 'h2', 'Features')?.closest('section')?.querySelectorAll('.setting') ?? [])];
     const titles = features.map((row) => row.querySelector('.setting-title')?.textContent);
     // Split View is not listed: the fake browser has none, and a feature the browser cannot do is hidden entirely.
-    expect(titles).toEqual(['Spaces', 'Favorites, pinned tabs and folders', 'Auto-archive', 'Command bar', 'Quick keys', 'Mini window', 'Link routing', 'Arc import', 'Backup and transfer', 'Peek', 'Boosts', 'Media controls', 'Pairing with the Lifeboat app']);
+    expect(titles).toEqual(['Spaces', 'Favorites, pinned tabs and folders', 'Auto-archive', 'Command bar', 'Quick keys', 'Mini window', 'Link routing', 'Arc import', 'Backup and transfer', 'Peek', 'Boosts', 'Media controls', 'Pairing with the Lifeboat app', 'Recent-tab picker', 'Selecting several tabs', 'Bookmarks and other imports', 'Open in another browser', 'Getting-started guide', 'Diagnostics log']);
     for (const row of features) {
       expect(row.querySelector('.limit')?.textContent?.length, row.querySelector('.setting-title')?.textContent ?? '').toBeGreaterThan(20);
       expect(row.querySelector('[role="switch"]')?.getAttribute('aria-checked')).toBe('true');
@@ -374,7 +374,7 @@ describe('the other views', () => {
     const spaces = [...page.root.querySelectorAll('[role="tablist"] [role="tab"]')].map((tab) => tab.getAttribute('title')?.split(' · ')[0]);
     expect(spaces).toEqual(['Work', 'Home', 'Research', 'Travel']);
     expect([...page.root.querySelectorAll('.favorite')].map((cell) => cell.getAttribute('aria-label'))).toEqual(['Inbox – Example Mail, closed', 'Calendar, closed', 'Example Chat, closed']);
-    const pinned = rowTitles(page.root).map((label) => label.replace(/, closed$/, ''));
+    const pinned = rowTitles(page.root).map((label) => label.replace(/, closed$|, \d+ inside$/, ''));
     expect(pinned.slice(0, 9)).toEqual(['Pinned, 7 tabs', 'Issue tracker', 'Handbook', 'Planning', 'Roadmap 2026', 'Q3', 'Q3 goals', 'Budget', 'Spec']);
     // "Budget" arrived collapsed, so "Q3 budget" is hidden until it is opened.
     expect(pinned).not.toContain('Q3 budget');

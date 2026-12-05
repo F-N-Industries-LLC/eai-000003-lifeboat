@@ -17,12 +17,12 @@ import { Menu } from '../shared/menu';
 import { SiteIcons } from '../shared/site-icon';
 import { ArchiveView } from './ArchiveView';
 import { ArcImportView, BackupView } from './ImportViews';
-import { buildPanel } from './model';
+import { buildPanel, ROW_HEIGHTS, textSizeOf, TILE_SIZES } from './model';
 import { SettingsView } from './SettingsView';
 import { Sidebar } from './Sidebar';
 import type { PanelContext } from './slots';
 import { registeredViews, viewFor } from './slots';
-import { SpaceEditor, SpaceGlyph, SpaceSwitcher } from './Spaces';
+import { SpaceDrawer, SpaceEditor, SpaceGlyph, SpaceSwitcher } from './Spaces';
 import type { Notice } from './Toasts';
 import { Toasts } from './Toasts';
 
@@ -45,6 +45,7 @@ export function App({ initial, windowId, surface }: AppProps) {
   const [action, setAction] = useState<string | undefined>(undefined);
   const [notices, setNotices] = useState<Notice[]>([]);
   const [editing, setEditing] = useState<Space | 'new' | null>(null);
+  const [drawer, setDrawer] = useState(false);
   const [menu, setMenu] = useState<MenuState | null>(null);
   const [iconHint, setIconHint] = useState(false);
   const noticeId = useRef(0);
@@ -54,6 +55,7 @@ export function App({ initial, windowId, surface }: AppProps) {
   const model = useMemo(() => buildPanel(doc, live, windowId, layout, { splitRows }), [doc, live, windowId, layout, splitRows]);
   const space = model.space;
   const compact = settingValue(doc.settings, 'compactSidebar');
+  const textSize = textSizeOf(doc.settings);
 
   const notify = useCallback((text: string, tone: 'info' | 'error' = 'info') => {
     setNotices((list) => [...list.slice(-2), { id: ++noticeId.current, text, tone }]);
@@ -165,12 +167,13 @@ export function App({ initial, windowId, surface }: AppProps) {
     if ((event.metaKey || event.ctrlKey) && !event.shiftKey && event.key.toLowerCase() === 'z' && !inField) {
       event.preventDefault();
       undoLatest();
-    } else if (event.key === 'Escape' && view !== 'sidebar' && !editing && !menu) {
+    } else if (event.key === 'Escape' && view !== 'sidebar' && !editing && !menu && !drawer) {
       event.preventDefault();
       go('sidebar');
     }
   };
 
+  const onActionDone = useCallback(() => setAction(undefined), []);
   const openCommandBar = (): Promise<void> => run(() => request('command.run', { id: 'commandBar.open', ...(windowId !== null ? { windowId } : {}) }));
   const moreMenu = (event: MouseEvent): void => {
     const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
@@ -199,14 +202,24 @@ export function App({ initial, windowId, surface }: AppProps) {
 
   return (
     <SiteIcons.Provider value={siteIcons.granted}>
-      <div class={`app surface-${surface}${compact ? ' compact' : ''}${prefersReducedMotion() ? ' calm' : ''}`} onWheel={onWheel} onKeyDown={onKeyDown}>
+      <div class={`app surface-${surface} text-${textSize}${compact ? ' compact' : ''}${prefersReducedMotion() ? ' calm' : ''}`} onWheel={onWheel} onKeyDown={onKeyDown}>
         <header class="top">
           {view === 'sidebar' ? (
             <>
-              <button type="button" class="space-button" onClick={() => space && setEditing(space)} title="Edit this Space" aria-label={space ? `${space.name}. Edit this Space` : 'Lifeboat'}>
-                {space ? <SpaceGlyph space={space} /> : null}
-                <span class="space-title">{space?.name ?? 'Lifeboat'}</span>
-              </button>
+              {isModuleOn(doc.settings, 'spaces') ? (
+                <button type="button" class="space-button" aria-haspopup="dialog" aria-expanded={drawer ? 'true' : 'false'} onClick={() => setDrawer(true)} title="Spaces: switch, reorder, add" aria-label={space ? `${space.name}. Show all Spaces` : 'Show all Spaces'}>
+                  {space ? <SpaceGlyph space={space} /> : null}
+                  <span class="space-title">{space?.name ?? 'Lifeboat'}</span>
+                  <span class="space-caret" aria-hidden="true">
+                    ▾
+                  </span>
+                </button>
+              ) : (
+                <span class="space-button plain">
+                  {space ? <SpaceGlyph space={space} /> : null}
+                  <span class="space-title">{space?.name ?? 'Lifeboat'}</span>
+                </span>
+              )}
               <span class="spacer" />
               {isModuleOn(doc.settings, 'commandBar') ? (
                 <button type="button" class="icon-btn" aria-label="Search tabs and run commands" title="Command bar" onClick={() => void openCommandBar()}>
@@ -254,7 +267,7 @@ export function App({ initial, windowId, surface }: AppProps) {
                     </div>
                   </div>
                 ) : null}
-                <Sidebar context={context} action={action} onActionDone={() => setAction(undefined)} rowHeight={compact ? 28 : 32} />
+                <Sidebar context={context} action={action} onActionDone={onActionDone} rowHeight={compact ? TILE_SIZES[textSize] : ROW_HEIGHTS[textSize]} compact={compact} />
               </>
             ) : (
               <div class="empty-state">
@@ -283,6 +296,7 @@ export function App({ initial, windowId, surface }: AppProps) {
 
         {isModuleOn(doc.settings, 'spaces') ? <SpaceSwitcher context={context} onEdit={setEditing} onNew={() => setEditing('new')} /> : null}
         <Toasts undo={stored.undo} notices={notices} onUndo={(id) => void run(() => request('undo.run', { id }))} onDismissNotice={dismissNotice} />
+        {drawer ? <SpaceDrawer context={context} onClose={() => setDrawer(false)} onEdit={setEditing} onNew={() => setEditing('new')} /> : null}
         {editing ? <SpaceEditor context={context} space={editing === 'new' ? null : editing} onClose={() => setEditing(null)} /> : null}
         {menu ? <Menu menu={menu} onClose={() => setMenu(null)} /> : null}
       </div>

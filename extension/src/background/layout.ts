@@ -16,6 +16,7 @@
 import { findSpace, spacesInOrder } from '../core/document';
 import { LifeboatError } from '../core/errors';
 import type { Id, LifeboatDocument, Space } from '../core/model';
+import { settingValue } from '../core/model';
 import { capabilities } from '../platform/capabilities';
 import { loadDocument, withLock } from '../storage/store';
 import { currentNormalWindow, getTab, getWindow, NO_GROUP, tabUrl, whenNotDragging } from './browser';
@@ -254,7 +255,12 @@ export async function stepSpace(direction: 1 | -1, windowId?: number | null): Pr
   if (spaces.length === 0) return;
   const current = activeSpaceOf(live, doc, windowId ?? live.lastFocusedWindowId);
   const at = Math.max(0, spaces.findIndex((space) => space.id === current));
-  const next = spaces[(at + direction + spaces.length) % spaces.length] as Space;
+  // Past the last Space comes the first, and the other way, unless the user prefers the ends to stop (X5.6).
+  const wrap = settingValue(doc.settings, 'spaceWrapAround') !== false;
+  const to = at + direction;
+  if (!wrap && (to < 0 || to >= spaces.length)) return;
+  const next = spaces[(to + spaces.length) % spaces.length] as Space;
+  if (next.id === current) return;
   await activateSpace(next.id, { windowId });
 }
 

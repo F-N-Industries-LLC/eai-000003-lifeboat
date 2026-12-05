@@ -108,6 +108,13 @@ internal sealed class RecordingShell : ILifeboatShell
     public void StartArcImport() => Calls.Add("StartArcImport");
     public void PromptExportBackup() => Calls.Add("PromptExportBackup");
     public void PromptImportBackup() => Calls.Add("PromptImportBackup");
+    public void SelectAllOpenTabs() => Calls.Add("SelectAllOpenTabs");
+    public void ShowRecentTabs() => Calls.Add("ShowRecentTabs");
+    public void PromptOpenWith(string url, string title) => Calls.Add("PromptOpenWith:" + url);
+    public void StartBookmarksImport() => Calls.Add("StartBookmarksImport");
+    public void ShowGuide() => Calls.Add("ShowGuide");
+    public void RevealDiagnosticsLog() => Calls.Add("RevealDiagnosticsLog");
+    public void PromptClear(string spaceId, int count) => Calls.Add($"PromptClear:{spaceId}:{count}");
 
     public void SetClipboardText(string text)
     {
@@ -231,4 +238,21 @@ internal static class JsonAssert
 
     private static bool IsNull(JsonNode? node) => node is null || node.GetValueKind() == JsonValueKind.Null;
     private static string Show(JsonNode? node) => node is null ? "nothing" : node.ToJsonString();
+}
+
+/// <summary>Import results in the shape of the shared expected files.</summary>
+internal static class ImportJson
+{
+    public static JsonArray Rows(IEnumerable<Lifeboat.Core.Import.ImportRow> rows, bool withSpace, bool withId) => new(rows.Select(r =>
+    {
+        var row = new JsonObject();
+        if (withSpace) row["space"] = r.Space is null ? null : JsonValue.Create(r.Space);
+        row["kind"] = JsonSerializer.SerializeToNode(r.Kind, LifeboatJson.Options);
+        row["title"] = r.Title;
+        row["customTitle"] = r.CustomTitle is null ? null : JsonValue.Create(r.CustomTitle);
+        row["url"] = r.Url is null ? null : JsonValue.Create(r.Url);
+        row["folderPath"] = new JsonArray(r.FolderPath.Select(p => (JsonNode)JsonValue.Create(p)!).ToArray());
+        if (withId) row["arcId"] = r.SourceId is null ? null : JsonValue.Create(r.SourceId);
+        return (JsonNode)row;
+    }).ToArray());
 }

@@ -83,11 +83,11 @@ public final class AppController {
         if options.appliesActivationPolicy {
             loops.append(ObservationLoop { [weak self] in self?.applyActivationPolicy() })
         }
-        if options.watchesFrontmostApp { watchFrontmostApp() }
-        if services.demo != nil, options.activates {
-            let window = DemoBrowserWindow(world: services.demo!, screens: services.screens)
-            window.show()
-            demoBrowser = window
+        if let demo = services.demo {
+            if options.activates { startDemoBrowser(demo) }
+            if options.watchesFrontmostApp { watchDemoFrontmost() }
+        } else if options.watchesFrontmostApp {
+            watchFrontmostApp()
         }
         sidebar.start(monitorsScrolling: options.monitorsScrolling)
         commandBar.start()
@@ -126,6 +126,42 @@ public final class AppController {
         let wanted: NSApplication.ActivationPolicy = model.setup.hidesDockIcon ? .accessory : .regular
         guard let app = NSApp, app.activationPolicy() != wanted else { return }
         app.setActivationPolicy(wanted)
+    }
+
+    // MARK: Demo mode
+
+    /// The stand-in browser window: the docked sidebar follows it, and while it has the keyboard
+    /// the pretend browser of the active Space counts as the app in front.
+    private func startDemoBrowser(_ demo: DemoWorld) {
+        let window = DemoBrowserWindow(world: demo, screens: services.screens)
+        window.onBecomeKey = { [weak self] in
+            guard let self, let browser = self.model.activeSpace?.homeBrowser,
+                  let driver = demo.driver(for: browser) else { return }
+            self.frontmost.bundleIdentifier = driver.descriptor.bundleIdentifier
+            self.model.noteFrontmostBrowser(browser)
+        }
+        // The follower starts from a fixed frame; once docked, the stand-in says where it really is.
+        sidebar.onDockingChange = { [weak window] docking in
+            if docking == .docked { window?.reportFrame() }
+        }
+        window.show()
+        demoBrowser = window
+    }
+
+    /// In demo mode only the demo's own windows count: the shortcuts of the user's real browsers
+    /// are never taken, and a real browser coming forward changes nothing in the pretend world.
+    private func watchDemoFrontmost() {
+        let center = NotificationCenter.default
+        observers.append((center, center.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.frontmost.isLifeboat = true }
+        }))
+        observers.append((center, center.addObserver(forName: NSApplication.didResignActiveNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.frontmost.isLifeboat = false
+                self?.frontmost.bundleIdentifier = nil
+            }
+        }))
+        frontmost.isLifeboat = NSApp?.isActive ?? false
     }
 
     // MARK: Which app is in front

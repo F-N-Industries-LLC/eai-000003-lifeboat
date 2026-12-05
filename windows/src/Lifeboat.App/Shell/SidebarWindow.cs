@@ -112,8 +112,27 @@ internal sealed class SidebarWindow : Window
             case nameof(SidebarViewModel.Mode) or nameof(SidebarViewModel.IsDocked) or nameof(SidebarViewModel.IsModuleOn) or null or "":
                 QueueSync();
                 break;
+            case nameof(SidebarViewModel.IsCompact):
+                ApplyCompact();
+                break;
         }
     }
+
+    /// <summary>Icons only (X5 item 1): a narrow window of a fixed width. The width chosen for the full sidebar is kept for when it comes back.</summary>
+    private void ApplyCompact()
+    {
+        var compact = _model.IsCompact;
+        if (compact == _wasCompact) return;
+        _wasCompact = compact;
+        MinWidth = compact ? SidebarViewModel.CompactWidth : ShellPreferences.MinSidebarWidth;
+        MaxWidth = compact ? SidebarViewModel.CompactWidth : ShellPreferences.MaxSidebarWidth;
+        Width = _controller.SidebarWidth;
+        ResizeMode = compact ? ResizeMode.NoResize : ResizeMode.CanResize;
+        _controller.Dock.Recompute();
+        QueueSync();
+    }
+
+    private bool _wasCompact;
 
     private void OnWindowEvent(NativeWindowChange change, nint handle)
     {
@@ -174,7 +193,7 @@ internal sealed class SidebarWindow : Window
         var work = _nativeWindows.WorkAreaAtPointer();
         var scale = _nativeWindows.ScaleOf(work);
         var margin = Math.Round(16 * scale);
-        var width = Math.Round(_controller.Preferences.SidebarWidth * scale);
+        var width = Math.Round(_controller.SidebarWidth * scale);
         var height = Math.Min(work.Height - 2 * margin, Math.Round(860 * scale));
         return new WindowFrame(work.X + work.Width - width - margin, work.Y + margin, width, Math.Max(height, Math.Round(MinHeight * scale)));
     }
@@ -243,6 +262,12 @@ internal sealed class SidebarWindow : Window
         if (WindowInterop.BoundsOf(this) is not { } bounds) return;
         var scale = _nativeWindows.ScaleOf(bounds);
         var preferences = _controller.Preferences;
+        if (_model.IsCompact)
+        {
+            // The compact width is fixed: only the place is remembered.
+            if (_controller.Dock.Side is null) preferences.FloatingFrame = bounds;
+            return;
+        }
         var width = Math.Clamp(Math.Round(bounds.Width / scale), ShellPreferences.MinSidebarWidth, ShellPreferences.MaxSidebarWidth);
         if (_controller.Dock.Side is null)
         {

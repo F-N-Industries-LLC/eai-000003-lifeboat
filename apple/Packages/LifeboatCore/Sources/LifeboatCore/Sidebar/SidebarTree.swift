@@ -53,6 +53,19 @@ public struct SidebarFolderRow: Identifiable, Equatable, Sendable {
     /// How many pinned items are inside, at any depth.
     public var itemCount: Int
     public var accessibilityLabel: String
+    /// The item inside the folder, at any depth, whose tab the user is looking at. A collapsed
+    /// folder still shows this one row, so the current tab never disappears from the sidebar
+    /// (build document X5 item 9).
+    public var activeItem: SidebarItemRow?
+
+    /// The rows drawn under the folder's own row: all of them when it is expanded, and only the
+    /// active item, if there is one, when it is collapsed.
+    public var visibleChildren: [SidebarNode] {
+        if !isCollapsed { return children }
+        guard var active = activeItem else { return [] }
+        active.depth = depth + 1
+        return [.item(active)]
+    }
 }
 
 public enum SidebarNode: Identifiable, Equatable, Sendable {
@@ -119,7 +132,7 @@ public struct SidebarTree: Equatable, Sendable {
         func visit(_ nodes: [SidebarNode]) {
             for node in nodes {
                 result.append(node)
-                if case .folder(let folder) = node, !folder.isCollapsed { visit(folder.children) }
+                if case .folder(let folder) = node { visit(folder.visibleChildren) }
             }
         }
         visit(pinned)
@@ -186,12 +199,20 @@ public enum SidebarBuilder {
                         case .folder(let inner): return total + inner.itemCount
                         }
                     }
+                    var active: SidebarItemRow?
+                    for node in children where active == nil {
+                        switch node {
+                        case .item(let row): if row.isActive { active = row }
+                        case .folder(let inner): active = inner.activeItem
+                        }
+                    }
                     let name = item.displayTitle
+                    var label = "\(name), folder, \(count) \(count == 1 ? "item" : "items"), \(item.isCollapsed ? "collapsed" : "expanded")"
+                    if item.isCollapsed, let active { label += ", holds the current tab, \(active.title)" }
                     result.append(.folder(SidebarFolderRow(
                         id: item.id, title: name, icon: item.icon, isCollapsed: item.isCollapsed, depth: depth,
                         canContainFolders: depth + 1 < LifeboatDocument.maximumFolderDepth, children: children,
-                        itemCount: count,
-                        accessibilityLabel: "\(name), folder, \(count) \(count == 1 ? "item" : "items"), \(item.isCollapsed ? "collapsed" : "expanded")")))
+                        itemCount: count, accessibilityLabel: label, activeItem: active)))
                 } else {
                     result.append(.item(row(item, depth: depth)))
                 }

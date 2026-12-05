@@ -18,7 +18,10 @@ internal sealed record ScreenLayout(double Width, double? Height, double MinWidt
         SettingsViewModel => new(940, 700, 720, 500, true, false),
         ArcImportViewModel => new(660, 660, 520, 480, true, false),
         BackupViewModel => new(620, 640, 500, 460, true, false),
-        SpacePickerViewModel or TabPickerViewModel => new(440, null, 440, 160, false, true),
+        FileImportViewModel => new(660, 660, 520, 480, true, false),
+        SpacePickerViewModel or TabPickerViewModel or ChoicePickerViewModel => new(440, null, 440, 160, false, true),
+        // Above everything, also a browser in full screen (X9 item 10): a dialog's window stays on top.
+        RecentTabsViewModel => new(520, null, 520, 160, false, true),
         _ => new(440, null, 440, 120, false, true),
     };
 }

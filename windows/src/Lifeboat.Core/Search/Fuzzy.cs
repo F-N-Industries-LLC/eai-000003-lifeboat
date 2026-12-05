@@ -46,6 +46,77 @@ public static class Fuzzy
         return total;
     }
 
+    /// <summary>A word must have this many letters before a typing mistake in it is forgiven.</summary>
+    public const int MinTypoLength = 4;
+    private const int NearWord = 40;
+
+    /// <summary>
+    /// The score of a candidate and whether it needed a typing mistake forgiven (X6). A word of four
+    /// or more letters that is not a subsequence of the title or address still matches when one edit
+    /// (a letter wrong, missing, extra, or two neighbours swapped) makes it a substring at a word
+    /// start. A near match always ranks below every exact one: order by <c>Near</c> first.
+    /// </summary>
+    public static (int Score, bool Near) Match(ReadOnlySpan<string> words, string phrase, string title, string address, bool typos = true)
+    {
+        if (words.Length == 0) return (0, false);
+        var total = 0;
+        var near = false;
+        foreach (var word in words)
+        {
+            var inTitle = ScoreWord(word, title);
+            var inAddress = ScoreWord(word, address);
+            if (inAddress > 0) inAddress -= AddressPenalty;
+            var best = Math.Max(inTitle, inAddress);
+            if (best <= 0)
+            {
+                if (!typos || word.Length < MinTypoLength) return (0, false);
+                var at = NearWordAt(word, title);
+                var penalty = 0;
+                if (at < 0)
+                {
+                    at = NearWordAt(word, address);
+                    penalty = AddressPenalty;
+                }
+                if (at < 0) return (0, false);
+                best = NearWord - Math.Min(at, 15) - penalty;
+                near = true;
+            }
+            total += best;
+        }
+        if (!near && words.Length > 1)
+        {
+            var at = title.IndexOf(phrase, StringComparison.Ordinal);
+            if (at >= 0) total += PhraseBonus + (IsWordStart(title, at) ? WordStartBonus : 0);
+        }
+        return (Math.Max(total, 1), near);
+    }
+
+    /// <summary>
+    /// Where one edit makes the word a substring of the text at a word start, or -1. The four edits:
+    /// one letter wrong, one letter too many, one letter missing, two neighbours swapped.
+    /// </summary>
+    public static int NearWordAt(string word, string text)
+    {
+        var w = word.AsSpan();
+        for (var start = 0; start < text.Length; start++)
+        {
+            if (!IsWordStart(text, start)) continue;
+            var t = text.AsSpan(start);
+            var k = w.CommonPrefixLength(t);
+            if (k == w.Length) return start; // Whole: not a mistake at all.
+            var afterWord = w[(k + 1)..];
+            // One letter wrong: the rest lines up one further on in both.
+            if (k + 1 <= t.Length && t[(k + 1)..].StartsWith(afterWord)) return start;
+            // One letter too many in the word: drop it.
+            if (t[k..].StartsWith(afterWord)) return start;
+            // One letter missing from the word: the text has it.
+            if (k + 1 <= t.Length && t[(k + 1)..].StartsWith(w[k..])) return start;
+            // Two neighbours swapped.
+            if (k + 1 < w.Length && k + 1 < t.Length && w[k] == t[k + 1] && w[k + 1] == t[k] && t[(k + 2)..].StartsWith(w[(k + 2)..])) return start;
+        }
+        return -1;
+    }
+
     /// <summary>Convenience for one-off use and tests: scores a query against a title and address as typed.</summary>
     public static int Score(string query, string title, string address)
     {

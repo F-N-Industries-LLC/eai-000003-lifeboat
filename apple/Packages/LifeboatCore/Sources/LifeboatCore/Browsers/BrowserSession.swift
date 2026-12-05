@@ -90,9 +90,29 @@ public final class BrowserSession {
         parked = store.device.parked
         unarchived = store.device.preferences[Self.unarchivedKey]?.arrayValue?
             .compactMap { $0.objectValue.flatMap(ArchiveEntry.init(json:)) } ?? []
+        seenBeforeStart = store.device.preferences[Self.seenAtKey]?.stringValue.flatMap(LifeboatTime.parse)
         storeToken = store.observe { [weak self] change in
             if case .document = change { self?.documentDidChange() }
         }
+    }
+
+    // MARK: The idle clock across quits (build document X7)
+
+    static let seenAtKey = "sessionSeenAt"
+    /// The wall-clock time at which the Lifeboat that ran before this one last looked at the
+    /// browsers. A tab that was showing then and is not showing now was last viewed about then,
+    /// not at the moment Lifeboat started again.
+    private var seenBeforeStart: Date?
+    private var lastHeartbeat: Date?
+
+    /// Notes the time on disk, at most twice a minute, so that the idle clock of the tab that is
+    /// showing keeps running while Lifeboat is quit. Every other tab's clock already does: its
+    /// last-viewed time is a wall-clock time kept with the tab.
+    public func heartbeat(force: Bool = false) {
+        let now = self.now
+        if !force, let last = lastHeartbeat, now.timeIntervalSince(last) < 30 { return }
+        lastHeartbeat = now
+        store.updateDevice { $0.preferences[Self.seenAtKey] = .string(LifeboatTime.format(now)) }
     }
 
     private var now: Date { store.clock() }
@@ -197,6 +217,7 @@ public final class BrowserSession {
 
     /// Stops listening to every browser. State stays as it is on disk.
     public func stop() {
+        heartbeat(force: true)
         for browser in Array(eventTasks.keys) { stopListening(to: browser) }
     }
 
@@ -666,7 +687,9 @@ public final class BrowserSession {
                 if recentlyClosed[tab.ref] != nil { continue }
                 present.insert(tab.ref)
                 if var live = tabs[tab.ref] {
-                    update(&live, from: tab, now: now)
+                    // The first look after a start: a tab that stopped showing while Lifeboat was
+                    // away was last viewed when Lifeboat last saw it, not now.
+                    update(&live, from: tab, now: isFirst ? min(now, seenBeforeStart ?? now) : now)
                     tabs[tab.ref] = live
                 } else {
                     unknown.append((tab, window))

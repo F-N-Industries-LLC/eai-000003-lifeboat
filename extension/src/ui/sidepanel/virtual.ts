@@ -74,3 +74,18 @@ export function useVirtual(ref: RefObject<HTMLElement | null>, count: number, ro
   const { start, end } = visibleRange(scrollTop, viewport, rowHeight, count, overscan);
   return { start, end, totalHeight: count * rowHeight, reveal };
 }
+
+/** The element's width, kept up to date as the panel is resized. */
+export function useWidth(ref: RefObject<HTMLElement | null>, fallback = 360): number {
+  const [width, setWidth] = useState(fallback);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const measure = (): void => setWidth(el.clientWidth || fallback);
+    measure();
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null;
+    observer?.observe(el);
+    return () => observer?.disconnect();
+  }, [ref, fallback]);
+  return width;
+}

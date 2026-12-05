@@ -6,9 +6,9 @@
  */
 import type { RemovedRecords } from '../core/document';
 import { restoreBoosts } from '../core/boosts';
-import { restoreRecords } from '../core/document';
+import { deleteItem, restorePlacement, restoreRecords } from '../core/document';
 import { UNDO_WINDOW_MS } from '../core/model';
-import type { Boost, Id } from '../core/model';
+import type { Boost, Id, Item } from '../core/model';
 import { newId } from '../core/util';
 import type { UndoInfo } from '../bus/protocol';
 import { removeArchiveEntries } from '../storage/archive-db';
@@ -16,8 +16,9 @@ import { KEYS } from '../storage/keys';
 import { loadDocument, readKey, updateDocument, updateKey } from '../storage/store';
 import type { ClosedTab } from './archive';
 import { getTab } from './browser';
-import { activateSpace, openInSpace } from './layout';
-import { firstSpace, updateLive, validSpaceId } from './state';
+import { activateSpace, moveTabToSpace, openInSpace } from './layout';
+import { capabilities } from '../platform/capabilities';
+import { firstSpace, loadLive, updateLive, validSpaceId } from './state';
 
 export interface UndoEntry extends UndoInfo {
   records?: Partial<RemovedRecords>;
@@ -28,6 +29,14 @@ export interface UndoEntry extends UndoInfo {
   boosts?: Boost[];
   /** The Space to show again afterwards. */
   activateSpaceId?: Id;
+  /** Items as they stood before a folder was deleted around them; undo puts each back inside it. */
+  placement?: Item[];
+  /** Items an action created (several tabs pinned at once); undo removes them and their tabs become ordinary tabs again. */
+  unpin?: Id[];
+  /** Tabs an action moved to another Space, with the Space each came from. */
+  moveBack?: { tabId: number; spaceId: Id }[];
+  /** Tabs an action reordered, last first, each with the tab it stood before (null for the end of its Space). */
+  reorderBack?: { tabId: number; beforeTabId: number | null }[];
 }
 
 const MAX_ENTRIES = 10;
@@ -56,6 +65,33 @@ export async function pruneUndo(now = Date.now()): Promise<void> {
   });
 }
 
+/** Moves a tab to just before another in the browser's tab strip; null means the end of its group. */
+async function placeBefore(tabId: number, beforeTabId: number | null): Promise<void> {
+  if (!capabilities().tabsMove) return;
+  const tab = await getTab(tabId);
+  if (!tab) return;
+  const siblings = await chrome.tabs.query({ windowId: tab.windowId });
+  const before = beforeTabId === null ? undefined : siblings.find((other) => other.id === beforeTabId);
+  if (before) {
+    const index = before.index > tab.index ? before.index - 1 : before.index;
+    if (index !== tab.index) await chrome.tabs.move(tabId, { index });
+    return;
+  }
+  const group = siblings.filter((other) => (other.groupId ?? -1) === (tab.groupId ?? -1) && other.pinned === tab.pinned);
+  const last = group[group.length - 1];
+  if (last && last.id !== tabId) await chrome.tabs.move(tabId, { index: last.index });
+}
+
+/** Puts a reopened tab at `position` among the tabs of its Space in its window. */
+async function putInPlace(tabId: number, windowId: number, spaceId: Id, position: number): Promise<void> {
+  if (!capabilities().tabsMove) return;
+  const live = await loadLive();
+  const strip = (await chrome.tabs.query({ windowId })).sort((a, b) => a.index - b.index);
+  const siblings = strip.filter((other) => other.id !== tabId && other.id !== undefined && live.tabs[other.id]?.spaceId === spaceId && live.tabs[other.id]?.closing === undefined);
+  const before = siblings[position];
+  if (before?.id !== undefined) await placeBefore(tabId, before.id);
+}
+
 /** Undoes one action. Returns false when its time has passed or it was already undone. */
 export async function runUndo(id: string, now = Date.now()): Promise<boolean> {
   // Taking the entry out first makes a second call a no-op.
@@ -72,6 +108,10 @@ export async function runUndo(id: string, now = Date.now()): Promise<boolean> {
     await updateDocument((doc, at) => restoreRecords(doc, records, at));
   }
 
+  if (entry.placement && entry.placement.length > 0) {
+    const placement = entry.placement;
+    await updateDocument((doc, at) => restorePlacement(doc, placement, at));
+  }
   if (entry.boosts && entry.boosts.length > 0) {
     const boosts = entry.boosts;
     await updateDocument((doc, at) => restoreBoosts(doc, boosts, at));
@@ -88,14 +128,39 @@ export async function runUndo(id: string, now = Date.now()): Promise<boolean> {
     });
   }
 
-  const closed = entry.closedTabs ?? [];
+  if (entry.unpin && entry.unpin.length > 0) {
+    const ids = entry.unpin;
+    await updateDocument((doc, at) => {
+      for (const id of ids) if (doc.items.some((item) => item.id === id)) deleteItem(doc, id, at);
+    });
+    await updateLive((state) => {
+      for (const record of Object.values(state.tabs)) {
+        if (record.itemId && ids.includes(record.itemId)) {
+          record.itemId = null;
+          delete record.half;
+        }
+      }
+    });
+  }
+  for (const move of entry.moveBack ?? []) {
+    const doc = await loadDocument();
+    if ((await getTab(move.tabId)) && validSpaceId(doc, move.spaceId)) await moveTabToSpace(move.tabId, move.spaceId).catch(() => undefined);
+  }
+  for (const move of entry.reorderBack ?? []) {
+    if (await getTab(move.tabId)) await placeBefore(move.tabId, move.beforeTabId).catch(() => undefined);
+  }
+  // Lowest position first, so each tab lands in a strip that already holds the ones before it.
+  const closed = [...(entry.closedTabs ?? [])].sort((a, b) => a.windowId - b.windowId || (a.position ?? Number.MAX_SAFE_INTEGER) - (b.position ?? Number.MAX_SAFE_INTEGER));
   if (closed.length > 0) {
     const doc = await loadDocument();
     for (const tab of closed) {
       const spaceId = validSpaceId(doc, tab.spaceId) ?? firstSpace(doc)?.id;
       if (!spaceId) continue;
       const itemId = tab.itemId && doc.items.some((item) => item.id === tab.itemId) ? tab.itemId : null;
-      await openInSpace({ url: tab.url, spaceId, itemId, ...(tab.half ? { half: tab.half } : {}), active: false });
+      const home = (await chrome.windows.get(tab.windowId).catch(() => null)) ? tab.windowId : undefined;
+      const opened = await openInSpace({ url: tab.url, spaceId, itemId, ...(tab.half ? { half: tab.half } : {}), ...(home !== undefined ? { windowId: home } : {}), active: false });
+      // Back where it stood among its Space's tabs (X9.4), not at the end.
+      if (opened?.id !== undefined && tab.position !== undefined) await putInPlace(opened.id, opened.windowId, spaceId, tab.position).catch(() => undefined);
     }
     // The pages are open again, so they no longer belong in the archive.
     await removeArchiveEntries(closed.flatMap((tab) => (tab.entryId ? [tab.entryId] : [])));

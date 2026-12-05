@@ -11,21 +11,34 @@
  *   R or F2               rename
  *   Delete                close the tab, or remove the item
  *   M or the Menu key     every action for the row
+ *   V                     on a closed folder: preview what is inside
+ *
+ * Several open tabs at once (build document X9.3):
+ *   Ctrl/Cmd+click, Shift+click      select tabs, next to each other or not
+ *   X or Ctrl/Cmd+Space              select or deselect the focused tab
+ *   Shift+Up / Shift+Down            extend the selection
+ *   Ctrl/Cmd+A, Escape               select every open tab; clear the selection
+ *   P, F, Delete, Alt+Up / Alt+Down  then act on all of them, with one Undo
+ *
+ * With icons only (X5.1) the same rows are laid out as a grid: Left and Right
+ * move along it, Up and Down between its lines.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { request } from '../../bus/bus';
 import { findItem } from '../../core/document';
 import type { LiveTab } from '../../background/state';
 import type { Id, Item } from '../../core/model';
+import { CLEAR_CONFIRM_ABOVE, isModuleOn, MAX_FAVORITES, settingValue } from '../../core/model';
+import { Dialog } from '../shared/dialog';
 import { ChevronIcon, CloseIcon, FolderIcon, FolderOpenIcon, MoreIcon, PlusIcon, ReturnIcon } from '../shared/icons';
 import type { MenuItem, MenuState } from '../shared/menu';
 import { Menu } from '../shared/menu';
 import { SiteIcon } from '../shared/site-icon';
-import type { DragSource, DropPosition, DropTarget, FavoriteCell, ItemRow, PanelAction, Row, TabRow } from './model';
-import { dropAction, folderChoices, keyboardMove, neighbourKey, tabTitle } from './model';
+import type { DragSource, DropPosition, DropTarget, FavoriteCell, ItemRow, PanelAction, PreviewEntry, Row, Selection, TabRow } from './model';
+import { compactLines, dropAction, folderChoices, folderPreview, keyboardMove, keyboardMoveMany, neighbourKey, NO_SELECTION, selectableTabs, selectedInOrder, selectionAfter, tabTitle } from './model';
 import type { PanelContext } from './slots';
 import { contributionsFor, menuContributions } from './slots';
-import { useVirtual } from './virtual';
+import { useVirtual, useWidth } from './virtual';
 
 const DRAG_TYPE = 'application/x-lifeboat-drag';
 
@@ -35,6 +48,20 @@ interface Props {
   action?: string;
   onActionDone(): void;
   rowHeight: number;
+  /** Icons only: the rows become a grid of icons (build document X5.1). */
+  compact?: boolean;
+}
+
+/** How long the pointer rests on a closed folder before its preview opens, and how long it may be away before it closes. */
+const PREVIEW_OPEN_MS = 350;
+const PREVIEW_CLOSE_MS = 220;
+
+interface PreviewState {
+  key: string;
+  x: number;
+  y: number;
+  /** Opened from the keyboard: focus moves in. */
+  focus: boolean;
 }
 
 interface DropMark {
@@ -42,12 +69,26 @@ interface DropMark {
   position: DropPosition;
 }
 
-export function Sidebar({ context, action, onActionDone, rowHeight }: Props) {
-  const { doc, model, windowId, caps, run } = context;
+export function Sidebar({ context, action, onActionDone, rowHeight, compact = false }: Props) {
+  const { doc, live, model, windowId, caps, run } = context;
   const space = model.space;
   const rows = model.rows;
   const treeRef = useRef<HTMLDivElement>(null);
-  const virtual = useVirtual(treeRef, rows.length, rowHeight);
+  // Icons only: lines of icons, as many to a line as the panel is wide.
+  const width = useWidth(treeRef);
+  const perLine = Math.max(1, Math.floor((width - 12) / rowHeight));
+  const lines = useMemo(() => (compact ? compactLines(rows, perLine) : null), [compact, rows, perLine]);
+  const lineOf = useMemo(() => {
+    const map = new Map<number, number>();
+    lines?.forEach((line, at) => line.forEach((index) => map.set(index, at)));
+    return map;
+  }, [lines]);
+  const virtual = useVirtual(treeRef, lines ? lines.length : rows.length, rowHeight);
+  const multiOn = isModuleOn(doc.settings, 'multiSelect');
+  const [selection, setSelection] = useState<Selection>(NO_SELECTION);
+  const [clearAsk, setClearAsk] = useState<number | null>(null);
+  const [preview, setPreview] = useState<PreviewState | null>(null);
+  const previewTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [focusedKey, setFocusedKey] = useState<string>('h:pinned');
   const [renaming, setRenaming] = useState<string | null>(null);
@@ -75,18 +116,53 @@ export function Sidebar({ context, action, onActionDone, rowHeight }: Props) {
     if (!wantsFocus.current || renaming !== null || menu !== null) return;
     const index = indexOfKey.get(focusedKey);
     if (index === undefined) return;
-    virtual.reveal(index);
+    virtual.reveal(lines ? (lineOf.get(index) ?? 0) : index);
     const frame = requestAnimationFrame(() => {
       const row = treeRef.current?.querySelector<HTMLElement>(`[data-key="${CSS.escape(focusedKey)}"]`);
       if (row && document.activeElement !== row && !(document.activeElement instanceof HTMLInputElement)) row.focus({ preventScroll: true });
     });
     return () => cancelAnimationFrame(frame);
-  }, [focusedKey, indexOfKey, virtual, renaming, menu]);
+  }, [focusedKey, indexOfKey, virtual, renaming, menu, lines, lineOf]);
 
   const focusRow = useCallback((key: string) => {
     wantsFocus.current = true;
     setFocusedKey(key);
   }, []);
+
+  // ───────────────────────────── selecting several tabs ─────────────────────────────
+
+  const order = useMemo(() => selectableTabs(model), [model]);
+  /** The selected tabs as they stand now, top to bottom, each with its Split View partner. */
+  const chosen = useMemo(() => (multiOn ? selectedInOrder(model, selection) : []), [multiOn, model, selection]);
+  const isSelected = (row: Row): boolean => row.type === 'tab' && multiOn && selection.tabIds.includes(row.tab.id);
+  const select = useCallback((tabId: number, mode: 'toggle' | 'range') => setSelection((current) => selectionAfter(order, current, tabId, mode)), [order]);
+  const clearSelection = useCallback(() => setSelection((current) => (current.tabIds.length === 0 ? current : NO_SELECTION)), []);
+  const selectAll = useCallback(() => {
+    if (multiOn) setSelection({ tabIds: order, anchor: order[0] ?? null });
+  }, [multiOn, order]);
+  // A selected tab that has closed, or gone to another Space, is no longer selected.
+  useEffect(() => {
+    setSelection((current) => {
+      const tabIds = current.tabIds.filter((id) => order.includes(id));
+      return tabIds.length === current.tabIds.length ? current : { tabIds, anchor: current.anchor !== null && order.includes(current.anchor) ? current.anchor : null };
+    });
+  }, [order]);
+  /** One request for all of them, so one Undo reverses the lot. */
+  const bulk = useCallback(
+    (work: (tabIds: number[]) => Promise<unknown>) =>
+      run(async () => {
+        if (chosen.length === 0) return;
+        await work(chosen);
+        setSelection(NO_SELECTION);
+      }),
+    [run, chosen],
+  );
+  const closeSelected = useCallback(() => bulk((tabIds) => request('tabs.close', { tabIds })), [bulk]);
+  const pinSelected = useCallback(
+    (kind: 'pin' | 'favorite', parentId: Id | null = null) => bulk((tabIds) => request('tabs.pin', { tabIds, kind, ...(kind === 'pin' && space ? { spaceId: space.id, parentId } : {}) })),
+    [bulk, space],
+  );
+  const moveSelected = useCallback((spaceId: Id) => bulk((tabIds) => request('tabs.moveToSpace', { tabIds, spaceId })), [bulk]);
 
   // ───────────────────────────── actions ─────────────────────────────
 
@@ -115,6 +191,15 @@ export function Sidebar({ context, action, onActionDone, rowHeight }: Props) {
           case 'tab.reorder':
             await request('tab.reorder', { tabId: panelAction.tabId, beforeTabId: panelAction.beforeTabId });
             break;
+          case 'tabs.pin': {
+            const { type: _type, ...payload } = panelAction;
+            await request('tabs.pin', payload);
+            setSelection(NO_SELECTION);
+            break;
+          }
+          case 'tabs.reorder':
+            await request('tabs.reorder', { tabIds: panelAction.tabIds, beforeTabId: panelAction.beforeTabId });
+            break;
         }
       }),
     [run, context, focusRow],
@@ -130,10 +215,11 @@ export function Sidebar({ context, action, onActionDone, rowHeight }: Props) {
   );
 
   const remove = useCallback(
-    (row: Row) =>
+    // Deleting a folder moves what is inside up into its place, unless asked to take it along (X5.10).
+    (row: Row, contents: 'keep' | 'delete' = 'keep') =>
       run(async () => {
         if (row.type === 'tab') await request('tab.close', { tabId: row.tab.id });
-        else if (row.type === 'item') context.offerUndo(await request('item.delete', { id: row.item.id }));
+        else if (row.type === 'item') context.offerUndo(await request('item.delete', { id: row.item.id, ...(row.item.kind === 'folder' ? { contents } : {}) }));
       }),
     [run, context],
   );
@@ -149,20 +235,77 @@ export function Sidebar({ context, action, onActionDone, rowHeight }: Props) {
     [run, space, focusRow],
   );
 
-  useEffect(() => {
-    if (action === 'newFolder') {
-      void newFolder(null);
-      onActionDone();
-    }
-  }, [action, newFolder, onActionDone]);
-
-  const clear = useCallback(
+  const clearNow = useCallback(
     () =>
       run(async () => {
         if (space) context.offerUndo(await request('sidebar.clear', { spaceId: space.id, ...(windowId !== null ? { windowId } : {}) }));
       }),
     [run, space, context, windowId],
   );
+  /** Clear says how many tabs it will archive, and waits for a yes, when there are more than a handful (X9.4). */
+  const clear = useCallback(
+    () =>
+      run(async () => {
+        if (!space) return;
+        const count = await request('sidebar.clearCount', { spaceId: space.id });
+        if (count > CLEAR_CONFIRM_ABOVE) setClearAsk(count);
+        else if (count > 0) await clearNow();
+        else context.notify('Nothing to clear: the only open tab here is the one you are on.');
+      }),
+    [run, space, context, clearNow],
+  );
+  // Something asked for from outside this page: a shortcut, the command bar, the guide.
+  const handled = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (action === handled.current) return;
+    handled.current = action;
+    if (action === 'newFolder') void newFolder(null);
+    else if (action === 'clear') void clear();
+    else if (action === 'selectAll') {
+      selectAll();
+      const first = rows.find((row) => row.type === 'tab');
+      if (first) focusRow(first.key);
+    } else return;
+    handled.current = undefined;
+    onActionDone();
+  }, [action, newFolder, clear, selectAll, rows, focusRow, onActionDone]);
+
+  // ───────────────────────────── a closed folder's preview ─────────────────────────────
+
+  const previewOn = settingValue(doc.settings, 'folderHoverPreview');
+  const stopPreviewTimer = (): void => {
+    if (previewTimer.current) clearTimeout(previewTimer.current);
+    previewTimer.current = null;
+  };
+  const openPreview = useCallback((row: Row, focus: boolean) => {
+    const rect = treeRef.current?.querySelector<HTMLElement>(`[data-key="${CSS.escape(row.key)}"]`)?.getBoundingClientRect();
+    setPreview({ key: row.key, x: rect ? rect.left + 20 : 26, y: rect ? rect.bottom - 2 : 80, focus });
+  }, []);
+  const closePreview = useCallback(
+    (refocus: boolean) => {
+      setPreview((current) => {
+        if (current && refocus) focusRow(current.key);
+        return null;
+      });
+    },
+    [focusRow],
+  );
+  const restOn = (row: Row): void => {
+    stopPreviewTimer();
+    if (!previewOn || menu || renaming || dragSource.current) return;
+    if (preview?.key === row.key) return;
+    previewTimer.current = setTimeout(() => openPreview(row, false), PREVIEW_OPEN_MS);
+  };
+  const leavePreview = (): void => {
+    stopPreviewTimer();
+    previewTimer.current = setTimeout(() => setPreview((current) => (current?.focus ? current : null)), PREVIEW_CLOSE_MS);
+  };
+  useEffect(() => stopPreviewTimer, []);
+  const previewRow = preview ? rows.find((row): row is ItemRow => row.key === preview.key && row.type === 'item' && row.item.kind === 'folder' && !row.expanded) : undefined;
+  // The folder was opened or deleted from under its preview.
+  useEffect(() => {
+    if (preview && !previewRow) setPreview(null);
+  }, [preview, previewRow]);
 
   const newTab = useCallback(() => run(() => request('tab.new', { ...(space ? { spaceId: space.id } : {}), ...(windowId !== null ? { windowId } : {}) })), [run, space, windowId]);
 
@@ -180,6 +323,17 @@ export function Sidebar({ context, action, onActionDone, rowHeight }: Props) {
               { label: 'Clear open tabs', run: clear, disabled: model.openCount === 0 },
             ];
       }
+      if (row.type === 'tab' && isSelected(row) && chosen.length > 1) {
+        const count = chosen.length;
+        return [
+          { label: `Pin ${count} tabs`, hint: 'P', run: () => pinSelected('pin') },
+          { label: `Add ${count} tabs to Favorites`, hint: 'F', run: () => pinSelected('favorite'), disabled: model.favorites.length + count > MAX_FAVORITES },
+          ...folderChoices(doc, space, null).map((folder, index) => ({ label: `Pin ${count} tabs into ${folder.label}`, separated: index === 0, run: () => pinSelected('pin', folder.id) })),
+          ...others.map((other, index) => ({ label: `Move ${count} tabs to ${other.name}`, separated: index === 0, run: () => moveSelected(other.id) })),
+          { label: 'Clear the selection', hint: 'Esc', separated: true, run: clearSelection },
+          { label: `Close ${count} tabs`, hint: 'Del', separated: true, run: closeSelected },
+        ];
+      }
       if (row.type === 'tab') {
         const tabId = row.tab.id;
         return [
@@ -192,6 +346,7 @@ export function Sidebar({ context, action, onActionDone, rowHeight }: Props) {
           })),
           ...others.map((other, index) => ({ label: `Move to ${other.name}`, separated: index === 0, run: () => run(() => request('tab.moveToSpace', { tabId, spaceId: other.id })) })),
           ...(caps.windows && row.tab.url ? [{ label: 'Open in a mini window', separated: true, run: () => run(() => request('miniWindow.open', { url: row.tab.url })) }] : []),
+          ...(multiOn ? [{ label: isSelected(row) ? 'Deselect' : 'Select', hint: 'X', separated: true, run: () => select(tabId, 'toggle') }] : []),
           ...extraMenu(row),
           { label: 'Close', hint: 'Del', separated: true, run: () => remove(row) },
         ];
@@ -203,6 +358,7 @@ export function Sidebar({ context, action, onActionDone, rowHeight }: Props) {
         ...(isFolder ? [] : [{ label: row.tab ? 'Go to tab' : 'Open', run: () => activate(row) }]),
         ...(row.away ? [{ label: 'Back to the pinned address', run: () => run(() => request('item.returnToPinned', { id: item.id })) }] : []),
         { label: 'Rename', hint: 'R', run: () => setRenaming(row.key) },
+        ...(isFolder && !row.expanded ? [{ label: 'Preview what is inside', hint: 'V', run: () => openPreview(row, true) }] : []),
         ...(isFolder ? [{ label: 'New folder inside', run: () => newFolder(item.id), disabled: row.level >= 4 }] : []),
         ...(isFolder ? [] : [{ label: 'Add to Favorites', hint: 'F', run: () => perform({ type: 'item.move', id: item.id, target: { kind: 'favorite', spaceId: null, parentId: null } }), disabled: model.favorites.length >= 12 }]),
         ...(item.parentId ? [{ label: 'Move out of this folder', hint: 'Alt ←', separated: true, run: () => perform(keyboardMove(doc, model, row, 'out'), row) }] : []),
@@ -217,7 +373,14 @@ export function Sidebar({ context, action, onActionDone, rowHeight }: Props) {
           run: () => run(() => request('item.move', { id: item.id, target: { spaceId: other.id, parentId: null } })),
         })),
         ...extraMenu(row),
-        { label: isFolder ? 'Delete folder' : 'Unpin', hint: 'Del', danger: isFolder, separated: true, run: () => (isFolder ? remove(row) : perform({ type: 'item.unpin', id: item.id }, row)) },
+        ...(isFolder
+          ? row.childCount
+            ? [
+                { label: 'Delete folder, keep its items', hint: 'Del', separated: true, run: () => remove(row, 'keep') },
+                { label: 'Delete folder and its items', danger: true, run: () => remove(row, 'delete') },
+              ]
+            : [{ label: 'Delete folder', hint: 'Del', danger: true, separated: true, run: () => remove(row) }]
+          : [{ label: 'Unpin', hint: 'Del', separated: true, run: () => perform({ type: 'item.unpin', id: item.id }, row) }]),
       ];
 
       function extraMenu(target: TabRow | ItemRow): MenuItem[] {
@@ -227,7 +390,7 @@ export function Sidebar({ context, action, onActionDone, rowHeight }: Props) {
         });
       }
     },
-    [space, model, doc, caps, context, run, perform, remove, activate, newFolder, newTab, clear],
+    [space, model, doc, caps, context, run, perform, remove, activate, newFolder, newTab, clear, multiOn, selection, chosen, select, clearSelection, closeSelected, pinSelected, moveSelected, openPreview],
   );
 
   const openMenu = useCallback(
@@ -268,14 +431,51 @@ export function Sidebar({ context, action, onActionDone, rowHeight }: Props) {
     };
     const key = event.key;
     const plain = !event.altKey && !event.ctrlKey && !event.metaKey;
+    const command = (event.ctrlKey || event.metaKey) && !event.altKey;
+    /** In the icon grid: the row in the next or previous line of icons, in the same column where there is one. */
+    const seekLine = (by: number): void => {
+      if (!lines) return;
+      const at = lineOf.get(index) ?? 0;
+      const column = (lines[at] as number[]).indexOf(index);
+      for (let line = at + by; line >= 0 && line < lines.length; line += by) {
+        const candidates = (lines[line] as number[]).filter((i) => focusable(rows[i]));
+        const target = candidates[Math.min(column, candidates.length - 1)];
+        if (target !== undefined) {
+          focusRow((rows[target] as Row).key);
+          return;
+        }
+      }
+    };
+    const many = isSelected(row) && chosen.length > 1;
     let handled = true;
-
     if (event.altKey && !event.ctrlKey && !event.metaKey && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(key)) {
       const direction = key === 'ArrowUp' ? 'up' : key === 'ArrowDown' ? 'down' : key === 'ArrowRight' ? 'in' : 'out';
-      void perform(keyboardMove(doc, model, row, direction), row);
+      if (many && (direction === 'up' || direction === 'down')) void perform(keyboardMoveMany(model, selection.tabIds, direction), row);
+      else void perform(keyboardMove(doc, model, row, direction), row);
+    } else if (multiOn && command && key.toLowerCase() === 'a') selectAll();
+    else if (multiOn && command && key === ' ' && row.type === 'tab') select(row.tab.id, 'toggle');
+    else if (multiOn && plain && event.shiftKey && (key === 'ArrowDown' || key === 'ArrowUp') && row.type === 'tab') {
+      // Extend the selection from where it started to the next tab.
+      const next = rows[index + (key === 'ArrowDown' ? 1 : -1)];
+      if (next?.type === 'tab') {
+        const anchor = selection.anchor !== null && selection.tabIds.length > 0 ? selection.anchor : row.tab.id;
+        setSelection(selectionAfter(order, { tabIds: selection.tabIds, anchor }, next.tab.id, 'range'));
+        focusRow(next.key);
+      }
     } else if (!plain) {
       handled = false;
-    } else if (key === 'ArrowDown') seek(index, 1);
+    } else if (key === 'Escape' && selection.tabIds.length > 0) clearSelection();
+    else if (key === 'Escape') handled = false;
+    else if (multiOn && key.toLowerCase() === 'x' && row.type === 'tab') select(row.tab.id, 'toggle');
+    else if (many && (key === 'Delete' || key === 'Backspace')) void closeSelected();
+    else if (many && key.toLowerCase() === 'p') void pinSelected('pin');
+    else if (many && key.toLowerCase() === 'f') void pinSelected('favorite');
+    else if (key.toLowerCase() === 'v' && row.type === 'item' && row.item.kind === 'folder' && !row.expanded) openPreview(row, true);
+    else if (lines && key === 'ArrowDown') seekLine(1);
+    else if (lines && key === 'ArrowUp') seekLine(-1);
+    else if (lines && key === 'ArrowRight') seek(index, 1);
+    else if (lines && key === 'ArrowLeft') seek(index, -1);
+    else if (key === 'ArrowDown') seek(index, 1);
     else if (key === 'ArrowUp') seek(index, -1);
     else if (key === 'Home') seek(-1, 1);
     else if (key === 'End') seek(rows.length, -1);
@@ -297,7 +497,7 @@ export function Sidebar({ context, action, onActionDone, rowHeight }: Props) {
       else handled = false;
     } else if (key === 'Delete' || key === 'Backspace') {
       if (row.type === 'tab') void remove(row);
-      else if (row.type === 'item') void (row.item.kind === 'folder' ? remove(row) : perform({ type: 'item.unpin', id: row.item.id }, row));
+      else if (row.type === 'item') void (row.item.kind === 'folder' ? remove(row, 'keep') : perform({ type: 'item.unpin', id: row.item.id }, row));
       else handled = false;
     } else if (key === 'F2' || key.toLowerCase() === 'r') {
       if (row.type === 'item') setRenaming(row.key);
@@ -321,11 +521,14 @@ export function Sidebar({ context, action, onActionDone, rowHeight }: Props) {
 
   // ───────────────────────────── drag and drop ─────────────────────────────
 
-  const sourceOf = (row: Row): DragSource | null => (row.type === 'tab' ? { kind: 'tab', tabId: row.tab.id } : row.type === 'item' ? { kind: 'item', id: row.item.id } : null);
-
+  // Dragging one of several selected tabs drags them all.
+  const sourceOf = (row: Row): DragSource | null =>
+    row.type === 'tab' ? (isSelected(row) && chosen.length > 1 ? { kind: 'tabs', tabIds: chosen } : { kind: 'tab', tabId: row.tab.id }) : row.type === 'item' ? { kind: 'item', id: row.item.id } : null;
   const positionIn = (event: DragEvent, row: Row): DropPosition => {
     const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
-    const ratio = rect.height > 0 ? (event.clientY - rect.top) / rect.height : 0.5;
+    // In the icon grid "before" and "after" run left to right.
+    const across = lines !== null && (row.type === 'item' || row.type === 'tab');
+    const ratio = across ? (rect.width > 0 ? (event.clientX - rect.left) / rect.width : 0.5) : rect.height > 0 ? (event.clientY - rect.top) / rect.height : 0.5;
     if (row.type === 'item' && row.item.kind === 'folder') return ratio < 0.28 ? 'before' : ratio > 0.72 ? 'after' : 'inside';
     if (row.type === 'section' || row.type === 'empty') return row.zone === 'open' && row.type === 'section' && ratio < 0.5 ? 'before' : 'inside';
     return ratio < 0.5 ? 'before' : 'after';
@@ -364,6 +567,8 @@ export function Sidebar({ context, action, onActionDone, rowHeight }: Props) {
 
   const startDrag = (event: DragEvent, source: DragSource, title: string): void => {
     dragSource.current = source;
+    stopPreviewTimer();
+    setPreview(null);
     if (event.dataTransfer) {
       event.dataTransfer.effectAllowed = 'move';
       event.dataTransfer.setData(DRAG_TYPE, JSON.stringify(source));
@@ -404,9 +609,177 @@ export function Sidebar({ context, action, onActionDone, rowHeight }: Props) {
     if ('key' in row) focusRow(row.key);
   };
 
-  const visible = rows.slice(virtual.start, virtual.end);
+  const visible = lines ? [] : rows.slice(virtual.start, virtual.end);
+  // Clear says what it will do before it is pressed (X9.4).
+  const clearable = rows.reduce((sum, row) => sum + (row.type === 'tab' && !row.active ? (row.partner ? 2 : 1) : 0), 0);
+  const clearTitle = clearable === 0 ? 'Nothing to clear: the only open tab here is the one you are on' : `Archive ${clearable} open ${clearable === 1 ? 'tab' : 'tabs'} in this Space. The tab you are on stays.`;
   const tabActions = contributionsFor('tabRow.actions', doc, caps);
   const itemActions = contributionsFor('itemRow.actions', doc, caps);
+
+  const renderRow = (row: Row, index: number) => {
+    const focused = row.key === focusedKey;
+    const mark = dropMark?.key === row.key ? ` drop-${dropMark.position}` : '';
+    // In the icon grid a row is a square in its line; in the list it is placed by its index.
+    const tile = lines !== null && (row.type === 'item' || row.type === 'tab');
+    const common = {
+      key: row.key,
+      'data-key': row.key,
+      style: lines
+        ? { height: `${rowHeight}px`, ...(tile ? { width: `${rowHeight}px` } : {}) }
+        : { transform: `translateY(${index * rowHeight}px)`, height: `${rowHeight}px`, '--level': String(Math.max(0, row.level - 2)) },
+      onDragOver: (event: DragEvent) => rowDragOver(event, row),
+      onDrop: (event: DragEvent) => rowDrop(event, row),
+    };
+    if (row.type === 'empty') {
+      return (
+        <div {...common} class={`row empty${mark}`} role="none">
+          <span class="empty-text">{row.text}</span>
+        </div>
+      );
+    }
+    const treeItem = {
+      role: 'treeitem' as const,
+      'aria-level': row.level,
+      'aria-posinset': row.posInSet,
+      'aria-setsize': row.setSize,
+      tabIndex: focused ? 0 : -1,
+      onFocus: () => setFocusedKey(row.key),
+      onContextMenu: (event: MouseEvent) => {
+        event.preventDefault();
+        setFocusedKey(row.key);
+        openMenu(row, event.clientX, event.clientY);
+      },
+    };
+    if (row.type === 'section') {
+      return (
+        <div {...common} {...treeItem} class={`row section ${row.zone}${mark}`} aria-expanded="true" aria-label={`${row.label}, ${row.count} ${row.count === 1 ? 'tab' : 'tabs'}`}>
+          <span class="section-label">{row.label}</span>
+          {row.zone === 'open' ? (
+            <>
+              <span class="section-count" aria-hidden="true">
+                {row.count || ''}
+              </span>
+              <span class="section-line" aria-hidden="true" />
+              <button type="button" class="link-btn" tabIndex={-1} disabled={model.openCount === 0} onClick={() => void clear()} title={clearTitle}>
+                Clear
+              </button>
+              <button type="button" class="icon-btn" tabIndex={-1} aria-label="New tab" title="New tab" onClick={() => void newTab()}>
+                <PlusIcon />
+              </button>
+            </>
+          ) : (
+            <>
+              <span class="section-line" aria-hidden="true" />
+              <button type="button" class="icon-btn" tabIndex={-1} aria-label="New folder" title="New folder" onClick={() => void newFolder(null)}>
+                <FolderIcon />
+              </button>
+            </>
+          )}
+        </div>
+      );
+    }
+    const isFolder = row.type === 'item' && row.item.kind === 'folder';
+    const closed = row.type === 'item' && !isFolder && !row.tab;
+    const url = row.type === 'tab' ? row.tab.url : row.item.url;
+    const picked = isSelected(row);
+    const closedFolder = row.type === 'item' && isFolder && !row.expanded;
+    const peeking = row.type === 'item' && row.peeking === true;
+    return (
+      <div
+        {...common}
+        {...treeItem}
+        class={`row ${row.type}${row.active ? ' active' : ''}${closed ? ' closed' : ''}${isFolder ? ' folder' : ''}${tile ? ' tile' : ''}${tile && row.level > 2 ? ' nested' : ''}${picked ? ' selected' : ''}${peeking ? ' peeking' : ''}${mark}`}
+        aria-selected={row.type === 'tab' && multiOn ? (picked ? 'true' : 'false') : undefined}
+        onPointerEnter={closedFolder ? () => restOn(row) : undefined}
+        onPointerLeave={closedFolder ? leavePreview : undefined}
+        aria-expanded={isFolder ? (row.type === 'item' && row.expanded ? 'true' : 'false') : undefined}
+        aria-current={row.active ? 'page' : undefined}
+        aria-label={`${row.title}${row.partner ? `, split with ${tabTitle(row.partner)}` : ''}${row.active ? ', current tab' : ''}${closed ? ', closed' : ''}${row.type === 'item' && row.away ? ', away from its pinned address' : ''}${peeking ? ', inside a closed folder' : ''}${closedFolder && row.type === 'item' && row.childCount ? `, ${row.childCount} inside` : ''}`}
+        title={row.partner ? `${row.title}\n${tabTitle(row.partner)}` : url ? `${row.title}\n${url}` : row.title}
+        draggable={renaming !== row.key}
+        onDragStart={(event) => {
+          const source = sourceOf(row);
+          if (source) startDrag(event, source, row.title);
+        }}
+        onDragEnd={endDrag}
+        onClick={(event) => {
+          if ((event.target as HTMLElement).closest('button, input')) return;
+          setFocusedKey(row.key);
+          // Ctrl/Cmd-click and Shift-click select; an ordinary click goes to the tab and lets the selection go.
+          if (multiOn && row.type === 'tab' && (event.metaKey || event.ctrlKey || event.shiftKey)) {
+            event.preventDefault();
+            select(row.tab.id, event.shiftKey ? 'range' : 'toggle');
+            return;
+          }
+          clearSelection();
+          stopPreviewTimer();
+          setPreview(null);
+          void activate(row);
+        }}
+        onAuxClick={(event) => {
+          // Middle click closes, as it does in the browser's own tab strip.
+          if (event.button === 1 && row.type === 'tab') void remove(row);
+        }}
+        onDblClick={() => row.type === 'item' && setRenaming(row.key)}
+      >
+        {isFolder ? (
+          <>
+            <span class={`twisty${row.type === 'item' && row.expanded ? ' open' : ''}`} aria-hidden="true">
+              <ChevronIcon />
+            </span>
+            <span class="folder-icon" aria-hidden="true">
+              {row.type === 'item' && row.expanded ? <FolderOpenIcon /> : <FolderIcon />}
+            </span>
+          </>
+        ) : (
+          <SiteIcon url={url} title={row.title} />
+        )}
+        {renaming === row.key && row.type === 'item' ? (
+          <RenameField initial={row.item.kind === 'folder' ? row.item.title : (row.item.customTitle ?? row.item.title)} label={`Rename ${row.title}`} onCommit={(value) => commitRename(row, value)} onCancel={() => { setRenaming(null); focusRow(row.key); }} />
+        ) : row.partner && row.tab ? (
+          <SplitHalves left={row.tab} right={row.partner} activeTabId={model.activeTabId} leftTitle={row.type === 'item' ? row.title : tabTitle(row.tab)} onFocus={(tabId) => void run(() => request('tab.focus', { tabId }))} />
+        ) : (
+          <span class="title">{row.title}</span>
+        )}
+        {isFolder && row.type === 'item' && !row.expanded && row.childCount ? <span class="count" aria-hidden="true">{row.childCount}</span> : null}
+        <span class="row-actions">
+          {row.type === 'item' && row.away ? (
+            <button type="button" class="icon-btn always" tabIndex={-1} aria-label="Back to the pinned address" title="Back to the pinned address" onClick={() => void run(() => request('item.returnToPinned', { id: row.item.id }))}>
+              <ReturnIcon />
+            </button>
+          ) : null}
+          {row.type === 'tab' ? tabActions.map((c) => <span key={c.id}>{c.render({ context, row })}</span>) : null}
+          {row.type === 'item' ? itemActions.map((c) => <span key={c.id}>{c.render({ context, row })}</span>) : null}
+          <button
+            type="button"
+            class="icon-btn"
+            tabIndex={-1}
+            aria-label={`More actions for ${row.title}`}
+            title="More"
+            onClick={(event) => {
+              const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
+              setFocusedKey(row.key);
+              openMenu(row, rect.left - 160, rect.bottom + 2);
+            }}
+          >
+            <MoreIcon />
+          </button>
+          {row.type === 'tab' || (row.type === 'item' && row.tab) ? (
+            <button
+              type="button"
+              class="icon-btn"
+              tabIndex={-1}
+              aria-label={`Close ${row.title}`}
+              title={row.type === 'tab' ? 'Close and archive' : 'Close the tab; the pin stays'}
+              onClick={() => void run(() => request('tab.close', { tabId: (row.type === 'tab' ? row.tab : (row.tab as NonNullable<ItemRow['tab']>)).id }))}
+            >
+              <CloseIcon />
+            </button>
+          ) : null}
+        </span>
+      </div>
+    );
+  };
 
   return (
     <div class="sidebar">
@@ -447,6 +820,7 @@ export function Sidebar({ context, action, onActionDone, rowHeight }: Props) {
         ref={treeRef}
         class="tree"
         role="tree"
+        aria-multiselectable={multiOn ? 'true' : undefined}
         aria-label={space ? `Pinned and open tabs in ${space.name}` : 'Tabs'}
         onKeyDown={onTreeKeyDown}
         onFocusCapture={(event) => {
@@ -463,159 +837,149 @@ export function Sidebar({ context, action, onActionDone, rowHeight }: Props) {
         }}
       >
         <div class="tree-sizer" role="presentation" style={{ height: `${virtual.totalHeight}px` }}>
-          {visible.map((row, offset) => {
-            const index = virtual.start + offset;
-            const focused = row.key === focusedKey;
-            const mark = dropMark?.key === row.key ? ` drop-${dropMark.position}` : '';
-            const common = {
-              key: row.key,
-              'data-key': row.key,
-              style: { transform: `translateY(${index * rowHeight}px)`, height: `${rowHeight}px`, '--level': String(Math.max(0, row.level - 2)) },
-              onDragOver: (event: DragEvent) => rowDragOver(event, row),
-              onDrop: (event: DragEvent) => rowDrop(event, row),
-            };
-            if (row.type === 'empty') {
-              return (
-                <div {...common} class={`row empty${mark}`} role="none">
-                  <span class="empty-text">{row.text}</span>
+          {lines
+            ? lines.slice(virtual.start, virtual.end).map((line, offset) => (
+                <div key={`l:${(rows[line[0] as number] as Row).key}`} class="line" role="presentation" style={{ transform: `translateY(${(virtual.start + offset) * rowHeight}px)`, height: `${rowHeight}px` }}>
+                  {line.map((index) => renderRow(rows[index] as Row, index))}
                 </div>
-              );
-            }
-            const treeItem = {
-              role: 'treeitem' as const,
-              'aria-level': row.level,
-              'aria-posinset': row.posInSet,
-              'aria-setsize': row.setSize,
-              tabIndex: focused ? 0 : -1,
-              onFocus: () => setFocusedKey(row.key),
-              onContextMenu: (event: MouseEvent) => {
-                event.preventDefault();
-                setFocusedKey(row.key);
-                openMenu(row, event.clientX, event.clientY);
-              },
-            };
-            if (row.type === 'section') {
-              return (
-                <div {...common} {...treeItem} class={`row section ${row.zone}${mark}`} aria-expanded="true" aria-label={`${row.label}, ${row.count} ${row.count === 1 ? 'tab' : 'tabs'}`}>
-                  <span class="section-label">{row.label}</span>
-                  {row.zone === 'open' ? (
-                    <>
-                      <span class="section-count" aria-hidden="true">
-                        {row.count || ''}
-                      </span>
-                      <span class="section-line" aria-hidden="true" />
-                      <button type="button" class="link-btn" tabIndex={-1} disabled={model.openCount === 0} onClick={() => void clear()} title="Archive every open tab in this Space except the one you are on">
-                        Clear
-                      </button>
-                      <button type="button" class="icon-btn" tabIndex={-1} aria-label="New tab" title="New tab" onClick={() => void newTab()}>
-                        <PlusIcon />
-                      </button>
-                    </>
-                  ) : (
-                    <>
-                      <span class="section-line" aria-hidden="true" />
-                      <button type="button" class="icon-btn" tabIndex={-1} aria-label="New folder" title="New folder" onClick={() => void newFolder(null)}>
-                        <FolderIcon />
-                      </button>
-                    </>
-                  )}
-                </div>
-              );
-            }
-            const isFolder = row.type === 'item' && row.item.kind === 'folder';
-            const closed = row.type === 'item' && !isFolder && !row.tab;
-            const url = row.type === 'tab' ? row.tab.url : row.item.url;
-            return (
-              <div
-                {...common}
-                {...treeItem}
-                class={`row ${row.type}${row.active ? ' active' : ''}${closed ? ' closed' : ''}${isFolder ? ' folder' : ''}${mark}`}
-                aria-expanded={isFolder ? (row.type === 'item' && row.expanded ? 'true' : 'false') : undefined}
-                aria-current={row.active ? 'page' : undefined}
-                aria-label={`${row.title}${row.partner ? `, split with ${tabTitle(row.partner)}` : ''}${row.active ? ', current tab' : ''}${closed ? ', closed' : ''}${row.type === 'item' && row.away ? ', away from its pinned address' : ''}`}
-                title={row.partner ? `${row.title}\n${tabTitle(row.partner)}` : url ? `${row.title}\n${url}` : row.title}
-                draggable={renaming !== row.key}
-                onDragStart={(event) => {
-                  const source = sourceOf(row);
-                  if (source) startDrag(event, source, row.title);
-                }}
-                onDragEnd={endDrag}
-                onClick={(event) => {
-                  if ((event.target as HTMLElement).closest('button, input')) return;
-                  setFocusedKey(row.key);
-                  void activate(row);
-                }}
-                onAuxClick={(event) => {
-                  // Middle click closes, as it does in the browser's own tab strip.
-                  if (event.button === 1 && row.type === 'tab') void remove(row);
-                }}
-                onDblClick={() => row.type === 'item' && setRenaming(row.key)}
-              >
-                {isFolder ? (
-                  <>
-                    <span class={`twisty${row.type === 'item' && row.expanded ? ' open' : ''}`} aria-hidden="true">
-                      <ChevronIcon />
-                    </span>
-                    <span class="folder-icon" aria-hidden="true">
-                      {row.type === 'item' && row.expanded ? <FolderOpenIcon /> : <FolderIcon />}
-                    </span>
-                  </>
-                ) : (
-                  <SiteIcon url={url} title={row.title} />
-                )}
-                {renaming === row.key && row.type === 'item' ? (
-                  <RenameField initial={row.item.kind === 'folder' ? row.item.title : (row.item.customTitle ?? row.item.title)} label={`Rename ${row.title}`} onCommit={(value) => commitRename(row, value)} onCancel={() => { setRenaming(null); focusRow(row.key); }} />
-                ) : row.partner && row.tab ? (
-                  <SplitHalves left={row.tab} right={row.partner} activeTabId={model.activeTabId} leftTitle={row.type === 'item' ? row.title : tabTitle(row.tab)} onFocus={(tabId) => void run(() => request('tab.focus', { tabId }))} />
-                ) : (
-                  <span class="title">{row.title}</span>
-                )}
-                {isFolder && row.type === 'item' && !row.expanded && row.childCount ? <span class="count" aria-hidden="true">{row.childCount}</span> : null}
-                <span class="row-actions">
-                  {row.type === 'item' && row.away ? (
-                    <button type="button" class="icon-btn always" tabIndex={-1} aria-label="Back to the pinned address" title="Back to the pinned address" onClick={() => void run(() => request('item.returnToPinned', { id: row.item.id }))}>
-                      <ReturnIcon />
-                    </button>
-                  ) : null}
-                  {row.type === 'tab' ? tabActions.map((c) => <span key={c.id}>{c.render({ context, row })}</span>) : null}
-                  {row.type === 'item' ? itemActions.map((c) => <span key={c.id}>{c.render({ context, row })}</span>) : null}
-                  <button
-                    type="button"
-                    class="icon-btn"
-                    tabIndex={-1}
-                    aria-label={`More actions for ${row.title}`}
-                    title="More"
-                    onClick={(event) => {
-                      const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
-                      setFocusedKey(row.key);
-                      openMenu(row, rect.left - 160, rect.bottom + 2);
-                    }}
-                  >
-                    <MoreIcon />
-                  </button>
-                  {row.type === 'tab' || (row.type === 'item' && row.tab) ? (
-                    <button
-                      type="button"
-                      class="icon-btn"
-                      tabIndex={-1}
-                      aria-label={`Close ${row.title}`}
-                      title={row.type === 'tab' ? 'Close and archive' : 'Close the tab; the pin stays'}
-                      onClick={() => void run(() => request('tab.close', { tabId: (row.type === 'tab' ? row.tab : (row.tab as NonNullable<ItemRow['tab']>)).id }))}
-                    >
-                      <CloseIcon />
-                    </button>
-                  ) : null}
-                </span>
-              </div>
-            );
-          })}
+              ))
+            : visible.map((row, offset) => renderRow(row, virtual.start + offset))}
         </div>
       </div>
 
+      {chosen.length > 0 ? (
+        <div class="selection-bar" role="toolbar" aria-label={`${chosen.length} ${chosen.length === 1 ? 'tab' : 'tabs'} selected`}>
+          <span class="selection-count" aria-live="polite">
+            {chosen.length} selected
+          </span>
+          <span class="spacer" />
+          <button type="button" class="btn small" onClick={() => void pinSelected('pin')}>
+            Pin
+          </button>
+          {space && model.spaces.length > 1 ? (
+            <button
+              type="button"
+              class="btn small"
+              aria-haspopup="menu"
+              onClick={(event) => {
+                const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
+                setMenu({ x: rect.left, y: rect.top - 8 - (model.spaces.length - 1) * 30, label: 'Move the selected tabs to', items: model.spaces.filter((other) => other.id !== space.id).map((other) => ({ label: `Move to ${other.name}`, run: () => moveSelected(other.id) })) });
+              }}
+            >
+              Move
+            </button>
+          ) : null}
+          <button type="button" class="btn small" onClick={() => void closeSelected()}>
+            Close
+          </button>
+          <button type="button" class="icon-btn" aria-label="Clear the selection" title="Clear the selection (Esc)" onClick={clearSelection}>
+            <CloseIcon />
+          </button>
+        </div>
+      ) : null}
       {contributionsFor('sidebar.bottom', doc, caps).map((c) => (
         <div key={c.id}>{c.render({ context })}</div>
       ))}
       {menu ? <Menu menu={menu} onClose={() => setMenu(null)} /> : null}
+      {preview && previewRow ? (
+        <FolderPreview
+          entries={folderPreview(doc, live, model, previewRow.item.id)}
+          title={previewRow.title}
+          x={preview.x}
+          y={preview.y}
+          focus={preview.focus}
+          onOpen={(entry) => {
+            closePreview(false);
+            void run(() => request('item.open', { id: entry.item.id, ...(windowId !== null ? { windowId } : {}) }));
+          }}
+          onClose={closePreview}
+          onPointerEnter={stopPreviewTimer}
+          onPointerLeave={leavePreview}
+        />
+      ) : null}
+      {clearAsk !== null && space ? (
+        <Dialog title={`Clear ${clearAsk} tabs?`} onClose={() => setClearAsk(null)} describedBy="clear-says">
+          <p id="clear-says">
+            {clearAsk} open tabs in {space.name} will be closed and kept in the archive. The tab you are on stays, and so do your pinned tabs and favorites. Undo reopens every one of them where it was.
+          </p>
+          <div class="dialog-actions">
+            <button type="button" class="btn quiet" onClick={() => setClearAsk(null)}>
+              Cancel
+            </button>
+            <button
+              type="button"
+              class="btn primary"
+              data-autofocus
+              onClick={() => {
+                setClearAsk(null);
+                void clearNow();
+              }}
+            >
+              Archive {clearAsk} tabs
+            </button>
+          </div>
+        </Dialog>
+      ) : null}
+    </div>
+  );
+}
+
+/** What is inside a closed folder, most recently viewed first: shown on resting the pointer, or with V from the keyboard (X5.3). */
+function FolderPreview(props: { entries: PreviewEntry[]; title: string; x: number; y: number; focus: boolean; onOpen(entry: PreviewEntry): void; onClose(refocus: boolean): void; onPointerEnter(): void; onPointerLeave(): void }) {
+  const { entries, title, x, y, focus } = props;
+  const ref = useRef<HTMLDivElement>(null);
+  const [place, setPlace] = useState({ left: x, top: y });
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    // Keep the whole list on screen.
+    const maxLeft = Math.max(4, (window.innerWidth || 360) - (el.offsetWidth || 240) - 4);
+    const maxTop = Math.max(4, (window.innerHeight || 600) - (el.offsetHeight || entries.length * 30) - 4);
+    setPlace({ left: Math.min(Math.max(4, x), maxLeft), top: Math.min(Math.max(4, y), maxTop) });
+  }, [x, y, entries.length]);
+  useEffect(() => {
+    if (focus) ref.current?.querySelector<HTMLElement>('button')?.focus();
+  }, [focus]);
+  const move = (by: number | 'first' | 'last'): void => {
+    const all = [...(ref.current?.querySelectorAll<HTMLElement>('button') ?? [])];
+    const at = all.indexOf(document.activeElement as HTMLElement);
+    const next = by === 'first' ? 0 : by === 'last' ? all.length - 1 : (at + by + all.length) % all.length;
+    all[next]?.focus();
+  };
+  return (
+    <div
+      ref={ref}
+      class="folder-preview"
+      role="menu"
+      aria-label={`Inside ${title}`}
+      style={{ left: `${place.left}px`, top: `${place.top}px` }}
+      onPointerEnter={props.onPointerEnter}
+      onPointerLeave={props.onPointerLeave}
+      onKeyDown={(event) => {
+        if (event.key === 'ArrowDown') move(1);
+        else if (event.key === 'ArrowUp') move(-1);
+        else if (event.key === 'Home') move('first');
+        else if (event.key === 'End') move('last');
+        else if (event.key === 'Escape' || event.key === 'ArrowLeft') props.onClose(true);
+        else if (event.key === 'Tab') props.onClose(false);
+        else return;
+        event.preventDefault();
+        event.stopPropagation();
+      }}
+    >
+      <span class="folder-preview-title" aria-hidden="true">
+        {title}
+      </span>
+      {entries.length === 0 ? (
+        <span class="hint">Nothing is pinned in this folder yet.</span>
+      ) : (
+        entries.map((entry, index) => (
+          <button key={entry.item.id} type="button" role="menuitem" tabIndex={index === 0 ? 0 : -1} class={`preview-item${entry.active ? ' active' : ''}${entry.tab ? '' : ' closed'}`} title={`${entry.title}\n${entry.item.url ?? ''}`} onClick={() => props.onOpen(entry)}>
+            <SiteIcon url={entry.item.url} title={entry.title} />
+            <span class="title">{entry.title}</span>
+          </button>
+        ))
+      )}
     </div>
   );
 }

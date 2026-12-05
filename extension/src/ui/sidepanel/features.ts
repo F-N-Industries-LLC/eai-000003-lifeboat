@@ -6,6 +6,7 @@
  * added or removed.
  */
 import { registerCoreModules } from './core-modules';
+import { registerAdditions } from './features/additions';
 import { registerBoosts } from './features/boosts';
 import { registerMedia } from './features/media';
 import { registerPairing } from './features/pairing';
@@ -17,4 +18,5 @@ export function registerFeatures(): void {
   registerBoosts();
   registerMedia();
   registerPairing();
+  registerAdditions();
 }

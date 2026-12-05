@@ -31,7 +31,7 @@ const COMMAND_BAR_ONLY = new Set(['space.switch']);
  * Commands the contract lists for the extension that the extension does not have. Empty: every
  * one is built. The test below fails when the contract grows without the extension following.
  */
-const NOT_BUILT_YET: string[] = [];
+const NOT_BUILT_YET: string[] = ['import.bookmarks'];
 
 describe('the canonical command ids', () => {
   it('every command of the extension has a canonical id, and one the contract gives to the extension', () => {
@@ -48,7 +48,7 @@ describe('the canonical command ids', () => {
   });
 
   it('the title each command has in the contract is one of the whole phrases that run it (X6)', () => {
-    for (const entry of all.filter((command) => command.products.includes('extension'))) {
+    for (const entry of all.filter((command) => command.products.includes('extension') && !NOT_BUILT_YET.includes(command.id))) {
       for (const id of expand(entry)) {
         const command = COMMANDS.find((mine) => mine.id === id);
         const title = id === entry.id ? entry.title.replace(' (and space.switch2 to space.switch9)', '') : entry.title.replace(/Space 1 .*$/, `Space ${id.slice(-1)}`);

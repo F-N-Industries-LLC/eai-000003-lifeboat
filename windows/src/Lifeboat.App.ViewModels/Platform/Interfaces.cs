@@ -59,6 +59,18 @@ public interface IKeyboardHook
     /// <param name="onKeyDown">Called for every key press with its modifiers. True swallows the key.</param>
     void Install(Func<KeyChord, bool> onKeyDown);
     void Uninstall();
+    /// <summary>
+    /// The modifier keys held down right now. A question about the keyboard's state, answered without
+    /// the hook being installed: the recent-tab picker asks it to learn when the modifier is let go.
+    /// </summary>
+    HotkeyModifiers HeldModifiers { get; }
+}
+
+/// <summary>Where the pointer is, in physical pixels of the virtual screen. Asked only while "show the sidebar at the screen edge" is on.</summary>
+public interface IPointerProbe
+{
+    /// <summary>Null when Windows will not say (a secure desktop).</summary>
+    (int X, int Y)? Position { get; }
 }
 
 /// <summary>A top-level window of some app. Frames are in physical pixels of the virtual screen.</summary>

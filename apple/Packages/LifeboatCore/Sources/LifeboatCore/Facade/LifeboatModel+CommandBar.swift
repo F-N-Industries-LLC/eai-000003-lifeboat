@@ -12,6 +12,9 @@ public struct CommandBarState: Equatable, Sendable {
     public var results: [CommandBarResult] = []
     /// The index in `results` of the highlighted row. Return acts on it.
     public var selection = 0
+    /// True once the user has moved the highlight with the arrow keys or the pointer. Until then
+    /// the highlight follows the rows: it sits on the row Return should act on.
+    public var hasMovedSelection = false
 
     public init() {}
 
@@ -47,13 +50,19 @@ public extension LifeboatModel {
         state.isOpen = true
         state.query = query
         state.results = CommandBarEngine.search(query, in: commandBarIndex, settings: document.settings)
+        state.selection = CommandBarEngine.defaultSelection(in: state.results, query: query)
+        clearExternalResults()
         commandBar = state
+        markGuideStep(.openCommandBar)
+        scheduleExternalSearch()
         await loadCommandBarArchive()
     }
 
     /// Escape: closes the panel. Nothing else happens (F7 requirement 7).
     func closeCommandBar() {
         guard commandBar.isOpen else { return }
+        clearExternalResults()
+        if openWithMenu?.isFromCommandBar == true { openWithMenu = nil }
         commandBar = CommandBarState()
     }
 
@@ -85,26 +94,40 @@ public extension LifeboatModel {
     // MARK: Typing and moving
 
     /// A keystroke in the search field. The rows are recomputed here, synchronously, from the
-    /// prepared index.
+    /// prepared index. The highlight starts on the row Return should act on: an action the whole
+    /// phrase names, otherwise the first row that is not an action (build document X6). Bookmarks
+    /// and history, when they are on, join a moment later.
     func setCommandBarQuery(_ query: String) {
         guard commandBar.isOpen else { return }
         var state = commandBar
         state.query = query
-        state.results = CommandBarEngine.search(query, in: commandBarIndex, settings: document.settings)
-        state.selection = 0
+        state.results = withExternalResults(CommandBarEngine.search(query, in: commandBarIndex, settings: document.settings), query: query)
+        state.selection = CommandBarEngine.defaultSelection(in: state.results, query: query)
+        state.hasMovedSelection = false
         commandBar = state
+        scheduleExternalSearch()
     }
 
     /// Arrow keys: moves the highlight, stopping at either end.
     func moveCommandBarSelection(by offset: Int) {
         guard commandBar.isOpen, !commandBar.results.isEmpty else { return }
         commandBar.selection = min(max(0, commandBar.selection + offset), commandBar.results.count - 1)
+        commandBar.hasMovedSelection = true
     }
 
     /// Highlights a row, for the pointer.
     func selectCommandBarResult(id: String) {
         guard let index = commandBar.results.firstIndex(where: { $0.id == id }) else { return }
         commandBar.selection = index
+        commandBar.hasMovedSelection = true
+    }
+
+    /// The command Return would run right now without the user having moved: one the whole query
+    /// names. Nil when Return would do something else.
+    var commandNamedByQuery: CommandDescriptor? {
+        guard commandBar.isOpen, let result = commandBar.results.first(where: \.isWholeMatch),
+              case .command(let id) = result.target else { return nil }
+        return commands.command(id)?.descriptor
     }
 
     // MARK: Return
@@ -181,12 +204,26 @@ public extension LifeboatModel {
     }
 
     private func recomputeCommandBarResults() {
+        applyCommandBarResults(keepingSelection: true)
+    }
+
+    /// Computes the rows again for what is typed. The highlight stays on the row it was on when
+    /// the user put it there; otherwise it goes to the row Return should act on.
+    internal func applyCommandBarResults(keepingSelection: Bool) {
+        guard commandBar.isOpen else { return }
         let selected = commandBar.selectedResult?.id
-        let results = CommandBarEngine.search(commandBar.query, in: commandBarIndex, settings: document.settings)
+        let query = commandBar.query
+        let results = withExternalResults(CommandBarEngine.search(query, in: commandBarIndex, settings: document.settings), query: query)
         guard results != commandBar.results else { return }
         var state = commandBar
         state.results = results
-        state.selection = selected.flatMap { id in results.firstIndex { $0.id == id } } ?? min(state.selection, max(0, results.count - 1))
+        if keepingSelection, state.hasMovedSelection, let index = selected.flatMap({ id in results.firstIndex { $0.id == id } }) {
+            state.selection = index
+        } else if state.hasMovedSelection {
+            state.selection = min(state.selection, max(0, results.count - 1))
+        } else {
+            state.selection = CommandBarEngine.defaultSelection(in: results, query: query)
+        }
         commandBar = state
     }
 
@@ -265,7 +302,8 @@ public extension LifeboatModel {
         for row in commandRows(for: .none) where row.isEnabled {
             guard commands.command(row.id)?.showsInCommandBar == true else { continue }
             actions.append(CommandBarIndex.Candidate(target: .command(row.id), title: row.title, subtitle: row.category,
-                                                     detail: row.shortcut?.displayString, shortcut: row.shortcut))
+                                                     detail: row.shortcut?.displayString, shortcut: row.shortcut,
+                                                     aliases: commands.command(row.id)?.descriptor.aliases ?? []))
         }
         commandBarIndex.setLive(openTabs: openTabs, pinned: pinned, actions: actions)
     }

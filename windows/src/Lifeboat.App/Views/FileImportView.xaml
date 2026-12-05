@@ -1,0 +1,89 @@
+<UserControl x:Class="Lifeboat.App.Views.FileImportView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Lifeboat.App.ViewModels;assembly=Lifeboat.App.ViewModels"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:FileImportViewModel}">
+    <Grid Margin="28,24,28,20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <StackPanel Grid.Row="0">
+            <TextBlock Text="Import a bookmarks file" Style="{StaticResource Lb.Text.Heading}" AutomationProperties.HeadingLevel="Level1" />
+            <TextBlock Text="{Binding Explanation}" Style="{StaticResource Lb.Text.Body}" Margin="0,6,0,0" />
+            <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                <Button Content="Choose a file…" Command="{Binding ChooseFileCommand}" MinWidth="130" MinHeight="32" />
+                <TextBlock Text="{Binding FilePath}" Style="{StaticResource Lb.Text.Note}" VerticalAlignment="Center" Margin="12,0,0,0" TextTrimming="CharacterEllipsis"
+                           Visibility="{Binding HasFile, Converter={StaticResource Lb.Show}}" />
+            </StackPanel>
+            <!-- A file that cannot be read is refused with the part named, and nothing changes. -->
+            <Border Style="{StaticResource Lb.Card}" Margin="0,12,0,0" Visibility="{Binding HasProblem, Converter={StaticResource Lb.Show}}">
+                <TextBlock Text="{Binding Problem}" Style="{StaticResource Lb.Text.Body}" AutomationProperties.LiveSetting="Assertive" />
+            </Border>
+        </StackPanel>
+
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Focusable="False" Margin="0,12,0,0">
+            <StackPanel>
+                <!-- A bookmarks file goes into one Space, chosen here. -->
+                <StackPanel Visibility="{Binding IsBookmarks, Converter={StaticResource Lb.Show}}">
+                    <TextBlock Text="Import into this Space" Style="{StaticResource Lb.Text.Section}" />
+                    <ComboBox ItemsSource="{Binding TargetSpaces}" SelectedItem="{Binding TargetSpace, Mode=TwoWay}" DisplayMemberPath="Name" MinHeight="32"
+                              HorizontalAlignment="Left" MinWidth="260" Margin="0,4,0,0" AutomationProperties.Name="Space to import into"
+                              Visibility="{Binding HasTargetSpaces, Converter={StaticResource Lb.Show}}" />
+                </StackPanel>
+                <!-- A Spaces export brings its own Spaces, each with a tick. -->
+                <ItemsControl ItemsSource="{Binding Spaces}" Focusable="False" AutomationProperties.Name="Spaces in the file"
+                              Visibility="{Binding IsSpaces, Converter={StaticResource Lb.Show}}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="{x:Type vm:ImportSpaceRowViewModel}">
+                            <StackPanel Margin="0,4">
+                                <CheckBox IsChecked="{Binding IsTicked, Mode=TwoWay}" Content="{Binding Name}" AutomationProperties.Name="{Binding AutomationName}" MinHeight="24" />
+                                <TextBlock Text="{Binding ProfileText}" Style="{StaticResource Lb.Text.Note}" Margin="24,0,0,0"
+                                           Visibility="{Binding HasProfile, Converter={StaticResource Lb.Show}}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <ItemsControl ItemsSource="{Binding Summary}" Focusable="False" Margin="0,12,0,0" AutomationProperties.Name="What importing would do">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding}" Style="{StaticResource Lb.Text.Body}" Margin="0,2" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <ItemsControl ItemsSource="{Binding Preview}" Focusable="False" Margin="0,12,0,0" AutomationProperties.Name="What would be added"
+                              Visibility="{Binding HasPreview, Converter={StaticResource Lb.Show}}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="{x:Type vm:ImportPreviewLine}">
+                            <Grid Margin="0,2" AutomationProperties.Name="{Binding AutomationName}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Border Grid.Column="0" Width="{Binding Indent}" />
+                                <TextBlock Grid.Column="1" Text="{Binding Glyph}" Margin="0,0,8,0" Foreground="{DynamicResource Lb.SubtleText}" />
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding Detail}" Style="{StaticResource Lb.Text.Note}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                                               Visibility="{Binding HasDetail, Converter={StaticResource Lb.Show}}" />
+                                </StackPanel>
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Text="{Binding PreviewNote}" Style="{StaticResource Lb.Text.Note}" Margin="0,6,0,0"
+                           Visibility="{Binding HasPreviewNote, Converter={StaticResource Lb.Show}}" />
+            </StackPanel>
+        </ScrollViewer>
+
+        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
+            <Button Content="Cancel" Command="{Binding CancelCommand}" IsCancel="True" MinWidth="96" MinHeight="32" />
+            <Button Content="Import" Command="{Binding ImportCommand}" IsDefault="True" Style="{StaticResource Lb.AccentButton}" MinWidth="96" MinHeight="32" Margin="8,0,0,0" />
+        </StackPanel>
+    </Grid>
+</UserControl>

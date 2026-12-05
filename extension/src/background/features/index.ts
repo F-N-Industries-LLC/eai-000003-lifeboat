@@ -7,11 +7,16 @@ import type { FeatureModule } from '../feature';
 import { archiveFeature } from './archive';
 import { commandBarFeature, quickKeysFeature } from './command-bar';
 import { boostsFeature } from './boosts';
+import { browserSourcesFeature } from './browser-sources';
+import { diagnosticsFeature, guideFeature } from './guide';
+import { handoffFeature } from './handoff';
 import { arcImportFeature, backupFeature } from './import-export';
 import { mediaFeature } from './media';
 import { miniWindowFeature } from './mini-window';
+import { multiSelectFeature } from './multi-select';
 import { pairingFeature } from './pairing';
 import { peekFeature } from './peek';
+import { recentTabsFeature } from './recent-tabs';
 import { routingFeature } from './routing';
 import { sidebarFeature } from './sidebar';
 import { spacesFeature } from './spaces';
@@ -32,4 +37,11 @@ export const FEATURES: readonly FeatureModule[] = [
   boostsFeature,
   mediaFeature,
   pairingFeature,
+  // The additions of build document section X.
+  recentTabsFeature,
+  multiSelectFeature,
+  handoffFeature,
+  browserSourcesFeature,
+  guideFeature,
+  diagnosticsFeature,
 ];

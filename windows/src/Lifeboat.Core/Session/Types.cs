@@ -74,6 +74,8 @@ public sealed class DeviceState
     [JsonPropertyName("tabs")] public List<DormantTab> Tabs { get; set; } = [];
     [JsonPropertyName("dormant")] public List<DormantTab> Dormant { get; set; } = [];
     [JsonPropertyName("windows")] public List<WindowAssignment> Windows { get; set; } = [];
+    /// <summary>The first-run guide: what is ticked, and whether it was dismissed (X9 item 7).</summary>
+    [JsonPropertyName("guide")] public GuideState? Guide { get; set; }
 }
 
 /// <summary>A mini window Lifeboat opened (F5).</summary>

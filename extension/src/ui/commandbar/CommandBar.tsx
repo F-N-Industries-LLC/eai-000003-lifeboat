@@ -15,7 +15,9 @@ import { applyTheme, useAccess, useStored } from '../shared/hooks';
 import { ArchiveIcon, BoltIcon, GlobeIcon, SearchIcon } from '../shared/icons';
 import { SiteIcon, SiteIcons } from '../shared/site-icon';
 import type { Result } from './results';
-import { buildResults, defaultSelection, groupResults } from './results';
+import { searchBookmarks, searchHistory, sourceOn } from '../../platform/browser-sources';
+import type { BrowserHit } from './results';
+import { buildResults, defaultSelection, groupResults, TYPED_LIMITS } from './results';
 
 export interface Origin {
   tabId: number | null;
@@ -50,7 +52,32 @@ export function CommandBar({ initial, origin, surface }: BarProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
 
-  const results = useMemo(() => buildResults(query, { doc, live, archive, caps, origin, shortcuts }), [query, doc, live, archive, caps, origin, shortcuts]);
+  // What the browser's own bookmarks and history searches said for a query (X9.2). Asked afresh each time; nothing is kept.
+  const [found, setFound] = useState<{ query: string; bookmarks?: BrowserHit[]; history?: BrowserHit[] }>({ query: '' });
+  useEffect(() => {
+    const text = query.trim();
+    let alive = true;
+    if (!text) {
+      setFound({ query: '' });
+      return;
+    }
+    void (async () => {
+      const [bookmarksOn, historyOn] = await Promise.all([sourceOn(doc.settings, 'bookmarks'), sourceOn(doc.settings, 'history')]);
+      if (!bookmarksOn && !historyOn) return;
+      // More than will be shown, because pages already listed as tabs or pinned items are left out.
+      const [bookmarks, history] = await Promise.all([bookmarksOn ? searchBookmarks(text, (TYPED_LIMITS.bookmarks ?? 5) * 4) : undefined, historyOn ? searchHistory(text, (TYPED_LIMITS.history ?? 5) * 4) : undefined]);
+      if (alive) setFound({ query: text, ...(bookmarks ? { bookmarks } : {}), ...(history ? { history } : {}) });
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [query, doc.settings]);
+  const sources = found.query === query.trim() ? found : { query: '' };
+
+  const results = useMemo(
+    () => buildResults(query, { doc, live, archive, caps, origin, shortcuts, ...(sources.bookmarks ? { bookmarks: sources.bookmarks } : {}), ...(sources.history ? { history: sources.history } : {}) }),
+    [query, doc, live, archive, caps, origin, shortcuts, sources.bookmarks, sources.history],
+  );
   const sections = useMemo(() => groupResults(results), [results]);
   // Until the user moves, Return acts on a command only when the whole query names it (X6).
   const selected = chosen ?? defaultSelection(results, query);

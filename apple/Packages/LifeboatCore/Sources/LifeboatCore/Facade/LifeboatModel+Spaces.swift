@@ -233,7 +233,13 @@ public extension LifeboatModel {
         let ordered = document.sortedSpaces
         guard !ordered.isEmpty else { return }
         let current = ordered.firstIndex { $0.id == session.activeSpaceID } ?? 0
-        let next = ((current + offset) % ordered.count + ordered.count) % ordered.count
+        var next = current + offset
+        if document.settings.spaceWrapAround {
+            next = (next % ordered.count + ordered.count) % ordered.count
+        } else {
+            // Without wrap-around the ends are ends: going past the last Space stays on it.
+            next = min(max(0, next), ordered.count - 1)
+        }
         guard ordered[next].id != session.activeSpaceID else { return }
         try await activateSpace(ordered[next].id)
     }
@@ -252,24 +258,33 @@ public extension LifeboatModel {
     /// original tab is closed.
     func moveTab(_ ref: TabRef, toSpace id: SpaceID) async throws {
         try require(.spaces)
-        guard let tab = session.tab(ref) else { throw LifeboatError.tabNotFound }
         let target = try space(id)
-        guard tab.spaceId != id else { return }
+        guard let undo = try await relocate(ref, to: target) else { return }
+        registerBrowserUndo("Move tab to “\(target.name)”") { [weak self] in
+            await undo()
+            self?.refresh()
+        }
+    }
+
+    /// Moves one tab to a Space and returns what puts it back, or nil when it was there already.
+    /// The caller registers the undo, so that moving several tabs is one action.
+    internal func relocate(_ ref: TabRef, to target: Space) async throws -> (@MainActor @Sendable () async -> Void)? {
+        guard let tab = session.tab(ref) else { throw LifeboatError.tabNotFound }
+        let id = target.id
+        guard tab.spaceId != id else { return nil }
         let targetProfile = (session.capabilities(of: target.homeBrowser)?.profiles ?? false) ? target.profile : nil
         let sameProfile = targetProfile == nil || session.knownProfile(of: ref) == targetProfile
         let previousSpace = tab.spaceId
+        let session = self.session
 
         if tab.browser == target.homeBrowser, sameProfile {
             // A pinned item belongs to its Space, so a tab that changes Space is no longer its tab.
             if let itemID = tab.itemId, document.item(itemID)?.kind != .favorite { session.link(ref, to: nil) }
             session.assign(ref, to: id)
-            let session = self.session
-            registerBrowserUndo("Move tab to “\(target.name)”") { [weak self] in
+            return {
                 if let previousSpace { session.assign(ref, to: previousSpace) }
                 if let itemID = tab.itemId { session.link(ref, to: itemID) }
-                self?.refresh()
             }
-            return
         }
         guard let url = URL(string: tab.url), AddressNormalizer.isWebAddress(tab.url) else {
             throw LifeboatError.invalidAddress(tab.url)
@@ -277,11 +292,9 @@ public extension LifeboatModel {
         // Open first, close after: the page is never without a tab.
         let reopened = try await session.open(url, in: id, activate: false, restoring: (tab.customTitle, tab.lastViewed))
         let closed = try await session.close([ref], archiving: nil)
-        let session = self.session
-        registerBrowserUndo("Move tab to “\(target.name)”") { [weak self] in
+        return {
             await session.reopen(closed)
             if let reopened { _ = try? await session.close([reopened], archiving: nil) }
-            self?.refresh()
         }
     }
 }

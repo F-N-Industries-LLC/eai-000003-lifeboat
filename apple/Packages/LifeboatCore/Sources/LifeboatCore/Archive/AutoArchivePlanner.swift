@@ -1,3 +1,4 @@
+import BrowserDriverKit
 import Foundation
 
 /// Decides which open tabs are due for the archive (F8 requirements 1 to 3). Pure: tabs, periods
@@ -25,6 +26,25 @@ public enum AutoArchivePlanner {
             guard let due = dueDate(of: tab, periods: periods) else { return false }
             return due <= now
         }.sorted { $0.lastViewed != $1.lastViewed ? $0.lastViewed < $1.lastViewed : $0.ref.id < $1.ref.id }
+    }
+
+    /// The same check with what a paired extension reports taken into account (build document X7):
+    /// a tab that is playing audio is never due, and the two tabs of a split view are due together
+    /// or not at all.
+    ///
+    /// - Parameters:
+    ///   - playing: the tabs that are making sound or have a player that is playing.
+    ///   - splitPartners: for each tab shown side by side with another, that other tab.
+    public static func dueTabs(_ tabs: [LiveTab], periods: [SpaceID: ArchivePeriod], now: Date, playing: Set<TabRef>,
+                               splitPartners: [TabRef: TabRef]) -> [LiveTab] {
+        let due = dueTabs(tabs, periods: periods, now: now).filter { !playing.contains($0.ref) }
+        guard !splitPartners.isEmpty else { return due }
+        let dueRefs = Set(due.map(\.ref))
+        return due.filter { tab in
+            guard let partner = splitPartners[tab.ref] else { return true }
+            // The partner must be going too: due itself, and not playing.
+            return dueRefs.contains(partner)
+        }
     }
 
     /// The next moment a tab becomes due, for a scheduler that wants to sleep until then.

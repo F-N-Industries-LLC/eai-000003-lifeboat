@@ -266,6 +266,9 @@ public final class DocumentStore {
             for index in draft.items.indices where patch.items[draft.items[index].id] != nil { draft.items[index].updatedAt = now }
             for index in draft.rules.indices where patch.rules[draft.rules[index].id] != nil { draft.rules[index].updatedAt = now }
             for index in draft.boosts.indices where patch.boosts[draft.boosts[index].id] != nil { draft.boosts[index].updatedAt = now }
+            // Settings have no record of their own: each one that changed is stamped by name, so
+            // that a paired extension can merge them key by key.
+            draft.settings.stampChanges(since: document.settings, at: now)
         }
 
         if options.recordsTombstones {

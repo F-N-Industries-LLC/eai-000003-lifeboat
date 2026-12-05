@@ -13,7 +13,13 @@ public extension LifeboatModel {
         guard let handler = command.handler, command.isAvailable(self, context) else {
             throw LifeboatError.commandUnavailable(command.descriptor.title)
         }
-        try await handler(self, context)
+        do {
+            try await handler(self, context)
+        } catch {
+            diagnostics.record(.commandFailed, DiagnosticField(.command, .command(commandID)), DiagnosticField(.kind, .code(DiagnosticCode(kindOf: error))))
+            throw error
+        }
+        diagnostics.record(.commandRun, DiagnosticField(.command, .command(commandID)))
         refresh()
     }
 
@@ -116,8 +122,9 @@ enum StandardCommands {
         case ID.sidebarToggle:
             return make(descriptor) { model, _ in model.toggleSidebar() }
         case ID.sidebarClear:
+            // With more than a handful of tabs it first says how many it will archive (X9 item 4).
             return make(descriptor, when: { model, context in (context.space ?? model.activeSpaceID) != nil }) { model, context in
-                try await model.clearOpenTabs(in: context.space)
+                try await model.requestClear(in: context.space)
             }
         case ID.sidebarDockLeft:
             return make(descriptor, when: { model, _ in model.settings.sidebarMode != .dockedLeft }) { model, _ in
@@ -350,6 +357,56 @@ enum StandardCommands {
                 guard let ref = context.tab ?? model.currentTab?.ref else { throw LifeboatError.noCurrentTab }
                 try await model.swapSplit(ref)
             }
+
+        // Build document section X
+        case ID.sidebarToggleCompact:
+            return make(descriptor) { model, _ in try model.toggleCompactSidebar() }
+        case ID.sidebarSelectAll:
+            return make(descriptor, when: { model, context in
+                guard let space = context.space ?? model.activeSpaceID else { return false }
+                return !model.session.openTabs(in: space).isEmpty
+            }) { model, context in
+                model.selectAllOpenTabs(in: context.space)
+            }
+        case ID.tabTogglePin:
+            return make(descriptor, when: { model, context in
+                guard let tab = model.commandTab(context) else { return false }
+                return tab.itemId != nil || (tab.spaceId != nil && !tab.isInMiniWindow)
+            }) { model, context in
+                guard let tab = model.commandTab(context) else { throw LifeboatError.noCurrentTab }
+                try model.togglePin(tab.ref)
+            }
+        case ID.tabNextInSpace:
+            return make(descriptor, when: { model, _ in model.canStepTabInSpace }) { model, _ in try await model.activateNextTabInSpace() }
+        case ID.tabPreviousInSpace:
+            return make(descriptor, when: { model, _ in model.canStepTabInSpace }) { model, _ in try await model.activatePreviousTabInSpace() }
+        case ID.tabShowRecent:
+            return make(descriptor, when: { model, _ in
+                model.recentTabPicker != nil || model.session.allTabs.count > 1
+                    || (model.session.allTabs.count == 1 && model.currentTab == nil)
+            }) { model, _ in
+                try model.showRecentTabs()
+            }
+        case ID.tabOpenInBrowser:
+            // With a browser named the tab opens there at once; without one the choices are shown.
+            return make(descriptor, when: { model, context in
+                guard let tab = model.commandTab(context) else { return false }
+                return !model.openWithChoices(for: .tab(tab.ref), includingMiniWindow: false).isEmpty
+            }) { model, context in
+                guard let tab = model.commandTab(context) else { throw LifeboatError.noCurrentTab }
+                if let browser = context.browser {
+                    let target: OpenWithTarget = context.profile.map { .profile(browser: browser, directory: $0) } ?? .browser(browser)
+                    try await model.open(.tab(tab.ref), with: target)
+                } else {
+                    try model.beginOpenWith(.tab(tab.ref), includingMiniWindow: false)
+                }
+            }
+        case ID.importBookmarks:
+            return make(descriptor) { model, _ in model.showAuxiliaryPanel(.bookmarksImport) }
+        case ID.helpGuide:
+            return make(descriptor) { model, _ in try model.showGuide() }
+        case ID.helpRevealLog:
+            return make(descriptor) { model, _ in try model.revealDiagnosticsLog() }
 
         default:
             return nil

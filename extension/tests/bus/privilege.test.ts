@@ -24,6 +24,7 @@ const CONTENT_SCRIPT_MAY_ASK = [
   'peek.hold',
   'peek.open',
   'peek.split',
+  'recent.release',
 ];
 
 const OWN = 'chrome-extension://lifeboat-test-extension-id';

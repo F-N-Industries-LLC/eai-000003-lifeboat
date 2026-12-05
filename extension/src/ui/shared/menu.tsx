@@ -10,6 +10,8 @@ export interface MenuItem {
   separated?: boolean;
   /** The key that does the same thing, shown at the right. */
   hint?: string;
+  /** A second, quieter line: why an entry cannot be used, for instance. */
+  note?: string;
 }
 
 export interface MenuState {
@@ -102,7 +104,14 @@ export function Menu({ menu, onClose }: { menu: MenuState; onClose: () => void }
           onClick={() => choose(item)}
           onPointerEnter={() => !item.disabled && setCurrent(index)}
         >
-          <span>{item.label}</span>
+          {item.note ? (
+            <span class="menu-text">
+              <span>{item.label}</span>
+              <small class="menu-note">{item.note}</small>
+            </span>
+          ) : (
+            <span>{item.label}</span>
+          )}
           {item.hint ? <kbd>{item.hint}</kbd> : null}
         </button>
       ))}

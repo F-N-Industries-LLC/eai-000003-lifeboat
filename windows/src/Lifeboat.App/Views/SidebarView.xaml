@@ -7,7 +7,7 @@
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=vm:SidebarViewModel}"
              Foreground="{DynamicResource Lb.Text}"
-             FontSize="13"
+             FontSize="{Binding RowFontSize}"
              UseLayoutRounding="True"
              PreviewKeyDown="OnPreviewKeyDown">
     <UserControl.Resources>
@@ -16,6 +16,9 @@
         <Style x:Key="SidebarRow" TargetType="ListBoxItem" BasedOn="{StaticResource Lb.Row}" d:DataContext="{d:DesignInstance Type=vm:ItemRowViewModel}">
             <Setter Property="MinHeight" Value="32" />
             <Setter Property="AutomationProperties.Name" Value="{Binding AutomationName}" />
+            <!-- Resting the pointer on a collapsed folder previews what is in it (X5 item 3). -->
+            <EventSetter Event="MouseEnter" Handler="Row_MouseEnter" />
+            <EventSetter Event="MouseLeave" Handler="Row_MouseLeave" />
             <Style.Triggers>
                 <DataTrigger Binding="{Binding DataContext.IsCompact, RelativeSource={RelativeSource AncestorType=ListBox}}" Value="True">
                     <Setter Property="MinHeight" Value="26" />
@@ -31,6 +34,16 @@
                     <Setter Property="MinHeight" Value="26" />
                 </DataTrigger>
             </Style.Triggers>
+        </Style>
+
+        <Style x:Key="DrawerRow" TargetType="ListBoxItem" BasedOn="{StaticResource Lb.Row}" d:DataContext="{d:DesignInstance Type=vm:SpaceTileViewModel}">
+            <Setter Property="MinHeight" Value="32" />
+            <Setter Property="AutomationProperties.Name" Value="{Binding AutomationName}" />
+        </Style>
+
+        <Style x:Key="PreviewRow" TargetType="ListBoxItem" BasedOn="{StaticResource Lb.Row}" d:DataContext="{d:DesignInstance Type=vm:ItemRowViewModel}">
+            <Setter Property="MinHeight" Value="30" />
+            <Setter Property="AutomationProperties.Name" Value="{Binding AutomationName}" />
         </Style>
 
         <Style x:Key="FavoriteTile" TargetType="ListBoxItem" BasedOn="{StaticResource Lb.Row}" d:DataContext="{d:DesignInstance Type=vm:ItemRowViewModel}">
@@ -104,6 +117,10 @@
                     <Setter TargetName="IconBd" Property="Background" Value="Transparent" />
                     <Setter TargetName="TitleText" Property="FontWeight" Value="SemiBold" />
                 </DataTrigger>
+                <!-- Icons only (X5 item 1): the title stays in the tooltip and for screen readers. -->
+                <DataTrigger Binding="{Binding DataContext.IsCompact, RelativeSource={RelativeSource AncestorType=ItemsControl}}" Value="True">
+                    <Setter TargetName="TitleText" Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
                 <MultiDataTrigger>
                     <MultiDataTrigger.Conditions>
                         <Condition Binding="{Binding IsOpen}" Value="True" />
@@ -151,7 +168,7 @@
                             <TextBlock Text="{Binding PartnerIcon}" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                     </StackPanel>
-                    <Grid Grid.Column="1" VerticalAlignment="Center">
+                    <Grid x:Name="Titles" Grid.Column="1" VerticalAlignment="Center">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
@@ -188,7 +205,58 @@
                 <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
                     <Setter TargetName="CloseButton" Property="Visibility" Value="Visible" />
                 </DataTrigger>
+                <!-- One of several selected tabs (X9 item 3): a fill and an outline, so it shows in a contrast theme too. -->
+                <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                    <Setter TargetName="RowBd" Property="Background" Value="{DynamicResource Lb.Hover}" />
+                    <Setter TargetName="RowBd" Property="BorderBrush" Value="{DynamicResource Lb.Accent}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding DataContext.IsCompact, RelativeSource={RelativeSource AncestorType=ItemsControl}}" Value="True">
+                    <Setter TargetName="Titles" Property="Visibility" Value="Collapsed" />
+                    <Setter TargetName="CloseButton" Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
             </DataTemplate.Triggers>
+        </DataTemplate>
+
+        <!-- A Space in the drawer: its mark, its name, and the keys' way of reordering. -->
+        <DataTemplate x:Key="SpaceDrawerRowTemplate" DataType="{x:Type vm:SpaceTileViewModel}">
+            <Grid Margin="6,4">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Grid Grid.Column="0" Width="24" Height="24" Margin="0,0,10,0">
+                    <Ellipse Fill="{Binding Color, Converter={StaticResource Lb.HexBrush}}" />
+                    <TextBlock Text="{Binding Icon}" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"
+                               Foreground="{Binding Color, Converter={StaticResource Lb.OnColor}}" />
+                </Grid>
+                <TextBlock x:Name="NameText" Grid.Column="1" Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                <StackPanel Grid.Column="2" Orientation="Horizontal">
+                    <Button Style="{StaticResource Lb.IconButton}" Width="24" Height="24" FontSize="10" Content="&#xE70E;" Focusable="False"
+                            AutomationProperties.Name="Move this Space up" ToolTip="Move up"
+                            Command="{Binding DataContext.MoveSpaceUpCommand, RelativeSource={RelativeSource AncestorType=ListBox}}" CommandParameter="{Binding}" />
+                    <Button Style="{StaticResource Lb.IconButton}" Width="24" Height="24" FontSize="10" Content="&#xE70D;" Focusable="False"
+                            AutomationProperties.Name="Move this Space down" ToolTip="Move down"
+                            Command="{Binding DataContext.MoveSpaceDownCommand, RelativeSource={RelativeSource AncestorType=ListBox}}" CommandParameter="{Binding}" />
+                </StackPanel>
+            </Grid>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding IsActive}" Value="True">
+                    <Setter TargetName="NameText" Property="FontWeight" Value="SemiBold" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+
+        <!-- A line of the getting-started guide (X9 item 7). -->
+        <DataTemplate x:Key="GuideLineTemplate" DataType="{x:Type vm:GuideLineViewModel}">
+            <Button Style="{StaticResource Lb.GhostButton}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Margin="0,1"
+                    AutomationProperties.Name="{Binding AutomationName}" ToolTip="{Binding Hint}"
+                    Command="{Binding DataContext.RunGuideStepCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="{Binding Mark}" Width="18" />
+                    <TextBlock Text="{Binding Title}" />
+                </StackPanel>
+            </Button>
         </DataTemplate>
 
         <!-- A Space in the switcher: its colour and its icon. The current one wears a ring. -->
@@ -268,16 +336,48 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <Border Grid.Column="0" Width="30" Height="30" CornerRadius="9" Background="{DynamicResource Lb.Accent}" Margin="0,0,10,0">
-                    <TextBlock Text="{Binding SpaceIcon}" Foreground="{DynamicResource Lb.OnAccent}" FontSize="14" FontWeight="SemiBold"
-                               HorizontalAlignment="Center" VerticalAlignment="Center" />
-                </Border>
-                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                <!-- The Space mark opens the Space drawer (X5 item 5): switch, reorder, add. -->
+                <Button x:Name="SpaceMark" Grid.Column="0" Style="{StaticResource Lb.IconButton}" Width="30" Height="30" Margin="0,0,10,0"
+                        Command="{Binding ToggleSpaceDrawerCommand}" AutomationProperties.Name="Spaces" AutomationProperties.HelpText="{Binding SpaceName}"
+                        ToolTip="Spaces: switch, reorder, add">
+                    <Border Width="30" Height="30" CornerRadius="9" Background="{DynamicResource Lb.Accent}">
+                        <TextBlock Text="{Binding SpaceIcon}" Foreground="{DynamicResource Lb.OnAccent}" FontFamily="Segoe UI" FontSize="14" FontWeight="SemiBold"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                </Button>
+                <Popup x:Name="SpaceDrawer" Grid.Column="0" PlacementTarget="{Binding ElementName=SpaceMark}" Placement="Bottom" StaysOpen="False"
+                       AllowsTransparency="True" IsOpen="{Binding IsSpaceDrawerOpen, Mode=TwoWay}">
+                    <Border Background="{DynamicResource Lb.Surface}" BorderBrush="{DynamicResource Lb.Divider}" BorderThickness="1" CornerRadius="8" Padding="6"
+                            MinWidth="240" MaxHeight="420">
+                        <StackPanel>
+                            <ListBox x:Name="DrawerList" Style="{StaticResource Lb.List}" ItemsSource="{Binding Spaces}" MaxHeight="340"
+                                     ItemContainerStyle="{StaticResource DrawerRow}" ItemTemplate="{StaticResource SpaceDrawerRowTemplate}"
+                                     AutomationProperties.Name="Spaces, in order" AllowDrop="True" DragOver="Drawer_DragOver" Drop="Drawer_Drop"
+                                     PreviewMouseLeftButtonDown="Drawer_PreviewMouseLeftButtonDown" PreviewMouseMove="Drawer_PreviewMouseMove"
+                                     PreviewMouseLeftButtonUp="Drawer_PreviewMouseLeftButtonUp" KeyDown="Drawer_KeyDown" />
+                            <Button Style="{StaticResource Lb.GhostButton}" Content="New Space…" Command="{Binding NewSpaceCommand}" HorizontalAlignment="Stretch"
+                                    Margin="0,4,0,0" Click="DrawerButton_Click" />
+                        </StackPanel>
+                    </Border>
+                </Popup>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Visibility="{Binding IsFull, Converter={StaticResource Lb.Show}}">
                     <TextBlock Text="{Binding SpaceName}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
                                AutomationProperties.HeadingLevel="Level1" />
                     <TextBlock Text="{Binding SpaceSubtitle}" Style="{StaticResource Lb.Text.Subtle}" />
                 </StackPanel>
-                <StackPanel Grid.Column="2" Orientation="Horizontal">
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Visibility="{Binding IsFull, Converter={StaticResource Lb.Show}}">
+                    <!-- Where the sidebar sits (X5 item 4), and icons only (X5 item 1). -->
+                    <Button Style="{StaticResource Lb.IconButton}" Content="&#xE8A0;" Command="{Binding DockLeftCommand}"
+                            AutomationProperties.Name="Dock the sidebar to the left of the browser" ToolTip="Dock left"
+                            Visibility="{Binding IsDockedLeft, Converter={StaticResource Lb.Hide}}" />
+                    <Button Style="{StaticResource Lb.IconButton}" Content="&#xE90D;" Command="{Binding DockRightCommand}"
+                            AutomationProperties.Name="Dock the sidebar to the right of the browser" ToolTip="Dock right"
+                            Visibility="{Binding IsDockedRight, Converter={StaticResource Lb.Hide}}" />
+                    <Button Style="{StaticResource Lb.IconButton}" Content="&#xE8A7;" Command="{Binding FloatCommand}"
+                            AutomationProperties.Name="Float the sidebar in its own window" ToolTip="Float"
+                            Visibility="{Binding IsFloating, Converter={StaticResource Lb.Hide}}" />
+                    <Button Style="{StaticResource Lb.IconButton}" Content="&#xE89F;" Command="{Binding ToggleCompactCommand}"
+                            AutomationProperties.Name="Show icons only" ToolTip="Icons only" />
                     <Button Style="{StaticResource Lb.IconButton}" Content="&#xE721;" Command="{Binding OpenCommandBarCommand}"
                             AutomationProperties.Name="Open the command bar" AutomationProperties.HelpText="{Binding CommandBarShortcutText}"
                             ToolTip="Find a tab or run a command" />
@@ -290,16 +390,37 @@
             </Grid>
         </Border>
 
-        <!-- One sentence when this Space cannot open pages or see tabs, with the one action that fixes it. -->
-        <Border Grid.Row="1" Margin="8,0,8,8" Padding="10,8" CornerRadius="8" Background="{DynamicResource Lb.SurfaceRaised}"
-                BorderBrush="{DynamicResource Lb.Accent}" BorderThickness="1"
-                Visibility="{Binding HasProblem, Converter={StaticResource Lb.Show}}">
-            <StackPanel>
-                <TextBlock Text="{Binding Problem}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-                <Button Style="{StaticResource Lb.AccentButton}" Content="{Binding FixLabel}" Command="{Binding RunFixCommand}" Margin="0,8,0,0"
-                        HorizontalAlignment="Left" Visibility="{Binding HasFix, Converter={StaticResource Lb.Show}}" />
-            </StackPanel>
-        </Border>
+        <StackPanel Grid.Row="1" Visibility="{Binding IsFull, Converter={StaticResource Lb.Show}}">
+            <!-- One sentence when this Space cannot open pages or see tabs, with the one action that fixes it. -->
+            <Border Margin="8,0,8,8" Padding="10,8" CornerRadius="8" Background="{DynamicResource Lb.SurfaceRaised}"
+                    BorderBrush="{DynamicResource Lb.Accent}" BorderThickness="1"
+                    Visibility="{Binding HasProblem, Converter={StaticResource Lb.Show}}">
+                <StackPanel>
+                    <TextBlock Text="{Binding Problem}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                    <Button Style="{StaticResource Lb.AccentButton}" Content="{Binding FixLabel}" Command="{Binding RunFixCommand}" Margin="0,8,0,0"
+                            HorizontalAlignment="Left" Visibility="{Binding HasFix, Converter={StaticResource Lb.Show}}" />
+                </StackPanel>
+            </Border>
+            <!-- The getting-started guide (X9 item 7): ticks itself off; dismissed here, reopened from settings. -->
+            <Border Margin="8,0,8,8" Padding="10,8" CornerRadius="8" Background="{DynamicResource Lb.SurfaceRaised}"
+                    Visibility="{Binding IsGuideVisible, Converter={StaticResource Lb.Show}}">
+                <StackPanel>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="Getting started" FontWeight="SemiBold" VerticalAlignment="Center" AutomationProperties.HeadingLevel="Level2" />
+                        <Button Grid.Column="1" Style="{StaticResource Lb.IconButton}" Width="22" Height="22" FontSize="9" Content="&#xE711;"
+                                Command="{Binding DismissGuideCommand}" AutomationProperties.Name="Hide the getting-started guide"
+                                ToolTip="Hide. Settings can show it again." />
+                    </Grid>
+                    <ItemsControl ItemsSource="{Binding GuideLines}" ItemTemplate="{StaticResource GuideLineTemplate}" Focusable="False"
+                                  AutomationProperties.Name="Getting started" Margin="0,4,0,0" />
+                    <TextBlock Text="{Binding GuideSummary}" Style="{StaticResource Lb.Text.Subtle}" Margin="0,4,0,0" AutomationProperties.LiveSetting="Polite" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
 
         <!-- Favorites: shared by every Space. -->
         <StackPanel Grid.Row="2" Margin="8,0,8,4" Visibility="{Binding HasFavorites, Converter={StaticResource Lb.Show}}">
@@ -356,6 +477,7 @@
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
@@ -366,7 +488,22 @@
                            AutomationProperties.HeadingLevel="Level2" />
                 <Button Grid.Row="1" Grid.Column="1" Style="{StaticResource Lb.GhostButton}" Content="Clear" Command="{Binding ClearCommand}"
                         AutomationProperties.Name="Clear open tabs" AutomationProperties.HelpText="{Binding ClearShortcutText}"
-                        ToolTip="Archive every open tab in this Space except the one in use" />
+                        ToolTip="Archive every open tab in this Space except the one in use"
+                        Visibility="{Binding IsFull, Converter={StaticResource Lb.Show}}" />
+                <!-- Several tabs selected (X9 item 3): what can be done to all of them. One Undo reverses the lot. -->
+                <StackPanel Grid.Row="2" Grid.ColumnSpan="2" Orientation="Horizontal" Margin="0,4,0,0"
+                            Visibility="{Binding HasSelection, Converter={StaticResource Lb.Show}}">
+                    <TextBlock Text="{Binding SelectionText}" Style="{StaticResource Lb.Text.Subtle}" VerticalAlignment="Center" Margin="0,0,8,0"
+                               AutomationProperties.LiveSetting="Polite" />
+                    <Button Style="{StaticResource Lb.IconButton}" Content="&#xE718;" Command="{Binding PinSelectedCommand}"
+                            AutomationProperties.Name="Pin the selected tabs" ToolTip="Pin" />
+                    <Button Style="{StaticResource Lb.IconButton}" Content="&#xE8DE;" Command="{Binding MoveSelectedToSpaceCommand}"
+                            AutomationProperties.Name="Move the selected tabs to a Space" ToolTip="Move to Space…" />
+                    <Button Style="{StaticResource Lb.IconButton}" Content="&#xE74D;" Command="{Binding CloseSelectedCommand}"
+                            AutomationProperties.Name="Close the selected tabs" ToolTip="Close. They go to the archive." />
+                    <Button Style="{StaticResource Lb.IconButton}" Content="&#xE711;" FontSize="10" Command="{Binding ClearSelectionCommand}"
+                            AutomationProperties.Name="Clear the selection" ToolTip="Clear the selection" />
+                </StackPanel>
             </Grid>
         </Border>
 
@@ -390,6 +527,18 @@
                     <Button Style="{StaticResource Lb.GhostButton}" Content="Import from Arc" Command="{Binding ImportFromArcCommand}" />
                 </StackPanel>
             </StackPanel>
+            <!-- What is in the collapsed folder the pointer rests on (X5 item 3). Each line is clicked like its own row. -->
+            <Popup x:Name="FolderPreviewPopup" Placement="Right" StaysOpen="True" AllowsTransparency="True" IsOpen="{Binding HasFolderPreview, Mode=OneWay}">
+                <Border Background="{DynamicResource Lb.Surface}" BorderBrush="{DynamicResource Lb.Divider}" BorderThickness="1" CornerRadius="8" Padding="6"
+                        MinWidth="220" MaxWidth="320" MouseEnter="FolderPreview_MouseEnter" MouseLeave="FolderPreview_MouseLeave">
+                    <StackPanel>
+                        <TextBlock Text="{Binding FolderPreviewTitle}" Style="{StaticResource Lb.Text.Subtle}" Margin="6,2,6,4" />
+                        <ListBox x:Name="FolderPreviewList" Style="{StaticResource Lb.List}" ItemsSource="{Binding FolderPreview}" MaxHeight="320"
+                                 ItemContainerStyle="{StaticResource PreviewRow}" ItemTemplate="{StaticResource ItemRowTemplate}"
+                                 AutomationProperties.Name="In this folder" PreviewMouseLeftButtonUp="FolderPreview_Click" />
+                    </StackPanel>
+                </Border>
+            </Popup>
         </Grid>
 
         <!-- What just happened, the one action that fixes it, and Undo while it can still be undone. -->
@@ -436,7 +585,11 @@
                         <ContextMenu />
                     </ListBox.ContextMenu>
                 </ListBox>
-                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Visibility="{Binding IsCompact, Converter={StaticResource Lb.Show}}">
+                    <Button Style="{StaticResource Lb.IconButton}" Content="&#xE89F;" Command="{Binding ToggleCompactCommand}"
+                            AutomationProperties.Name="Show titles" ToolTip="Show titles" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Visibility="{Binding IsFull, Converter={StaticResource Lb.Show}}">
                     <Button Style="{StaticResource Lb.IconButton}" Content="&#xE710;" Command="{Binding NewSpaceCommand}"
                             AutomationProperties.Name="New Space" ToolTip="New Space" />
                     <Button Style="{StaticResource Lb.IconButton}" Content="&#xE81C;" Command="{Binding OpenArchiveCommand}"

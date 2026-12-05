@@ -96,8 +96,16 @@ public sealed class FakeKeyboardHook : IKeyboardHook
 
     public void Uninstall() => _handler = null;
 
+    /// <summary>What the user is holding down, as the test says.</summary>
+    public HotkeyModifiers HeldModifiers { get; set; }
+
     /// <summary>A key press somewhere on the system. True when the hook swallowed it; false when it passed through or no hook is installed.</summary>
     public bool Press(KeyChord chord) => _handler?.Invoke(chord) ?? false;
+}
+
+public sealed class FakePointerProbe : IPointerProbe
+{
+    public (int X, int Y)? Position { get; set; }
 }
 
 public sealed class FakeNativeWindows : INativeWindows, IWindowEvents, IForegroundProbe

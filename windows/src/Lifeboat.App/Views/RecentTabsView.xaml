@@ -1,0 +1,46 @@
+<UserControl x:Class="Lifeboat.App.Views.RecentTabsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Lifeboat.App.ViewModels;assembly=Lifeboat.App.ViewModels"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:RecentTabsViewModel}">
+    <UserControl.Resources>
+        <Style x:Key="TabRow" TargetType="ListBoxItem" BasedOn="{StaticResource Lb.Row}" d:DataContext="{d:DesignInstance Type=vm:TabChoice}">
+            <Setter Property="AutomationProperties.Name" Value="{Binding AutomationName}" />
+            <EventSetter Event="PreviewMouseLeftButtonUp" Handler="Row_Click" />
+        </Style>
+    </UserControl.Resources>
+    <UserControl.InputBindings>
+        <KeyBinding Key="Enter" Command="{Binding PickCommand}" />
+        <KeyBinding Key="Escape" Command="{Binding CancelCommand}" />
+        <KeyBinding Key="Tab" Command="{Binding NextCommand}" />
+        <KeyBinding Key="Tab" Modifiers="Shift" Command="{Binding PreviousCommand}" />
+    </UserControl.InputBindings>
+    <!-- The recent-tab picker (X9 item 1): hold the modifier, repeat the key, let go to switch. -->
+    <StackPanel Margin="20,16,20,16">
+        <ListBox x:Name="Choices" Style="{StaticResource Lb.List}" ItemsSource="{Binding Tabs}" SelectedItem="{Binding Selected, Mode=TwoWay}"
+                 ItemContainerStyle="{StaticResource TabRow}" MaxHeight="420" AutomationProperties.Name="Recently used tabs" Loaded="Choices_Loaded">
+            <ListBox.ItemTemplate>
+                <DataTemplate DataType="{x:Type vm:TabChoice}">
+                    <Grid Margin="8,6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border Grid.Column="0" Width="24" Height="24" CornerRadius="6" Margin="0,0,10,0" Background="{DynamicResource Lb.SurfaceRaised}">
+                            <TextBlock Text="{Binding Icon}" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource Lb.Text}" />
+                        </Border>
+                        <StackPanel Grid.Column="1">
+                            <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{Binding Place}" Style="{StaticResource Lb.Text.Note}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                                       Visibility="{Binding HasPlace, Converter={StaticResource Lb.Show}}" />
+                        </StackPanel>
+                    </Grid>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+        <TextBlock Text="{Binding Hint}" Style="{StaticResource Lb.Text.Note}" Margin="0,10,0,0" />
+    </StackPanel>
+</UserControl>

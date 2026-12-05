@@ -253,7 +253,7 @@ private struct ArchiveRow: View {
             VStack(alignment: .leading, spacing: 1) {
                 Text(entry.title.isEmpty ? entry.url : entry.title)
                     .font(type.row).foregroundStyle(theme.textPrimary.color).lineLimit(1)
-                Text(ArchiveRow.shortAddress(entry.url))
+                Text(ArchiveText.shortAddress(entry.url))
                     .font(type.caption).foregroundStyle(theme.textTertiary.color).lineLimit(1).truncationMode(.middle)
             }
             Spacer(minLength: LBSpacing.m)
@@ -268,7 +268,7 @@ private struct ArchiveRow: View {
                         Text(entry.spaceName ?? space?.name ?? "No Space")
                             .font(type.caption).foregroundStyle(theme.textSecondary.color)
                     }
-                    Text("\(ArchiveRow.reason(entry.reason)) · \(ArchiveRow.ago(entry.closedAt, now: now))")
+                    Text("\(ArchiveText.reason(entry.reason)) · \(ArchiveText.ago(entry.closedAt, now: now))")
                         .font(type.caption).foregroundStyle(theme.textTertiary.color)
                 }
             }
@@ -302,10 +302,13 @@ private struct ArchiveRow: View {
 
     private func accessibilityLabel(space: Space?) -> String {
         let name = entry.spaceName ?? space?.name ?? "no Space"
-        return "\(entry.title.isEmpty ? entry.url : entry.title), \(name), \(ArchiveRow.reason(entry.reason)) \(ArchiveRow.ago(entry.closedAt, now: now))"
+        return "\(entry.title.isEmpty ? entry.url : entry.title), \(name), \(ArchiveText.reason(entry.reason)) \(ArchiveText.ago(entry.closedAt, now: now))"
     }
+}
 
-    static func reason(_ reason: ArchiveReason) -> String {
+/// How the archive puts things into words. Plain functions, so they are tested without a view.
+enum ArchiveText {
+    nonisolated static func reason(_ reason: ArchiveReason) -> String {
         switch reason {
         case .auto: return "Archived"
         case .manual: return "Closed"
@@ -316,7 +319,7 @@ private struct ArchiveRow: View {
     }
 
     /// "4 minutes ago", "3 hours ago", "yesterday", "5 days ago".
-    static func ago(_ date: Date, now: Date) -> String {
+    nonisolated static func ago(_ date: Date, now: Date) -> String {
         let seconds = max(0, now.timeIntervalSince(date))
         if seconds < 60 { return "just now" }
         let minutes = Int(seconds / 60)
@@ -329,7 +332,7 @@ private struct ArchiveRow: View {
     }
 
     /// The address without its scheme and without a trailing slash.
-    static func shortAddress(_ address: String) -> String {
+    nonisolated static func shortAddress(_ address: String) -> String {
         var text = address
         for scheme in ["https://", "http://"] where text.hasPrefix(scheme) {
             text.removeFirst(scheme.count)

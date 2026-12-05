@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using Lifeboat.Core.ArcImport;
 using Lifeboat.Core.Backup;
+using Lifeboat.Core.Import;
 using Lifeboat.Core.Session;
 
 namespace Lifeboat.App.ViewModels;
@@ -40,7 +41,14 @@ public sealed class ArcSpaceRowViewModel : ObservableObject
         set { if (value is not null && Set(ref _home, value)) _changed(); }
     }
 
-    public string AutomationName => $"Space {Name}, {(IsTicked ? "will be imported" : "left out")}";
+    /// <summary>The Arc profile the Space was on, shown beside it (X1 item 5).</summary>
+    public string ProfileText => $"Arc profile: {Info.ArcProfile}";
+    /// <summary>Said when the file does not say where the Space's pinned tabs are, so it comes in empty (X1 item 2).</summary>
+    public string? Note => Info.NoteText;
+    public bool HasNote => Info.NoteText is not null;
+
+    public string AutomationName =>
+        $"Space {Name}, {ProfileText}, {(IsTicked ? "will be imported" : "left out")}{(HasNote ? ". " + Note : "")}";
 }
 
 public enum ArcImportStep
@@ -79,7 +87,8 @@ public sealed class ArcImportViewModel : ScreenViewModel
         ChooseFileCommand = new RelayCommand(ChooseFile);
         UseFoundCommand = new RelayCommand(p => { if (p is ArcSidebarLocator.Found found) Read(found.SidebarPath, found.BoostsFolder); });
         RetryCommand = new RelayCommand(() => { if (_pendingFile is { } file) Read(file.Path, file.Boosts); });
-        ImportCommand = new RelayCommand(Import, () => _step == ArcImportStep.Preview && _plan is { AddedIds.Count: > 0 });
+        ImportAnywayCommand = new RelayCommand(() => { if (_pendingFile is { } file) Read(file.Path, file.Boosts, evenIfArcIsRunning: true); });
+        ImportCommand = new RelayCommand(Import, () => _step == ArcImportStep.Preview && _plan is { ChangesNothing: false });
         BackCommand = new RelayCommand(() => Step = ArcImportStep.Locate);
         CloseCommand = new RelayCommand(RequestClose);
     }
@@ -117,6 +126,8 @@ public sealed class ArcImportViewModel : ScreenViewModel
     /// <summary>F2 requirement 7: Arc must be quit first, because it may be writing the file.</summary>
     public bool ArcIsRunning { get => _arcIsRunning; private set => Set(ref _arcIsRunning, value); }
     public string ArcRunningMessage => ArcRunningCheck.Message;
+    /// <summary>X1 item 10: Import Anyway is offered, with a note that the copy may be a few seconds old.</summary>
+    public string ImportAnywayNote => ArcRunningCheck.ImportAnywayNote;
 
     public ObservableCollection<ArcSpaceRowViewModel> Spaces { get; } = [];
     /// <summary>What the file holds with the ticked Spaces: "3 Spaces, 40 pinned tabs".</summary>
@@ -129,7 +140,8 @@ public sealed class ArcImportViewModel : ScreenViewModel
         {
             if (_plan is null) return "";
             var added = _plan.Added;
-            if (_plan.AddedIds.Count == 0) return "Everything in this file is already in Lifeboat. There is nothing to import.";
+            if (_plan.ChangesNothing) return "Everything in this file is already in Lifeboat. There is nothing to import.";
+            if (_plan.AddedIds.Count == 0) return "Everything in this file is already in Lifeboat. Importing only notes which items came from Arc, so a later import finds them again.";
             var already = _plan.Preview.Counts.PinnedTabs + _plan.Preview.Counts.Favorites + _plan.Preview.Counts.Folders - added.PinnedTabs - added.Favorites - added.Folders;
             var text = $"This import adds {added.PreviewText()}.";
             return already > 0 ? $"{text} The rest is already in Lifeboat and is left as it is." : text;
@@ -145,6 +157,7 @@ public sealed class ArcImportViewModel : ScreenViewModel
     public RelayCommand ChooseFileCommand { get; }
     public RelayCommand UseFoundCommand { get; }
     public RelayCommand RetryCommand { get; }
+    public RelayCommand ImportAnywayCommand { get; }
     public RelayCommand ImportCommand { get; }
     public RelayCommand BackCommand { get; }
     public RelayCommand CloseCommand { get; }
@@ -168,25 +181,31 @@ public sealed class ArcImportViewModel : ScreenViewModel
         Read(path, folder is null ? null : ArcSidebarLocator.BoostsBeside(folder));
     }
 
-    /// <summary>Read a sidebar file and show its preview. Changes nothing.</summary>
-    public void Read(string path, string? boostsFolder)
+    /// <summary>
+    /// Read a sidebar file and show its preview. Changes nothing, and never writes to Arc's file. While
+    /// Arc is running the user is asked to quit it first, and may choose Import Anyway instead.
+    /// </summary>
+    public void Read(string path, string? boostsFolder, bool evenIfArcIsRunning = false)
     {
         FilePath = path;
         _pendingFile = (path, boostsFolder);
         ArcIsRunning = _services.IsArcRunning();
-        if (ArcIsRunning) return;
+        if (ArcIsRunning && !evenIfArcIsRunning)
+        {
+            Step = ArcImportStep.Locate;
+            return;
+        }
 
-        byte[] bytes;
+        ArcParseOutcome outcome;
         try
         {
-            bytes = File.ReadAllBytes(path);
+            outcome = ArcImporter.ReadFile(path, boostsFolder);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             Fail($"Arc's sidebar file could not be opened. {e.Message} Nothing was changed.");
             return;
         }
-        var outcome = ArcImporter.Parse(bytes, boostsFolder);
         if (!outcome.IsOk)
         {
             Fail(outcome.Message ?? "Arc's sidebar file could not be imported. Nothing was changed.");
@@ -242,9 +261,12 @@ public sealed class ArcImportViewModel : ScreenViewModel
         Skipped(skipped.Boosts, "Boost", "Boosts");
         Skipped(skipped.SplitViews, "split view", "split views");
         Skipped(skipped.Duplicates, "duplicate of an item already imported", "duplicates of items already imported");
+        Skipped(skipped.Orphans, "tab or folder whose own folder is missing from Arc's file", "tabs or folders whose own folder is missing from Arc's file");
         Skipped(skipped.Other, "other entry (a note, a live folder or a page that is not a web address)", "other entries (notes, live folders and pages that are not web addresses)");
-        if (plan.Preview.FavoritesNotPlaced > 0)
-            Summary.Add($"{plan.Preview.FavoritesNotPlaced} favorites beyond the first 12 had no Space to go to and were left out.");
+        foreach (var empty in plan.Preview.Spaces.Where(s => s.NoteText is not null))
+            Summary.Add($"The Space “{empty.Name}” was imported empty: Arc's file does not say where its pinned tabs are.");
+        if (plan.FavoritesNotPlaced > 0)
+            Summary.Add($"{plan.FavoritesNotPlaced} favorites beyond the first 12 had no Space to go to and were left out.");
         Summary.Add("You can undo the whole import with Undo.");
         Step = ArcImportStep.Done;
     }

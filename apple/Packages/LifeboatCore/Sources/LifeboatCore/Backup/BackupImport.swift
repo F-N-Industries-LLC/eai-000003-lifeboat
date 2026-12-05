@@ -104,10 +104,15 @@ public struct MergeOptions: Sendable, Equatable {
     /// Keep `javascriptEnabled` as the incoming record has it. Off for a file import, where a Boost
     /// that has just been imported never arrives with its JavaScript running.
     public var keepJavaScriptEnabled = false
+    /// Merge settings key by key, the later change winning by each side's `settingsUpdatedAt`.
+    /// Used between an app and its paired extension. Off for a file import, where the file's
+    /// settings only fill in what this device has never set.
+    public var mergesSettingsByTime = false
 
-    public init(matchByIDOnly: Bool = false, keepJavaScriptEnabled: Bool = false) {
+    public init(matchByIDOnly: Bool = false, keepJavaScriptEnabled: Bool = false, mergesSettingsByTime: Bool = false) {
         self.matchByIDOnly = matchByIDOnly
         self.keepJavaScriptEnabled = keepJavaScriptEnabled
+        self.mergesSettingsByTime = mergesSettingsByTime
     }
 }
 
@@ -431,8 +436,11 @@ public enum BackupImporter {
             }
         }
 
+        if options.mergesSettingsByTime {
+            result.settings = result.settings.merging(file.settings)
+        }
         // Settings in the file win only for keys the device has never changed from the default.
-        for (key, value) in file.settings.raw {
+        for (key, value) in file.settings.raw where !options.mergesSettingsByTime {
             guard let existing = result.settings.raw[key] else {
                 result.settings.raw[key] = value
                 continue

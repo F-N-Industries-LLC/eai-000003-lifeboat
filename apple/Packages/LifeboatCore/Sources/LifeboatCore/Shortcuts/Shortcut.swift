@@ -217,6 +217,17 @@ public struct CommandCatalog: Sendable, Equatable {
         public static let splitWith = "split.with"
         public static let mediaJump = "media.jump"
         public static let mediaPictureInPicture = "media.pictureInPicture"
+        // Build document section X.
+        public static let sidebarToggleCompact = "sidebar.toggleCompact"
+        public static let sidebarSelectAll = "sidebar.selectAll"
+        public static let tabTogglePin = "tab.togglePin"
+        public static let tabNextInSpace = "tab.nextInSpace"
+        public static let tabPreviousInSpace = "tab.previousInSpace"
+        public static let tabShowRecent = "tab.showRecent"
+        public static let tabOpenInBrowser = "tab.openInBrowser"
+        public static let importBookmarks = "import.bookmarks"
+        public static let helpGuide = "help.guide"
+        public static let helpRevealLog = "help.revealLog"
     }
 
     public static let standard: CommandCatalog = {
@@ -303,6 +314,28 @@ public struct CommandCatalog: Sendable, Equatable {
                               module: .splitView),
             CommandDescriptor(id: ID.splitSwap, title: "Swap the sides of the split", category: "Split View",
                               module: .splitView),
+            // Build document section X.
+            CommandDescriptor(id: ID.sidebarToggleCompact, title: "Switch the sidebar between full and icons only",
+                              category: "Sidebar", defaultShortcut: "Ctrl+Cmd+B", module: .sidebar,
+                              aliases: ["Compact sidebar", "Compact mode", "Icons only"]),
+            CommandDescriptor(id: ID.sidebarSelectAll, title: "Select every open tab in the Space", category: "Sidebar",
+                              defaultShortcut: "Ctrl+Cmd+A", module: .multiSelect, aliases: ["Select all", "Select all tabs"]),
+            CommandDescriptor(id: ID.tabTogglePin, title: "Pin or unpin the current tab", category: "Sidebar",
+                              defaultShortcut: "Ctrl+Alt+D", module: .sidebar, aliases: ["Pin or unpin", "Toggle pin"]),
+            CommandDescriptor(id: ID.tabNextInSpace, title: "Next tab in this Space", category: "Quick keys",
+                              defaultShortcut: "Alt+Cmd+Down", module: .quickKeys, aliases: ["Next tab"]),
+            CommandDescriptor(id: ID.tabPreviousInSpace, title: "Previous tab in this Space", category: "Quick keys",
+                              defaultShortcut: "Alt+Cmd+Up", module: .quickKeys, aliases: ["Previous tab"]),
+            CommandDescriptor(id: ID.tabShowRecent, title: "Choose from recently used tabs", category: "Quick keys",
+                              defaultShortcut: "Alt+Tab", module: .recentTabs, aliases: ["Recent tabs", "Recently used tabs"]),
+            CommandDescriptor(id: ID.tabOpenInBrowser, title: "Open the current tab in another browser", category: "Browsers",
+                              module: .openInBrowser, aliases: ["Open in another browser", "Open with"]),
+            CommandDescriptor(id: ID.importBookmarks, title: "Import a bookmarks file", category: "Import",
+                              module: .otherImports, aliases: ["Import bookmarks"]),
+            CommandDescriptor(id: ID.helpGuide, title: "Show the getting-started guide", category: "Lifeboat",
+                              module: .guide, aliases: ["Getting started", "Guide", "Show the guide"]),
+            CommandDescriptor(id: ID.helpRevealLog, title: "Show the diagnostics log", category: "Lifeboat",
+                              module: .diagnostics, aliases: ["Diagnostics log", "Reveal the log", "Show the log"]),
         ]
         return CommandCatalog(commands: commands)
     }()

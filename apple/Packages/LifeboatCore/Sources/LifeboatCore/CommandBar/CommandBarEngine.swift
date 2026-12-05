@@ -63,6 +63,10 @@ public enum CommandBarSection: Int, Sendable, CaseIterable, Comparable {
     case openTabs
     case pinned
     case archive
+    /// Bookmarks of a paired browser (build document X9 item 2). Empty until the source is turned on.
+    case bookmarks
+    /// History of a paired browser. Empty until the source is turned on.
+    case history
     case actions
     case web
 
@@ -73,6 +77,8 @@ public enum CommandBarSection: Int, Sendable, CaseIterable, Comparable {
         case .openTabs: return "Open tabs"
         case .pinned: return "Favorites and pinned"
         case .archive: return "Archive"
+        case .bookmarks: return "Bookmarks"
+        case .history: return "History"
         case .actions: return "Actions"
         case .web: return "Web"
         }
@@ -109,6 +115,11 @@ public struct CommandBarResult: Identifiable, Equatable, Sendable {
     public var alternateHint: String?
     public var score: Int
     public var accessibilityLabel: String
+    /// For an action: the whole query is its title or one of its aliases, so Return runs it
+    /// without the user moving to it (build document X6).
+    public var isWholeMatch = false
+    /// The row matched only because a typing mistake was forgiven. It ranks below every exact match.
+    public var isTypoMatch = false
 }
 
 /// How many rows each part of the list may hold.
@@ -141,14 +152,18 @@ public struct CommandBarIndex: Sendable {
         public var subtitle: String
         public var detail: String?
         public var shortcut: Shortcut?
+        /// Other names an action answers to. They are searched like its title, and the whole
+        /// query equal to one of them makes Return run the action.
+        public var aliases: [String]
 
         public init(target: CommandBarTarget, title: String, subtitle: String, detail: String? = nil,
-                    shortcut: Shortcut? = nil) {
+                    shortcut: Shortcut? = nil, aliases: [String] = []) {
             self.target = target
             self.title = title
             self.subtitle = subtitle
             self.detail = detail
             self.shortcut = shortcut
+            self.aliases = aliases
         }
     }
 
@@ -160,7 +175,20 @@ public struct CommandBarIndex: Sendable {
             self.candidates = candidates
             corpus.reserve(rows: candidates.count)
             for candidate in candidates {
-                corpus.append(title: candidate.title, url: searchingSubtitle ? candidate.subtitle : "")
+                var second = searchingSubtitle ? candidate.subtitle : ""
+                // An alias is found like the title is. A line break keeps a match from running across two.
+                for alias in candidate.aliases { second += "\n" + alias }
+                corpus.append(title: candidate.title, url: second)
+            }
+        }
+
+        /// The rows whose title or alias is exactly this phrase (see `CommandBarEngine.phraseKey`).
+        func rowsNamed(_ phrase: String) -> [Int] {
+            guard !phrase.isEmpty else { return [] }
+            return candidates.indices.filter { row in
+                let candidate = candidates[row]
+                return CommandBarEngine.phraseKey(candidate.title) == phrase
+                    || candidate.aliases.contains { CommandBarEngine.phraseKey($0) == phrase }
             }
         }
     }
@@ -197,11 +225,12 @@ public enum CommandBarEngine {
     public static func search(_ text: String, in index: CommandBarIndex, settings: Settings,
                               limits: CommandBarLimits = .standard) -> [CommandBarResult] {
         let query = FuzzyQuery(text)
+        let typos = settings.commandBarTypos
         var results: [CommandBarResult] = []
-        results += rows(index.openTabs, query, .openTabs, limits.openTabs)
-        results += rows(index.pinned, query, .pinned, limits.pinned)
-        results += rows(index.archive, query, .archive, limits.archive)
-        results += rows(index.actions, query, .actions, limits.actions)
+        results += rows(index.openTabs, query, .openTabs, limits.openTabs, typos: typos)
+        results += rows(index.pinned, query, .pinned, limits.pinned, typos: typos)
+        results += rows(index.archive, query, .archive, limits.archive, typos: typos)
+        results += rows(index.actions, query, .actions, limits.actions, typos: typos, phrase: phraseKey(text))
         if let input = AddressInput.resolve(text, settings: settings) {
             switch input {
             case .address(let url):
@@ -221,13 +250,39 @@ public enum CommandBarEngine {
         return results
     }
 
+    /// How whole phrases are compared (build document X6): lowercased, outer spaces gone, runs of
+    /// white space made one.
+    public static func phraseKey(_ text: String) -> String {
+        text.lowercased().split(whereSeparator: \.isWhitespace).joined(separator: " ")
+    }
+
+    /// The row Return acts on before the user has moved (build document X6): an action the whole
+    /// query names; otherwise the first row that is not an action, so that a command which only
+    /// partly matches, or matches through a typing mistake, is offered and not run. With nothing
+    /// typed, or with nothing but actions to show, it is the first row.
+    public static func defaultSelection(in results: [CommandBarResult], query: String) -> Int {
+        guard !results.isEmpty, !phraseKey(query).isEmpty else { return 0 }
+        if let named = results.firstIndex(where: \.isWholeMatch) { return named }
+        return results.firstIndex { $0.section != .actions } ?? 0
+    }
+
+    /// The score of an action the whole query names: above anything matching can give.
+    static let wholeMatchScore = 10_000_000
+
     private static func rows(_ part: CommandBarIndex.Part, _ query: FuzzyQuery, _ section: CommandBarSection,
-                             _ limit: Int) -> [CommandBarResult] {
+                             _ limit: Int, typos: Bool, phrase: String? = nil) -> [CommandBarResult] {
         guard limit > 0, !part.candidates.isEmpty else { return [] }
         let candidates = part.candidates
         // With nothing typed, each part shows its first rows in their own order.
         if query.isEmpty { return candidates.prefix(limit).map { result($0, section, 0) } }
-        var matches = part.corpus.matches(query)
+        var matches = part.corpus.matches(query, typos: typos)
+        // An action the whole query names comes first among the actions, whatever else matches.
+        let named = Set(phrase.map(part.rowsNamed) ?? [])
+        if !named.isEmpty {
+            for index in matches.indices where named.contains(matches[index].row) { matches[index].score = wholeMatchScore }
+            let found = Set(matches.map(\.row))
+            for row in named.sorted() where !found.contains(row) { matches.append((row, wholeMatchScore)) }
+        }
         guard !matches.isEmpty else { return [] }
         if matches.count > limit {
             // Keep the best `limit` before sorting: everything above the score of the last row
@@ -247,7 +302,12 @@ public enum CommandBarEngine {
             matches = kept
         }
         matches.sort { $0.score != $1.score ? $0.score > $1.score : $0.row < $1.row }
-        return matches.map { result(candidates[$0.row], section, $0.score) }
+        return matches.map { match in
+            var row = result(candidates[match.row], section, match.score)
+            row.isWholeMatch = named.contains(match.row)
+            row.isTypoMatch = FuzzyMatcher.isTypoScore(match.score)
+            return row
+        }
     }
 
     static func result(_ candidate: CommandBarIndex.Candidate, _ section: CommandBarSection, _ score: Int) -> CommandBarResult {

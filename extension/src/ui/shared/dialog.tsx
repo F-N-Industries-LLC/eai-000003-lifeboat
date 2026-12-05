@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'preact/hooks';
 
 const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-export function Dialog({ title, onClose, children, describedBy }: { title: string; onClose(): void; children: ComponentChildren; describedBy?: string }) {
+export function Dialog({ title, onClose, children, describedBy, variant }: { title: string; onClose(): void; children: ComponentChildren; describedBy?: string; /** `drawer` hangs from the top of the page instead of sitting in the middle. */ variant?: 'drawer' }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
@@ -14,14 +14,14 @@ export function Dialog({ title, onClose, children, describedBy }: { title: strin
   }, []);
   return (
     <div
-      class="scrim"
+      class={`scrim${variant ? ` ${variant}-scrim` : ''}`}
       onPointerDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
     >
       <div
         ref={ref}
-        class="dialog"
+        class={`dialog${variant ? ` ${variant}` : ''}`}
         role="dialog"
         aria-modal="true"
         aria-label={title}

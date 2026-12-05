@@ -87,4 +87,8 @@ export const PANEL_COMMANDS: Record<string, { view: PanelView; action?: string }
   'shortcuts.open': { view: 'settings', action: 'shortcuts' },
   'boosts.open': { view: 'boosts' },
   'pairing.open': { view: 'settings', action: 'pairing' },
+  // Clear's count, its Undo and the selection all live in the sidebar.
+  'sidebar.clear': { view: 'sidebar' },
+  'sidebar.selectAll': { view: 'sidebar', action: 'selectAll' },
+  'help.guide': { view: 'sidebar', action: 'guide' },
 };

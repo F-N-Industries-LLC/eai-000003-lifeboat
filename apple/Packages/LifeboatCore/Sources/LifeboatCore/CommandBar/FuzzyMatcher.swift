@@ -33,6 +33,13 @@ public struct FuzzyQuery: Sendable, Equatable {
     public var wordCount: Int { words.count }
 }
 
+/// How well a candidate matches a query.
+public struct FuzzyMatch: Equatable, Sendable {
+    public var score: Int
+    /// At least one word only matched because a typing mistake was forgiven.
+    public var isTypo: Bool
+}
+
 /// Fuzzy matching for the command bar, as shared/schema/README.md requires:
 ///
 /// - every word of the query must appear, ignoring case, as a subsequence of the title or of the address;
@@ -62,19 +69,47 @@ public enum FuzzyMatcher {
         }
     }
 
+    /// The score of a candidate when one typing mistake per word is forgiven (build document X6):
+    /// a word of four letters or more that is in neither the title nor the address still matches
+    /// if one edit (one letter wrong, missing, extra, or two neighbours swapped) makes it the
+    /// start of a word there. Such a match scores below every exact one.
+    public static func match(_ query: String, title: String, url: String, typos: Bool = true) -> FuzzyMatch? {
+        let prepared = FuzzyQuery(query)
+        let titleKey = key(title)
+        let urlKey = key(url)
+        return (titleKey + urlKey).withUnsafeBufferPointer { buffer -> FuzzyMatch? in
+            guard let base = buffer.baseAddress else { return prepared.isEmpty ? FuzzyMatch(score: 0, isTypo: false) : nil }
+            return prepared.bytes.withUnsafeBufferPointer { needle in
+                score(prepared, needle: needle, base: base, titleStart: 0, titleEnd: titleKey.count,
+                      urlEnd: titleKey.count + urlKey.count, typos: typos).map { FuzzyMatch(score: $0, isTypo: isTypoScore($0)) }
+            }
+        }
+    }
+
     static let wordStartScore = 1000
     static let midWordScore = 600
     static let scatteredCeiling = 500
+    /// A word shorter than this is never forgiven a mistake.
+    public static let typoMinimumLength = 4
+    /// Taken off the score of a candidate that needed a mistake forgiven. Larger than any exact
+    /// score can be, so that every exact match ranks above every forgiven one.
+    static let typoPenalty = 1_000_000
+    static let typoTitleScore = 200
+    static let typoAddressScore = 160
+
+    /// True for the score of a candidate that needed a typing mistake forgiven.
+    public static func isTypoScore(_ score: Int) -> Bool { score < -typoPenalty / 2 }
 
     /// Scores one candidate whose title is `base[titleStart..<titleEnd]` and whose address is
     /// `base[titleEnd..<urlEnd]`.
     static func score(_ query: FuzzyQuery, needle: UnsafeBufferPointer<UInt8>, base: UnsafePointer<UInt8>,
-                      titleStart: Int, titleEnd: Int, urlEnd: Int) -> Int? {
+                      titleStart: Int, titleEnd: Int, urlEnd: Int, typos: Bool = false) -> Int? {
         guard !query.words.isEmpty else { return 0 }
         guard let needleBase = needle.baseAddress else { return 0 }
         var total = 0
         var lastTitlePosition = -1
         var inTitleInOrder = true
+        var forgiven = false
         for index in query.words.indices {
             let word = query.words[index]
             let parts = query.characters[index]
@@ -83,7 +118,21 @@ public enum FuzzyMatcher {
             // A title is what people remember, so the same quality of match counts for more there.
             let titleScore = inTitle?.score ?? -1
             let urlScore = inURL.map { $0.score * 4 / 5 } ?? -1
-            guard titleScore >= 0 || urlScore >= 0 else { return nil }
+            if titleScore < 0, urlScore < 0 {
+                // In neither as it was typed. One mistake is forgiven in a word long enough to tell.
+                guard typos, parts.count >= typoMinimumLength else { return nil }
+                if let hit = nearWord(parts, needleBase, base, titleStart, titleEnd) {
+                    total += typoTitleScore + (hit == titleStart ? 50 : 0)
+                    if hit - titleStart > lastTitlePosition { lastTitlePosition = hit - titleStart } else { inTitleInOrder = false }
+                } else if nearWord(parts, needleBase, base, titleEnd, urlEnd) != nil {
+                    total += typoAddressScore
+                    inTitleInOrder = false
+                } else {
+                    return nil
+                }
+                forgiven = true
+                continue
+            }
             if titleScore >= urlScore, let inTitle {
                 total += titleScore
                 if inTitle.position > lastTitlePosition { lastTitlePosition = inTitle.position } else { inTitleInOrder = false }
@@ -96,7 +145,75 @@ public enum FuzzyMatcher {
         if inTitleInOrder, query.words.count > 1 { total += 150 }
         // Between equal matches the shorter title is the closer one.
         total -= min(40, (titleEnd - titleStart) / 8)
-        return total
+        return forgiven ? total - typoPenalty : total
+    }
+
+    /// Where, if anywhere, one edit makes the word the beginning of a word in `base[start..<end]`.
+    /// The four edits: one letter wrong, one letter missing from what was typed, one letter too
+    /// many in what was typed, two neighbouring letters swapped. Returns where that word starts.
+    private static func nearWord(_ parts: [Range<Int>], _ needle: UnsafePointer<UInt8>, _ base: UnsafePointer<UInt8>,
+                                 _ start: Int, _ end: Int) -> Int? {
+        let count = parts.count
+        guard count >= typoMinimumLength, end > start else { return nil }
+
+        // The text position after query letter `i`, when that letter is at `j`.
+        @inline(__always) func same(_ i: Int, _ j: Int) -> Int? {
+            let part = parts[i]
+            let length = part.count
+            guard j + length <= end else { return nil }
+            var k = 0
+            while k < length {
+                if needle[part.lowerBound + k] != base[j + k] { return nil }
+                k += 1
+            }
+            return j + length
+        }
+        // The query from letter `i` on, as it was typed, at `j`.
+        @inline(__always) func rest(_ i: Int, _ j: Int) -> Bool {
+            var i = i
+            var j = j
+            while i < count {
+                guard let next = same(i, j) else { return false }
+                j = next
+                i += 1
+            }
+            return true
+        }
+        // The position after the one letter of the text at `j`.
+        @inline(__always) func afterLetter(_ j: Int) -> Int? {
+            guard j < end, isWordByte(base[j]) else { return nil }
+            let lead = base[j]
+            let next = j + (lead < 0x80 ? 1 : lead < 0xE0 ? 2 : lead < 0xF0 ? 3 : 4)
+            return next <= end ? next : nil
+        }
+
+        let first = needle[parts[0].lowerBound]
+        let second = needle[parts[1].lowerBound]
+        var p = start
+        while p < end {
+            defer { p += 1 }
+            let here = base[p]
+            guard isWordByte(here), p == start || !isWordByte(base[p - 1]) else { continue }
+            // One edit cannot mend a start that shares neither of the first two letters.
+            let next: UInt8 = p + 1 < end ? base[p + 1] : 0
+            if here != first, here != second, next != first, next != second, first < 0x80, second < 0x80, here < 0x80 { continue }
+            var i = 0
+            var j = p
+            while i < count, let after = same(i, j) {
+                j = after
+                i += 1
+            }
+            if i == count { continue } // Exactly here: not a near match, and found before this was asked.
+            if let skipped = afterLetter(j) {
+                if rest(i + 1, skipped) { return p } // one letter wrong
+                if rest(i, skipped) { return p } // one letter missing from what was typed
+            }
+            if rest(i + 1, j) { return p } // one letter too many in what was typed
+            if i + 1 < count, let afterSecond = same(i + 1, j), let afterFirst = same(i, afterSecond), rest(i + 2, afterFirst) {
+                return p // two neighbours swapped
+            }
+        }
+        return nil
     }
 
     private static func isWordByte(_ byte: UInt8) -> Bool {
@@ -179,7 +296,7 @@ struct SearchCorpus: Sendable {
     }
 
     /// The rows that match, with their scores, in row order.
-    func matches(_ query: FuzzyQuery) -> [(row: Int, score: Int)] {
+    func matches(_ query: FuzzyQuery, typos: Bool = false) -> [(row: Int, score: Int)] {
         guard !query.isEmpty else { return spans.indices.map { ($0, 0) } }
         var result: [(row: Int, score: Int)] = []
         bytes.withUnsafeBufferPointer { buffer in
@@ -188,7 +305,7 @@ struct SearchCorpus: Sendable {
                 for row in spans.indices {
                     let span = spans[row]
                     if let score = FuzzyMatcher.score(query, needle: needle, base: base, titleStart: span.0,
-                                                      titleEnd: span.1, urlEnd: span.2) {
+                                                      titleEnd: span.1, urlEnd: span.2, typos: typos) {
                         result.append((row, score))
                     }
                 }

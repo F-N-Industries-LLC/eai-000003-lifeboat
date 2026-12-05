@@ -1,0 +1,32 @@
+<UserControl x:Class="Lifeboat.App.Views.ChoicePickerView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Lifeboat.App.ViewModels;assembly=Lifeboat.App.ViewModels"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:ChoicePickerViewModel}">
+    <UserControl.Resources>
+        <Style x:Key="ChoiceRow" TargetType="ListBoxItem" BasedOn="{StaticResource Lb.Row}" d:DataContext="{d:DesignInstance Type=vm:Choice}">
+            <Setter Property="AutomationProperties.Name" Value="{Binding Label}" />
+            <EventSetter Event="MouseDoubleClick" Handler="Row_MouseDoubleClick" />
+        </Style>
+    </UserControl.Resources>
+    <!-- Open With (X3): the mini window, each connected browser, each Chromium profile. -->
+    <StackPanel Margin="24,20,24,20">
+        <TextBlock Text="{Binding Prompt}" Style="{StaticResource Lb.Text.Body}" Margin="0,0,0,10" />
+        <ListBox x:Name="Choices" Style="{StaticResource Lb.List}" ItemsSource="{Binding Choices}" SelectedItem="{Binding Selected, Mode=TwoWay}"
+                 ItemContainerStyle="{StaticResource ChoiceRow}" MaxHeight="360" AutomationProperties.Name="Where to open it" Loaded="Choices_Loaded">
+            <ListBox.ItemTemplate>
+                <DataTemplate DataType="{x:Type vm:Choice}">
+                    <TextBlock Text="{Binding Label}" Margin="8,8" TextTrimming="CharacterEllipsis" />
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
+            <Button Content="Cancel" Command="{Binding CancelCommand}" IsCancel="True" MinWidth="96" MinHeight="32" />
+            <Button Content="Open" Command="{Binding PickCommand}" IsDefault="True" Style="{StaticResource Lb.AccentButton}"
+                    MinWidth="96" MinHeight="32" Margin="8,0,0,0" />
+        </StackPanel>
+    </StackPanel>
+</UserControl>

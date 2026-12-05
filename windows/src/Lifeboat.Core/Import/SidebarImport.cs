@@ -270,8 +270,12 @@ public class SidebarImportPlan
     public required IReadOnlyList<string> AddedIds { get; init; }
     /// <summary>Records matched by name or address that take the incoming source id.</summary>
     public required IReadOnlyList<AdoptedId> Adopted { get; init; }
+    /// <summary>The added items as the file names them: its own Space and folder names, whatever a matched folder is called here.</summary>
+    public required IReadOnlyList<ImportRow> AddedRowsAsInFile { get; init; }
     /// <summary>Entries of the file that were already here and are left alone.</summary>
     public required int AlreadyHere { get; init; }
+    /// <summary>Of those, links whose address was already pinned in their Space.</summary>
+    public required int PinsAlreadyHere { get; init; }
     /// <summary>Favorites that fit neither the grid of twelve nor any imported Space.</summary>
     public required int FavoritesNotPlaced { get; init; }
     public required string? IdProperty { get; init; }
@@ -305,6 +309,8 @@ public static class SidebarImportPlanner
         var stamp = LifeboatJson.Stamp(now);
         var idProperty = import.IdProperty;
         var addedRows = new List<(Item Item, bool AsOverflow)>();
+        var asInFile = new List<ImportRow>();
+        var pinsAlreadyHere = 0;
         var addedIds = new List<string>();
         var adopted = new List<AdoptedId>();
         var spacesAdded = 0;
@@ -386,8 +392,10 @@ public static class SidebarImportPlanner
             targets.Add(existing);
         }
 
-        Item Add(ItemKind kind, string? spaceId, string? parentId, ImportNode node, bool asOverflow = false)
+        Item Add(ItemKind kind, string? spaceId, string? parentId, ImportNode node, string? fileSpace, IReadOnlyList<string> filePath, bool asOverflow = false)
         {
+            asInFile.Add(new ImportRow(fileSpace, kind, node.Title, kind == ItemKind.Folder ? null : node.CustomTitle,
+                kind == ItemKind.Folder ? null : node.Url, filePath, node.SourceId));
             var item = new Item
             {
                 Id = LifeboatJson.NewId(),
@@ -431,7 +439,7 @@ public static class SidebarImportPlanner
                 alreadyHere++;
                 continue;
             }
-            if (document.Favorites().Count() < SidebarRules.MaxFavorites) Add(ItemKind.Favorite, null, null, favorite);
+            if (document.Favorites().Count() < SidebarRules.MaxFavorites) Add(ItemKind.Favorite, null, null, favorite, null, []);
             else waiting.Add(favorite);
         }
 
@@ -448,11 +456,12 @@ public static class SidebarImportPlanner
         var matchedFolders = new HashSet<string>(StringComparer.Ordinal);
         for (var index = 0; index < import.Spaces.Count; index++)
         {
-            var todo = new Stack<(ImportNode Node, string SpaceId, Item? Parent)>();
-            for (var i = import.Spaces[index].Nodes.Count - 1; i >= 0; i--) todo.Push((import.Spaces[index].Nodes[i], targets[index].Id, null));
+            var fileSpace = import.Spaces[index].Name;
+            var todo = new Stack<(ImportNode Node, string SpaceId, Item? Parent, IReadOnlyList<string> Path)>();
+            for (var i = import.Spaces[index].Nodes.Count - 1; i >= 0; i--) todo.Push((import.Spaces[index].Nodes[i], targets[index].Id, null, []));
             while (todo.Count > 0)
             {
-                var (node, spaceId, parent) = todo.Pop();
+                var (node, spaceId, parent, path) = todo.Pop();
                 var bySource = idProperty is not null && node.SourceId is not null && itemsBySource.TryGetValue(node.SourceId, out var found) ? found : null;
                 if (!node.IsFolder)
                 {
@@ -466,9 +475,10 @@ public static class SidebarImportPlanner
                     {
                         Adopt(document.Items.First(i => i.Kind == ItemKind.Pin && i.SpaceId == spaceId && Address.Normalize(i.Url) == key), node.SourceId);
                         alreadyHere++;
+                        pinsAlreadyHere++;
                         continue;
                     }
-                    Add(ItemKind.Pin, spaceId, parent?.Id, node);
+                    Add(ItemKind.Pin, spaceId, parent?.Id, node, fileSpace, path);
                     PinnedIn(spaceId).Add(key);
                     continue;
                 }
@@ -484,12 +494,13 @@ public static class SidebarImportPlanner
                 }
                 if (folder is not null) alreadyHere++;
                 else if (bySource is null && (parent is null || document.Level(parent) < SidebarRules.MaxFolderDepth))
-                    folder = Add(ItemKind.Folder, spaceId, parent?.Id, node);
+                    folder = Add(ItemKind.Folder, spaceId, parent?.Id, node, fileSpace, path);
                 // Otherwise there is no room for another level here (or its id now belongs to something that is not a folder): its contents take its place.
                 if (folder is not null) matchedFolders.Add(folder.Id);
                 var inside = folder ?? parent;
                 var insideSpace = folder?.SpaceId ?? spaceId;
-                for (var i = node.Children.Count - 1; i >= 0; i--) todo.Push((node.Children[i], insideSpace, inside));
+                IReadOnlyList<string> insidePath = [.. path, node.Title];
+                for (var i = node.Children.Count - 1; i >= 0; i--) todo.Push((node.Children[i], insideSpace, inside, insidePath));
             }
         }
 
@@ -509,9 +520,10 @@ public static class SidebarImportPlanner
             if (PinnedIn(spaceId).Contains(key))
             {
                 alreadyHere++;
+                pinsAlreadyHere++;
                 continue;
             }
-            Add(ItemKind.Pin, spaceId, null, favorite, asOverflow: true);
+            Add(ItemKind.Pin, spaceId, null, favorite, import.Spaces[at].Name, [], asOverflow: true);
             PinnedIn(spaceId).Add(key);
         }
 
@@ -522,7 +534,9 @@ public static class SidebarImportPlanner
             AddedRows = rows,
             AddedIds = addedIds,
             Adopted = adopted,
+            AddedRowsAsInFile = asInFile,
             AlreadyHere = alreadyHere,
+            PinsAlreadyHere = pinsAlreadyHere,
             FavoritesNotPlaced = notPlaced,
             IdProperty = idProperty,
             Added = ImportCounts.Of(spacesAdded, rows),

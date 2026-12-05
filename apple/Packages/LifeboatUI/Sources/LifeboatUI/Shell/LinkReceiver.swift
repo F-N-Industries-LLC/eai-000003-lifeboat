@@ -81,9 +81,14 @@ public final class LinkReceiver: NSObject {
     /// The app that sent the event. Nil when the event does not say, when the sender has gone,
     /// and when Lifeboat sent it to itself.
     public func source(of event: NSAppleEventDescriptor) -> SourceApp? {
-        guard let pid = event.attributeDescriptor(forKeyword: AEKeyword(keySenderPIDAttr))?.int32Value,
-              pid > 0, pid != ownProcess else { return nil }
-        return lookup(pid)
+        source(ofProcess: event.attributeDescriptor(forKeyword: AEKeyword(keySenderPIDAttr))?.int32Value)
+    }
+
+    /// The app running as `process`, as a link's source. macOS fills in the sender's process on
+    /// events it delivers; an event that names none, or names Lifeboat, has no source.
+    public func source(ofProcess process: pid_t?) -> SourceApp? {
+        guard let process, process > 0, process != ownProcess else { return nil }
+        return lookup(process)
     }
 
     /// A link, from an event or from `application(_:open:)`.

@@ -31,6 +31,10 @@ public sealed class AppServices
     public HotkeyManager? Hotkeys { get; init; }
     public NativeMiniWindows? MiniWindows { get; init; }
     public PairingServer? Pairing { get; set; }
+    /// <summary>True when the platform can say where the pointer is: "show the sidebar at the screen edge" is offered only then.</summary>
+    public bool CanRevealAtEdge { get; init; }
+    /// <summary>The diagnostics log (X9 item 8). Null in a test that has none.</summary>
+    public Lifeboat.Core.Diagnostics.DiagnosticsLog? Diagnostics { get; init; }
     /// <summary>Checks whether Arc is running. Tests replace it.</summary>
     public Func<bool> IsArcRunning { get; init; } = () => Lifeboat.Core.ArcImport.ArcRunningCheck.IsArcRunning();
     /// <summary>Finds Arc's sidebar files on this PC. Tests replace it.</summary>
@@ -304,7 +308,10 @@ public sealed record SpaceChoice(string Id, string Name, string Color, string Ic
 /// <summary>An open tab as a picker lists it.</summary>
 public sealed record TabChoice(TabRef Tab, string Title, string Url, string Icon)
 {
-    public string AutomationName => $"{Title}, {Address.Site(Url)}";
+    /// <summary>Where the tab is, when the list mixes browsers and Spaces: "Work · Google Chrome".</summary>
+    public string? Place { get; init; }
+    public bool HasPlace => !string.IsNullOrEmpty(Place);
+    public string AutomationName => HasPlace ? $"{Title}, {Address.Site(Url)}, {Place}" : $"{Title}, {Address.Site(Url)}";
 }
 
 /// <summary>Asks the user to pick an open tab: the one to show beside the current tab (E3, "Split with").</summary>

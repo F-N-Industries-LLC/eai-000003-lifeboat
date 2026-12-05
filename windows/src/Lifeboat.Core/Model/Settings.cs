@@ -21,11 +21,18 @@ public static class Modules
     public const string Boosts = "boosts";
     public const string Media = "media";
     public const string Pairing = "pairing";
+    // Build document section X. The ids are the ones all three products store under settings.modules.
+    public const string RecentTabs = "recentTabs";
+    public const string MultiSelect = "multiSelect";
+    public const string OtherImports = "otherImports";
+    public const string OpenInBrowser = "openInBrowser";
+    public const string Guide = "guide";
+    public const string Diagnostics = "diagnostics";
 
     public static IReadOnlyList<string> All { get; } =
     [
         Spaces, Sidebar, MiniWindow, Routing, CommandBar, QuickKeys, AutoArchive, ArcImport, Backup, Peek,
-        SplitView, Boosts, Media, Pairing,
+        SplitView, Boosts, Media, Pairing, RecentTabs, MultiSelect, OtherImports, OpenInBrowser, Guide, Diagnostics,
     ];
 }
 
@@ -98,6 +105,142 @@ public sealed class Settings
     {
         get => GetString("searchEngine") is { Length: > 0 } value && value.Contains("%s", StringComparison.Ordinal) ? value : DefaultSearchEngine;
         set => Raw["searchEngine"] = value;
+    }
+
+    // ---- Section X settings. The key names are shared by the three products. ----
+
+    public static IReadOnlyList<string> SidebarTextSizes { get; } = ["small", "medium", "large", "larger"];
+
+    /// <summary>The text size of the sidebar (X5 item 2): small, medium (default), large or larger.</summary>
+    public string SidebarTextSize
+    {
+        get => GetString("sidebarTextSize") is { } value && SidebarTextSizes.Contains(value) ? value : "medium";
+        set => Raw["sidebarTextSize"] = SidebarTextSizes.Contains(value) ? value : "medium";
+    }
+
+    /// <summary>What the sidebar's text and row heights are multiplied by for the chosen text size.</summary>
+    public double SidebarTextScale => SidebarTextSize switch { "small" => 0.9, "large" => 1.15, "larger" => 1.3, _ => 1.0 };
+
+    /// <summary>Resting the pointer on a collapsed folder lists what is inside (X5 item 3). Default true.</summary>
+    public bool FolderHoverPreview { get => GetBool("folderHoverPreview") ?? true; set => Raw["folderHoverPreview"] = value; }
+
+    /// <summary>Going past the last Space comes round to the first, and the other way (X5 item 6). Default true.</summary>
+    public bool SpaceWrapAround { get => GetBool("spaceWrapAround") ?? true; set => Raw["spaceWrapAround"] = value; }
+
+    /// <summary>Showing the sidebar by resting the pointer on the screen edge (X5 item 8). Default false.</summary>
+    public bool SidebarEdgeReveal { get => GetBool("sidebarEdgeReveal") ?? false; set => Raw["sidebarEdgeReveal"] = value; }
+
+    /// <summary>The command bar forgives one typing mistake in a word (X6). Default true.</summary>
+    public bool CommandBarTypos { get => GetBool("commandBarTypos") ?? true; set => Raw["commandBarTypos"] = value; }
+
+    /// <summary>A paired browser's bookmarks are a source of the command bar (X9 item 2). Default false.</summary>
+    public bool BookmarksInCommandBar { get => GetBool("bookmarksInCommandBar") ?? false; set => Raw["bookmarksInCommandBar"] = value; }
+
+    /// <summary>A paired browser's history is a source of the command bar (X9 item 2). Default false.</summary>
+    public bool HistoryInCommandBar { get => GetBool("historyInCommandBar") ?? false; set => Raw["historyInCommandBar"] = value; }
+
+    /// <summary>Tabs that only launch another app are archived and closed a minute after they open (X9 item 5). Default false.</summary>
+    public bool CloseHandoffTabs { get => GetBool("closeHandoffTabs") ?? false; set => Raw["closeHandoffTabs"] = value; }
+
+    /// <summary>The user's own hand-off patterns beside the built-in ones: host/path, with * for anything.</summary>
+    public IReadOnlyList<string> HandoffPatterns
+    {
+        get => Raw["handoffPatterns"] is JsonArray array
+            ? array.Where(n => n is JsonValue v && v.GetValueKind() == JsonValueKind.String).Select(n => n!.GetValue<string>()).ToList()
+            : [];
+        set => Raw["handoffPatterns"] = new JsonArray(value.Select(v => (JsonNode?)JsonValue.Create(v)).ToArray());
+    }
+
+    /// <summary>
+    /// When each setting last changed, for merging with a paired extension key by key (pairing
+    /// protocol, "Loose ends, decided"). Keys are setting names; an entry of shortcuts or modules is
+    /// "shortcuts.&lt;id&gt;" or "modules.&lt;id&gt;". A key missing here counts as oldest.
+    /// </summary>
+    public IReadOnlyDictionary<string, DateTimeOffset> SettingsUpdatedAt
+    {
+        get
+        {
+            var result = new Dictionary<string, DateTimeOffset>(StringComparer.Ordinal);
+            if (Raw[UpdatedAtKey] is not JsonObject map) return result;
+            foreach (var (key, node) in map)
+                if (node is JsonValue v && v.GetValueKind() == JsonValueKind.String && LifeboatJson.TryParseTime(v.GetValue<string>(), out var time))
+                    result[key] = time;
+            return result;
+        }
+    }
+
+    public const string UpdatedAtKey = "settingsUpdatedAt";
+
+    /// <summary>Record that a key changed at a time. Used by the store's settings edits and by the key-by-key merge.</summary>
+    public void StampUpdated(string key, DateTimeOffset time)
+    {
+        if (Raw[UpdatedAtKey] is not JsonObject map) Raw[UpdatedAtKey] = map = new JsonObject();
+        map[key] = LifeboatJson.Stamp(time);
+    }
+
+    /// <summary>
+    /// The keys by which two settings objects differ, in the form the change map uses: a plain key,
+    /// or "shortcuts.&lt;id&gt;" and "modules.&lt;id&gt;" for the two maps. The change map itself is never listed.
+    /// </summary>
+    public static IReadOnlyList<string> ChangedKeys(Settings before, Settings after)
+    {
+        var changed = new List<string>();
+        foreach (var key in before.Raw.Select(p => p.Key).Union(after.Raw.Select(p => p.Key)).Distinct(StringComparer.Ordinal))
+        {
+            if (key == UpdatedAtKey) continue;
+            var a = before.Raw[key];
+            var b = after.Raw[key];
+            if (key is "shortcuts" or "modules")
+            {
+                var mapA = a as JsonObject;
+                var mapB = b as JsonObject;
+                foreach (var entry in (mapA?.Select(p => p.Key) ?? []).Union(mapB?.Select(p => p.Key) ?? []).Distinct(StringComparer.Ordinal))
+                    if (!JsonNode.DeepEquals(mapA?[entry], mapB?[entry]) || (mapA?.ContainsKey(entry) ?? false) != (mapB?.ContainsKey(entry) ?? false))
+                        changed.Add($"{key}.{entry}");
+                continue;
+            }
+            if (!JsonNode.DeepEquals(a, b) || before.Raw.ContainsKey(key) != after.Raw.ContainsKey(key)) changed.Add(key);
+        }
+        return changed;
+    }
+
+    /// <summary>
+    /// Merge another copy's settings into these, key by key: for each key (and each entry of
+    /// shortcuts and modules) the copy whose change is later wins; a key missing from a change map
+    /// counts as oldest, and on a tie these settings stay. Returns true when anything changed.
+    /// </summary>
+    public bool MergeFrom(Settings theirs)
+    {
+        var mine = SettingsUpdatedAt;
+        var other = theirs.SettingsUpdatedAt;
+        var changed = false;
+        foreach (var key in ChangedKeys(this, theirs))
+        {
+            var theirTime = other.TryGetValue(key, out var t) ? t : (DateTimeOffset?)null;
+            var myTime = mine.TryGetValue(key, out var m) ? m : (DateTimeOffset?)null;
+            var dot = key.IndexOf('.');
+            var map = dot > 0 && key[..dot] is "shortcuts" or "modules" ? key[..dot] : null;
+            var entry = map is null ? null : key[(dot + 1)..];
+            // A key neither side has ever stamped is taken from them only when this device has never set it.
+            var hasMine = map is null ? Raw.ContainsKey(key) : (Raw[map] as JsonObject)?.ContainsKey(entry!) ?? false;
+            var take = theirTime is not null ? myTime is null || theirTime > myTime : myTime is null && !hasMine;
+            if (!take) continue;
+            if (map is not null)
+            {
+                var theirMap = theirs.Raw[map] as JsonObject;
+                if (theirMap is not null && theirMap.ContainsKey(entry!))
+                {
+                    if (Raw[map] is not JsonObject myMap) Raw[map] = myMap = new JsonObject();
+                    myMap[entry!] = theirMap[entry!]?.DeepClone();
+                }
+                else (Raw[map] as JsonObject)?.Remove(entry!);
+            }
+            else if (theirs.Raw.ContainsKey(key)) Raw[key] = theirs.Raw[key]?.DeepClone();
+            else Raw.Remove(key);
+            if (theirTime is { } stamped) StampUpdated(key, stamped);
+            changed = true;
+        }
+        return changed;
     }
 
     /// <summary>Command id to shortcut, exactly as stored. An empty string means unbound.</summary>

@@ -22,6 +22,23 @@ public sealed record MediaPlayer(
     bool CanPictureInPicture,
     bool InPictureInPicture);
 
+/// <summary>A bookmark or a visited page of the browser, as a paired extension reports it (X9 item 2).</summary>
+/// <param name="LastVisited">When it was last visited, for a history entry.</param>
+public sealed record BrowserPage(string Title, string Url, DateTimeOffset? LastVisited = null);
+
+/// <summary>
+/// The browser's own bookmarks and history, searched through a paired extension (X9 item 2).
+/// Nothing is copied: each call asks the browser. Both throw <see cref="DriverException"/> with
+/// <see cref="DriverErrorKind.Unsupported"/> until the user has turned the source on in the
+/// extension (which is when the browser is asked for that access), and with
+/// <see cref="DriverErrorKind.AccessNotDetermined"/> when no extension is connected.
+/// </summary>
+public interface IExtensionSources
+{
+    Task<IReadOnlyList<BrowserPage>> SearchBookmarksAsync(string query, int limit = 20, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<BrowserPage>> SearchHistoryAsync(string query, int limit = 20, CancellationToken cancellationToken = default);
+}
+
 /// <summary>A tab group of the browser, as the extension reports it.</summary>
 public sealed record TabGroup(string Id, WindowRef Window, string Title, string Color, bool Collapsed, string? SpaceId);
 

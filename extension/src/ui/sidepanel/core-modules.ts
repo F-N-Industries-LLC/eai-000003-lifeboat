@@ -21,14 +21,14 @@ export function registerCoreModules(): void {
     description: 'One vertical list of the things you use every day, always in the same place.',
     limit: (caps) =>
       caps.sidePanel
-        ? 'The list lives in the browser’s side panel. The browser decides which edge the panel sits on, and it cannot float as its own window.'
+        ? 'The list lives in the browser’s side panel. The browser decides which edge the panel sits on and how wide it is, and it cannot float as its own window.'
         : 'This browser has no side panel, so the list opens from the toolbar button or in a tab.',
   });
   registerModuleInfo({
     id: 'autoArchive',
     title: 'Auto-archive',
     description: 'Tabs you have stopped looking at close themselves and stay findable in the archive.',
-    limit: () => 'The check runs about once a minute while the browser is open. Tabs are never archived while the browser is closed.',
+    limit: () => 'The check runs about once a minute while the browser is open. Time spent with the browser closed still counts, so an overdue tab is archived at the first check after the browser starts.',
   });
   registerModuleInfo({
     id: 'commandBar',
@@ -54,7 +54,7 @@ export function registerCoreModules(): void {
     id: 'routing',
     title: 'Link routing',
     description: 'Rules that send new tabs from certain sites to the right Space.',
-    limit: () => 'Rules apply by address to every newly opened tab. An extension cannot see which app a link came from, and cannot open a tab in another browser or profile, so rules that need those are kept but only the Lifeboat app applies them.',
+    limit: () => 'Rules apply by address to every newly opened tab. There are no links from other apps inside a browser, so nothing here uses the fallback: a tab no rule matches stays in the Space it opened in. An extension cannot see which app a link came from, and cannot open a tab in another browser or profile, so rules that need those are kept but only the Lifeboat app applies them.',
   });
   registerModuleInfo({
     id: 'arcImport',

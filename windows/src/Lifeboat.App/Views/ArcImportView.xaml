@@ -28,7 +28,11 @@
                     <Border Style="{StaticResource Lb.Card}" Margin="0,14,0,0" Visibility="{Binding ArcIsRunning, Converter={StaticResource Lb.Show}}">
                         <StackPanel>
                             <TextBlock Text="{Binding ArcRunningMessage}" Style="{StaticResource Lb.Text.Body}" AutomationProperties.LiveSetting="Assertive" />
-                            <Button Content="Try again" Command="{Binding RetryCommand}" HorizontalAlignment="Left" MinWidth="96" MinHeight="32" Margin="0,8,0,0" />
+                            <TextBlock Text="{Binding ImportAnywayNote}" Style="{StaticResource Lb.Text.Note}" Margin="0,6,0,0" />
+                            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                <Button Content="Try again" Command="{Binding RetryCommand}" MinWidth="96" MinHeight="32" />
+                                <Button Content="Import anyway" Command="{Binding ImportAnywayCommand}" MinWidth="120" MinHeight="32" Margin="8,0,0,0" />
+                            </StackPanel>
                         </StackPanel>
                     </Border>
                     <ItemsControl ItemsSource="{Binding Found}" Focusable="False" Margin="0,14,0,0" AutomationProperties.Name="Arc sidebar files found"
@@ -89,7 +93,12 @@
                                         <TextBlock Text="{Binding Icon}" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"
                                                    Foreground="{Binding Color, Converter={StaticResource Lb.OnColor}}" />
                                     </Grid>
-                                    <TextBlock Grid.Column="2" Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                    <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding ProfileText}" Style="{StaticResource Lb.Text.Note}" />
+                                        <TextBlock Text="{Binding Note}" Style="{StaticResource Lb.Text.Note}" TextWrapping="Wrap"
+                                                   Visibility="{Binding HasNote, Converter={StaticResource Lb.Show}}" />
+                                    </StackPanel>
                                     <ComboBox Grid.Column="3" ItemsSource="{Binding Browsers}" SelectedItem="{Binding Home}" IsEnabled="{Binding IsTicked}" MinHeight="32"
                                               AutomationProperties.Name="Home browser for this Space" />
                                 </Grid>

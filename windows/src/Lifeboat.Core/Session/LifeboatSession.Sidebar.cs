@@ -33,13 +33,42 @@ public sealed record SidebarItem(
     public bool IsFolder => Kind == ItemKind.Folder;
 
     /// <summary>This row and everything under it, top to bottom, skipping the contents of collapsed folders.</summary>
+    /// <remarks>A collapsed folder still shows the item whose tab is active, right under it (X5 item 9).</remarks>
     public IEnumerable<SidebarItem> VisibleRows()
     {
         yield return this;
-        if (IsCollapsed) yield break;
+        if (IsCollapsed)
+        {
+            foreach (var active in ActiveInside()) yield return active with { Depth = Depth + 1 };
+            yield break;
+        }
         foreach (var child in Children)
         foreach (var row in child.VisibleRows())
             yield return row;
+    }
+
+    /// <summary>The items under this folder, at any depth, whose tab is the one in front in its window.</summary>
+    public IEnumerable<SidebarItem> ActiveInside()
+    {
+        foreach (var child in Children)
+        {
+            if (child.IsFolder)
+            {
+                foreach (var deeper in child.ActiveInside()) yield return deeper;
+            }
+            else if (child.IsOpen && (child.IsCurrent || child.IsActive)) yield return child;
+        }
+    }
+
+    /// <summary>Every page under this folder, at any depth, top to bottom: what the hover preview of a collapsed folder lists (X5 item 3).</summary>
+    public IEnumerable<SidebarItem> PagesInside()
+    {
+        foreach (var child in Children)
+        {
+            if (!child.IsFolder) yield return child;
+            else
+                foreach (var deeper in child.PagesInside()) yield return deeper;
+        }
     }
 }
 
@@ -406,12 +435,14 @@ public sealed partial class LifeboatSession
     }
 
     /// <summary>
-    /// Delete an item; a folder goes with everything in it. No tab is closed: the tabs of deleted
-    /// items stay open as ordinary tabs. Can be undone.
+    /// Delete an item. A folder's contents move up to where it was (X5 item 10); use
+    /// <see cref="DeleteFolderAndItems"/> to delete them with it. No tab is closed: the tab of a
+    /// deleted item stays open as an ordinary tab. Can be undone.
     /// </summary>
     public UndoEntry DeleteItem(string itemId)
     {
         var item = Document.Item(itemId) ?? throw new LifeboatException(LifeboatError.NotFound, "That item no longer exists.");
+        if (item.Kind == ItemKind.Folder && Document.Children(item.SpaceId!, item.Id).Any()) return DissolveFolder(item);
         return RemoveItems(itemId, $"“{item.DisplayTitle}” deleted");
     }
 

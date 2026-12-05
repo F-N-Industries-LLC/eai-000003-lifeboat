@@ -356,6 +356,46 @@ public static class ItemEditing
         return Removed.OfItems(removed);
     }
 
+    /// <summary>
+    /// Delete a folder and keep what is in it (X5 item 10): its contents move up to where the folder
+    /// was, in their order, and only the folder goes.
+    /// </summary>
+    public static DissolvedFolder DeleteFolderKeepingContents(DocumentEditor editor, string folderId)
+    {
+        var folder = Find(editor, folderId);
+        if (folder.Kind != ItemKind.Folder || folder.SpaceId is null) throw new EditException(EditError.InvalidMove, "Only a folder can be dissolved.");
+        var document = editor.Document;
+        var children = document.Children(folder.SpaceId, folder.Id).OrderBy(c => c.Order).ToList();
+        var before = children.Select(c => new DissolvedFolder.Place(c.Id, c.Order)).ToArray();
+        var next = document.Children(folder.SpaceId, folder.ParentId).Where(s => s.Order > folder.Order).Select(s => (double?)s.Order).Min();
+        var gap = (next ?? folder.Order + 1) - folder.Order;
+        for (var i = 0; i < children.Count; i++)
+        {
+            children[i].ParentId = folder.ParentId;
+            children[i].Order = folder.Order + gap * i / children.Count;
+            editor.Touch(children[i]);
+        }
+        document.Items.Remove(folder);
+        editor.Tombstone(folder.Id);
+        return new DissolvedFolder(LifeboatJson.Clone(folder), before);
+    }
+
+    /// <summary>Undo <see cref="DeleteFolderKeepingContents"/>: the folder comes back and takes back the contents that are still there.</summary>
+    public static void RestoreFolder(DocumentEditor editor, DissolvedFolder dissolved)
+    {
+        Restoring.Restore(editor, Removed.OfItems([dissolved.Folder]));
+        var folder = editor.Document.Item(dissolved.Folder.Id);
+        if (folder is null) return;
+        foreach (var place in dissolved.Children)
+        {
+            // Only what still sits where the folder left it goes back in; something the user has since moved stays put.
+            if (editor.Document.Item(place.Id) is not { } child || child.SpaceId != folder.SpaceId || child.ParentId != folder.ParentId) continue;
+            child.ParentId = folder.Id;
+            child.Order = place.Order;
+            editor.Touch(child);
+        }
+    }
+
     private static Item Find(DocumentEditor editor, string itemId) =>
         editor.Document.Item(itemId) ?? throw new EditException(EditError.NotFound, $"No item {itemId}.");
 
@@ -449,6 +489,26 @@ public static class RuleEditing
 
     public static void SetFallback(DocumentEditor editor, FallbackKind kind) => editor.Document.RoutingFallback.Kind = kind;
 
+    /// <summary>
+    /// What a host typed into a hostIs or hostEndsWith rule is saved as (shared/schema/README.md,
+    /// routing rule 9): a scheme, a path, a trailing slash, a leading "*." and a leading "www." are
+    /// removed and the rest is lowercased. Matching itself is unchanged.
+    /// </summary>
+    public static string NormalizeHost(string typed)
+    {
+        var host = typed.Trim();
+        var scheme = host.IndexOf("://", StringComparison.Ordinal);
+        if (scheme >= 0) host = host[(scheme + 3)..];
+        var end = host.IndexOfAny(['/', '?', '#']);
+        if (end >= 0) host = host[..end];
+        var at = host.LastIndexOf('@');
+        if (at >= 0) host = host[(at + 1)..];
+        host = host.ToLowerInvariant();
+        if (host.StartsWith("*.", StringComparison.Ordinal)) host = host[2..];
+        if (host.StartsWith("www.", StringComparison.Ordinal)) host = host[4..];
+        return host;
+    }
+
     private static Rule Find(DocumentEditor editor, string ruleId) =>
         editor.Document.Rule(ruleId) ?? throw new EditException(EditError.NotFound, $"No rule {ruleId}.");
 
@@ -457,6 +517,8 @@ public static class RuleEditing
         DestinationKind destinationKind, string? destinationValue)
     {
         var source = string.IsNullOrWhiteSpace(sourceApp) ? null : sourceApp.Trim();
+        // A host is stored the way it is compared: "https://www.Example.com/x", "example.com" and "*.example.com" are all "example.com" (routing rule 9).
+        if (matchType is MatchType.HostIs or MatchType.HostEndsWith) matchValue = NormalizeHost(matchValue);
         if (matchValue.Length == 0 && source is null) throw new EditException(EditError.EmptyRule);
         switch (destinationKind)
         {
@@ -562,6 +624,12 @@ public static class Restoring
         }
         foreach (var id in removed.Ids) editor.Revive(id);
     }
+}
+
+/// <summary>A folder that was deleted while its contents stayed, with where each child was inside it.</summary>
+public sealed record DissolvedFolder(Item Folder, IReadOnlyList<DissolvedFolder.Place> Children)
+{
+    public sealed record Place(string Id, double Order);
 }
 
 /// <summary>Sort keys. An item moved between two others takes a key between theirs, so only it changes.</summary>

@@ -1,6 +1,7 @@
 import type { ModuleId } from '../core/model';
 import { isModuleOn } from '../core/model';
 import { loadDocument } from '../storage/store';
+import { recordError } from './diagnostics';
 import { ensureSynced } from './tracker';
 
 /**
@@ -45,7 +46,8 @@ export function quietly(label: string, work: () => Promise<unknown>): Promise<vo
     () => finish(),
     (error: unknown) => {
       console.error(`[lifeboat] ${label}:`, error);
-      finish();
+      // What kind of error it was goes in the diagnostics log; what it said does not (it may name a page).
+      void recordError(error, label).then(finish, finish);
     },
   );
 }

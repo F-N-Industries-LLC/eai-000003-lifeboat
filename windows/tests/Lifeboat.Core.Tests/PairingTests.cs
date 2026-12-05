@@ -306,11 +306,11 @@ public class PairingHandshakeTests
         await extension.SendSnapshotAsync();
         await extension.SendAsync("something.new", new JsonObject(), id: "q1");
         var result = await extension.WaitForAsync(MessageTypes.Result);
-        Assert.Equal((false, "unsupported", "q1"), (result.Payload!["ok"]!.GetValue<bool>(), result.Payload["error"]!.GetValue<string>(), result.ReplyTo));
+        Assert.Equal((false, "unknown", "q1"), (result.Payload!["ok"]!.GetValue<bool>(), result.Payload["error"]!.GetValue<string>(), result.ReplyTo));
         await extension.SendAsync("something.else"); // No id: silently ignored.
         await extension.SendAsync(MessageTypes.DataChanged, new JsonObject { ["document"] = new JsonObject() }, id: "q2");
         var notPaired = await extension.WaitForAsync(MessageTypes.Result, 2);
-        Assert.Equal((false, "notPaired", "q2"), (notPaired.Payload!["ok"]!.GetValue<bool>(), notPaired.Payload["error"]!.GetValue<string>(), notPaired.ReplyTo));
+        Assert.Equal((false, "denied", "q2"), (notPaired.Payload!["ok"]!.GetValue<bool>(), notPaired.Payload["error"]!.GetValue<string>(), notPaired.ReplyTo));
         Assert.Empty(paired.Session.Tabs);
         Assert.Equal(PairingState.AwaitingConfirmation, paired.Server.Connections.Single().State);
 

@@ -106,6 +106,11 @@ export interface Harness {
   /** Presses Lifeboat's toolbar button on a tab, which opens the side panel, and returns the panel's page. */
   sidePanel(): Promise<Page>;
   shot(page: Page, name: string): Promise<void>;
+  /**
+   * Quits the browser as a person does, waits, and starts it again on the same profile with its
+   * windows restored. Pages and workers got before this are gone; `browser` is the new one.
+   */
+  restart(quitForMs?: number): Promise<void>;
   close(): Promise<void>;
 }
 
@@ -330,7 +335,7 @@ export async function launch(options: LaunchOptions = {}): Promise<Harness> {
   const other = (path: string): string => at(addresses[1], path);
 
   const userDataDir = mkdtempSync(join(tmpdir(), 'lifeboat-e2e-'));
-  const browser = await puppeteer.launch({
+  const start = (extra: string[] = []): Promise<Browser> => puppeteer.launch({
     headless: true,
     pipe: true,
     userDataDir,
@@ -348,8 +353,10 @@ export async function launch(options: LaunchOptions = {}): Promise<Harness> {
       '--disable-component-update',
       '--disable-sync',
       ...(options.sound ? ['--autoplay-policy=no-user-gesture-required'] : []),
+      ...extra,
     ],
   });
+  let browser = await start();
   const first = await browser.waitForTarget((target) => target.type() === 'service_worker' && target.url().endsWith('/service-worker.js'), { timeout: 30_000 });
   const id = new URL(first.url()).host;
   const app = options.app ? installFakeApp(userDataDir, id) : noApp;
@@ -366,9 +373,17 @@ export async function launch(options: LaunchOptions = {}): Promise<Harness> {
   await waitFor(async () => Boolean(await started.evaluate(async () => (await chrome.storage.local.get('lifeboat.doc'))['lifeboat.doc'])), 'the first-run document');
 
   return {
-    browser,
+    get browser() {
+      return browser;
+    },
     id,
     worker,
+    async restart(quitForMs = 0) {
+      await browser.close();
+      if (quitForMs > 0) await new Promise((resolve) => setTimeout(resolve, quitForMs));
+      browser = await start(['--restore-last-session']);
+      await browser.waitForTarget((target) => target.type() === 'service_worker' && target.url().startsWith(`chrome-extension://${id}/`), { timeout: 30_000 });
+    },
     other,
     app,
     async stopWorker() {

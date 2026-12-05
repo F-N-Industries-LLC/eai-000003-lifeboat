@@ -124,7 +124,10 @@ public sealed class DocumentStore
             try
             {
                 next = _document.Clone();
-                result = edit(new DocumentEditor(next, LifeboatJson.Stamp(_clock.GetUtcNow())));
+                var now = LifeboatJson.Stamp(_clock.GetUtcNow());
+                result = edit(new DocumentEditor(next, now));
+                // Each setting remembers when it last changed, so that a paired extension's copy merges key by key.
+                foreach (var key in Settings.ChangedKeys(_document.Settings, next.Settings)) next.Settings.StampUpdated(key, now);
                 Commit(next);
             }
             finally

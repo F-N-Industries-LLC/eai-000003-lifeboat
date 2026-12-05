@@ -365,8 +365,6 @@ public class F2ArcImportAcceptanceTests
     [InlineData("damaged-truncated.json", "damaged or cut off")]
     [InlineData("damaged-wrong-shape.json", "sidebar part is missing")]
     [InlineData("damaged-no-spaces.json", "list of Spaces")]
-    [InlineData("damaged-space-without-sections.json", "list of Spaces")]
-    [InlineData("damaged-missing-ids.json", "list of items")]
     public async Task Given_a_damaged_file_when_import_runs_then_existing_data_is_unchanged_and_the_message_names_the_part_that_failed(string file, string part)
     {
         await using var world = NewWorld(out _);

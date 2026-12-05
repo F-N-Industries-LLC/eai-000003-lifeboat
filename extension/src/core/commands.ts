@@ -132,7 +132,6 @@ export const COMMANDS: readonly CommandDef[] = [
     keywords: 'switcher picker last back history',
     requires: ['windows'],
   },
-  { id: 'import.bookmarks', title: 'Import a bookmarks file', aliases: ['Import bookmarks'], module: 'otherImports', keywords: 'html netscape search spaces file other browser' },
   { id: 'help.guide', title: 'Show the getting-started guide', aliases: ['Getting started', 'Guide'], module: 'guide', keywords: 'help checklist first run tour' },
 
   // Peek (E2)

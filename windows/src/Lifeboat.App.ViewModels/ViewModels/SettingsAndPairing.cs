@@ -82,6 +82,14 @@ public static class ModuleCatalog
         (Modules.SplitView, "Split View", "Two pages side by side, driven from the sidebar.", "Needs the paired extension in a browser that has its own Split View."),
         (Modules.Boosts, "Boosts", "Restyle and declutter the sites you visit every day.", "Needs the paired extension. Boosts are made in the extension; the app switches them."),
         (Modules.Media, "Media controls", "Control whatever is playing from the sidebar.", "Needs the paired extension."),
+        (Modules.RecentTabs, "Recent-tab picker", "Tap the shortcut to go back to the previous tab; hold it and repeat the key to walk through recent tabs.",
+            "Lists tabs only of browsers where the extension is paired."),
+        (Modules.MultiSelect, "Selecting several tabs", "Ctrl-click and Shift-click open tabs, then pin, move or close them together. One Undo reverses the lot.", null),
+        (Modules.OtherImports, "Bookmarks and Spaces imports", "Bring in a bookmarks file from any browser, or a Spaces export.", null),
+        (Modules.OpenInBrowser, "Open in another browser", "Send any tab, pinned item or archived page to another connected browser, a profile or the mini window.",
+            "Opera profiles cannot be targeted."),
+        (Modules.Guide, "Getting-started guide", "A short checklist in the sidebar that ticks itself off.", null),
+        (Modules.Diagnostics, "Diagnostics log", "A small log on this PC for working out what went wrong. It holds no addresses and no titles and is never sent anywhere.", null),
     ];
 }
 
@@ -378,6 +386,11 @@ public sealed class SettingsViewModel : ScreenViewModel, IDisposable
         ImportCommand = new AsyncCommand(() => services.Commands.RunAsync(CommandIds.BackupImport), null, services.Report);
         ArcImportCommand = new AsyncCommand(() => services.Commands.RunAsync(CommandIds.ArcImportStart), null, services.Report);
         OpenDataFolderCommand = new RelayCommand(() => services.Opener.Open(_session.Store.Directory));
+        RevealLogCommand = new AsyncCommand(() => services.Commands.RunAsync(CommandIds.HelpRevealLog), null, services.Report);
+        ShowGuideCommand = new AsyncCommand(() => services.Commands.RunAsync(CommandIds.HelpGuide), null, services.Report);
+        ImportBookmarksCommand = new AsyncCommand(() => services.Commands.RunAsync(CommandIds.ImportBookmarks), null, services.Report);
+        AddHandoffPatternCommand = new RelayCommand(AddHandoffPattern);
+        RemoveHandoffPatternCommand = new RelayCommand(p => { if (p is string pattern) RemoveHandoffPattern(pattern); });
         CloseCommand = new RelayCommand(RequestClose);
 
         _session.Changed += _gate.Request;
@@ -417,6 +430,73 @@ public sealed class SettingsViewModel : ScreenViewModel, IDisposable
     public string DockingNote => "Docked, the sidebar follows the browser window as it moves and hides while there is no browser window to attach to.";
     public bool CompactSidebar { get => _session.Document.Settings.CompactSidebar; set { if (value != CompactSidebar) _session.UpdateSettings(s => s.CompactSidebar = value); } }
     public bool FloatingSidebarOnTop { get => _services.Preferences.FloatingSidebarOnTop; set { _services.Preferences.FloatingSidebarOnTop = value; Raise(); } }
+
+    // ---- Section X: sidebar comforts, command bar sources, hand-off tabs, the guide, the log ----
+
+    public IReadOnlyList<Choice> TextSizes { get; } = [new("small", "Small"), new("medium", "Medium"), new("large", "Large"), new("larger", "Larger")];
+
+    /// <summary>The size of the sidebar's text (X5 item 2).</summary>
+    public Choice SidebarTextSize
+    {
+        get => TextSizes.FirstOrDefault(t => t.Id == _session.Document.Settings.SidebarTextSize) ?? TextSizes[1];
+        set { if (value is not null && value.Id != _session.Document.Settings.SidebarTextSize) _session.UpdateSettings(s => s.SidebarTextSize = value.Id); }
+    }
+
+    public bool FolderHoverPreview { get => _session.Document.Settings.FolderHoverPreview; set { if (value != FolderHoverPreview) _session.UpdateSettings(s => s.FolderHoverPreview = value); } }
+    public bool SpaceWrapAround { get => _session.Document.Settings.SpaceWrapAround; set { if (value != SpaceWrapAround) _session.UpdateSettings(s => s.SpaceWrapAround = value); } }
+    public bool SidebarEdgeReveal { get => _session.Document.Settings.SidebarEdgeReveal; set { if (value != SidebarEdgeReveal) _session.UpdateSettings(s => s.SidebarEdgeReveal = value); } }
+    /// <summary>False in a build that cannot ask Windows where the pointer is. The option is then greyed out and says so.</summary>
+    public bool CanRevealAtEdge => _services.CanRevealAtEdge;
+    public string EdgeRevealNote => CanRevealAtEdge
+        ? "Rest the pointer on the left edge of the screen (the right edge when the sidebar is docked right) and the sidebar appears. Windows needs no permission for this."
+        : "This build cannot ask Windows where the pointer is, so the sidebar cannot be shown at the screen edge.";
+    public bool CommandBarTypos { get => _session.Document.Settings.CommandBarTypos; set { if (value != CommandBarTypos) _session.UpdateSettings(s => s.CommandBarTypos = value); } }
+    public bool BookmarksInCommandBar { get => _session.Document.Settings.BookmarksInCommandBar; set { if (value != BookmarksInCommandBar) _session.UpdateSettings(s => s.BookmarksInCommandBar = value); } }
+    public bool HistoryInCommandBar { get => _session.Document.Settings.HistoryInCommandBar; set { if (value != HistoryInCommandBar) _session.UpdateSettings(s => s.HistoryInCommandBar = value); } }
+    public string BrowserSourcesNote =>
+        "Off until you turn them on. They are asked of each browser whose Lifeboat extension is paired, at the moment you type; the extension asks the browser for the access when you turn the same option on there. Nothing is copied into Lifeboat.";
+
+    public bool CloseHandoffTabs { get => _session.Document.Settings.CloseHandoffTabs; set { if (value != CloseHandoffTabs) _session.UpdateSettings(s => s.CloseHandoffTabs = value); } }
+    public string HandoffNote =>
+        $"A tab that only exists to launch another app is archived and closed {(int)LifeboatSession.HandoffDelay.TotalSeconds} seconds after it opens. Built in: {string.Join(", ", Handoff.BuiltIn.Select(b => $"{b.Name} ({b.Shown})"))}. Pinned tabs and the only tab of a window are left alone. Part of auto-archive.";
+    public System.Collections.ObjectModel.ObservableCollection<string> HandoffPatterns { get; } = [];
+    public bool HasHandoffPatterns => HandoffPatterns.Count > 0;
+    public string NewHandoffPattern { get => _newHandoffPattern; set { if (Set(ref _newHandoffPattern, value ?? "")) HandoffPatternError = null; } }
+    public string? HandoffPatternError { get => _handoffPatternError; private set { if (Set(ref _handoffPatternError, value)) Raise(nameof(HasHandoffPatternError)); } }
+    public bool HasHandoffPatternError => _handoffPatternError is not null;
+    private string _newHandoffPattern = "";
+    private string? _handoffPatternError;
+
+    /// <summary>Add the typed pattern, saved the way it is compared: no scheme, no "www.", the host in lowercase.</summary>
+    public void AddHandoffPattern()
+    {
+        if (Handoff.Clean(NewHandoffPattern) is not { } clean)
+        {
+            HandoffPatternError = "Type a site and, if you like, a path: teams.microsoft.com/dl/launcher/*. A bare word or a lone * would close ordinary tabs and is not accepted.";
+            return;
+        }
+        var patterns = _session.Document.Settings.HandoffPatterns.ToList();
+        if (patterns.Count >= Handoff.MaxPatterns)
+        {
+            HandoffPatternError = $"{Handoff.MaxPatterns} patterns at most.";
+            return;
+        }
+        if (!patterns.Contains(clean)) _session.UpdateSettings(s => s.HandoffPatterns = [.. patterns, clean]);
+        NewHandoffPattern = "";
+    }
+
+    public void RemoveHandoffPattern(string pattern)
+    {
+        var patterns = _session.Document.Settings.HandoffPatterns.Where(p => p != pattern).ToList();
+        _session.UpdateSettings(s => s.HandoffPatterns = patterns);
+    }
+
+    public bool IsGuideDismissed => _session.FirstRunGuide.IsDismissed;
+    public string GuideNote => _session.FirstRunGuide is var guide && guide.IsDismissed
+        ? $"The getting-started guide is hidden ({guide.Summary})."
+        : $"The getting-started guide is in the sidebar ({_session.FirstRunGuide.Summary}).";
+    public string DiagnosticsNote =>
+        "The diagnostics log records what Lifeboat did and what failed, with times. It never holds an address or a title, it stays on this PC, and it is never sent anywhere. Old entries are dropped as it grows.";
 
     /// <summary>The Windows counterpart of hiding the Dock icon (F1 requirement 4): the tray icon is always there.</summary>
     public bool ShowInTaskbar { get => _services.Preferences.ShowInTaskbar; set { _services.Preferences.ShowInTaskbar = value; Raise(); } }
@@ -521,6 +601,11 @@ public sealed class SettingsViewModel : ScreenViewModel, IDisposable
     public AsyncCommand ImportCommand { get; }
     public AsyncCommand ArcImportCommand { get; }
     public RelayCommand OpenDataFolderCommand { get; }
+    public AsyncCommand RevealLogCommand { get; }
+    public AsyncCommand ShowGuideCommand { get; }
+    public AsyncCommand ImportBookmarksCommand { get; }
+    public RelayCommand AddHandoffPatternCommand { get; }
+    public RelayCommand RemoveHandoffPatternCommand { get; }
     public RelayCommand CloseCommand { get; }
 
     /// <summary>Read what needs a browser to answer: connections, profiles, the mini window's browser.</summary>
@@ -540,6 +625,20 @@ public sealed class SettingsViewModel : ScreenViewModel, IDisposable
         foreach (var connection in _session.Connections) Browsers.Add(new BrowserRowViewModel(connection, LimitsOf(connection.Descriptor)));
 
         foreach (var feature in Features) feature.Refresh();
+
+        var patterns = _session.Document.Settings.HandoffPatterns;
+        if (!HandoffPatterns.SequenceEqual(patterns))
+        {
+            HandoffPatterns.Clear();
+            foreach (var pattern in patterns) HandoffPatterns.Add(pattern);
+        }
+        foreach (var name in (string[])
+                 [
+                     nameof(SidebarTextSize), nameof(FolderHoverPreview), nameof(SpaceWrapAround), nameof(SidebarEdgeReveal), nameof(CommandBarTypos),
+                     nameof(BookmarksInCommandBar), nameof(HistoryInCommandBar), nameof(CloseHandoffTabs), nameof(HasHandoffPatterns), nameof(IsGuideDismissed),
+                     nameof(GuideNote),
+                 ])
+            Raise(name);
 
         var table = _services.Commands.Shortcuts;
         var failures = _services.Hotkeys?.Failures ?? [];

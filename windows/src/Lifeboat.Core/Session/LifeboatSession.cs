@@ -537,6 +537,7 @@ public sealed partial class LifeboatSession : IDisposable
             }
 
             changed |= NormalizeLocked(document);
+            TrackHandoffLocked(now, document);
             if (structural) SaveDeviceStateLocked();
         }
 
@@ -627,7 +628,8 @@ public sealed partial class LifeboatSession : IDisposable
             spaceId = dormant.SpaceId;
             itemId = dormant.ItemId;
             isMini = dormant.IsMiniWindow;
-            if (first) lastViewed = dormant.LastViewed;
+            // The idle clock is wall-clock time: it kept running while Lifeboat or the browser was quit (X7).
+            if (dormant.LastViewed != default && dormant.LastViewed <= now) lastViewed = dormant.LastViewed;
             if (isMini) miniId = LifeboatJson.NewId();
         }
         else if (window.Kind == WindowKind.App)
@@ -835,6 +837,7 @@ public sealed partial class LifeboatSession : IDisposable
         _setupCompleted = state.SetupCompleted;
         _startAtLoginOffered = state.StartAtLoginOffered;
         _activeSpaceId = state.ActiveSpaceId;
+        _guide = state.Guide ?? new GuideState();
         foreach (var tab in state.Tabs)
         {
             tab.FromLastRun = true;
@@ -859,6 +862,7 @@ public sealed partial class LifeboatSession : IDisposable
             Tabs = _tabs.Values.Select(t => ToDormant(t, fromLastRun: true)).Concat(_dormant.Where(d => d.FromLastRun)).ToList(),
             Dormant = _dormant.Where(d => !d.FromLastRun).ToList(),
             Windows = _windows.Values.ToList(),
+            Guide = _guide.Dismissed || _guide.Done.Count > 0 ? _guide : null,
         };
         try
         {
