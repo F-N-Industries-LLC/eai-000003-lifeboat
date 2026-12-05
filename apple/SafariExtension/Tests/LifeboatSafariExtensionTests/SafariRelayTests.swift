@@ -4,19 +4,59 @@ import Testing
 
 /// The Lifeboat app as far as the handler can tell: a listener on a Unix socket that speaks the
 /// pairing protocol's framing (32-bit little-endian length, then UTF-8 JSON).
-final class FakeApp: @unchecked Sendable {
+///
+/// Tests run side by side in one process, and a descriptor number that is closed is handed out
+/// again at once, perhaps to another test. So every descriptor here is closed exactly once, by the
+/// thread that reads it, and is only touched by anyone else under the lock while it is still listed.
+final class FakeApp: Sendable {
     let path: String
-    private let listener: Int32
-    private let lock = NSCondition()
-    private var connections: [Int32] = []
-    private var received: [[String: Any]] = []
-    /// Sent back on every connection when a message of this type arrives.
-    private var answers: [String: [String: Any]] = [:]
+    private let core: Core
 
     init() throws {
         // Short, because a socket path may be at most 103 bytes.
         path = NSTemporaryDirectory() + "lb-" + String(UUID().uuidString.prefix(8)) + ".sock"
-        listener = socket(AF_UNIX, SOCK_STREAM, 0)
+        let listener = socket(AF_UNIX, SOCK_STREAM, 0)
+        var address = FakeApp.address(of: path)
+        let length = socklen_t(MemoryLayout<sockaddr_un>.size)
+        let bound = withUnsafePointer(to: &address) { $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { bind(listener, $0, length) } }
+        guard bound == 0, listen(listener, 8) == 0 else {
+            close(listener)
+            throw POSIXError(.EADDRNOTAVAIL)
+        }
+        chmod(path, 0o600)
+        let core = Core(path: path)
+        self.core = core
+        let accepting = Thread {
+            while true {
+                let descriptor = accept(listener, nil, nil)
+                guard descriptor >= 0 else { break }
+                guard core.adopt(descriptor) else {
+                    close(descriptor)
+                    break
+                }
+            }
+            close(listener)
+        }
+        accepting.start()
+    }
+
+    deinit { core.quit() }
+
+    /// The app is quit: every connection closes and nothing listens any more. Safe to call twice.
+    func quit() { core.quit() }
+
+    /// Sent back on the same connection whenever a message of this type arrives.
+    func answer(_ type: String, with message: [String: Any]) { core.answer(type, with: message) }
+
+    /// The app sends a message on every open connection.
+    func send(_ message: [String: Any]) { core.send(message) }
+
+    var connectionCount: Int { core.connectionCount }
+
+    /// Everything received so far, once at least `count` messages have arrived (or two seconds have passed).
+    func messages(atLeast count: Int) -> [[String: Any]] { core.messages(atLeast: count) }
+
+    fileprivate static func address(of path: String) -> sockaddr_un {
         var address = sockaddr_un()
         address.sun_family = sa_family_t(AF_UNIX)
         let bytes = Array(path.utf8)
@@ -25,100 +65,115 @@ final class FakeApp: @unchecked Sendable {
             buffer.initializeMemory(as: UInt8.self, repeating: 0)
             buffer.copyBytes(from: bytes)
         }
-        let length = socklen_t(MemoryLayout<sockaddr_un>.size)
-        let bound = withUnsafePointer(to: &address) { $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { bind(listener, $0, length) } }
-        guard bound == 0, listen(listener, 8) == 0 else { throw POSIXError(.EADDRNOTAVAIL) }
-        chmod(path, 0o600)
-        let accepting = Thread { [weak self, listener] in
-            while true {
-                let descriptor = accept(listener, nil, nil)
-                guard descriptor >= 0, let app = self else { return }
-                app.adopt(descriptor)
-            }
+        return address
+    }
+
+    /// What the app's threads share. They hold it strongly, so it outlives the `FakeApp` for as
+    /// long as one of them still has a descriptor to close.
+    private final class Core: @unchecked Sendable {
+        private let path: String
+        private let lock = NSCondition()
+        private var connections: [Int32] = []
+        private var received: [[String: Any]] = []
+        private var answers: [String: [String: Any]] = [:]
+        private var stopped = false
+
+        init(path: String) {
+            self.path = path
         }
-        accepting.start()
-    }
 
-    deinit { quit() }
+        func quit() {
+            lock.lock()
+            let first = !stopped
+            stopped = true
+            // Each reader wakes, takes its descriptor off the list and closes it.
+            for descriptor in connections { shutdown(descriptor, SHUT_RDWR) }
+            lock.unlock()
+            guard first else { return }
+            // The thread waiting in accept is woken by one last caller, finds the app quit and
+            // closes the listener itself. After the unlink nobody else can reach it.
+            let waker = socket(AF_UNIX, SOCK_STREAM, 0)
+            var address = FakeApp.address(of: path)
+            let length = socklen_t(MemoryLayout<sockaddr_un>.size)
+            _ = withUnsafePointer(to: &address) { $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { connect(waker, $0, length) } }
+            unlink(path)
+            close(waker)
+        }
 
-    /// The app is quit: every connection closes and nothing listens any more.
-    func quit() {
-        lock.lock()
-        let open = connections
-        connections = []
-        lock.unlock()
-        for descriptor in open { shutdown(descriptor, SHUT_RDWR) }
-        shutdown(listener, SHUT_RDWR)
-        close(listener)
-        unlink(path)
-    }
+        func answer(_ type: String, with message: [String: Any]) {
+            lock.lock()
+            answers[type] = message
+            lock.unlock()
+        }
 
-    func answer(_ type: String, with message: [String: Any]) {
-        lock.lock()
-        answers[type] = message
-        lock.unlock()
-    }
+        func send(_ message: [String: Any]) {
+            lock.lock()
+            for descriptor in connections { Core.write(descriptor, message) }
+            lock.unlock()
+        }
 
-    /// The app sends a message on every open connection.
-    func send(_ message: [String: Any]) {
-        lock.lock()
-        let open = connections
-        lock.unlock()
-        for descriptor in open { FakeApp.write(descriptor, message) }
-    }
+        var connectionCount: Int {
+            lock.lock()
+            defer { lock.unlock() }
+            return connections.count
+        }
 
-    var connectionCount: Int {
-        lock.lock()
-        defer { lock.unlock() }
-        return connections.count
-    }
+        func messages(atLeast count: Int) -> [[String: Any]] {
+            lock.lock()
+            defer { lock.unlock() }
+            let deadline = Date().addingTimeInterval(2)
+            while received.count < count, Date() < deadline { lock.wait(until: deadline) }
+            return received
+        }
 
-    /// Everything received so far, once at least `count` messages have arrived (or two seconds have passed).
-    func messages(atLeast count: Int) -> [[String: Any]] {
-        lock.lock()
-        defer { lock.unlock() }
-        let deadline = Date().addingTimeInterval(2)
-        while received.count < count, Date() < deadline { lock.wait(until: deadline) }
-        return received
-    }
+        /// False once the app has quit: the caller keeps the descriptor and stops listening.
+        func adopt(_ descriptor: Int32) -> Bool {
+            lock.lock()
+            guard !stopped else {
+                lock.unlock()
+                return false
+            }
+            connections.append(descriptor)
+            lock.unlock()
+            let reader = Thread { self.serve(descriptor) }
+            reader.start()
+            return true
+        }
 
-    private func adopt(_ descriptor: Int32) {
-        lock.lock()
-        connections.append(descriptor)
-        lock.unlock()
-        let reader = Thread { [weak self] in
-            while let header = FakeApp.read(descriptor, 4) {
+        private func serve(_ descriptor: Int32) {
+            while let header = Core.read(descriptor, 4) {
                 let length = Int(UInt32(littleEndian: header.withUnsafeBytes { $0.loadUnaligned(as: UInt32.self) }))
-                guard let body = FakeApp.read(descriptor, length), let app = self else { break }
+                guard let body = Core.read(descriptor, length) else { break }
                 let message = ((try? JSONSerialization.jsonObject(with: body)) as? [String: Any]) ?? [:]
-                app.lock.lock()
-                app.received.append(message)
-                let reply = (message["type"] as? String).flatMap { app.answers[$0] }
-                app.lock.broadcast()
-                app.lock.unlock()
-                if let reply { FakeApp.write(descriptor, reply) }
+                lock.lock()
+                received.append(message)
+                if let reply = (message["type"] as? String).flatMap({ answers[$0] }) { Core.write(descriptor, reply) }
+                lock.broadcast()
+                lock.unlock()
             }
+            lock.lock()
+            connections.removeAll { $0 == descriptor }
             close(descriptor)
+            lock.unlock()
         }
-        reader.start()
-    }
 
-    private static func read(_ descriptor: Int32, _ count: Int) -> Data? {
-        var data = Data(count: count)
-        var offset = 0
-        while offset < count {
-            let got = data.withUnsafeMutableBytes { Darwin.read(descriptor, $0.baseAddress! + offset, count - offset) }
-            if got <= 0 { return nil }
-            offset += got
+        private static func read(_ descriptor: Int32, _ count: Int) -> Data? {
+            var data = Data(count: count)
+            var offset = 0
+            while offset < count {
+                let got = data.withUnsafeMutableBytes { Darwin.read(descriptor, $0.baseAddress! + offset, count - offset) }
+                if got <= 0 { return nil }
+                offset += got
+            }
+            return data
         }
-        return data
-    }
 
-    private static func write(_ descriptor: Int32, _ message: [String: Any]) {
-        let body = (try? JSONSerialization.data(withJSONObject: message)) ?? Data()
-        var frame = withUnsafeBytes(of: UInt32(body.count).littleEndian) { Data($0) }
-        frame.append(body)
-        _ = frame.withUnsafeBytes { Darwin.write(descriptor, $0.baseAddress!, frame.count) }
+        private static func write(_ descriptor: Int32, _ message: [String: Any]) {
+            let body = (try? JSONSerialization.data(withJSONObject: message)) ?? Data()
+            var frame = withUnsafeBytes(of: UInt32(body.count).littleEndian) { Data($0) }
+            frame.append(body)
+            _ = frame.withUnsafeBytes { Darwin.write(descriptor, $0.baseAddress!, frame.count) }
+        }
     }
 }
 

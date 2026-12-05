@@ -86,6 +86,8 @@ Commands:
 | `split.swap` | `{"tabId":34}` |
 | `boosts.setEnabled` | `{"id":"<boost id>","enabled":true}` |
 | `boosts.setAllEnabled` | `{"enabled":false}` |
+| `bookmarks.search` | `{"query":"…","limit":20}`; result data `{"items":[{"title":"…","url":"…"}]}`. Answers `unsupported` until the user has turned the bookmarks source on in the extension (build document X9.2) |
+| `history.search` | `{"query":"…","limit":20}`; result data `{"items":[{"title":"…","url":"…","lastVisited":"<time>"}]}`. Same condition |
 
 A command the browser cannot carry out answers `{"ok":false,"error":"unsupported"}`; the app then hides or labels the control (constitution principle 5).
 
@@ -96,6 +98,14 @@ A command the browser cannot carry out answers `{"ok":false,"error":"unsupported
 - On `data.changed` the app merges record by record: the later `updatedAt` wins, ids are the only match key (both copies descend from the same document after first pairing; at first pairing the full Merge rules of `shared/schema/README.md` apply), and a tombstone later than the record's `updatedAt` deletes it. A Space deleted this way has its open tabs archived first. Nothing is deleted without an archive entry.
 - `data.chunk` `{"transfer":"<uuid>","index":0,"count":3,"data":"<slice of the JSON text>"}` carries any message whose JSON exceeds 900 kB; the receiver concatenates the slices in order and handles the result as the original message.
 - The archive is not mirrored wholesale. Each side keeps its own archive, and the extension reports new entries with `archive.added` so the app's archive is complete while paired.
+
+## Loose ends, decided
+
+- A message of an unknown `type` that carries an `id` is answered with `result` `{"ok":false,"error":"unknown"}`; without an `id` it is ignored.
+- Error strings a receiver may rely on: `unsupported`, `unknown`, `version`, `notFound` (the tab, window, Space or Boost named does not exist), `denied` (the browser or the user refused), `failed` (anything else; a human-readable `detail` may accompany it).
+- A `hello` with a null or unknown token on a connection that is already paired is treated as a fresh pairing request and asks the user again.
+- Settings in `data.changed` and `data.replace` merge key by key, later change winning by the document's `settingsUpdatedAt` map (`{"<key>":"<time>"}`, an optional property of `settings`; a key missing from the map counts as oldest). `shortcuts` and `modules` merge per entry the same way, with map keys `shortcuts.<id>` and `modules.<id>`.
+- Opera has no native-messaging location named here, so it does not pair; products say so beside Opera.
 
 ## Falling apart gracefully
 

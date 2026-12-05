@@ -59,12 +59,28 @@ Input: an address string, an optional source app (identifier and/or display name
 6. An address whose host cannot be parsed never matches `hostIs` or `hostEndsWith`.
 7. The first rule that matches wins. With no match the result is the fallback: `miniWindow` (default) or `activeSpace`.
 
+8. The fallback applies only to links that arrive from other apps (and to archive restores). A tab that a page opens inside the browser is routed only when a rule matches it; with no match it stays where it opened.
+9. When a rule is saved, the value of a `hostIs` or `hostEndsWith` rule is normalised: a scheme, a path, a port-less trailing slash, a leading `*.` and a leading `www.` are removed and the rest is lowercased, so `https://www.Example.com/x`, `example.com` and `*.example.com` are all stored as `example.com`. Matching itself is unchanged.
+
 Products that cannot honour a destination degrade in plain sight: the extension offers no `browser` destination and no `sourceApp` match, and applies a `profile` destination only when it is running in that profile; no product offers a Safari profile.
 
 ## Archive periods
 
 `12h` = 43 200 s, `24h` = 86 400 s, `7d` = 604 800 s, `30d` = 2 592 000 s, `never` = no auto-archive. A tab is due when `now - lastViewed >= period`. Never archived: tabs linked to a favorite or pinned item, and the active tab of each window. The archive entry is written before the tab is closed; if the close fails the entry is removed.
 
+Additions (build document X7): the idle clock is wall-clock time, so it keeps running while Lifeboat and the browser are quit; a tab known to be playing audio is not due; the two tabs of a split pair are due only when both are, and are archived together.
+
 ## Fuzzy matching (command bar, F7)
 
 Products need not rank identically, but all must satisfy: every whitespace-separated word of the query must appear as a case-insensitive subsequence of the title or of the address; a query that is a subsequence in order ("q3 bud" in "Q3 budget") must rank that item above items that only match scattered letters; an exact substring ranks above a scattered subsequence; a match at a word start ranks above one mid-word.
+
+Typing mistakes (build document X6): when a query word of four or more letters is not a subsequence of the title or address, it still matches if one edit (one letter wrong, missing, extra, or two neighbours swapped) makes it a substring of the title or address at a word start. Such a match ranks below every exact match. A command is run by Return only when the whole query equals its title or one of its aliases, ignoring case; a partial or misspelt match only offers it in the list.
+
+## Other imports (build document X2)
+
+- `fixtures/bookmarks-html/`: Netscape bookmarks files, the format every browser exports, each with an expected result. Folders become folders (flattened into the third level when deeper), links become pins, in file order, inside the Space the user chose. Only http and https links are taken; credentials inside an address are removed; a link already pinned in that Space (normalised address) is not added again.
+- `fixtures/search-spaces/`: the `search-spaces` JSON export of the Search browser, each with an expected result. Its "every Space" pins become favorites, a Space's listed pins and folders become its Pinned zone, and its open tabs are not imported.
+
+## The `lifeboat://` scheme (build document X4)
+
+`lifeboat://open?url=<percent-encoded http or https address>&space=<name or id>&browser=<browserId>&profile=<directory>&mini=1`, `lifeboat://space/<name or id>`, `lifeboat://command/<command id>`. Every parameter but `url` is optional. Only these commands may be run this way: commandBar.open, sidebar.toggle, sidebar.toggleCompact, space.next, space.previous, space.switch1 to space.switch9, miniWindow.new, archive.open, settings.open, tab.showRecent, help.guide. Anything else, an address that is not http or https, or an unknown Space is refused without side effects. A link opened this way goes straight to the named destination and is not passed through the routing rules.
