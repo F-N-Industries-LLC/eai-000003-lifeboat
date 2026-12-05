@@ -122,8 +122,10 @@ dotnet publish src/Lifeboat.App -p:PublishProfile=win-arm64
 ```
 
 Each writes exactly two self-contained single-file executables to `publish/win-x64/` or
-`publish/win-arm64/`: `Lifeboat.exe` (about 74 MB) and `lifeboat-host.exe` (about 42 MB). No .NET
-runtime is needed on the target PC. Both must stay in the same folder: the app looks for the host
+`publish/win-arm64/`: `Lifeboat.exe` (about 165 MB) and `lifeboat-host.exe` (about 42 MB). No .NET
+runtime is needed on the target PC. `Lifeboat.exe` is not compressed inside: WPF's C++/CLI
+`DirectWriteForwarder.dll` cannot be loaded from a compressed bundle, and such an app stops at start
+with a `BadImageFormatException`. The installer compresses the download. Both must stay in the same folder: the app looks for the host
 beside itself and writes that path into the browsers' native messaging manifest. Publishing works
 from macOS as well.
 

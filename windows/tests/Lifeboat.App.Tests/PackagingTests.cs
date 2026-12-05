@@ -117,6 +117,8 @@ public sealed partial class PackagingTests
         Assert.Equal("true", Value("SelfContained"));
         Assert.Equal("true", Value("PublishSingleFile"));
         Assert.Equal("true", Value("IncludeNativeLibrariesForSelfExtract"));
+        // A compressed bundle does not start on Windows: WPF's C++/CLI DirectWriteForwarder.dll cannot load from memory.
+        Assert.Equal("false", Value("EnableCompressionInSingleFile"));
         Assert.EndsWith($"/publish/{runtime}/", Value("PublishDir"));
 
         // The app's project publishes the host into the same folder, for the same architecture.
