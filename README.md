@@ -201,8 +201,11 @@ The Safari build is not installed separately: it ships inside the Mac app. Enabl
 
 ### Windows
 
-The Windows app has been compiled and its logic tested, but it **has not yet been run on Windows**.
-Read [Known limitations](#known-limitations) before relying on it.
+The Windows app is built, tested, installed and started on Windows by the workflow below on every
+change, but has not yet been used by hand on a Windows PC. Read [Known limitations](#known-limitations)
+before relying on it.
+
+![The Windows app's setup window, captured on GitHub's Windows runner](docs/screenshots/windows-setup.png)
 
 - **From GitHub Actions.** The [Windows workflow](.github/workflows/windows.yml) builds, tests and
   publishes on `windows-latest` and uploads `lifeboat-windows-installers` (per-user Inno Setup
@@ -500,7 +503,7 @@ real browser, sends an Apple Event, or makes a network request.
 | Extension: lint (TypeScript strict and ESLint) | `cd extension && npm run lint` | clean |
 | Extension: unit tests (fake `chrome.*`, fake IndexedDB, happy-dom) | `cd extension && npm test` | 890 passed, 0 failed, 44 files |
 | Extension: end to end in Chrome for Testing | `cd extension && npm run e2e` | 85 passed, 0 failed |
-| Windows: libraries and view models | `cd windows && dotnet test Lifeboat.sln` | 1011 passed, 0 failed (714 core, 297 app) |
+| Windows: libraries and view models | `cd windows && dotnet test Lifeboat.sln` | 1012 passed, 0 failed (715 core, 297 app), on macOS and on Windows in CI |
 | All three together: routing and fuzzy-search parity, backup round trips, real pairing | `shared/integration/run.sh` | green |
 
 Mac commands need full Xcode (the scripts use `/Applications/Xcode.app` when `xcode-select` points
@@ -528,11 +531,13 @@ Windows pairing code.
 
 Stated plainly, so you know what you are installing.
 
-- **Windows: compiled and logic-tested, not yet run on Windows.** The WPF app, the installer and the
-  GitHub Actions workflow were built on macOS; no Windows machine was available. The 1011 tests cover
-  the libraries and view models against fakes of every Win32 service, and a lint checks every XAML
-  binding, but no window has been drawn on Windows yet, and the workflow's smoke test has not run.
-  Without the extension paired in a browser, the Windows app cannot see that browser's tabs.
+- **Windows: verified on GitHub's Windows runners, not yet on a person's PC.** Every push that
+  touches `windows/` builds, runs all 1012 tests, publishes x64 and ARM64, compiles the installers,
+  installs the x64 build, starts it, hands a second launch over to it, captures its window and
+  uninstalls it, all on Windows Server 2025 ([screenshot](docs/screenshots/windows-setup.png)). That
+  is a headless CI machine: docking beside a real browser window, global hotkeys, the Ctrl+T
+  takeover, pairing with a real browser and the ARM64 build have not been tried by hand. Without the
+  extension paired in a browser, the Windows app cannot see that browser's tabs.
 - **No Developer ID signing or notarization yet** for the Mac app, and no code signing for the
   Windows app. Gatekeeper and SmartScreen warn; see [Install](#install). There is no Chrome Web
   Store listing yet.

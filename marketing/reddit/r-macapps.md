@@ -102,8 +102,8 @@ Some quick answers:
 - **Safari?** Yes for Spaces, sidebar, command bar, routing, archive and the mini window (a small
   ordinary Safari window, since Safari's toolbar can't be removed). Safari profiles can't be
   targeted by any app.
-- **Windows?** There's a Windows version too, but it hasn't been run on Windows yet, so I'm not
-  promoting it here.
+- **Windows?** There's a Windows version too. It installs and starts on Windows in CI, but it
+  hasn't had hands-on use yet, so I'm not promoting it here.
 - **Privacy?** Local only, no account, no analytics. The diagnostics log has no addresses or titles.
 - **Why not Dia?** Dia is a different browser. Lifeboat is for people who want to stay in Chrome or
   Safari with their own extensions and profiles. *(Recheck Dia's current features before posting.)*

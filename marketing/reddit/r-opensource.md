@@ -36,13 +36,13 @@ What might interest people here:
   parity on generated cases, backup round trips through every product, and a real extension in
   Chrome for Testing pairing with the real Mac and Windows pairing code.
 - **Scenario tests.** Every acceptance scenario in the spec has an automated test against fake
-  browsers: about 970 test runs on the Mac side, 811 unit and 85 end-to-end tests for the extension,
-  915 for Windows. Tests against real browsers are opt-in.
+  browsers: about 980 test runs on the Mac side, 890 unit and 85 end-to-end tests for the extension,
+  1,012 for Windows (run on macOS and on Windows in CI). Tests against real browsers are opt-in.
 - **Spec-driven.** The product is one build document and a sixteen-principle constitution (local-first,
   never lose a tab, degrade per browser in plain sight, every feature a module), worked through
   GitHub Spec Kit.
 
-**Honest state:** the Windows app has been compiled and tested but not yet run on Windows; nothing
+**Honest state:** the Windows app is installed and started on Windows in CI but has had no hands-on use yet; nothing
 is signed or store-listed yet; the Arc importer was written from public descriptions and synthetic
 samples and hasn't seen a real Arc file. Help on any of those is very welcome.
 
@@ -56,8 +56,8 @@ https://github.com/F-N-Industries-LLC/eai-000003-lifeboat
 
 Good first contributions:
 
-- running the Windows app on a real PC and reporting what breaks (the CI workflow's smoke test is
-  the first thing to try);
+- using the Windows app on a real PC and reporting what breaks (CI installs and starts it on every
+  change, but nobody has used it by hand yet);
 - trying the Chromium driver with Brave, Edge, Vivaldi or Opera on a Mac;
 - describing (not attaching) any Arc sidebar file that imports wrongly, so it can become a synthetic
   fixture;

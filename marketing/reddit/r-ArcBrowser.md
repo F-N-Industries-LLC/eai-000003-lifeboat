@@ -56,8 +56,8 @@ Arc leaves it on disk after the shutdown.
   your file, it has your history in it).
 - No Developer ID signature yet, so macOS will make you right-click > Open the first time.
 - Not in the Chrome Web Store yet; you load the extension unpacked.
-- The Windows app is compiled and has 900+ passing tests, but it **has not been run on a real
-  Windows PC yet**. Treat it as a preview.
+- The Windows app passes 1,000+ tests and is installed and started on Windows in CI on every
+  change, but nobody has used it by hand on a real PC yet. Treat it as a preview.
 - Safari can't do Peek-style page features without the Safari build of the extension, and Safari
   profiles can't be targeted.
 - Only Chrome and Safari have been tested against the real browsers so far.
@@ -85,9 +85,10 @@ archive. Page features (Peek, Boosts, media) need the Safari build of the extens
 inside the Mac app; that build hasn't been tried in Safari yet. Safari has no Split View API and no
 way to pick a profile from outside.
 
-**Windows?** There's a native Windows app, but I haven't been able to run it on Windows yet, only
-build and test it. If you're on Windows and comfortable with rough edges, the Chrome extension alone
-is the safer choice today.
+**Windows?** There's a native Windows app. It builds, passes its tests, installs and starts on
+GitHub's Windows machines on every change, but it hasn't had real hands-on use yet. If you're on
+Windows and comfortable with rough edges, try it; otherwise the Chrome extension alone is the safer
+choice today.
 
 **Privacy?** Local only. No account, no server, no analytics. Data lives in
 `~/Library/Application Support/Lifeboat` on a Mac, `%LOCALAPPDATA%\Lifeboat` on Windows, or your
